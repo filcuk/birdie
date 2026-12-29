@@ -51,20 +51,24 @@ const palettes = {
 const concepts = [
   {
     name: 'Paw slapping a feather',
-    draw: p => `
-      <g transform="translate(205,315) rotate(45) scale(.8)">
-        <path d="M0,-165 C62,-120 72,40 0,135 C-72,40 -62,-120 0,-165Z" fill="${p.accent}"/>
-        <path d="M0,-40 L58,-85 M0,40 L-55,5" stroke="${p.bg}" stroke-width="12" stroke-linecap="round"/>
-        <path d="M0,-150 L0,185" stroke="${p.fg}" stroke-width="12" stroke-linecap="round"/>
-      </g>
-      <g transform="translate(318,205) rotate(-25) scale(.8)" fill="${p.fg}" stroke="${p.bg}" stroke-width="12">
+    draw: p => {
+      const paw = `
         <path d="M-72,30 C-82,-22 -36,-48 0,-48 C36,-48 82,-22 72,30 C64,66 30,62 0,54 C-30,62 -64,66 -72,30Z"/>
         <ellipse cx="-88" cy="-62" rx="25" ry="32" transform="rotate(-25 -88 -62)"/>
         <ellipse cx="-33" cy="-106" rx="26" ry="34"/>
         <ellipse cx="33" cy="-106" rx="26" ry="34"/>
-        <ellipse cx="88" cy="-62" rx="25" ry="32" transform="rotate(25 88 -62)"/>
+        <ellipse cx="88" cy="-62" rx="25" ry="32" transform="rotate(25 88 -62)"/>`;
+      return `
+      <g transform="translate(235,234) rotate(45) scale(1.35)">
+        <path d="M0,-165 C62,-120 72,40 0,135 C-72,40 -62,-120 0,-165Z" fill="${p.accent}"/>
+        <path d="M0,-100 L45,-132 M0,85 L-34,62" stroke="${p.bg}" stroke-width="9" stroke-linecap="round"/>
+        <path d="M0,-150 L0,185" stroke="${p.fg}" stroke-width="9" stroke-linecap="round"/>
       </g>
-      <path d="M388,112 L418,84 M408,152 L444,142 M356,96 L366,62" stroke="${p.accent}" stroke-width="16" stroke-linecap="round"/>`,
+      <g transform="translate(323,340) rotate(-15) scale(.9)">
+        <g fill="${p.bg}" stroke="${p.bg}" stroke-width="40" stroke-linejoin="round">${paw}</g>
+        <g fill="${p.fg}">${paw}</g>
+      </g>`;
+    },
   },
   {
     name: 'Open beak with sound',
@@ -99,12 +103,12 @@ const concepts = [
 // Builds a standalone SVG string. `scale` shrinks content into the maskable safe zone; `rx` rounds the tile.
 function svg(concept, p, { scale = 1, rx = 0 } = {}) {
   const t = scale === 1 ? '' : `transform="translate(256 256) scale(${scale}) translate(-256 -256)"`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">` +
     `<rect width="512" height="512" rx="${rx}" fill="${p.bg}"/><g ${t}>${concept.draw(p)}</g></svg>`;
 }
 
 function vector(markup, size, cls = '') {
-  return `<div class="tile ${cls}" style="width:${size}px;height:${size}px">${markup.replace('<svg ', `<svg width="${size}" height="${size}" `)}</div>`;
+  return `<div class="tile ${cls}" style="width:${size}px;height:${size}px">${markup.replace('width="512" height="512"', `width="${size}" height="${size}"`)}</div>`;
 }
 
 // Rasterises at the true pixel size, then shows it zoomed so blur and lost detail are visible.
@@ -128,7 +132,7 @@ function fig(inner, caption) {
   return f;
 }
 
-let current = 'Forest';
+let current = 'Pond';
 
 function render() {
   const p = palettes[current];

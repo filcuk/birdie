@@ -12,7 +12,7 @@
 
 <main>
   <header>
-    <h1>Birdie</h1>
+    <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
   </header>
 
   <section class="transport">
@@ -119,6 +119,12 @@
   h1 {
     margin: 0.5rem 0 0;
     font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  h1 img {
+    display: block;
   }
   .transport {
     display: grid;

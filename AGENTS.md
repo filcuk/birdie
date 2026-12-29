@@ -18,6 +18,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `npm run check`: type check, including Svelte files
 - `npm test`: unit tests
 - `npm run build`: production build in `dist/`
+- `npm run icons`: regenerate `public/` icons from `design/icon.svg`
 
 `check`, `test` and `build` must pass before a change is done.
 
@@ -55,6 +56,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (frogs, bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
 - `src/data/catalogue.ts`: categories and every voice the user can add
 - `src/data/sounds.ts`: engine definitions for playable voices: synthesis settings, recording files and credits
+- `design/icon.svg`: app icon source (edit this, then `npm run icons`); `design/icon-preview.html` previews concepts at every size
 - `src/data/recordings.json`: generated list of bird clips and credits; do not edit by hand
 - `scripts/prepare_clips.py`: cuts approved recordings into clips (see Recordings below)
 - `public/sounds/<voice>/`: generated clips (mono Opus)
