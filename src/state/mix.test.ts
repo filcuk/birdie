@@ -44,6 +44,7 @@ import {
   serializeMix,
   setChannel,
   setFollow,
+  setMuted,
   findLeader,
   groupLeaders,
   setGroupLevel,
@@ -148,6 +149,32 @@ describe('engine voices', () => {
   it('leaves out channels that are off', () => {
     const groups = setChannel(robin(), 'birds-robin#1', 'birds-robin-song', 'off');
     expect(engineVoices(groups)).toEqual([]);
+  });
+});
+
+describe('mute', () => {
+  const muted = () => setMuted(addGroup([], 'wind', canPlay), 'wind#1', true);
+
+  it('silences a group and stops its calls, keeping its level and voices', () => {
+    const robin = setMuted(addGroup([], 'birds-robin', canPlay), 'birds-robin#1', true);
+    expect(robin[0].level).toBe(60);
+    expect(engineVoices(robin).map((v) => v.mix)).toMatchObject([{ level: 0, rate: 0 }]);
+    expect(engineVoices(setMuted(robin, 'birds-robin#1', false))[0].mix).toMatchObject({ level: 60, rate: 65 });
+  });
+
+  it('keeps leading the sounds that follow it', () => {
+    const groups = addGroup(setChannel(muted(), 'wind#1', 'wind-gusts', 'moderate'), 'trees', canPlay);
+    expect(engineVoices(groups).at(-1)!.mix.follow?.key).toBe('wind#1/wind-gusts');
+  });
+
+  it('ends when the volume is moved', () => {
+    expect(setGroupLevel(muted(), 'wind#1', 30)[0]).toMatchObject({ level: 30, muted: undefined });
+  });
+
+  it('is stored with the current mix but left out of saved mixes', () => {
+    const mix: MixState = { ...DEFAULT_MIX, mode: null, groups: muted(), muted: true };
+    expect(parseMix(serializeMix(mix))).toEqual(mix);
+    expect(saveMix(mix, [], 'Quiet').list[0].groups[0]).not.toHaveProperty('muted');
   });
 });
 

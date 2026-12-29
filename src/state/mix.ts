@@ -41,6 +41,8 @@ export interface GroupState {
   channels: Record<string, Frequency>;
   /** Whether its voices follow other sounds when they can (see LINKS); missing means they do. */
   follow?: boolean;
+  /** Silenced for now, keeping its level. Not an edit, and not kept in saved mixes. */
+  muted?: boolean;
 }
 
 /** A custom mix the user saved under a name. */
@@ -59,6 +61,8 @@ export interface Draft {
 
 export interface MixState {
   master: number;
+  /** Everything silenced, keeping the master volume. */
+  muted?: boolean;
   groups: GroupState[];
   /** Built-in mode the groups came from, if unchanged. */
   mode: string | null;
@@ -76,9 +80,9 @@ export const NAME_LENGTH = 40;
 /** True when the current groups are an unsaved custom mix. */
 export const isCustom = (mix: MixState) => mix.mode === null && mix.savedId === null;
 
-/** Deep copy, safe on Svelte state proxies (which structuredClone rejects). */
+/** Deep copy without mutes, for moving groups in and out of saved mixes. Safe on Svelte state proxies (which structuredClone rejects). */
 export const cloneGroups = (groups: GroupState[]): GroupState[] =>
-  groups.map((g) => ({ ...g, channels: { ...g.channels } }));
+  groups.map(({ muted: _, ...g }) => ({ ...g, channels: { ...g.channels } }));
 
 /** The groups of a mode, as a fresh mix (IDs numbered per group). */
 export function modeGroups(mode: Mode): GroupState[] {
@@ -209,8 +213,13 @@ export function removeGroup(groups: GroupState[], id: string): GroupState[] {
   return groups.filter((g) => g.id !== id);
 }
 
+/** Sets a group's volume. Moving the slider also unmutes it. */
 export function setGroupLevel(groups: GroupState[], id: string, level: number): GroupState[] {
-  return groups.map((g) => (g.id === id ? { ...g, level } : g));
+  return groups.map((g) => (g.id === id ? { ...g, level, muted: undefined } : g));
+}
+
+export function setMuted(groups: GroupState[], id: string, muted: boolean): GroupState[] {
+  return groups.map((g) => (g.id === id ? { ...g, muted: muted || undefined } : g));
 }
 
 export function setChannel(groups: GroupState[], id: string, voice: string, setting: Frequency): GroupState[] {
@@ -274,13 +283,20 @@ export function groupLeaders(groups: GroupState[], group: GroupState): { key: st
   return [...out.values()];
 }
 
-/** Every voice that should be playing, one per group copy and switched-on channel. */
+/**
+ * Every voice that should be playing, one per group copy and switched-on channel.
+ * Muted groups stay, silent and without calls, so what follows them still can.
+ */
 export function engineVoices(groups: GroupState[]): EngineVoice[] {
   const out: EngineVoice[] = [];
   for (const g of groups) {
     for (const [voice, setting] of Object.entries(g.channels)) {
       if (!isOn(setting)) continue;
-      const mix: VoiceMix = { level: g.level, rate: FREQUENCY_RATE[setting], position: g.position };
+      const mix: VoiceMix = {
+        level: g.muted ? 0 : g.level,
+        rate: g.muted ? 0 : FREQUENCY_RATE[setting],
+        position: g.position,
+      };
       const leader = follows(g) ? findLeader(groups, g.id, voice) : null;
       if (leader) mix.follow = { key: leader.key, lag: LINKS[voice].lag, level: LINKS[voice].level };
       out.push({ key: voiceKey(g.id, voice), sound: voice, mix });
@@ -368,6 +384,7 @@ function parseGroups(list: unknown): GroupState[] {
       position: clamp(g.position, -1, 1, 0),
       channels,
       ...(typeof g.follow === 'boolean' && { follow: g.follow }),
+      ...(g.muted === true && { muted: true }),
     });
   }
   return groups;
@@ -394,6 +411,7 @@ export function parseMix(raw: string | null, saved: SavedMix[] = []): MixState {
         : null;
     return {
       master: Math.round(clamp(data.master, 0, 100, DEFAULT_MIX.master)),
+      ...(data.muted === true && { muted: true }),
       groups: parseGroups(data.groups),
       mode,
       savedId,

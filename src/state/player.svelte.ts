@@ -30,6 +30,7 @@ import {
   serializeMix,
   setChannel,
   setFollow,
+  setMuted,
   setGroupLevel,
   type Frequency,
   type Draft,
@@ -79,6 +80,8 @@ function readReports(): ClipReport[] {
 export class Player {
   status: EngineState = $state('stopped');
   master = $state(80);
+  /** Everything silenced, keeping the volume. */
+  muted = $state(false);
   groups: GroupState[] = $state([]);
   /** Current mode ID, if the groups are an unchanged mode. */
   mode: string | null = $state(null);
@@ -115,6 +118,7 @@ export class Player {
     this.savedMixes = parseSaved(readStorage(SAVED_KEY));
     const saved = parseMix(readStorage(STORAGE_KEY), this.savedMixes);
     this.master = saved.master;
+    this.muted = saved.muted ?? false;
     this.groups = saved.groups;
     this.mode = saved.mode;
     this.savedId = saved.savedId;
@@ -124,7 +128,7 @@ export class Player {
       title: 'Birdie',
       onStateChange: (s) => (this.status = s),
     });
-    this.engine.setMaster(this.master);
+    this.engine.setMaster(this.muted ? 0 : this.master);
     this.engine.setTitle(this.title());
     this.sync();
     if (typeof window !== 'undefined') this.timer = setInterval(() => this.tick(), TICK_MS);
@@ -243,10 +247,23 @@ export class Player {
     this.status = this.engine.state;
   }
 
+  /** Sets the volume. Moving the slider also unmutes. */
   setMaster(value: number) {
     this.master = value;
+    this.muted = false;
     this.engine.setMaster(value);
     this.save();
+  }
+
+  toggleMuted() {
+    this.muted = !this.muted;
+    this.engine.setMaster(this.muted ? 0 : this.master);
+    this.save();
+  }
+
+  /** Mutes or unmutes a group. Not an edit, so a mode or saved mix stays selected. */
+  toggleGroupMuted(group: GroupState) {
+    this.set({ ...this.state(), groups: setMuted(this.groups, group.id, !group.muted) });
   }
 
   /** Adds a new copy of a catalogue group. */
@@ -330,6 +347,7 @@ export class Player {
   private state(): MixState {
     return {
       master: this.master,
+      muted: this.muted,
       groups: this.groups,
       mode: this.mode,
       savedId: this.savedId,

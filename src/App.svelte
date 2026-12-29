@@ -3,6 +3,7 @@
   import Credits from './components/Credits.svelte';
   import GroupCard from './components/GroupCard.svelte';
   import ModePicker from './components/ModePicker.svelte';
+  import MuteButton from './components/MuteButton.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
   import { player } from './state/player.svelte';
@@ -24,7 +25,7 @@
       <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
       <span>{player.toggleLabel}</span>
     </button>
-    <label class="master">
+    <label class={['master', { muted: player.muted }]}>
       <span>Volume</span>
       <input
         type="range"
@@ -34,6 +35,7 @@
         oninput={(e) => player.setMaster(+e.currentTarget.value)}
       />
     </label>
+    <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
   </section>
   {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
   {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
@@ -150,9 +152,9 @@
   }
   .transport {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
   }
   .play {
     display: inline-flex;
@@ -177,6 +179,9 @@
     width: 100%;
     height: 2.75rem;
     accent-color: var(--accent);
+  }
+  .master.muted input {
+    opacity: 0.5;
   }
   .error {
     margin: 0;

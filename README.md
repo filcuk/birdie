@@ -12,7 +12,7 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 
 To change the mix:
 
-- Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume.
+- Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything.
 - Each row in a card is one voice. Calls (a robin's song, a frog's croak) can be off, low, moderate or frequent. Continuous sounds (breeze, a stream) are off or on.
 - Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Untick **Follow …** on a card to let its sounds go their own way.
 - **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.

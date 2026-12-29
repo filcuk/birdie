@@ -2,6 +2,7 @@
   // One group in the mix: a single volume, and a row per voice (channel).
   import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
   import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, follows, groupLeaders, isOn, voiceKey, type GroupState } from '../state/mix';
+  import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
 
   let { group }: { group: GroupState } = $props();
@@ -28,17 +29,20 @@
     <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
 
-  <label class="level">
-    <span class="visually-hidden">Volume for {label}</span>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      value={group.level}
-      oninput={(e) => player.setLevel(group.id, +e.currentTarget.value)}
-    />
-    <output>{group.level}</output>
-  </label>
+  <div class="volume">
+    <label class={['level', { muted: group.muted }]}>
+      <span class="visually-hidden">Volume for {label}</span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        value={group.level}
+        oninput={(e) => player.setLevel(group.id, +e.currentTarget.value)}
+      />
+      <output>{group.level}</output>
+    </label>
+    <MuteButton muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
+  </div>
 
   {#if leaders.length}
     <label class="follow">
@@ -176,6 +180,15 @@
     background: transparent;
     color: var(--text-secondary);
     font-size: 1.5rem;
+  }
+  .volume {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .level.muted {
+    opacity: 0.5;
   }
   .level {
     display: grid;
