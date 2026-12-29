@@ -123,6 +123,19 @@ describe('CallQueue', () => {
     }
   });
 
+  it('keeps to the intended average gap, also for rare calls', () => {
+    const rare = { busiestGap: 15, quietestGap: 180 };
+    for (const value of [10, 30, 100]) {
+      const q = new CallQueue(4, rare, seededRng(3));
+      q.reset(value, 0);
+      let count = 0;
+      const seconds = 200_000;
+      for (let now = 0; now < seconds; now += 5) count += q.refill(now).length;
+      const mean = meanGapForSlider(value, rare);
+      expect(Math.abs(seconds / count / mean - 1)).toBeLessThan(0.05);
+    }
+  });
+
   it('varies gaps, pan, level and pitch', () => {
     const q = new CallQueue(4, timing, seededRng(8));
     q.reset(100, 0);

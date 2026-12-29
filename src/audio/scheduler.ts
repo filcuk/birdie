@@ -53,7 +53,11 @@ export interface CallGate {
 export class CallQueue {
   private value = 0;
   private density = 1;
-  private lastTime = 0;
+  /**
+   * When the next call is due. Kept between refills even when it is past the
+   * lookahead: drawing it again each time would favour short gaps.
+   */
+  private nextTime = -Infinity;
   private lastClip = -1;
 
   constructor(
@@ -70,7 +74,11 @@ export class CallQueue {
   reset(value: number, now: number, density = 1) {
     this.value = value;
     this.density = density;
-    this.lastTime = now;
+    this.nextTime = now + this.gap();
+  }
+
+  private gap() {
+    return nextGap(this.value, this.timing, this.rng) / this.density;
   }
 
   /** Plans calls from the last queued one up to `now + lookahead`, leaving out those `gate` drops. */
@@ -78,11 +86,11 @@ export class CallQueue {
     const out: ScheduledCall[] = [];
     if (this.value <= 0 || this.clipCount === 0) return out;
     const until = Math.min(now + this.lookahead, gate?.until ?? Infinity);
-    let t = Math.max(this.lastTime, now);
-    for (;;) {
-      t += nextGap(this.value, this.timing, this.rng) / this.density;
-      if (t > until) break;
-      this.lastTime = t;
+    // Refilled too late, for example after a long timer delay: start again from now.
+    if (this.nextTime < now) this.nextTime = now + this.gap();
+    while (this.nextTime <= until) {
+      const t = this.nextTime;
+      this.nextTime += this.gap();
       if (gate && this.rng() >= gate.chance(t)) continue;
       const clip = pickClip(this.clipCount, this.lastClip, this.rng);
       out.push({
