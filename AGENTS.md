@@ -68,6 +68,13 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/state/activity.ts`: pure helpers for what is sounding, the recent-calls log and clip reports
 - `src/components/`: `Visualiser` (live stacked area per category with legend), `GroupCard` (one volume, a row per voice; the card lights up in its category colour while any voice sounds, and each voice's dot while it sounds), `VoicePicker` (adds groups), `ModePicker` (mode chips), `Credits` (recordings with author, link and licence; synthesised sounds), `ActivityLog` (recent calls with Replay and Report buttons, copyable report list)
 
+## Install and offline
+
+- `public/manifest.webmanifest` and the icons in `public/` are hand-made; `vite-plugin-pwa` is set to `manifest: false` so it does not replace them.
+- `vite-plugin-pwa` generates `sw.js` at build time and precaches the app shell, icons and every clip in `public/sounds/` (about 1.2 MB). Bed and frog sounds are generated in the browser, so they need no files.
+- Updates install in the background (`registerType: 'autoUpdate'`) and take over on the next launch, so playback is never interrupted.
+- The service worker only exists in builds (`npm run build` + `npm run preview`), not in `npm run dev`. Install and offline need HTTPS (or localhost).
+
 ## Recordings
 
 1. Propose recordings with link, author and licence (CC0 or CC BY only); wait for approval.
@@ -80,4 +87,4 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 ## Current state
 
-First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Modes and credits are in. Still to come: offline caching and deployment.
+First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Modes, credits and offline support are in. Still to come: docs and deployment.
