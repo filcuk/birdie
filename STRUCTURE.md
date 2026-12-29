@@ -10,7 +10,8 @@ src/
   App.svelte    page layout and global CSS variables (surfaces, category colours)
 public/         static files copied as is: manifest, icons, bird clips
 design/         icon source and preview
-scripts/        icon generation and clip preparation
+scripts/        icon generation, clip preparation and container image export
+docker/         web server config for the container image
 lab/            sound lab: rounds of sound work, feedback and notes for agents
 input/          original recordings clip review page and lab audio (gitignored)
 ```
@@ -77,5 +78,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `lab/round.mjs`: renders a round and finds which sounds changed
 - `lab/rounds.json`, `lab/feedback.json`, `lab/scores.json`: what changed, what the listener said, the scores
 - `lab/NOTES.md`: method, lessons and next steps for agents
+- `scripts/docker-export.mjs`: builds the container image and saves it as a `.tar`
+- `Dockerfile`, `docker-compose.yml`, `docker/nginx.conf`: container image, how to run it, and its nginx config
 - `.github/workflows/deploy.yml`: manual GitHub Pages deploy
 - `TODO.md`: ideas after v1

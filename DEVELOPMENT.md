@@ -17,6 +17,7 @@ npm install
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve the build locally |
 | `npm run icons` | Regenerate `public/` icons from `design/icon.svg` |
+| `npm run docker:export` | Build the container image and save it as a `.tar` |
 
 `check`, `test` and `build` must pass before a change is done.
 
@@ -88,3 +89,16 @@ Run the `python` commands below with `input/venv/Scripts/python.exe`.
 One-time setup: in the repository settings, under Pages, set the source to **GitHub Actions**.
 
 The build uses relative paths (`base: './'`), so it also works from any other static host: upload the contents of `dist/`. The host must serve HTTPS for install and offline.
+
+### Docker
+
+`npm run docker:export` builds `ghcr.io/filcuk/birdie` from the working tree and saves it to a file. The image is tagged `latest` and with the latest git tag, for example `v0.1.0` in `birdie-v0.1.0.tar`. Without a git tag it is only `latest`, in `birdie-latest.tar`.
+
+To run it on another host, copy the `.tar` and `docker-compose.yml` there, then:
+
+```sh
+docker load -i birdie-v0.1.0.tar
+docker compose up -d --no-build
+```
+
+The app is served on port 8080 over plain HTTP; put a reverse proxy with HTTPS in front of it. Compose runs `latest`; to pin a version, change the tag in `image`. The image is built for `linux/amd64`; for an ARM host, change `platform` in `docker-compose.yml` before exporting.
