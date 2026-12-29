@@ -225,7 +225,14 @@
     const outside = (e: PointerEvent) => {
       if (e.target !== canvas) clear();
     };
-    canvas.addEventListener('pointerdown', point);
+    // A tap or click on a call also picks it out in the activity log.
+    const select = (e: PointerEvent) => {
+      point(e);
+      if (!pointer || !hover?.key) return;
+      const i = Math.round(pointer.x * (LENGTH - 1));
+      player.focusCall(hover.key, player.engine.now() - (LENGTH - 1 - i) / SAMPLES_PER_SECOND);
+    };
+    canvas.addEventListener('pointerdown', select);
     canvas.addEventListener('pointermove', point);
     canvas.addEventListener('pointerleave', leave);
     document.addEventListener('pointerdown', outside);

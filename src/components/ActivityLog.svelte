@@ -1,10 +1,28 @@
 <script lang="ts">
   // Recent calls, newest first, with a flag to report clips that need attention.
+  // Has its own play/pause, so a call can be caught without scrolling back up.
+  // A call picked on the chart is scrolled to and highlighted here.
+  import { tick } from 'svelte';
   import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
-  import { reportText } from '../state/activity';
+  import { eventId, reportText } from '../state/activity';
   import { player } from '../state/player.svelte';
 
   let copied = $state(false);
+  let list: HTMLOListElement | undefined = $state();
+
+  // Scrolls the list itself, not the page, so the chart stays where it is.
+  $effect(() => {
+    const id = player.focused;
+    if (!id || !list) return;
+    void tick().then(() => {
+      const row = [...list!.children].find((el) => (el as HTMLElement).dataset.id === id) as HTMLElement | undefined;
+      if (!row) return;
+      const box = list!.getBoundingClientRect();
+      const at = row.getBoundingClientRect();
+      const target = list!.scrollTop + at.top - box.top - (box.height - at.height) / 2;
+      list!.scrollTo({ top: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  });
 
   /** Label for a reported clip, which belongs to a sound rather than a group copy. */
   const label = (id: string) => {
@@ -29,11 +47,15 @@
   }
 </script>
 
-<details class="activity">
-  <summary>
-    Activity log
+<section class="activity" aria-labelledby="activity-title">
+  <header>
+    <h2 id="activity-title">Activity log</h2>
     {#if player.reports.length}<span class="count">{player.reports.length} reported</span>{/if}
-  </summary>
+    <button class="toggle" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
+      <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
+      {player.toggleLabel}
+    </button>
+  </header>
 
   {#if player.reports.length}
     <section class="reports">
@@ -55,9 +77,9 @@
   {/if}
 
   {#if player.log.length}
-    <ol class="log">
-      {#each player.log as e (`${e.key}:${e.time}`)}
-        <li>
+    <ol class="log" bind:this={list}>
+      {#each player.log as e (eventId(e))}
+        <li data-id={eventId(e)} class={{ focused: player.focused === eventId(e) }} style="--cat: var(--cat-{category(e.sound)})">
           <span class="swatch" style="background: var(--cat-{category(e.sound)})" aria-hidden="true"></span>
           <span class="what">
             {player.eventLabel(e)}
@@ -65,12 +87,12 @@
           </span>
           <time>{ago(e.time)}</time>
           <button
-            class={['flag', { on: player.replaying === `${e.key}:${e.time}` }]}
-            aria-pressed={player.replaying === `${e.key}:${e.time}`}
+            class={['flag', { on: player.replaying === eventId(e) }]}
+            aria-pressed={player.replaying === eventId(e)}
             aria-label="Replay {player.eventLabel(e)} clip {e.clip + 1}"
             onclick={() => player.replay(e)}
           >
-            {player.replaying === `${e.key}:${e.time}` ? 'Stop' : 'Replay'}
+            {player.replaying === eventId(e) ? 'Stop' : 'Replay'}
           </button>
           <button
             class={['flag', { on: player.isReported(e) }]}
@@ -84,9 +106,9 @@
       {/each}
     </ol>
   {:else}
-    <p class="empty">Calls appear here as they play. Beds play continuously and are not listed.</p>
+    <p class="empty">Calls appear here as they play. Beds play continuously and are not listed. Tap a call on the chart to find it here.</p>
   {/if}
-</details>
+</section>
 
 <style>
   .activity {
@@ -94,12 +116,27 @@
     background: var(--surface-2);
     padding: 0 0.75rem;
   }
-  summary {
+  header {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    min-height: 2.75rem;
-    cursor: pointer;
+    min-height: 3rem;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 1.25rem;
+    background: var(--accent);
+    color: var(--on-accent);
     font-weight: 600;
   }
   .count {
@@ -155,11 +192,25 @@
     padding-bottom: 0.75rem;
   }
   .log li {
+    border-radius: 0.4rem;
+    box-shadow: inset 0 0 0 2px transparent;
+    transition: box-shadow 0.6s ease-out, background 0.6s ease-out;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.25rem 0;
+    padding: 0.25rem 0.35rem;
     font-size: 0.9rem;
+  }
+  /* Picked on the chart. */
+  .log li.focused {
+    background: color-mix(in srgb, var(--cat) 15%, transparent);
+    box-shadow: inset 0 0 0 2px var(--cat);
+    transition-duration: 0.1s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .log li {
+      transition: none;
+    }
   }
   .what {
     flex: 1;

@@ -9,8 +9,6 @@
 
   let picking = $state(false);
   let showCredits = $state(false);
-
-  const buttonLabel = $derived(player.status === 'loading' ? 'Loading…' : player.playing ? 'Pause' : 'Play');
 </script>
 
 <main>
@@ -22,9 +20,9 @@
   <ModePicker />
 
   <section class="transport">
-    <button class="play" onclick={() => player.toggle()} aria-label={buttonLabel}>
+    <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
       <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
-      <span>{buttonLabel}</span>
+      <span>{player.toggleLabel}</span>
     </button>
     <label class="master">
       <span>Volume</span>

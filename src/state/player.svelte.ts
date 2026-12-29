@@ -7,7 +7,7 @@
 import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
 import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
-import { makeReport, sameClip, sounding, started, type ClipReport } from './activity';
+import { eventAt, eventId, makeReport, sameClip, sounding, started, type ClipReport } from './activity';
 import {
   addGroup,
   applyMode,
@@ -42,7 +42,10 @@ const STORAGE_KEY = 'birdie.mix.v2';
 const REPORTS_KEY = 'birdie.reports';
 // Saved mixes live under their own key, so a broken current mix never takes them with it.
 const SAVED_KEY = 'birdie.saved.v1';
-const LOG_LENGTH = 30;
+// Enough to cover the chart's 30 s window, so any call on it can be found in the log.
+const LOG_LENGTH = 60;
+/** How long a log entry stays highlighted after picking it on the chart. */
+const FOCUS_MS = 3000;
 const TICK_MS = 100;
 const SOUNDS_BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
 
@@ -97,6 +100,9 @@ export class Player {
   replaying: string | null = $state(null);
   /** Paused by the app because nothing playable is on; resumes when something is added. */
   autoPaused = $state(false);
+  /** `key:time` of the log entry picked on the chart, highlighted for a moment. */
+  focused: string | null = $state(null);
+  private focusTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** "Robin", "Robin 2", … by group ID. */
   readonly labels = $derived(groupLabels(this.groups));
@@ -163,9 +169,22 @@ export class Player {
     return group ? `${group} · ${voice.name}` : voiceLabel(voice);
   }
 
+  /**
+   * Highlights the logged call of voice `key` heard at audio time `time`, if there
+   * is one. Returns whether it found one.
+   */
+  focusCall(key: string, time: number): boolean {
+    const event = eventAt(this.log, key, time, this.engine.now());
+    if (!event) return false;
+    clearTimeout(this.focusTimer);
+    this.focused = eventId(event);
+    this.focusTimer = setTimeout(() => (this.focused = null), FOCUS_MS);
+    return true;
+  }
+
   /** Replays a logged call on its own, ducking the main mix; a second tap stops it. */
   async replay(event: CallEvent) {
-    const id = `${event.key}:${event.time}`;
+    const id = eventId(event);
     if (this.replaying === id) {
       this.engine.stopAudition();
       return;
@@ -198,6 +217,11 @@ export class Player {
 
   get playing() {
     return this.status === 'playing' || this.status === 'loading';
+  }
+
+  /** Label for the play/pause buttons. */
+  get toggleLabel() {
+    return this.status === 'loading' ? 'Loading…' : this.playing ? 'Pause' : 'Play';
   }
 
   canPlay(voice: string) {

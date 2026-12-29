@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CallEvent } from '../audio/engine';
 import type { CallSound } from '../data/sounds';
-import { makeReport, reportText, sameClip, sounding, started } from './activity';
+import { eventAt, makeReport, reportText, sameClip, sounding, started } from './activity';
 
 const ev = (sound: string, time: number, duration = 1, clip = 0): CallEvent => ({
   key: `g#1/${sound}`,
@@ -65,5 +65,25 @@ describe('reports', () => {
   it('matches by voice and clip', () => {
     expect(sameClip({ voice: 'a', clip: 1 }, { voice: 'a', clip: 1 })).toBe(true);
     expect(sameClip({ voice: 'a', clip: 1 }, { voice: 'a', clip: 2 })).toBe(false);
+  });
+});
+
+describe('eventAt', () => {
+  const events = [ev('a', 0, 2), ev('b', 1, 1), ev('a', 5, 1), ev('a', 20, 1)];
+
+  it('finds the call of that voice sounding at the time', () => {
+    expect(eventAt(events, 'g#1/a', 1, 10)).toBe(events[0]);
+    expect(eventAt(events, 'g#1/a', 5.5, 10)).toBe(events[2]);
+  });
+
+  it('falls back to the nearest call within the tolerance', () => {
+    expect(eventAt(events, 'g#1/a', 3, 10)).toBe(events[0]);
+    expect(eventAt(events, 'g#1/a', 4.5, 10)).toBe(events[2]);
+    expect(eventAt(events, 'g#1/a', 12, 10)).toBeUndefined();
+  });
+
+  it('ignores other voices and calls not started yet', () => {
+    expect(eventAt(events, 'g#1/b', 5, 10)).toBeUndefined();
+    expect(eventAt(events, 'g#1/a', 19.5, 10)).toBeUndefined();
   });
 });

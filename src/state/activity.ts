@@ -61,3 +61,31 @@ export function reportText(reports: readonly ClipReport[]): string {
     })
     .join('\n');
 }
+
+/**
+ * The call of voice `key` heard at `time`: the one sounding then, or else the
+ * one starting nearest to it within `tolerance` seconds (the chart lags and
+ * smooths a little). Calls queued for after `now` are ignored.
+ */
+export function eventAt(
+  events: readonly CallEvent[],
+  key: string,
+  time: number,
+  now: number,
+  tolerance = 2,
+): CallEvent | undefined {
+  let best: CallEvent | undefined;
+  let bestGap = Infinity;
+  for (const e of events) {
+    if (e.key !== key || e.time > now) continue;
+    const gap = time < e.time ? e.time - time : Math.max(0, time - (e.time + e.duration));
+    if (gap < bestGap || (gap === bestGap && gap === 0)) {
+      best = e;
+      bestGap = gap;
+    }
+  }
+  return bestGap <= tolerance ? best : undefined;
+}
+
+/** Log entry ID, unique per call. */
+export const eventId = (e: CallEvent) => `${e.key}:${e.time}`;

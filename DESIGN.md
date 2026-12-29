@@ -51,7 +51,8 @@ Decisions to respect when contributing.
 ## Visual
 
 - Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, with separate light and dark values. They were checked as a set with a palette validator for colour-vision deficiency; wind is a slate gray by request, which the validator's chroma check flags.
-- The chart draws one band per channel, in shades of its category colour (`SHADES` in `src/components/visualiser.ts`: four steps, reused if a category has more channels). A channel keeps its shade while it is on the chart. Pointing at or tapping the chart names the channel there and everything else sounding at that moment.
+- The chart draws one band per channel, in shades of its category colour (`SHADES` in `src/components/visualiser.ts`: four steps, reused if a category has more channels). A channel keeps its shade while it is on the chart. Pointing at or tapping the chart names the channel there and everything else sounding at that moment. Tapping or clicking a call also highlights it in the activity log for a few seconds, scrolling the log list but not the page.
+- The activity log is always open and has its own play/pause, so a call can be caught without scrolling up. It keeps the last 60 calls, enough to cover the chart's window.
 - Every colour appears next to a text label, so no meaning depends on colour alone.
 - A group card lights up in its category colour while any of its voices sounds.
 
