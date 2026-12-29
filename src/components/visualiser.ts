@@ -49,3 +49,37 @@ export function bandAt(heights: readonly number[], value: number): number {
   }
   return -1;
 }
+
+/** Range of the peak meter. It goes above 0 dB to show how far over the mix would be without the peak guard. */
+export const METER_MIN_DB = -48;
+export const METER_MAX_DB = 6;
+/** Where the meter turns amber and red. Red is where the peak guard starts rounding off (0.8, see curves.ts). */
+export const METER_ZONES = { amber: -12, red: -2 };
+/** How long the peak line sticks, then how fast it and the bar fall (dB per second). */
+const HOLD_SECONDS = 1.5;
+const HOLD_FALL = 20;
+const LEVEL_FALL = 30;
+
+/** One bar of the peak meter, in dB. */
+export interface MeterBar {
+  level: number;
+  /** The peak line. */
+  held: number;
+  /** Seconds the line still sticks. */
+  hold: number;
+}
+
+export const SILENT_METER: MeterBar = { level: METER_MIN_DB, held: METER_MIN_DB, hold: 0 };
+
+/** Moves a meter bar on by `seconds`: jumps up to a new peak (0–1), else falls; the line sticks first. */
+export function meterStep(bar: MeterBar, peak: number, seconds: number): MeterBar {
+  const db = peak > 0 ? Math.max(METER_MIN_DB, 20 * Math.log10(peak)) : METER_MIN_DB;
+  const level = Math.max(db, bar.level - LEVEL_FALL * seconds);
+  if (db > METER_MIN_DB && db >= bar.held) return { level, held: db, hold: HOLD_SECONDS };
+  if (bar.hold > seconds) return { level, held: bar.held, hold: bar.hold - seconds };
+  return { level, held: Math.max(level, bar.held - HOLD_FALL * (seconds - bar.hold)), hold: 0 };
+}
+
+/** Height (0–1) of a dB value on the meter. */
+export const meterHeight = (db: number) =>
+  Math.min(1, Math.max(0, (db - METER_MIN_DB) / (METER_MAX_DB - METER_MIN_DB)));

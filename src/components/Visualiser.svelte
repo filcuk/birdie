@@ -7,6 +7,7 @@
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
   import { voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
+  import PeakMeter from './PeakMeter.svelte';
   import { bandAt, displayLevel, freeSlot, shade, smooth } from './visualiser';
 
   const HISTORY_SECONDS = 30;
@@ -258,31 +259,36 @@
 </script>
 
 <figure class="visualiser" aria-label="What is playing, by channel, over the last {HISTORY_SECONDS} seconds">
-  <div class="plot">
-    <canvas bind:this={canvas}></canvas>
-    {#if player.status === 'stopped' && shown.length}
-      <p class="hint">Press play to see what is playing.</p>
-    {:else if hover}
-      <div
-        class="tooltip"
-        style={hover.x < 0.5
-          ? `left: calc(${hover.x * 100}% + 0.6rem)`
-          : `right: calc(${(1 - hover.x) * 100}% + 0.6rem)`}
-      >
-        <div class="when">{hover.secondsAgo === 0 ? 'Now' : `${hover.secondsAgo} s ago`}</div>
-        {#each hover.rows as row (row.key)}
-          <div class={["row", { here: row.key === hover.key }]}>
-            <span class="key" style="background: {row.colour}"></span>{row.label}
+  <div class="chart">
+    <div class="history">
+      <div class="plot">
+        <canvas bind:this={canvas}></canvas>
+        {#if player.status === 'stopped' && shown.length}
+          <p class="hint">Press play to see what is playing.</p>
+        {:else if hover}
+          <div
+            class="tooltip"
+            style={hover.x < 0.5
+              ? `left: calc(${hover.x * 100}% + 0.6rem)`
+              : `right: calc(${(1 - hover.x) * 100}% + 0.6rem)`}
+          >
+            <div class="when">{hover.secondsAgo === 0 ? 'Now' : `${hover.secondsAgo} s ago`}</div>
+            {#each hover.rows as row (row.key)}
+              <div class={["row", { here: row.key === hover.key }]}>
+                <span class="key" style="background: {row.colour}"></span>{row.label}
+              </div>
+            {:else}
+              <div class="row">Quiet</div>
+            {/each}
           </div>
-        {:else}
-          <div class="row">Quiet</div>
-        {/each}
+        {/if}
       </div>
-    {/if}
-  </div>
-  <div class="axis" aria-hidden="true">
-    <span>{HISTORY_SECONDS} s ago</span>
-    <span>{player.status === 'playing' ? 'now' : player.status === 'paused' ? 'paused' : ''}</span>
+      <div class="axis" aria-hidden="true">
+        <span>{HISTORY_SECONDS} s ago</span>
+        <span>{player.status === 'playing' ? 'now' : player.status === 'paused' ? 'paused' : ''}</span>
+      </div>
+    </div>
+    <PeakMeter />
   </div>
   {#if shown.length}
     <figcaption class="legend">
@@ -298,6 +304,14 @@
 <style>
   .visualiser {
     margin: 0;
+  }
+  .chart {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+  }
+  .history {
+    min-width: 0;
   }
   .plot {
     position: relative;

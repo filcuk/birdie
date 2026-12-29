@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { bandAt, displayLevel, freeSlot, SHADES, shade, smooth } from '../components/visualiser';
+import {
+  bandAt,
+  displayLevel,
+  freeSlot,
+  METER_MIN_DB,
+  METER_ZONES,
+  meterHeight,
+  meterStep,
+  SHADES,
+  shade,
+  SILENT_METER,
+  smooth,
+} from '../components/visualiser';
+import { softPeak } from '../audio/curves';
 import { GROUPS, GROUPS_BY_ID, VOICES, VOICES_BY_ID } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
 import { LINKS } from '../data/links';
@@ -395,6 +408,39 @@ describe('visualiser helpers', () => {
 
   it('rises faster than it falls', () => {
     expect(smooth(0, 1)).toBeGreaterThan(1 - smooth(1, 0));
+  });
+});
+
+describe('peak meter', () => {
+  it('jumps to a peak, holds the line, then lets it fall to the bottom', () => {
+    let bar = meterStep(SILENT_METER, 0.5, 0.02);
+    expect(bar.level).toBeCloseTo(-6.02, 1);
+    expect(bar.held).toBe(bar.level);
+    const top = bar.held;
+    for (let i = 0; i < 10; i++) bar = meterStep(bar, 0, 0.1);
+    expect(bar.held).toBe(top);
+    expect(bar.level).toBeLessThan(top - 20);
+    for (let i = 0; i < 10; i++) bar = meterStep(bar, 0, 0.1);
+    expect(bar.held).toBeLessThan(top);
+    for (let i = 0; i < 50; i++) bar = meterStep(bar, 0, 0.1);
+    expect(bar).toEqual(SILENT_METER);
+  });
+
+  it('never puts the line below the bar, and restarts the hold on a new peak', () => {
+    let bar = SILENT_METER;
+    for (const peak of [0.1, 0.9, 0.3, 0.3, 1.5, 0.2, 0.2]) {
+      bar = meterStep(bar, peak, 0.8);
+      expect(bar.held).toBeGreaterThanOrEqual(bar.level);
+    }
+    expect(meterStep(bar, 2, 0.02).held).toBeCloseTo(6.02, 1);
+  });
+
+  it('turns red where the peak guard starts', () => {
+    const over = (db: number) => 10 ** (db / 20);
+    expect(softPeak(over(METER_ZONES.red - 0.1))).toBe(over(METER_ZONES.red - 0.1));
+    expect(softPeak(over(METER_ZONES.red + 0.1))).toBeLessThan(over(METER_ZONES.red + 0.1));
+    expect(meterHeight(METER_MIN_DB)).toBe(0);
+    expect(meterHeight(20)).toBe(1);
   });
 });
 

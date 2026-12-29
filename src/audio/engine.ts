@@ -6,6 +6,7 @@
 //              beds:  source → drifting filter → drifting level → voice gain
 //              then:  level meter → limiter (calls) or fixed gain (beds)
 //                     → master gain → fade gain → peak guard → output
+//              The peak meter listens just before the peak guard.
 //
 // Beds skip the limiter: it would turn them down on every loud call, and even on
 // their own noise peaks, which makes steady noise sound jittery.
@@ -119,6 +120,9 @@ interface Channel {
   queued: Set<Queued>;
 }
 
+/** Samples per peak reading (about 45 ms), long enough that no peak falls between two animation frames. */
+const PEAK_SIZE = 2048;
+
 /** Samples per level reading (about 20 ms). */
 const METER_SIZE = 1024;
 
@@ -147,6 +151,9 @@ export class AudioEngine {
   private loading = new Set<string>();
   private buffers = new Map<string, Promise<AudioBuffer[]>>();
   private readonly meterData = new Float32Array(METER_SIZE);
+  /** Left and right, for the peak meter. */
+  private peakMeters: AnalyserNode[] = [];
+  private readonly peakData = new Float32Array(PEAK_SIZE);
   private history: CallEvent[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Bumped on every play/pause/close so stale async work can tell it is out of date. */
@@ -244,6 +251,23 @@ export class AudioEngine {
       out.set(key, Math.sqrt(sum / METER_SIZE));
     }
     return out;
+  }
+
+  /**
+   * Loudest sample just now, left and right, for the peak meter. Measured before
+   * the peak guard, so it goes above 1 when the mix is too loud. Includes auditioned clips.
+   */
+  peaks(): [number, number] {
+    // A suspended context keeps returning its last samples.
+    if (this.ctx?.state !== 'running') return [0, 0];
+    const [left = 0, right = 0] = this.peakMeters.map((meter) => {
+      meter.getFloatTimeDomainData(this.peakData);
+      let max = 0;
+      for (const x of this.peakData) max = Math.max(max, Math.abs(x));
+      // The signal is halved on its way into the peak guard.
+      return max * 2;
+    });
+    return [left, right];
   }
 
   /** Current audio clock time, seconds (0 before the first play). */
@@ -383,6 +407,7 @@ export class AudioEngine {
     this.masterGain = this.fadeGain = null;
     this.inputs = null;
     this.output = null;
+    this.peakMeters = [];
     this.setState('stopped');
     await ctx?.close();
   }
@@ -411,10 +436,21 @@ export class AudioEngine {
     // The curve covers inputs up to ±2, so halve the signal on the way in.
     const halve = ctx.createGain();
     halve.gain.value = 0.5;
+    // Always stereo, so a mono clip on its own still reaches both sides of the meter.
+    halve.channelCount = 2;
+    halve.channelCountMode = 'explicit';
     const guard = ctx.createWaveShaper();
     guard.curve = peakGuardCurve();
     masterGain.connect(fadeGain).connect(halve).connect(guard);
     this.output = halve;
+    const sides = ctx.createChannelSplitter(2);
+    halve.connect(sides);
+    this.peakMeters = [0, 1].map((side) => {
+      const meter = ctx.createAnalyser();
+      meter.fftSize = PEAK_SIZE;
+      sides.connect(meter, side);
+      return meter;
+    });
     this.masterGain = masterGain;
     this.fadeGain = fadeGain;
 

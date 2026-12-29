@@ -21,7 +21,7 @@ To change the mix:
 
 Your mixes, the latest unsaved mix and the volume are kept on the device.
 
-The chart shows what has been playing over the last 30 seconds, one colour per kind of sound and a shade for each channel. Point at it or tap it to see what was playing at that moment; tapping a call also highlights it in the **Activity log**, which lists recent calls and has its own play/pause button. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on.
+The chart shows what has been playing over the last 30 seconds, one colour per kind of sound and a shade for each channel. Point at it or tap it to see what was playing at that moment; tapping a call also highlights it in the **Activity log**, which lists recent calls and has its own play/pause button. The bars to its right show how loud the whole mix is, left and right; if they often reach red, turn the volume or a few sounds down. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on.
 
 ## Install
 
