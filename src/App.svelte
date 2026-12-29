@@ -1,7 +1,7 @@
 <script lang="ts">
   import ActivityLog from './components/ActivityLog.svelte';
   import Credits from './components/Credits.svelte';
-  import GroupCard from './components/GroupCard.svelte';
+  import GroupList from './components/GroupList.svelte';
   import ModePicker from './components/ModePicker.svelte';
   import MuteButton from './components/MuteButton.svelte';
   import Visualiser from './components/Visualiser.svelte';
@@ -53,11 +53,7 @@
   <Visualiser />
 
   <section class="mix">
-    <ul class="groups">
-      {#each player.groups as group (group.id)}
-        <GroupCard {group} />
-      {/each}
-    </ul>
+    <GroupList />
     <button class="add" onclick={() => (picking = true)}>+ Add a sound</button>
   </section>
 
@@ -240,13 +236,7 @@
   }
   .mix {
     display: grid;
-    gap: 0.75rem;
-  }
-  .groups {
-    display: grid;
-    gap: 0.6rem;
-    margin: 0;
-    padding: 0;
+    gap: 0.5rem;
   }
   .add {
     min-height: 3rem;

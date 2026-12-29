@@ -45,6 +45,7 @@ import {
   setChannel,
   setFollow,
   setMuted,
+  moveGroup,
   keepSolo,
   toggleSolo,
   findLeader,
@@ -119,6 +120,17 @@ describe('groups', () => {
   it('starts new groups with their first playable voice on', () => {
     expect(defaultChannels(GROUPS_BY_ID.get('birds-robin')!, canPlay)).toEqual({ 'birds-robin-song': 'moderate' });
     expect(defaultChannels(GROUPS_BY_ID.get('wind')!, canPlay)).toEqual({ 'wind-breeze': 'moderate' });
+  });
+
+  it('moves a group up or down, keeping the names of copies', () => {
+    const groups = addGroup(addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay), 'birds-robin', canPlay);
+    const ids = (list: GroupState[]) => list.map((g) => g.id);
+    const up = moveGroup(groups, 'birds-robin#2', 0);
+    expect(ids(up)).toEqual(['birds-robin#2', 'birds-robin#1', 'wind#1']);
+    expect(groupLabels(up).get('birds-robin#2')).toBe('Robin 2');
+    expect(ids(moveGroup(groups, 'birds-robin#1', 2))).toEqual(['wind#1', 'birds-robin#2', 'birds-robin#1']);
+    expect(moveGroup(groups, 'wind#1', 1)).toBe(groups);
+    expect(moveGroup(groups, 'nope', 1)).toBe(groups);
   });
 
   it('labels copies Robin, Robin 2, …', () => {

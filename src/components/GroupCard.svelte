@@ -1,7 +1,7 @@
 <script lang="ts">
   // One group in the mix: a single volume, and a row per voice (channel).
   import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
-  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, follows, groupLeaders, isOn, voiceKey, type GroupState } from '../state/mix';
+  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type GroupState } from '../state/mix';
   import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
 
@@ -26,10 +26,6 @@
       {#if showCategory}<span class="category">{category.name}</span>{/if}
       <span class="name">{label}</span>
     </span>
-    <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
-  </div>
-
-  <div class="volume">
     <label class={['level', { muted: group.muted }]}>
       <span class="visually-hidden">Volume for {label}</span>
       <input
@@ -42,6 +38,7 @@
       <output>{group.level}</output>
     </label>
     <MuteButton muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
+    <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
 
   {#if leaders.length}
@@ -111,15 +108,16 @@
           <button
             role="radio"
             aria-checked={(group.channels[id] ?? 'off') === f}
+            aria-label={FREQUENCY_LABELS[f]}
             class={{ active: (group.channels[id] ?? 'off') === f }}
             onclick={() => player.setChannel(group.id, id, f)}
           >
-            {FREQUENCY_LABELS[f]}
+            {FREQUENCY_SHORT[f]}
           </button>
         {/each}
       </div>
     {:else}
-      <div class="segments two" role="radiogroup" aria-label="{label} {name}">
+      <div class="segments" role="radiogroup" aria-label="{label} {name}">
         <button
           role="radio"
           aria-checked={!isOn(group.channels[id])}
@@ -143,100 +141,112 @@
 
 <style>
   .group {
+    /* Height of every control in the card: small, but still easy to hit with a finger. */
+    --control: 2.1rem;
     list-style: none;
-    padding: 0.75rem;
-    border-radius: 0.75rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.6rem;
     background: var(--surface-2);
     display: grid;
-    gap: 0.5rem;
+    gap: 0.2rem;
     box-shadow: inset 0 0 0 2px transparent;
     transition: box-shadow 0.25s ease-out;
+  }
+  @media (pointer: fine) {
+    .group {
+      --control: 1.75rem;
+    }
   }
   /* Lit in the category colour while any of its voices is sounding. */
   .group.active {
     box-shadow: inset 0 0 0 2px var(--cat);
     transition-duration: 0.05s;
   }
+  /* Fixed columns, so the sliders line up from card to card. */
   .head {
-    display: flex;
+    display: grid;
+    grid-template-columns: 0.4rem 6.25rem minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.5rem;
   }
   .swatch {
-    flex: none;
-    width: 0.9rem;
-    height: 2.2rem;
-    border-radius: 0.25rem;
+    height: 1.7rem;
+    border-radius: 0.2rem;
     background: var(--cat);
   }
   .group.active .swatch {
-    box-shadow: 0 0 0.6rem var(--cat);
+    box-shadow: 0 0 0.5rem var(--cat);
   }
   .names {
     display: grid;
-    flex: 1;
     min-width: 0;
+    line-height: 1.15;
   }
   .category {
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     color: var(--text-secondary);
   }
   .name {
+    font-size: 0.95rem;
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .remove {
-    flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2rem;
+    height: var(--control);
+    margin-left: -0.25rem;
+    padding: 0;
     border: none;
-    border-radius: 50%;
+    border-radius: 0.4rem;
     background: transparent;
     color: var(--text-secondary);
-    font-size: 1.5rem;
+    font-size: 1.3rem;
+    line-height: 1;
   }
-  .volume {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+  .level {
+    display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.5rem;
   }
   .level.muted {
     opacity: 0.5;
   }
-  .level {
-    display: grid;
-    grid-template-columns: 1fr 2.5rem;
-    align-items: center;
-    gap: 0.5rem;
-  }
   .level input {
-    width: 100%;
-    height: 2.75rem;
+    flex: 1;
+    min-width: 0;
+    height: var(--control);
+    margin: 0;
     accent-color: var(--accent);
   }
   output {
+    width: 1.8rem;
     text-align: right;
+    font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
   }
+  /* On a phone the slider needs the room more than its number does. */
+  @media (max-width: 30rem) {
+    output {
+      display: none;
+    }
+  }
   .channels {
     display: grid;
-    gap: 0.4rem;
+    gap: 0.2rem;
     margin: 0;
     padding: 0;
   }
   .channel {
     list-style: none;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0.3rem 0.5rem;
-  }
-  .later summary {
-    min-height: 2.25rem;
     display: flex;
     align-items: center;
-    font-size: 0.85rem;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .later summary {
+    padding: 0.2rem 0;
+    font-size: 0.75rem;
     color: var(--text-secondary);
     cursor: pointer;
   }
@@ -244,8 +254,9 @@
     opacity: 0.6;
   }
   .dot {
-    width: 0.55rem;
-    height: 0.55rem;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
     border-radius: 50%;
     background: var(--surface-3);
     transition: background 0.25s ease-out;
@@ -259,18 +270,19 @@
     transition-duration: 0.05s;
   }
   .channel-name {
-    justify-self: start;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    margin-left: -0.5rem;
-    padding: 0 0.75rem 0 0.5rem;
+    gap: 0.4rem;
+    min-width: 0;
+    min-height: var(--control);
+    margin-left: -0.35rem;
+    padding: 0 0.5rem 0 0.35rem;
     border: none;
-    border-radius: 0.5rem;
+    border-radius: 0.4rem;
     background: transparent;
     color: var(--text-primary);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
+    line-height: 1.1;
     text-align: left;
   }
   .channel-name:disabled {
@@ -291,47 +303,43 @@
     opacity: 0.5;
   }
   small {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: var(--text-secondary);
   }
   .segments {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 2px;
-    border-radius: 0.5rem;
+    flex: none;
+    display: flex;
+    gap: 1px;
+    border-radius: 0.4rem;
     overflow: hidden;
   }
-  /* Beds: a small On/Off on the name's row. */
-  .segments.two {
-    grid-column: 2;
-    grid-template-columns: repeat(2, 3.5rem);
-  }
-  .follow {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-  .follow input {
-    width: 1.2rem;
-    height: 1.2rem;
-    margin: 0;
-    accent-color: var(--accent);
-  }
   .segments button {
-    min-height: 2.75rem;
+    width: 2.6rem;
+    height: var(--control);
+    padding: 0;
     border: none;
     background: var(--surface-3);
     color: var(--text-primary);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
   .segments button.active {
     background: var(--accent);
     color: var(--on-accent);
     font-weight: 600;
+  }
+  .follow {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--control);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .follow input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--accent);
   }
   @media (prefers-reduced-motion: reduce) {
     .group,

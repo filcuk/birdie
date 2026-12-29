@@ -60,6 +60,8 @@ Decisions to respect when contributing.
 - Right of the chart, a peak meter shows the whole mix, left and right, measured just before the peak guard. The bar falls quickly; a line sticks at the latest peak for 1.5 s and its value is written below. Amber starts at -12 dB. Red starts at -2 dB, where the peak guard begins rounding off, so red means the mix is too loud. It uses fixed status colours, not category colours, with dB marks so it does not depend on colour.
 - The activity log is always open and has its own play/pause, so a call can be caught without scrolling up. It keeps the last 60 calls, enough to cover the chart's window.
 - Every colour appears next to a text label, so no meaning depends on colour alone.
+- Group cards are compact: name, volume, Mute and remove share one line, and each voice is one line with its controls beside the name. Controls are 2.1rem high on touch screens and 1.75rem with a mouse. Call frequencies read Off, Low, Mid, High to fit.
+- Groups are reordered in a separate mode (Rearrange) that shows a short row per group. A finger drags only by the handle, so the rest still scrolls; the arrow keys work on the handle too. A new order is an edit like any other. Copies keep their names ("Robin 2") when moved.
 - A group card lights up in its category colour while any of its voices sounds.
 
 ## Install and offline

@@ -25,6 +25,7 @@ import {
   engineVoices,
   groupLabels,
   groupOfKey,
+  moveGroup,
   keepSolo,
   toggleSolo,
   parseMix,
@@ -289,6 +290,12 @@ export class Player {
 
   remove(id: string) {
     this.change(removeGroup(this.groups, id));
+  }
+
+  /** Moves a group to position `to` in the list. */
+  move(id: string, to: number) {
+    const groups = moveGroup(this.groups, id, to);
+    if (groups !== this.groups) this.change(groups);
   }
 
   setLevel(id: string, level: number) {

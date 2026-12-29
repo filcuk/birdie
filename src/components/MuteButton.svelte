@@ -8,13 +8,14 @@
 
 <style>
   button {
-    width: 4.25rem;
-    min-height: 2.75rem;
+    width: 3.4rem;
+    min-height: var(--control, 2.75rem);
+    padding: 0;
     border: none;
-    border-radius: 0.5rem;
+    border-radius: 0.4rem;
     background: var(--surface-3);
     color: var(--text-primary);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
   .muted {
     background: var(--accent);

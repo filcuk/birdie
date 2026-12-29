@@ -16,6 +16,14 @@ export const FREQUENCY_LABELS: Record<Frequency, string> = {
   frequent: 'Frequent',
 };
 
+/** Short enough to sit beside the voice's name. */
+export const FREQUENCY_SHORT: Record<Frequency, string> = {
+  off: 'Off',
+  low: 'Low',
+  moderate: 'Mid',
+  frequent: 'High',
+};
+
 /** Engine call rate (0–100) for each frequency step. */
 export const FREQUENCY_RATE: Record<Frequency, number> = {
   off: 0,
@@ -213,6 +221,15 @@ export function removeGroup(groups: GroupState[], id: string): GroupState[] {
   return groups.filter((g) => g.id !== id);
 }
 
+/** Moves a group to position `to` in the list. */
+export function moveGroup(groups: GroupState[], id: string, to: number): GroupState[] {
+  const from = groups.findIndex((g) => g.id === id);
+  if (from < 0 || from === to) return groups;
+  const out = groups.filter((g) => g.id !== id);
+  out.splice(to, 0, groups[from]);
+  return out;
+}
+
 /** Sets a group's volume. Moving the slider also unmutes it. */
 export function setGroupLevel(groups: GroupState[], id: string, level: number): GroupState[] {
   return groups.map((g) => (g.id === id ? { ...g, level, muted: undefined } : g));
@@ -236,11 +253,15 @@ export const follows = (group: GroupState) => group.follow ?? true;
 
 export const isOn = (setting: Frequency | undefined) => setting !== undefined && setting !== 'off';
 
-/** Display names: "Robin", then "Robin 2", "Robin 3" for further copies, in mix order. */
+/**
+ * Display names: "Robin", then "Robin 2", "Robin 3" for further copies, in the
+ * order they were added, so rearranging does not swap their names.
+ */
 export function groupLabels(groups: GroupState[]): Map<string, string> {
   const seen = new Map<string, number>();
   const out = new Map<string, string>();
-  for (const g of groups) {
+  const copy = (g: GroupState) => Number(g.id.split('#')[1]) || 0;
+  for (const g of [...groups].sort((a, b) => copy(a) - copy(b))) {
     const n = (seen.get(g.group) ?? 0) + 1;
     seen.set(g.group, n);
     const name = GROUPS_BY_ID.get(g.group)?.name ?? g.group;
