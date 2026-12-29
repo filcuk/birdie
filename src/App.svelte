@@ -1,137 +1,172 @@
 <script lang="ts">
-  // Temporary dev page for listening to the engine. Replaced by the real interface in plan step 5.
-  import { AudioEngine, type EngineState, type OutputRoute } from './audio/engine';
-  import { SOUNDS } from './data/sounds';
+  import ChannelRow from './components/ChannelRow.svelte';
+  import Visualiser from './components/Visualiser.svelte';
+  import VoicePicker from './components/VoicePicker.svelte';
+  import { player } from './state/player.svelte';
 
-  const defaults: Record<string, number> = {
-    wind: 40,
-    leaves: 30,
-    water: 0,
-    'bird-high': 60,
-    'bird-low': 40,
-    frog: 0,
-  };
+  let picking = $state(false);
 
-  let route: OutputRoute = $state('element');
-  let values: Record<string, number> = $state({ ...defaults });
-  let master = $state(80);
-  let engineState: EngineState = $state('stopped');
-  let error = $state('');
-  let engine: AudioEngine | null = null;
-
-  function getEngine() {
-    if (!engine) {
-      engine = new AudioEngine(SOUNDS, {
-        route,
-        title: 'Birdie (dev)',
-        onStateChange: (s) => (engineState = s),
-      });
-      engine.setMaster(master);
-      for (const [id, v] of Object.entries(values)) engine.setValue(id, v);
-    }
-    return engine;
-  }
-
-  async function toggle() {
-    error = '';
-    try {
-      await getEngine().toggle();
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    }
-  }
-
-  async function reset() {
-    await engine?.close();
-    engine = null;
-  }
-
-  function setValue(id: string, v: number) {
-    values[id] = v;
-    engine?.setValue(id, v);
-  }
-
-  function setMaster(v: number) {
-    master = v;
-    engine?.setMaster(v);
-  }
+  const buttonLabel = $derived(player.status === 'loading' ? 'Loading…' : player.playing ? 'Pause' : 'Play');
 </script>
 
 <main>
-  <h1>Birdie engine (dev)</h1>
-  <p>Generated stand-in sounds. Recordings come in a later step.</p>
+  <header>
+    <h1>Birdie</h1>
+  </header>
 
-  <fieldset disabled={engineState !== 'stopped'}>
-    <legend>Output route</legend>
-    <label><input type="radio" bind:group={route} value="element" /> Through an audio element</label>
-    <label><input type="radio" bind:group={route} value="direct" /> Direct to output</label>
-  </fieldset>
-
-  <div class="buttons">
-    <button onclick={toggle} disabled={engineState === 'loading'}>
-      {engineState === 'playing' ? 'Pause' : engineState === 'loading' ? 'Loading…' : 'Play'}
+  <section class="transport">
+    <button class="play" onclick={() => player.toggle()} aria-label={buttonLabel}>
+      <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
+      <span>{buttonLabel}</span>
     </button>
-    {#if engineState !== 'stopped'}<button onclick={reset}>Stop</button>{/if}
-  </div>
-  {#if error}<p class="error">{error}</p>{/if}
-
-  <label class="slider">
-    <span>Master</span>
-    <input type="range" min="0" max="100" value={master} oninput={(e) => setMaster(+e.currentTarget.value)} />
-    <output>{master}</output>
-  </label>
-
-  {#each SOUNDS as sound (sound.id)}
-    <label class="slider">
-      <span>{sound.name}</span>
+    <label class="master">
+      <span>Volume</span>
       <input
         type="range"
         min="0"
         max="100"
-        value={values[sound.id]}
-        oninput={(e) => setValue(sound.id, +e.currentTarget.value)}
+        value={player.master}
+        oninput={(e) => player.setMaster(+e.currentTarget.value)}
       />
-      <output>{values[sound.id]}</output>
     </label>
-  {/each}
+  </section>
+  {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
+
+  <Visualiser />
+
+  <section class="mix">
+    <ul class="channels">
+      {#each player.channels as channel (channel.voice)}
+        <ChannelRow {channel} />
+      {/each}
+    </ul>
+    <button class="add" onclick={() => (picking = true)}>+ Add a sound</button>
+  </section>
+
+  <VoicePicker bind:open={picking} />
 </main>
 
 <style>
+  :global(:root) {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f4f4f2;
+    --surface-3: #e6e6e3;
+    --border: #d4d4d0;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --accent: #257de0;
+    --on-accent: #ffffff;
+    /* Category colours, checked as a set with the dataviz palette validator. */
+    --cat-wind: #77849a;
+    --cat-trees: #008a17;
+    --cat-water: #257de0;
+    --cat-birds: #f47230;
+    --cat-frogs: #6a4ce2;
+    --cat-insects: #f2a600;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root) {
+      color-scheme: dark;
+      --surface-1: #191919;
+      --surface-2: #232323;
+      --surface-3: #303030;
+      --border: #3a3a3a;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --accent: #338ced;
+      --on-accent: #ffffff;
+      --cat-wind: #8693ab;
+      --cat-trees: #0aac23;
+      --cat-water: #338ced;
+      --cat-birds: #e76624;
+      --cat-frogs: #9887ef;
+      --cat-insects: #d28e05;
+    }
+  }
   :global(body) {
-    font-family: system-ui, sans-serif;
     margin: 0;
+    font-family: system-ui, sans-serif;
     line-height: 1.4;
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  :global(button) {
+    font: inherit;
+    cursor: pointer;
+  }
+  :global(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  main > :global(*) {
+    min-width: 0;
   }
   main {
     max-width: 36rem;
     margin: 0 auto;
-    padding: 1rem;
+    padding: 0.5rem 1rem 3rem;
+    display: grid;
+    gap: 1rem;
   }
-  fieldset label {
-    display: block;
-    padding: 0.4rem 0;
+  h1 {
+    margin: 0.5rem 0 0;
+    font-size: 1.5rem;
   }
-  .buttons {
-    display: flex;
-    gap: 0.5rem;
-    margin: 1rem 0;
+  .transport {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 1rem;
   }
-  button {
-    font-size: 1.1rem;
-    padding: 0.7rem 1.2rem;
+  .play {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.5rem;
+    padding: 0 1.5rem;
+    border: none;
+    border-radius: 1.75rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .master {
+    display: grid;
+    gap: 0.1rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .master input {
+    width: 100%;
+    height: 2.75rem;
+    accent-color: var(--accent);
   }
   .error {
+    margin: 0;
     color: #c0392b;
   }
-  .slider {
+  .mix {
     display: grid;
-    grid-template-columns: 10rem 1fr 2.5rem;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0;
+    gap: 0.75rem;
   }
-  output {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+  .channels {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+  }
+  .add {
+    min-height: 3rem;
+    border: 2px dashed var(--border);
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 1rem;
   }
 </style>

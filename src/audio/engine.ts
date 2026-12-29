@@ -1,22 +1,29 @@
-// Web Audio engine: builds the graph, plays beds and queued calls, handles
-// play/pause fades and the output route. Timing decisions live in scheduler.ts.
+// Web Audio engine: builds the graph, plays the voices in the mix, handles
+// play/pause fades and the output route. Timing decisions live in scheduler.ts
+// and modulation.ts.
 //
-// Signal path: calls: source → per-call gain → per-call pan → per-sound gain
-//              beds:  source → drifting filter → drifting level → per-sound gain
-//              then:  master gain → fade gain → limiter → output
+// Signal path: calls: source → per-call gain → per-call pan → voice gain
+//              beds:  source → drifting filter → drifting level → voice gain
+//              then:  category bus (with level meter) → master gain → fade gain → limiter → output
 
 import type { Sound } from '../data/sounds';
+import { bedSamples } from '../synth/beds';
+import { callClips } from '../synth/calls';
+import { hash } from '../synth/util';
 import { gainForSlider } from './curves';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue } from './modulation';
 import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
-import { bedSamples } from '../synth/beds';
-import { callClips } from '../synth/calls';
-import { hash } from '../synth/util';
 
 /** `element` plays through an <audio> element, which keeps Android playing with the screen locked. */
 export type OutputRoute = 'element' | 'direct';
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
+
+/** Both 0–100. `rate` (how often calls occur) is ignored for beds. */
+export interface VoiceMix {
+  level: number;
+  rate: number;
+}
 
 export interface EngineOptions {
   route?: OutputRoute;
@@ -29,6 +36,8 @@ export interface EngineOptions {
 export const SLIDER_RAMP_SECONDS = 0.15;
 export const PLAY_FADE_SECONDS = 2;
 export const PAUSE_FADE_SECONDS = 0.8;
+/** Fade for a voice being added to or removed from a playing mix. */
+export const VOICE_FADE_SECONDS = 1;
 const REFILL_MS = 5000;
 
 interface Queued {
@@ -41,10 +50,18 @@ interface Channel {
   sound: Sound;
   gain: GainNode;
   buffers: AudioBuffer[];
+  rate: number;
   bed?: AudioBufferSourceNode;
+  extra: AudioNode[];
   drifts: { param: AudioParam; queue: DriftQueue; exponential: boolean }[];
   queue?: CallQueue;
   queued: Set<Queued>;
+}
+
+interface Bus {
+  gain: GainNode;
+  analyser: AnalyserNode;
+  data: Float32Array<ArrayBuffer>;
 }
 
 export class AudioEngine {
@@ -52,8 +69,10 @@ export class AudioEngine {
   private readonly rng: Rng;
   private title: string;
   private readonly onStateChange: (state: EngineState) => void;
+  private readonly defs: Map<string, Sound>;
 
-  private values = new Map<string, number>();
+  /** What the mix should contain, whether or not the audio graph exists yet. */
+  private desired = new Map<string, VoiceMix>();
   private master = 80;
   private _state: EngineState = 'stopped';
 
@@ -62,16 +81,17 @@ export class AudioEngine {
   private fadeGain: GainNode | null = null;
   private element: HTMLAudioElement | null = null;
   private channels = new Map<string, Channel>();
+  private loading = new Set<string>();
+  private buffers = new Map<string, Promise<AudioBuffer[]>>();
+  private buses = new Map<string, Bus>();
   private timer: ReturnType<typeof setInterval> | null = null;
-  /** Bumped on every play/pause so a late pause timeout cannot undo a newer play. */
+  /** Bumped on every play/pause/close so stale async work can tell it is out of date. */
   private generation = 0;
   /** True while the engine itself is pausing the element, to tell it apart from the OS doing so. */
   private selfPausing = false;
 
-  constructor(
-    private readonly sounds: Sound[],
-    options: EngineOptions = {},
-  ) {
+  constructor(sounds: Sound[], options: EngineOptions = {}) {
+    this.defs = new Map(sounds.map((s) => [s.id, s]));
     this.route = options.route ?? 'element';
     this.rng = options.rng ?? Math.random;
     this.title = options.title ?? 'Birdie';
@@ -82,17 +102,44 @@ export class AudioEngine {
     return this._state;
   }
 
-  getValue(id: string) {
-    return this.values.get(id) ?? 0;
+  /** Whether the engine can play this voice. */
+  canPlay(id: string) {
+    return this.defs.has(id);
   }
 
-  /** Sets a sound's slider (0–100). For calls this changes level and how often they occur. */
-  setValue(id: string, value: number, fadeSeconds = SLIDER_RAMP_SECONDS) {
-    this.values.set(id, value);
+  /** Adds a voice to the mix or updates its level and rate. Unknown voices are ignored. */
+  setVoice(id: string, mix: VoiceMix, fadeSeconds = SLIDER_RAMP_SECONDS) {
+    if (!this.defs.has(id)) return;
+    const isNew = !this.desired.has(id);
+    this.desired.set(id, { ...mix });
+    const ch = this.channels.get(id);
+    if (ch) {
+      this.ramp(ch.gain.gain, gainForSlider(mix.level), fadeSeconds);
+      if (ch.queue && ch.rate !== mix.rate) {
+        ch.rate = mix.rate;
+        this.requeue(ch);
+      }
+    } else if (isNew && this.ctx && this._state !== 'loading') {
+      void this.addChannel(id, VOICE_FADE_SECONDS);
+    }
+  }
+
+  /** Fades a voice out and removes it from the mix. */
+  removeVoice(id: string) {
+    this.desired.delete(id);
     const ch = this.channels.get(id);
     if (!ch || !this.ctx) return;
-    this.ramp(ch.gain.gain, gainForSlider(value), fadeSeconds);
-    if (ch.queue) this.requeue(ch);
+    this.channels.delete(id);
+    const now = this.ctx.currentTime;
+    this.ramp(ch.gain.gain, 0, VOICE_FADE_SECONDS / 2, true);
+    this.cancelQueued(ch, now);
+    const end = now + VOICE_FADE_SECONDS / 2 + 0.05;
+    if (ch.bed) {
+      ch.bed.onended = () => this.disconnect(ch);
+      ch.bed.stop(end);
+    } else {
+      setTimeout(() => this.disconnect(ch), (end - now) * 1000 + 500);
+    }
   }
 
   setMaster(value: number, fadeSeconds = SLIDER_RAMP_SECONDS) {
@@ -106,6 +153,22 @@ export class AudioEngine {
     setMediaTitle(title);
   }
 
+  /**
+   * Current loudness per category (RMS, 0–1), for the visualiser.
+   * Cheap enough to call every animation frame.
+   */
+  levels(): Map<string, number> {
+    const out = new Map<string, number>();
+    if (this._state !== 'playing') return out;
+    for (const [category, bus] of this.buses) {
+      bus.analyser.getFloatTimeDomainData(bus.data);
+      let sum = 0;
+      for (const x of bus.data) sum += x * x;
+      out.set(category, Math.sqrt(sum / bus.data.length));
+    }
+    return out;
+  }
+
   /** Must be called from a user gesture the first time. */
   async play() {
     if (this._state === 'playing' || this._state === 'loading') return;
@@ -114,18 +177,25 @@ export class AudioEngine {
       await this.build(generation);
       return;
     }
+    this.setState('playing');
     await this.ctx.resume();
     await this.element?.play();
     if (generation !== this.generation) return;
-    this.setState('playing');
     this.refill();
+    this.addMissing();
     this.ramp(this.fadeGain!.gain, 1, PLAY_FADE_SECONDS, true);
   }
 
   async pause() {
-    if (this._state !== 'playing' || !this.ctx) return;
+    if (!this.ctx || (this._state !== 'playing' && this._state !== 'loading')) return;
     const generation = ++this.generation;
+    const wasLoading = this._state === 'loading';
     this.setState('paused');
+    if (wasLoading) {
+      // Loading stops at its next check; the graph stays so play() can resume.
+      this.suspendOutput();
+      return;
+    }
     this.ramp(this.fadeGain!.gain, 0, PAUSE_FADE_SECONDS, true);
     await new Promise((r) => setTimeout(r, PAUSE_FADE_SECONDS * 1000));
     if (generation !== this.generation || !this.ctx) return;
@@ -133,7 +203,7 @@ export class AudioEngine {
   }
 
   toggle() {
-    return this._state === 'playing' ? this.pause() : this.play();
+    return this._state === 'playing' || this._state === 'loading' ? this.pause() : this.play();
   }
 
   /** Tears everything down. The next play() starts from scratch. */
@@ -142,8 +212,14 @@ export class AudioEngine {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     document.removeEventListener('visibilitychange', this.onVisible);
-    for (const ch of this.channels.values()) this.cancelQueued(ch, -Infinity);
+    for (const ch of this.channels.values()) {
+      this.cancelQueued(ch, -Infinity);
+      ch.bed?.stop();
+    }
     this.channels.clear();
+    this.loading.clear();
+    this.buffers.clear();
+    this.buses.clear();
     this.selfPausing = true;
     this.element?.pause();
     if (this.element) this.element.srcObject = null;
@@ -151,8 +227,8 @@ export class AudioEngine {
     const ctx = this.ctx;
     this.ctx = null;
     this.masterGain = this.fadeGain = null;
-    await ctx?.close();
     this.setState('stopped');
+    await ctx?.close();
   }
 
   private async build(generation: number) {
@@ -188,55 +264,107 @@ export class AudioEngine {
       limiter.connect(ctx.destination);
     }
     ctx.addEventListener('statechange', this.onContextState);
-
     setupMediaSession(this.title, { play: () => void this.play(), pause: () => void this.pause() });
 
-    // One sound at a time, yielding in between: generating beds takes a moment
+    this.timer = setInterval(() => this.refill(), REFILL_MS);
+    document.addEventListener('visibilitychange', this.onVisible);
+
+    // One voice at a time, yielding in between: generating beds takes a moment
     // and the page should stay responsive meanwhile.
-    const loaded: AudioBuffer[][] = [];
-    for (const sound of this.sounds) {
+    for (const id of [...this.desired.keys()]) {
       await new Promise((r) => setTimeout(r));
-      if (generation !== this.generation) return;
-      loaded.push(await loadBuffers(ctx, sound));
+      if (this.ctx !== ctx) return;
+      await this.addChannel(id, 0);
     }
     await elementPlaying;
     if (generation !== this.generation || this.ctx !== ctx) return;
 
-    const now = ctx.currentTime;
-    this.sounds.forEach((sound, i) => {
-      const gain = ctx.createGain();
-      gain.gain.value = gainForSlider(this.getValue(sound.id));
-      gain.connect(masterGain);
-      const ch: Channel = { sound, gain, buffers: loaded[i], drifts: [], queued: new Set() };
-      if (sound.type === 'bed') {
-        const src = ctx.createBufferSource();
-        src.buffer = ch.buffers[0];
-        src.loop = true;
-        const filter = ctx.createBiquadFilter();
-        filter.type = sound.filter;
-        filter.Q.value = sound.q;
-        const swell = ctx.createGain();
-        src.connect(filter).connect(swell).connect(gain);
-        ch.drifts = [
-          { param: filter.frequency, queue: new DriftQueue(sound.drift.frequency, this.rng), exponential: true },
-          { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
-        ];
-        for (const d of ch.drifts) d.param.setValueAtTime(d.queue.start(now).value, now);
-        // Start each bed at a random point so they do not line up the same way every time.
-        src.start(now, this.rng() * src.buffer.duration);
-        ch.bed = src;
-      } else {
-        ch.queue = new CallQueue(ch.buffers.length, sound.timing, this.rng);
-        ch.queue.reset(this.getValue(sound.id), now);
-      }
-      this.channels.set(sound.id, ch);
-    });
-
-    this.timer = setInterval(() => this.refill(), REFILL_MS);
-    document.addEventListener('visibilitychange', this.onVisible);
     this.setState('playing');
     this.refill();
+    this.addMissing();
     this.ramp(fadeGain.gain, 1, PLAY_FADE_SECONDS, true);
+  }
+
+  /** Starts voices that were added while the graph was still loading. */
+  private addMissing() {
+    for (const id of this.desired.keys()) {
+      if (!this.channels.has(id)) void this.addChannel(id, VOICE_FADE_SECONDS);
+    }
+  }
+
+  private loadBuffers(ctx: AudioContext, sound: Sound) {
+    let cached = this.buffers.get(sound.id);
+    if (!cached) {
+      cached = loadBuffers(ctx, sound);
+      this.buffers.set(sound.id, cached);
+      cached.catch(() => this.buffers.delete(sound.id));
+    }
+    return cached;
+  }
+
+  private bus(ctx: AudioContext, category: string): Bus {
+    let bus = this.buses.get(category);
+    if (!bus) {
+      const gain = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      gain.connect(analyser).connect(this.masterGain!);
+      bus = { gain, analyser, data: new Float32Array(analyser.fftSize) };
+      this.buses.set(category, bus);
+    }
+    return bus;
+  }
+
+  /** Builds a voice's nodes and starts it, fading in over `fadeSeconds`. */
+  private async addChannel(id: string, fadeSeconds: number) {
+    const ctx = this.ctx;
+    const sound = this.defs.get(id);
+    if (!ctx || !sound || this.channels.has(id) || this.loading.has(id)) return;
+    this.loading.add(id);
+    let buffers: AudioBuffer[];
+    try {
+      buffers = await this.loadBuffers(ctx, sound);
+    } finally {
+      this.loading.delete(id);
+    }
+    const mix = this.desired.get(id);
+    if (ctx !== this.ctx || !mix || this.channels.has(id)) return;
+
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.connect(this.bus(ctx, sound.category).gain);
+    if (fadeSeconds > 0) {
+      gain.gain.value = 0;
+      this.ramp(gain.gain, gainForSlider(mix.level), fadeSeconds, true);
+    } else {
+      gain.gain.value = gainForSlider(mix.level);
+    }
+    const ch: Channel = { sound, gain, buffers, rate: mix.rate, extra: [], drifts: [], queued: new Set() };
+
+    if (sound.type === 'bed') {
+      const src = ctx.createBufferSource();
+      src.buffer = buffers[0];
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = sound.filter;
+      filter.Q.value = sound.q;
+      const swell = ctx.createGain();
+      src.connect(filter).connect(swell).connect(gain);
+      ch.drifts = [
+        { param: filter.frequency, queue: new DriftQueue(sound.drift.frequency, this.rng), exponential: true },
+        { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
+      ];
+      for (const d of ch.drifts) d.param.setValueAtTime(d.queue.start(now).value, now);
+      // Start at a random point so beds do not line up the same way every time.
+      src.start(now, this.rng() * src.buffer.duration);
+      ch.bed = src;
+      ch.extra = [filter, swell];
+    } else {
+      ch.queue = new CallQueue(buffers.length, sound.timing, this.rng);
+      ch.queue.reset(mix.rate, now);
+    }
+    this.channels.set(id, ch);
+    if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
 
   /** Tops every call and drift queue up to the lookahead. Runs on a timer and when the page becomes visible. */
@@ -244,27 +372,27 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx || this._state !== 'playing') return;
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
-    for (const ch of this.channels.values()) {
-      for (const d of ch.drifts) {
-        for (const p of d.queue.refill(ctx.currentTime)) {
-          if (d.exponential) d.param.exponentialRampToValueAtTime(p.value, p.time);
-          else d.param.linearRampToValueAtTime(p.value, p.time);
-        }
-      }
-      if (!ch.queue) continue;
-      for (const call of ch.queue.refill(ctx.currentTime)) this.schedule(ctx, ch, call);
-    }
+    for (const ch of this.channels.values()) this.refillChannel(ctx, ch);
   }
 
-  /** Cancels a species' queued calls that have not started and plans them again. */
+  private refillChannel(ctx: AudioContext, ch: Channel) {
+    const now = ctx.currentTime;
+    for (const d of ch.drifts) {
+      for (const p of d.queue.refill(now)) {
+        if (d.exponential) d.param.exponentialRampToValueAtTime(p.value, p.time);
+        else d.param.linearRampToValueAtTime(p.value, p.time);
+      }
+    }
+    if (ch.queue) for (const call of ch.queue.refill(now)) this.schedule(ctx, ch, call);
+  }
+
+  /** Cancels a voice's queued calls that have not started and plans them again. */
   private requeue(ch: Channel) {
     const ctx = this.ctx!;
     const now = ctx.currentTime;
     this.cancelQueued(ch, now + 0.05);
-    ch.queue!.reset(this.getValue(ch.sound.id), now);
-    if (this._state === 'playing') {
-      for (const call of ch.queue!.refill(now)) this.schedule(ctx, ch, call);
-    }
+    ch.queue!.reset(ch.rate, now);
+    if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
 
   private schedule(ctx: AudioContext, ch: Channel, call: ScheduledCall) {
@@ -298,10 +426,12 @@ export class AudioEngine {
       for (const n of item.nodes) n.disconnect();
       ch.queued.delete(item);
     }
-    if (after === -Infinity && ch.bed) {
-      ch.bed.stop();
-      ch.bed.disconnect();
-    }
+  }
+
+  private disconnect(ch: Channel) {
+    ch.bed?.disconnect();
+    for (const n of ch.extra) n.disconnect();
+    ch.gain.disconnect();
   }
 
   private ramp(param: AudioParam, target: number, seconds: number, linear = false) {
@@ -315,26 +445,25 @@ export class AudioEngine {
   private suspendOutput() {
     this.selfPausing = true;
     this.element?.pause();
-    this.selfPausing = false;
+    // The pause event is dispatched asynchronously; clear the flag after it.
+    setTimeout(() => (this.selfPausing = false));
     void this.ctx?.suspend();
   }
 
   /** The OS or browser paused the element (phone call, other app's audio): show as paused. */
   private readonly onElementPause = () => {
-    if (this.selfPausing || this._state !== 'playing') return;
+    if (this.selfPausing || this._state !== 'playing' || !this.ctx) return;
     this.generation++;
-    this.fadeGain?.gain.setValueAtTime(0, this.ctx!.currentTime);
+    this.fadeGain?.gain.setValueAtTime(0, this.ctx.currentTime);
     this.setState('paused');
-    void this.ctx?.suspend();
+    void this.ctx.suspend();
   };
 
   private readonly onContextState = () => {
     const ctx = this.ctx;
     if (!ctx || this._state !== 'playing' || ctx.state === 'running') return;
     // Suspended or interrupted by the system. Try to recover; if that is refused, show as paused.
-    ctx.resume().catch(() => {
-      if (this._state === 'playing') this.onElementPause();
-    });
+    ctx.resume().catch(() => this.onElementPause());
   };
 
   private readonly onVisible = () => {
@@ -342,6 +471,7 @@ export class AudioEngine {
   };
 
   private setState(state: EngineState) {
+    if (state === this._state) return;
     this._state = state;
     setPlaybackState(state === 'playing' ? 'playing' : state === 'paused' ? 'paused' : 'none');
     this.onStateChange(state);

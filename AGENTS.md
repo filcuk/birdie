@@ -28,25 +28,37 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - Recordings: CC0 or CC BY only. Propose each one with its link and licence and wait for approval before adding it. Never generate or invent icons, images or sounds that stand in for final assets.
 - Commit messages follow Conventional Commits.
 
+## Mix model
+
+- The mix is a list of *voice channels* the user adds from a catalogue (`src/data/catalogue.ts`), grouped by category: wind, trees, water, birds, frogs, insects. Each voice is either a `bed` (continuous) or a `call` (comes and goes).
+- The catalogue lists voices before they can be played. A voice is playable when `src/data/sounds.ts` has an engine definition with the same ID; otherwise it can be added but shows "Not available yet" and stays silent.
+- Every channel has a level slider (0–100). Call channels also have a frequency: off, low, moderate, frequent (engine rate 0/30/65/100).
+- The mix and master volume persist in `localStorage` (`birdie.mix`).
+- Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, light and dark. They were checked as a set with the dataviz palette validator; wind is a slate gray by request, which the validator's chroma check flags. Every colour is shown next to a text label, so no meaning depends on colour alone.
+
 ## Audio design
 
-- Beds (wind, leaves, water) are synthesised: a seamless 30 s generated texture through a filter whose frequency and level drift at random. Calls (bird species, frogs) are short clips played at random intervals with small changes in pitch, level and pan.
+- Beds are synthesised: a seamless 30 s generated texture through a filter whose frequency and level drift at random. Calls are short clips played at random intervals with small changes in pitch, level and pan.
 - Frogs are synthesised. Birds use approved recordings; until then a synthesised chirp stands in. Start simple and improve the synthesis over time.
-- Sliders run 0–100. For a bed the slider sets level; for a species it sets both level and how often it calls, and 0 means off.
-- Signal path: source → per-call gain → per-call pan → per-sound gain → master gain → fade gain → limiter → output.
+- Signal path: voice source → voice gain → category bus (with a level meter for the visualiser) → master gain → fade gain → limiter → output.
 - Output goes through an `<audio>` element by default (`route: 'element'`), since reports suggest a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays available as a fallback.
-- Calls and bed drift are queued about 90 seconds ahead on the audio clock. A slider change cancels that species' unstarted calls and plans them again.
+- Calls and bed drift are queued about 90 seconds ahead on the audio clock. A frequency change cancels that voice's unstarted calls and plans them again. Voices fade in and out when added to or removed from a playing mix.
+- There is exactly one engine, owned by `player` in `src/state/player.svelte.ts`. It lives in a module, not a component, and survives hot reload, so the UI always reflects what is actually playing. Components never create engines.
 
 ## Layout
 
-- `src/audio/curves.ts`: slider to gain and slider to call rate
+- `src/audio/curves.ts`: slider to gain and rate to call gap
 - `src/audio/scheduler.ts`: pure call queue (`CallQueue`), clip choice, timing variation
 - `src/audio/modulation.ts`: pure drift queue (`DriftQueue`) for bed filter and level
-- `src/audio/engine.ts`: Web Audio graph, play/pause fades, output route, interruption handling
+- `src/audio/engine.ts`: Web Audio graph, voices added and removed live, category level meters, play/pause fades, output route, interruption handling
 - `src/audio/media-session.ts`: lock-screen title and controls
 - `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (frogs, bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
-- `src/data/sounds.ts`: sound manifest: synthesis settings, bird recording files and credits
+- `src/data/catalogue.ts`: categories and every voice the user can add
+- `src/data/sounds.ts`: engine definitions for playable voices: synthesis settings, recording files and credits
+- `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
+- `src/state/player.svelte.ts`: the app-wide player store (engine plus reactive mix state)
+- `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow`, `VoicePicker`
 
 ## Current state
 
-Beds and frogs are synthesised; birds are still stand-in chirps until recordings are approved. `src/App.svelte` is a temporary dev page with one slider per sound; the real interface replaces it later.
+First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak, and stand-in chirps for five bird species. Still to come: bird recordings, modes (preset channel sets) and credits.
