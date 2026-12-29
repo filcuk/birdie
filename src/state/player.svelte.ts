@@ -59,6 +59,8 @@ export class Player {
   /** Audio clock time of the last tick, for "seconds ago" in the log. */
   now = $state(0);
   reports: ClipReport[] = $state(readReports());
+  /** Key (`voice:time`) of the log entry being replayed, if any. */
+  replaying: string | null = $state(null);
 
   readonly engine: AudioEngine;
 
@@ -87,6 +89,21 @@ export class Player {
     if (log[0] !== this.log[0] || log.length !== this.log.length) this.log = log;
     // Whole seconds are enough for "seconds ago", and avoid re-rendering the log every tick.
     if (this.status === 'playing' && Math.floor(now) !== Math.floor(this.now)) this.now = now;
+  }
+
+  /** Replays a logged call on its own, ducking the main mix; a second tap stops it. */
+  async replay(event: CallEvent) {
+    const key = `${event.voice}:${event.time}`;
+    if (this.replaying === key) {
+      this.engine.stopAudition();
+      return;
+    }
+    this.replaying = key;
+    try {
+      await this.engine.audition(event.voice, event.clip);
+    } finally {
+      if (this.replaying === key) this.replaying = null;
+    }
   }
 
   isReported(event: CallEvent) {

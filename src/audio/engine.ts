@@ -38,6 +38,8 @@ export const PLAY_FADE_SECONDS = 2;
 export const PAUSE_FADE_SECONDS = 0.8;
 /** Fade for a voice being added to or removed from a playing mix. */
 export const VOICE_FADE_SECONDS = 1;
+/** How quickly the mix ducks out before an auditioned clip. */
+export const AUDITION_FADE_SECONDS = 0.3;
 const REFILL_MS = 5000;
 
 interface Queued {
@@ -92,6 +94,8 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private fadeGain: GainNode | null = null;
+  private limiter: DynamicsCompressorNode | null = null;
+  private auditioning: { source: AudioBufferSourceNode; gain: GainNode; done: () => void } | null = null;
   private element: HTMLAudioElement | null = null;
   private channels = new Map<string, Channel>();
   private loading = new Set<string>();
@@ -218,6 +222,7 @@ export class AudioEngine {
 
   async pause() {
     if (!this.ctx || (this._state !== 'playing' && this._state !== 'loading')) return;
+    this.stopAudition();
     const generation = ++this.generation;
     const wasLoading = this._state === 'loading';
     this.setState('paused');
@@ -232,12 +237,71 @@ export class AudioEngine {
     this.suspendOutput();
   }
 
+  /**
+   * Plays one clip on its own: the main mix fades out, the clip plays centred
+   * at its natural pitch, then the mix fades back in (or stays paused if it
+   * was paused). Resolves when the clip has finished or was stopped.
+   * The audio clock keeps running, so main calls due meanwhile are skipped.
+   */
+  async audition(voice: string, clip: number): Promise<void> {
+    const ctx = this.ctx;
+    const sound = this.defs.get(voice);
+    if (!ctx || !sound || !this.fadeGain || !this.limiter) return;
+    const buffer = (await this.loadBuffers(ctx, sound))[clip];
+    if (!buffer || ctx !== this.ctx) return;
+    this.stopAudition();
+
+    if (this._state === 'paused') {
+      await ctx.resume();
+      await this.element?.play();
+    } else if (this._state === 'playing') {
+      this.ramp(this.fadeGain.gain, 0, AUDITION_FADE_SECONDS, true);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = gainForSlider(this.master);
+    source.connect(gain).connect(this.limiter);
+    const lead = this._state === 'playing' ? AUDITION_FADE_SECONDS : 0.05;
+
+    return new Promise((resolve) => {
+      const item = { source, gain, done: resolve };
+      this.auditioning = item;
+      source.onended = () => this.endAudition(item);
+      source.start(ctx.currentTime + lead);
+    });
+  }
+
+  /** Stops a clip started with audition(), if any. */
+  stopAudition() {
+    const item = this.auditioning;
+    if (!item) return;
+    item.source.onended = null;
+    try {
+      item.source.stop();
+    } catch {
+      // Not started yet or already stopped.
+    }
+    this.endAudition(item);
+  }
+
+  private endAudition(item: NonNullable<AudioEngine['auditioning']>) {
+    if (this.auditioning !== item) return;
+    this.auditioning = null;
+    item.source.disconnect();
+    item.gain.disconnect();
+    if (this._state === 'playing' && this.fadeGain) this.ramp(this.fadeGain.gain, 1, PLAY_FADE_SECONDS / 2, true);
+    else if (this._state === 'paused') this.suspendOutput();
+    item.done();
+  }
+
   toggle() {
     return this._state === 'playing' || this._state === 'loading' ? this.pause() : this.play();
   }
 
   /** Tears everything down. The next play() starts from scratch. */
   async close() {
+    this.stopAudition();
     this.generation++;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
@@ -258,6 +322,7 @@ export class AudioEngine {
     const ctx = this.ctx;
     this.ctx = null;
     this.masterGain = this.fadeGain = null;
+    this.limiter = null;
     this.setState('stopped');
     await ctx?.close();
   }
@@ -278,6 +343,7 @@ export class AudioEngine {
     const masterGain = ctx.createGain();
     masterGain.gain.value = gainForSlider(this.master);
     masterGain.connect(fadeGain).connect(limiter);
+    this.limiter = limiter;
     this.masterGain = masterGain;
     this.fadeGain = fadeGain;
 

@@ -64,6 +64,14 @@
           </span>
           <time>{ago(e.time)}</time>
           <button
+            class={['flag', { on: player.replaying === `${e.voice}:${e.time}` }]}
+            aria-pressed={player.replaying === `${e.voice}:${e.time}`}
+            aria-label="Replay {label(e.voice)} clip {e.clip + 1}"
+            onclick={() => player.replay(e)}
+          >
+            {player.replaying === `${e.voice}:${e.time}` ? 'Stop' : 'Replay'}
+          </button>
+          <button
             class={['flag', { on: player.isReported(e) }]}
             aria-pressed={player.isReported(e)}
             aria-label="Report {label(e.voice)} clip {e.clip + 1}"

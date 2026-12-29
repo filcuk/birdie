@@ -63,7 +63,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
 - `src/state/player.svelte.ts`: the app-wide player store (engine plus reactive mix state)
 - `src/state/activity.ts`: pure helpers for what is sounding, the recent-calls log and clip reports
-- `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow` (lights up in its category colour while sounding), `VoicePicker`, `ActivityLog` (recent calls, Report buttons, copyable report list)
+- `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow` (lights up in its category colour while sounding), `VoicePicker`, `ActivityLog` (recent calls with Replay and Report buttons, copyable report list)
 
 ## Recordings
 
