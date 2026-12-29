@@ -55,6 +55,89 @@ export const MODES: Mode[] = [
       { group: 'birds-blackbird', level: 40, position: -0.6, channels: { 'birds-blackbird-song': 'low' } },
     ],
   },
+  {
+    id: 'meadow',
+    name: 'Meadow',
+    description: 'Grasshoppers and bumblebees in the sun, with birds along the hedge.',
+    groups: [
+      { group: 'wind', level: 42, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      {
+        group: 'insects',
+        level: 55,
+        position: -0.4,
+        channels: { 'insects-grasshopper': 'frequent', 'insects-bumblebee': 'moderate' },
+      },
+      {
+        group: 'insects',
+        level: 45,
+        position: 0.5,
+        channels: { 'insects-grasshopper': 'moderate', 'insects-bumblebee': 'low' },
+      },
+      { group: 'birds-great-tit', level: 45, position: 0.6, channels: { 'birds-great-tit-song': 'moderate' } },
+      {
+        group: 'birds-robin',
+        level: 40,
+        position: -0.6,
+        channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'moderate' },
+      },
+      { group: 'birds-blackbird', level: 35, position: 0.2, channels: { 'birds-blackbird-song': 'low' } },
+    ],
+  },
+  {
+    id: 'rain',
+    name: 'Rainy day',
+    description: 'Rain on the leaves, steady dripping and the odd bird.',
+    groups: [
+      {
+        group: 'water-rain',
+        level: 50,
+        position: 0.2,
+        channels: { 'water-rain-rain-on-leaves': 'moderate', 'water-rain-light-rain': 'moderate', 'water-rain-dripping': 'frequent' },
+      },
+      { group: 'wind', level: 20, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      {
+        group: 'birds-robin',
+        level: 40,
+        position: -0.5,
+        channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
+      },
+      { group: 'birds-wren', level: 35, position: 0.6, channels: { 'birds-wren-chirp': 'low' } },
+    ],
+  },
+  {
+    id: 'windy',
+    name: 'Windy wood',
+    description: 'Gusts that sweep through the leaves and make the trees creak.',
+    groups: [
+      { group: 'wind', level: 40, position: 0, channels: { 'wind-breeze': 'moderate', 'wind-gusts': 'moderate' } },
+      {
+        group: 'trees',
+        level: 45,
+        position: -0.2,
+        channels: { 'trees-rustling-leaves': 'moderate', 'trees-swaying-branches': 'moderate', 'trees-creaking-wood': 'moderate' },
+      },
+      { group: 'birds-great-tit', level: 40, position: 0.6, channels: { 'birds-great-tit-song': 'low' } },
+      {
+        group: 'birds-blackbird',
+        level: 40,
+        position: -0.6,
+        channels: { 'birds-blackbird-song': 'low', 'birds-blackbird-chirp': 'low' },
+      },
+    ],
+  },
+  {
+    id: 'campfire',
+    name: 'Campfire',
+    description: 'A crackling fire by a trickle of water, with frogs in the dusk.',
+    groups: [
+      { group: 'human-camping', level: 70, position: 0, channels: { 'human-camping-campfire': 'moderate' } },
+      { group: 'water-running', level: 36, position: 0, channels: { 'water-running-trickle': 'moderate' } },
+      { group: 'wind', level: 26, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'frogs', level: 40, position: -0.6, channels: { 'frogs-croak': 'low', 'frogs-chirp': 'low' } },
+      { group: 'insects', level: 35, position: 0.6, channels: { 'insects-grasshopper': 'moderate' } },
+      { group: 'birds-blackbird', level: 30, position: 0.4, channels: { 'birds-blackbird-song': 'low' } },
+    ],
+  },
 ];
 
 export const MODES_BY_ID = new Map(MODES.map((m) => [m.id, m]));

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Birdie is a browser app that plays a natural, non-repeating soundscape for indoor cats. The user picks a mode (Forest, Pond), adjusts sliders if they want, presses play and locks the phone.
+Birdie is a browser app that plays a natural, non-repeating soundscape for indoor cats. The user picks a mode (Forest, Pond, Meadow, …), adjusts sliders if they want, presses play and locks the phone.
 
 Read before working:
 

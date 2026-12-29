@@ -3,7 +3,6 @@
 Ideas for after v1. Not scheduled.
 
 - Games: automatic, audio only, using left/right speaker placement.
-- More modes beyond Forest and Pond.
 - More bird species.
 - Chaffinch song and woodpecker drumming: find cleaner recordings, or a way to clean up the removed ones ([chaffinch](https://freesound.org/people/straget/sounds/423701/), [woodpecker](https://freesound.org/people/naturenotesuk/sounds/428146/)).
 - Recordings for woodpecker call, great tit and chaffinch calls, and frog trill, ticking and shriek.
