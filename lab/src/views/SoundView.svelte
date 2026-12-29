@@ -3,7 +3,8 @@
   import Said from '../components/Said.svelte';
   import Scores from '../components/Scores.svelte';
   import { lab } from '../lib/lab.svelte';
-  import { entryOf, hasAudio, stateOf } from '../lib/model';
+  import { entryOf, hasAudio, stateOf, versionsOf } from '../lib/model';
+  import { href } from '../lib/route';
 
   /** Everything that happened to one sound, newest first. */
   let { id }: { id: string } = $props();
@@ -15,10 +16,18 @@
       .map((round) => ({ round, present: round.n === 0 ? hasAudio(data, 0, id) : Boolean(round.changes[id]) }))
       .filter(({ round, present }) => present || entryOf(data, round.n, id)),
   );
+  const versions = $derived(versionsOf(data, id));
 </script>
 
 <h2>{data.sounds[id].group}: {data.sounds[id].name}</h2>
 <p class="soft">{stateOf(data, id).label}</p>
+{#if versions.length}
+  <p>
+    <a href={href({ page: 'view', id, sources: versions.slice(-2).reverse().map((round) => ({ round })) })}>
+      {versions.length > 1 ? 'Compare the last two versions' : 'Waveform and spectrogram'}
+    </a>{data.sounds[id].reference ? ', and add real recordings there' : ''}
+  </p>
+{/if}
 
 {#each history as { round, present } (round.n)}
   <section class="card">

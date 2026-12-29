@@ -1,6 +1,7 @@
 <script lang="ts">
   import { lab } from '../lib/lab.svelte';
-  import { lastSaid, roundOf, versionAt } from '../lib/model';
+  import { hasAudio, lastSaid, roundOf, versionAt } from '../lib/model';
+  import { href } from '../lib/route';
   import FeedbackForm from './FeedbackForm.svelte';
   import Player from './Player.svelte';
   import Said from './Said.svelte';
@@ -14,6 +15,7 @@
   const now = $derived(versionAt(data, n, id)!);
   const changed = $derived(n > 0 && now === n);
   const earlier = $derived(lastSaid(data, n, id));
+  const comparable = $derived(changed && before !== undefined && hasAudio(data, before, id) && hasAudio(data, n, id));
 </script>
 
 <section class="card">
@@ -28,6 +30,9 @@
     {#if changed && before !== undefined}<Player n={before} {id} label={`Before (round ${before})`} />{/if}
     <Player n={now} {id} label={changed ? `Now (round ${n})` : `Unchanged since round ${now}`} />
   </div>
+  {#if comparable}
+    <p class="small"><a href={href({ page: 'view', id, sources: [{ round: n }, { round: before! }] })}>Compare before and now</a>, switching at the same moment</p>
+  {/if}
   <FeedbackForm {n} {id} />
   {#if changed || n === 0}<Scores {n} {id} own={changed} />{/if}
 </section>

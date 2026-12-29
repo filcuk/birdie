@@ -1,8 +1,13 @@
-// Plays one sound in the viewer: from any moment, round a loop, at any speed, through one band.
-// Switching to another version of the sound while playing carries on at the same moment.
+// Plays one sound in the viewer: from any moment, round a loop, at any speed, through one band,
+// turned up or down to match others. Switching to another sound while playing carries on at the
+// same moment, with a crossfade too short to hear as one, so the switch itself makes no click.
 
 import { bandFilters, type Band } from './dsp';
 import { audioContext, type Track } from './tracks';
+
+const FADE = 0.015;
+
+type Voice = { source: AudioBufferSourceNode; level: GainNode };
 
 class Deck {
   track = $state.raw<Track | null>(null);
@@ -13,9 +18,12 @@ class Deck {
   speed = $state(1);
   band = $state<Band>('all');
   loop = $state.raw<[number, number] | null>(null);
+  /** Gain on the track, dB. */
+  gain = $state(0);
 
-  #source: AudioBufferSourceNode | null = null;
-  #chain: AudioNode[] = [];
+  #voice: Voice | null = null;
+  #filters: AudioNode[] = [];
+  #input: AudioNode | null = null;
   #startedAt = 0;
   #offset = 0;
   #frame = 0;
@@ -31,14 +39,23 @@ class Deck {
     return Math.min(p, this.track.duration);
   }
 
-  /** Shows a track; a playing deck carries on in it at the same moment. */
-  use(track: Track) {
-    if (this.track === track) return;
+  /** Shows a track at a gain; a playing deck carries on in it at the same moment. */
+  use(track: Track, gain = 0) {
+    if (this.track === track) return this.setGain(gain);
     const at = this.now();
     this.track = track;
+    this.gain = gain;
     if (this.loop && this.loop[1] > track.duration) this.loop = null;
     this.position = Math.min(at, track.duration);
-    if (this.playing) this.#start(this.position);
+    if (this.playing) {
+      if (this.position >= track.duration) this.pause();
+      else this.#start(this.position);
+    }
+  }
+
+  setGain(gain: number) {
+    this.gain = gain;
+    this.#voice?.level.gain.setTargetAtTime(10 ** (gain / 20), audioContext().currentTime, 0.01);
   }
 
   play() {
@@ -64,7 +81,7 @@ class Deck {
     if (!this.playing) return;
     this.position = this.now();
     this.playing = false;
-    this.#stop();
+    this.#fadeOut();
     cancelAnimationFrame(this.#frame);
   }
 
@@ -90,58 +107,74 @@ class Deck {
   }
 
   setSpeed(speed: number) {
-    if (this.playing && this.#source) {
+    if (this.playing && this.#voice) {
       this.#offset = this.now();
       this.#startedAt = audioContext().currentTime;
-      this.#source.playbackRate.value = speed;
+      this.#voice.source.playbackRate.value = speed;
     }
     this.speed = speed;
   }
 
   setBand(band: Band) {
     this.band = band;
-    if (!this.#source) return;
-    this.#source.disconnect();
-    this.#source.connect(this.#input());
+    if (!this.#input) return;
+    this.#build();
+    if (this.#voice) {
+      this.#voice.level.disconnect();
+      this.#voice.level.connect(this.#input);
+    }
   }
 
-  /** The start of a fresh filter chain for the band, ending at the speakers. */
-  #input(): AudioNode {
+  /** The filters for the band, ending at the speakers. */
+  #build() {
     const ctx = audioContext();
-    for (const node of this.#chain) node.disconnect();
-    this.#chain = bandFilters(this.band).map(({ type, frequency, Q }) => new BiquadFilterNode(ctx, { type, frequency, Q }));
-    const nodes = [...this.#chain, ctx.destination];
+    for (const node of this.#filters) node.disconnect();
+    this.#filters = bandFilters(this.band).map(({ type, frequency, Q }) => new BiquadFilterNode(ctx, { type, frequency, Q }));
+    const nodes = [...this.#filters, ctx.destination];
     for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
-    return nodes[0];
+    this.#input = nodes[0];
   }
 
   #start(from: number) {
     const track = this.track!;
-    this.#stop();
     const ctx = audioContext();
+    const now = ctx.currentTime;
+    this.#fadeOut();
+    if (!this.#input) this.#build();
     const source = new AudioBufferSourceNode(ctx, { buffer: track.buffer, playbackRate: this.speed });
     if (this.loop) {
       source.loop = true;
       [source.loopStart, source.loopEnd] = this.loop;
     }
-    source.connect(this.#input());
+    const level = new GainNode(ctx, { gain: 0 });
+    level.gain.setValueAtTime(0, now);
+    level.gain.linearRampToValueAtTime(10 ** (this.gain / 20), now + FADE);
+    source.connect(level).connect(this.#input!);
     source.onended = () => {
-      if (this.#source !== source) return;
-      this.#source = null;
+      if (this.#voice?.source !== source) return;
+      this.#voice = null;
       this.playing = false;
       this.position = track.duration;
     };
-    source.start(0, from);
-    this.#source = source;
+    source.start(now, from);
+    this.#voice = { source, level };
     this.#offset = from;
-    this.#startedAt = ctx.currentTime;
+    this.#startedAt = now;
   }
 
-  #stop() {
-    const source = this.#source;
-    this.#source = null;
-    source?.stop();
-    source?.disconnect();
+  #fadeOut() {
+    const voice = this.#voice;
+    this.#voice = null;
+    if (!voice) return;
+    const now = audioContext().currentTime;
+    voice.level.gain.cancelScheduledValues(now);
+    voice.level.gain.setValueAtTime(voice.level.gain.value, now);
+    voice.level.gain.linearRampToValueAtTime(0, now + FADE);
+    voice.source.onended = () => {
+      voice.source.disconnect();
+      voice.level.disconnect();
+    };
+    voice.source.stop(now + FADE + 0.005);
   }
 }
 

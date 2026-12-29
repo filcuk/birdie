@@ -1,68 +1,135 @@
 <script lang="ts">
   import FeedbackForm from '../components/FeedbackForm.svelte';
-  import Viewer from '../components/viewer/Viewer.svelte';
+  import Viewer, { type LaneSource } from '../components/viewer/Viewer.svelte';
   import { lab } from '../lib/lab.svelte';
-  import { hasAudio, roundOf, versionAt } from '../lib/model';
+  import { assignSlots, MAX_SOURCES, roundOf, sourceKey, sourceLabel, sourceUrl, usableSources, versionsOf, type Source } from '../lib/model';
   import { href } from '../lib/route';
 
-  /** One version of a sound in the viewer, with the other versions a click away. */
-  let { n, id }: { n: number; id: string } = $props();
+  /** Versions of a sound and real recordings, side by side in the viewer. */
+  let { id, sources }: { id: string; sources: Source[] } = $props();
 
   const data = $derived(lab.data!);
   const sound = $derived(data.sounds[id]);
-  const versions = $derived(data.rounds.filter((r) => versionAt(data, r.n, id) === r.n && hasAudio(data, r.n, id)).map((r) => r.n));
-  const round = $derived(roundOf(data, n)!);
+  const versions = $derived(versionsOf(data, id));
+  const shown = $derived(usableSources(data, id, sources));
+  const keys = $derived(shown.map(sourceKey));
+  const full = $derived(shown.length >= MAX_SOURCES);
+
+  // Colours follow each sound while it stays on the page.
+  let slots = new Map<string, number>();
+  const lanes = $derived.by<LaneSource[]>(() => {
+    slots = assignSlots(slots, keys);
+    return shown.map((s) => ({ key: sourceKey(s), url: sourceUrl(s, id), label: sourceLabel(s), slot: slots.get(sourceKey(s))! }));
+  });
+
+  const go = (next: Source[]) => (location.hash = href({ page: 'view', id, sources: next }));
+  const remove = (key: string) => go(shown.filter((s) => sourceKey(s) !== key));
+  const toggleRound = (n: number) => (keys.includes(String(n)) ? shown.length > 1 && remove(String(n)) : !full && go([...shown, { round: n }]));
+
+  // The listener's own kind of recording first, then the rest.
+  const kinds = $derived(Object.keys(data.references).sort((a, b) => Number(b === sound.reference) - Number(a === sound.reference) || a.localeCompare(b)));
+
+  function addReference(e: Event & { currentTarget: HTMLSelectElement }) {
+    const [kind, file] = e.currentTarget.value.split('~');
+    e.currentTarget.value = '';
+    if (kind && file && !full) go([...shown, { kind, file }]);
+  }
+
+  const latest = $derived(Math.max(-1, ...shown.flatMap((s) => ('round' in s ? [s.round] : []))));
+  const changes = $derived(shown.flatMap((s) => ('round' in s && roundOf(data, s.round)?.changes[id] ? [{ n: s.round, text: roundOf(data, s.round)!.changes[id] }] : [])));
 </script>
 
 <h2>{sound.group}: {sound.name}</h2>
-<p class="small">
-  <a href={href({ page: 'sound', id })}>Full history</a> · <a href={href({ page: 'round', n })}>{n === 0 ? round.title : `Round ${n}`}</a>
-</p>
+<p class="small"><a href={href({ page: 'sound', id })}>Full history</a></p>
 
-{#if versions.length > 1}
-  <nav class="versions" aria-label="Versions of this sound">
-    <span class="small soft">Version from</span>
+<div class="pickers">
+  <div class="row" role="group" aria-label="Versions shown">
+    <span class="small soft">Versions</span>
     {#each versions as v (v)}
-      <a href={href({ page: 'view', n: v, id })} aria-current={v === n ? 'page' : undefined}>{v === 0 ? 'Start' : `Round ${v}`}</a>
+      <button
+        class="chip"
+        aria-pressed={keys.includes(String(v))}
+        disabled={!keys.includes(String(v)) && full}
+        onclick={() => toggleRound(v)}>{v === 0 ? 'Start' : `Round ${v}`}</button
+      >
     {/each}
-  </nav>
-  <p class="small soft">Switching version while playing carries on at the same moment, with the same loop and zoom.</p>
-{/if}
+  </div>
+  {#if kinds.length}
+    <label class="row">
+      <span class="small soft">Add a real recording</span>
+      <select onchange={addReference} disabled={full}>
+        <option value="">{full ? `Up to ${MAX_SOURCES} at once` : 'Choose…'}</option>
+        {#each kinds as kind (kind)}
+          <optgroup label={kind === sound.reference ? `${kind}, measured against` : kind}>
+            {#each data.references[kind] as file (file)}
+              <option value={`${kind}~${file}`} disabled={keys.includes(`${kind}~${file}`)}>{file}</option>
+            {/each}
+          </optgroup>
+        {/each}
+      </select>
+    </label>
+  {/if}
+  <p class="small soft">Up to {MAX_SOURCES} at once. Real recordings stay on this computer.</p>
+</div>
 
-{#if round.changes[id]}<p>{round.changes[id]}</p>{/if}
+{#each changes as c (c.n)}
+  <p><span class="soft">{c.n === 0 ? 'Start' : `Round ${c.n}`}:</span> {c.text}</p>
+{/each}
 
-{#if hasAudio(data, n, id)}
-  <Viewer src={`/api/audio/${n}/${id}.ogg`} name={sound.name} />
+{#if lanes.length}
+  <Viewer sources={lanes} onremove={remove} />
 {:else}
-  <p class="card">No audio of this version on this computer. Rebuild it with <code>npm run lab:round -- {n}</code>.</p>
+  <p class="card">None of these can be played on this computer. Rebuild a round's audio with <code>npm run lab:round -- &lt;round&gt;</code>.</p>
 {/if}
 
-<section class="card">
-  <h3>Your feedback on {n === 0 ? 'the first round' : `round ${n}`}</h3>
-  <FeedbackForm {n} {id} />
-</section>
+{#if latest >= 0}
+  <section class="card">
+    <h3>Your feedback on {latest === 0 ? 'the first round' : `round ${latest}`}</h3>
+    <FeedbackForm n={latest} {id} />
+  </section>
+{/if}
 
 <style>
-  .versions {
+  .pickers {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0.5rem 0;
+  }
+
+  .row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
-    margin: 0.5rem 0;
   }
 
-  .versions a {
+  .chip {
     padding: 0.2rem 0.6rem;
+    min-height: 2rem;
     border: 1px solid var(--line);
     border-radius: 6px;
-    color: inherit;
-    text-decoration: none;
     background: var(--card);
+    text-decoration: none;
   }
 
-  .versions a[aria-current] {
+  .chip[aria-pressed='true'] {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+  }
+
+  .chip:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  select {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    min-height: 2rem;
+    max-width: 100%;
   }
 </style>

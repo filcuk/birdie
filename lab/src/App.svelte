@@ -26,7 +26,7 @@
     const show = () => {
       void saver.flush();
       // Another version of the sound in the viewer stays where it is on the page.
-      const same = /^#view\/\d+\//.test(hash) && hash.split('/')[2] === location.hash.split('/')[2];
+      const same = hash.startsWith('#view/') && location.hash.startsWith('#view/') && hash.split('/')[1] === location.hash.split('/')[1];
       hash = location.hash;
       if (!same) scrollTo(0, 0);
     };
@@ -69,7 +69,7 @@
     {:else if route.page === 'sound'}
       {#key route.id}<SoundView id={route.id} />{/key}
     {:else if route.page === 'view'}
-      {#key route.id}<ViewerView n={route.n} id={route.id} />{/key}
+      {#key route.id}<ViewerView id={route.id} sources={route.sources} />{/key}
     {:else}
       <NotesView />
     {/if}

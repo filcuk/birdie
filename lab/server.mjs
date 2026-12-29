@@ -1,16 +1,32 @@
-// The sound lab's local server, as a Vite plugin: lab data, saving the listener's feedback and
-// the audio of every round. Reachable from this computer only.
+// The sound lab's local server, as a Vite plugin: lab data, saving the listener's feedback, the
+// audio of every round and the real recordings the sounds are measured against. Reachable from
+// this computer only.
 import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LAB = dirname(fileURLToPath(import.meta.url));
 const AUDIO = resolve(LAB, '..', 'input', 'rounds');
+const REFERENCE = resolve(LAB, '..', 'input', 'reference');
+const TYPES = { '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.mp3': 'audio/mpeg' };
 const FEEDBACK = process.env.LAB_FEEDBACK ?? join(LAB, 'feedback.json');
 /** Files the agent writes; the page reloads its data when they change. Feedback is the page's own. */
 const WATCHED = ['rounds.json', 'scores.json', 'critic.json', 'NOTES.md'].map((f) => resolve(LAB, f));
 
 const json = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
+
+const audioType = (name) => TYPES[name.slice(name.lastIndexOf('.')).toLowerCase()];
+
+/** Real recordings by kind: the files directly in each folder of input/reference. */
+function references() {
+  if (!existsSync(REFERENCE)) return {};
+  return Object.fromEntries(
+    readdirSync(REFERENCE, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => [d.name, readdirSync(join(REFERENCE, d.name)).filter(audioType).sort()])
+      .filter(([, files]) => files.length),
+  );
+}
 
 function everything() {
   const { sounds, rounds } = json(join(LAB, 'rounds.json'));
@@ -26,6 +42,7 @@ function everything() {
     critic: json(join(LAB, 'critic.json')),
     feedback: json(FEEDBACK),
     notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8'),
+    references: references(),
   };
 }
 
@@ -58,7 +75,7 @@ function sendAudio(req, res, file) {
   const end = Math.min(range?.[2] ? Number(range[2]) : size - 1, size - 1);
   if (start > end) return res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
   res.writeHead(range ? 206 : 200, {
-    'Content-Type': 'audio/ogg',
+    'Content-Type': audioType(file),
     'Content-Length': end - start + 1,
     'Accept-Ranges': 'bytes',
     'Cache-Control': 'no-cache',
@@ -94,6 +111,12 @@ async function handle(req, res) {
     const audio = /^\/api\/audio\/(\d+)\/([a-z-]+)\.ogg$/.exec(pathname);
     const file = audio && join(AUDIO, audio[1], `${audio[2]}.ogg`);
     if (file && existsSync(file)) return sendAudio(req, res, file);
+    // Only names the listing has, so no path can lead out of the folder.
+    const ref = /^\/api\/reference\/([^/]+)\/([^/]+)$/.exec(pathname);
+    if (ref) {
+      const [kind, name] = [decodeURIComponent(ref[1]), decodeURIComponent(ref[2])];
+      if (references()[kind]?.includes(name)) return sendAudio(req, res, join(REFERENCE, kind, name));
+    }
     send(404, 'text/plain', 'Not found');
   } catch (error) {
     send(400, 'text/plain', String(error.message));

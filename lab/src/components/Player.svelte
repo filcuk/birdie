@@ -9,7 +9,7 @@
 <div>
   <div class="small soft label">
     <span>{label}</span>
-    {#if lab.data && hasAudio(lab.data, n, id)}<a href={href({ page: 'view', n, id })}>Waveform and spectrogram</a>{/if}
+    {#if lab.data && hasAudio(lab.data, n, id)}<a href={href({ page: 'view', id, sources: [{ round: n }] })}>Waveform and spectrogram</a>{/if}
   </div>
   {#if lab.data && hasAudio(lab.data, n, id)}
     <audio controls preload="none" src={`/api/audio/${n}/${id}.ogg`} aria-label={`${lab.data.sounds[id].name}, ${label}`}></audio>

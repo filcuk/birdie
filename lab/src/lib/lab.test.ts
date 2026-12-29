@@ -1,6 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseMarkdown } from './markdown';
-import { failedChecks, finished, lastSaid, soundsIn, stateOf, versionAt, type LabData } from './model';
+import {
+  assignSlots,
+  failedChecks,
+  finished,
+  lastSaid,
+  parseSource,
+  soundsIn,
+  sourceKey,
+  sourceLabel,
+  sourceUrl,
+  stateOf,
+  usableSources,
+  versionAt,
+  versionsOf,
+  type LabData,
+} from './model';
 import { href, parseRoute } from './route';
 import { Saver } from './saver';
 
@@ -17,6 +32,7 @@ function lab(): LabData {
     critic: { 2: { b: { checks: { hiss: { value: 1, range: [0, 0.5], state: 'high' }, lows: { value: 0, range: [-1, 1], state: 'ok' } } } } },
     feedback: { 0: { note: '', sounds: { a: { rating: 2, note: 'harsh' } } }, 1: { note: '', sounds: { a: { done: true } } } },
     notes: '',
+    references: { stream: ['1.wav', '2.wav'] },
   };
 }
 
@@ -62,9 +78,42 @@ describe('routes', () => {
     expect(parseRoute('#sound/zz', [0], ['a'])).toEqual({ page: 'round', n: 0 });
     expect(href({ page: 'sound', id: 'a' })).toBe('#sound/a');
     expect(href({ page: 'notes' })).toBe('#notes');
-    expect(parseRoute('#view/1/a', [0, 1], ['a'])).toEqual({ page: 'view', n: 1, id: 'a' });
+    expect(parseRoute('#view/a/1+0+stream~1.wav', [0, 1], ['a'])).toEqual({ page: 'view', id: 'a', sources: [{ round: 1 }, { round: 0 }, { kind: 'stream', file: '1.wav' }] });
+    expect(parseRoute('#view/a/1+bad~x~y', [0, 1], ['a'])).toEqual({ page: 'view', id: 'a', sources: [{ round: 1 }] });
+    // The viewer's first addresses still open.
+    expect(parseRoute('#view/1/a', [0, 1], ['a'])).toEqual({ page: 'view', id: 'a', sources: [{ round: 1 }] });
     expect(parseRoute('#view/5/a', [0, 1], ['a'])).toEqual({ page: 'round', n: 1 });
-    expect(href({ page: 'view', n: 1, id: 'a' })).toBe('#view/1/a');
+    const route = { page: 'view' as const, id: 'a', sources: [{ round: 1 }, { kind: 'stream', file: 'a b.wav' }] };
+    expect(href(route)).toBe('#view/a/1+stream~a%20b.wav');
+    expect(parseRoute(href(route), [0, 1], ['a'])).toEqual(route);
+  });
+});
+
+describe('sources in the viewer', () => {
+  it('names, addresses and labels versions and real recordings', () => {
+    expect(parseSource('7')).toEqual({ round: 7 });
+    expect(parseSource('stream~1.wav')).toEqual({ kind: 'stream', file: '1.wav' });
+    expect(parseSource('stream')).toBeNull();
+    expect(sourceKey({ kind: 'stream', file: '1.wav' })).toBe('stream~1.wav');
+    expect(sourceUrl({ round: 2 }, 'b')).toBe('/api/audio/2/b.ogg');
+    expect(sourceUrl({ kind: 'stream', file: 'a b.wav' }, 'b')).toBe('/api/reference/stream/a%20b.wav');
+    expect([sourceLabel({ round: 0 }), sourceLabel({ round: 3 }), sourceLabel({ kind: 'stream', file: '1.wav' })]).toEqual(['Start', 'Round 3', 'Real stream 1']);
+  });
+
+  it('keeps only versions and recordings that exist, each once, at most four', () => {
+    const data = lab();
+    expect(versionsOf(data, 'a')).toEqual([0, 1]);
+    const asked = [{ round: 1 }, { round: 2 }, { round: 1 }, { kind: 'stream', file: '1.wav' }, { kind: 'stream', file: 'x.wav' }, { round: 0 }, { kind: 'stream', file: '2.wav' }];
+    expect(usableSources(data, 'a', asked).map(sourceKey)).toEqual(['1', 'stream~1.wav', '0', 'stream~2.wav']);
+  });
+
+  it('keeps each colour with its sound when others come and go', () => {
+    let slots = assignSlots(new Map(), ['7', '6', 'ref']);
+    expect([...slots]).toEqual([['7', 0], ['6', 1], ['ref', 2]]);
+    slots = assignSlots(slots, ['7', 'ref']);
+    expect(slots.get('ref')).toBe(2);
+    slots = assignSlots(slots, ['7', 'ref', '5']);
+    expect(slots.get('5')).toBe(1);
   });
 });
 

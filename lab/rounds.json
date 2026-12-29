@@ -2,88 +2,109 @@
   "sounds": {
     "wind-breeze": {
       "name": "Breeze",
-      "group": "Wind"
+      "group": "Wind",
+      "reference": "wind"
     },
     "wind-gusts": {
       "name": "Gusts",
-      "group": "Wind"
+      "group": "Wind",
+      "reference": "wind"
     },
     "wind-whistling": {
       "name": "Whistling",
-      "group": "Wind"
+      "group": "Wind",
+      "reference": "wind"
     },
     "wind-howling": {
       "name": "Howling",
-      "group": "Wind"
+      "group": "Wind",
+      "reference": "howl"
     },
     "trees-rustling-leaves": {
       "name": "Rustling leaves",
-      "group": "Trees"
+      "group": "Trees",
+      "reference": "leaves"
     },
     "trees-deep-canopy": {
       "name": "Deep canopy",
-      "group": "Trees"
+      "group": "Trees",
+      "reference": "leaves"
     },
     "trees-swaying-branches": {
       "name": "Swaying branches",
-      "group": "Trees"
+      "group": "Trees",
+      "reference": "leaves"
     },
     "trees-creaking-wood": {
       "name": "Creaking wood",
-      "group": "Trees"
+      "group": "Trees",
+      "reference": "treecreak"
     },
     "water-running-stream": {
       "name": "Stream",
-      "group": "Running water"
+      "group": "Running water",
+      "reference": "stream"
     },
     "water-running-river": {
       "name": "River",
-      "group": "Running water"
+      "group": "Running water",
+      "reference": "river"
     },
     "water-running-trickle": {
       "name": "Trickle",
-      "group": "Running water"
+      "group": "Running water",
+      "reference": "stream"
     },
     "water-running-babbling-brook": {
       "name": "Babbling brook",
-      "group": "Running water"
+      "group": "Running water",
+      "reference": "brook"
     },
     "water-running-rushing-stream": {
       "name": "Rushing stream",
       "group": "Running water",
-      "retired": "Became River in round 1"
+      "retired": "Became River in round 1",
+      "reference": "river"
     },
     "water-shore-lapping-waves": {
       "name": "Lapping waves",
-      "group": "Shore"
+      "group": "Shore",
+      "reference": "sea"
     },
     "water-shore-waves-on-rocks": {
       "name": "Waves on rocks",
-      "group": "Shore"
+      "group": "Shore",
+      "reference": "rocks"
     },
     "water-rain-light-rain": {
       "name": "Light rain",
-      "group": "Rain"
+      "group": "Rain",
+      "reference": "rain"
     },
     "water-rain-rain-on-leaves": {
       "name": "Rain on leaves",
-      "group": "Rain"
+      "group": "Rain",
+      "reference": "rainleaves"
     },
     "water-rain-dripping": {
       "name": "Dripping",
-      "group": "Rain"
+      "group": "Rain",
+      "reference": "roofdrip"
     },
     "water-waterfall-waterfall": {
       "name": "Waterfall",
-      "group": "Waterfall"
+      "group": "Waterfall",
+      "reference": "waterfall"
     },
     "water-waterfall-cascades": {
       "name": "Cascades",
-      "group": "Waterfall"
+      "group": "Waterfall",
+      "reference": "waterfall"
     },
     "human-camping-campfire": {
       "name": "Campfire",
-      "group": "Camping"
+      "group": "Camping",
+      "reference": "campfire"
     }
   },
   "rounds": [

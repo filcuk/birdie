@@ -8,6 +8,8 @@ export interface SoundInfo {
   group: string;
   /** Why it is no longer played, if it is not. */
   retired?: string;
+  /** The kind of real recordings it is measured against (`input/reference/<kind>`). */
+  reference?: string;
 }
 
 export interface SelfRating {
@@ -66,6 +68,8 @@ export interface LabData {
   critic: Record<string, Record<string, { checks: Record<string, Check> }>>;
   feedback: Record<string, RoundFeedback>;
   notes: string;
+  /** Real recordings on this computer, by kind. */
+  references: Record<string, string[]>;
 }
 
 export const latestRound = (data: LabData) => data.rounds.at(-1)!.n;
@@ -123,4 +127,53 @@ export function failedChecks(data: LabData, n: number, id: string): string[] {
 /** The listener's feedback for a round, created when first written to. */
 export function roundFeedback(data: LabData, n: number): RoundFeedback {
   return (data.feedback[n] ??= { note: '', sounds: {} });
+}
+
+// What the viewer can show: a version from a round, or a real recording.
+
+export type Source = { round: number } | { kind: string; file: string };
+
+export const MAX_SOURCES = 4;
+
+/** A short name for the address: 7, or stream~187293.wav. */
+export const sourceKey = (s: Source) => ('round' in s ? String(s.round) : `${s.kind}~${s.file}`);
+
+export function parseSource(token: string): Source | null {
+  if (/^\d+$/.test(token)) return { round: Number(token) };
+  const [kind, file, ...rest] = token.split('~');
+  return kind && file && !rest.length ? { kind, file } : null;
+}
+
+export const sourceUrl = (s: Source, id: string) =>
+  'round' in s ? `/api/audio/${s.round}/${id}.ogg` : `/api/reference/${encodeURIComponent(s.kind)}/${encodeURIComponent(s.file)}`;
+
+export const sourceLabel = (s: Source) => ('round' in s ? (s.round === 0 ? 'Start' : `Round ${s.round}`) : `Real ${s.kind} ${s.file.replace(/\.\w+$/, '')}`);
+
+/** Rounds with their own version of a sound, and audio of it on this computer. */
+export const versionsOf = (data: LabData, id: string) => data.rounds.filter((r) => versionAt(data, r.n, id) === r.n && hasAudio(data, r.n, id)).map((r) => r.n);
+
+/** The sources that can be shown: known versions and recordings, each once, at most four. */
+export function usableSources(data: LabData, id: string, sources: Source[]): Source[] {
+  const versions = versionsOf(data, id);
+  const seen = new Set<string>();
+  return sources
+    .filter((s) => ('round' in s ? versions.includes(s.round) : (data.references[s.kind] ?? []).includes(s.file)))
+    .filter((s) => !seen.has(sourceKey(s)) && seen.add(sourceKey(s)))
+    .slice(0, MAX_SOURCES);
+}
+
+/**
+ * Colour slots that follow each source: one already shown keeps its slot, a new one takes the
+ * lowest free slot, and removing one repaints no other.
+ */
+export function assignSlots(previous: Map<string, number>, keys: string[]): Map<string, number> {
+  const next = new Map([...previous].filter(([key]) => keys.includes(key)));
+  for (const key of keys) {
+    if (next.has(key)) continue;
+    const used = new Set(next.values());
+    let slot = 0;
+    while (used.has(slot)) slot++;
+    next.set(key, slot);
+  }
+  return next;
 }

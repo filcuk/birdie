@@ -9,7 +9,14 @@ import {
   frequencyAt,
   frequencyTicks,
   heightOf,
+  kWeighting,
   levelAt,
+  loudness,
+  matchGains,
+  octaveBands,
+  averageSpectrum,
+  rowFrequencies,
+  smoothSpectrum,
   levelTop,
   MIN_DB,
   MIN_SPAN,
@@ -179,5 +186,58 @@ describe('the visible stretch', () => {
     expect(formatHz(250)).toBe('250 Hz');
     expect(formatHz(1500)).toBe('1.5 kHz');
     expect(formatHz(12000)).toBe('12 kHz');
+  });
+});
+
+describe('loudness', () => {
+  it('has the standard K-weighting at 48 kHz', () => {
+    const [shelf, highPass] = kWeighting(48000);
+    expect(shelf.b.map((v) => v.toFixed(8))).toEqual(['1.53512486', '-2.69169619', '1.19839281']);
+    expect(shelf.a.map((v) => v.toFixed(8))).toEqual(['-1.69065929', '0.73248077']);
+    expect(highPass.a.map((v) => v.toFixed(8))).toEqual(['-1.99004745', '0.99007225']);
+  });
+
+  it('reads a full-scale 997 Hz sine at -3.01 LUFS, 20 dB quieter at -23', () => {
+    expect(loudness([sine(997, 1, 5)], RATE)).toBeCloseTo(-3.01, 1);
+    expect(loudness([sine(997, 0.1, 5)], RATE)).toBeCloseTo(-23.01, 1);
+    expect(loudness([sine(997, 0.1, 5), sine(997, 0.1, 5)], RATE)).toBeCloseTo(-20, 1);
+  });
+
+  it('leaves out the silence round a sound, all but its edges, and calls silence silent', () => {
+    const padded = new Float32Array(RATE * 10);
+    padded.set(sine(997, 0.1, 5), RATE * 2);
+    expect(loudness([padded], RATE)).toBeCloseTo(-23, 0);
+    expect(loudness([new Float32Array(RATE)], RATE)).toBeNull();
+  });
+
+  it('turns everything down to the quietest', () => {
+    expect(matchGains([-20, -26, null, -23])).toEqual([-6, 0, 0, -3]);
+    expect(matchGains([null])).toEqual([0]);
+  });
+});
+
+describe('long-term spectrum', () => {
+  it('averages power over a stretch, finding a tone where it plays', () => {
+    const tone = new Float32Array(RATE * 2);
+    tone.set(sine(1000, 0.5, 1), RATE);
+    const spec = spectrogram(tone, RATE, 'log');
+    const freqs = rowFrequencies(spec);
+    const row = freqs.findIndex((f) => f >= 1000);
+    const late = averageSpectrum(spec, 1, 2);
+    const early = averageSpectrum(spec, 0, 0.9);
+    expect(late[row]).toBeGreaterThan(-12);
+    expect(early[row]).toBeLessThan(-80);
+    const whole = averageSpectrum(spec);
+    expect(whole[row]).toBeCloseTo(late[row] - 3, 0);
+  });
+
+  it('smooths without moving the level of a flat spectrum, and reads octave bands', () => {
+    const spec = spectrogram(new Float32Array(1024), RATE, 'log');
+    const freqs = rowFrequencies(spec);
+    const flat = new Float32Array(spec.rows).fill(-40);
+    expect([...smoothSpectrum(flat, freqs)].every((v) => Math.abs(v + 40) < 1e-4)).toBe(true);
+    const bands = octaveBands(flat, freqs);
+    expect(bands.every((v) => v !== null && Math.abs(v + 40) < 1e-4)).toBe(true);
+    expect(octaveBands(flat, freqs.map((f) => f / 4)).at(-1)).toBeNull();
   });
 });

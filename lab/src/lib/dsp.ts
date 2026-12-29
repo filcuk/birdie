@@ -326,3 +326,115 @@ export const formatDb = (level: number, decimals = 1) => (level <= MIN_DB ? 'sil
 
 /** The top of the spectrogram's colour scale: its loudest level, rounded up to 10 dB. */
 export const levelTop = (spec: Spectrogram) => Math.ceil(spec.top / 10) * 10 || 0;
+
+// Loudness, ITU-R BS.1770
+
+type Biquad = { b: [number, number, number]; a: [number, number] };
+
+/** The two K-weighting stages (a high shelf for the head, a high-pass) at any sample rate. */
+export function kWeighting(rate: number): [Biquad, Biquad] {
+  let K = Math.tan((Math.PI * 1681.974450955533) / rate);
+  const Vh = 10 ** (3.999843853973347 / 20);
+  const Vb = Vh ** 0.4996667741545416;
+  let Q = 0.7071752369554196;
+  let a0 = 1 + K / Q + K * K;
+  const shelf: Biquad = {
+    b: [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0],
+    a: [(2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0],
+  };
+  K = Math.tan((Math.PI * 38.13547087602444) / rate);
+  Q = 0.5003270373238773;
+  a0 = 1 + K / Q + K * K;
+  const highPass: Biquad = { b: [1, -2, 1], a: [(2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0] };
+  return [shelf, highPass];
+}
+
+function filter(x: Float32Array, { b, a }: Biquad): Float32Array {
+  const y = new Float32Array(x.length);
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = b[0] * x[i] + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2;
+    [x2, x1, y2, y1] = [x1, x[i], y1, v];
+    y[i] = v;
+  }
+  return y;
+}
+
+/** Integrated loudness in LUFS, gated as in BS.1770-4; null when it is all silence. */
+export function loudness(channels: Float32Array[], rate: number): number | null {
+  const [shelf, highPass] = kWeighting(rate);
+  const weighted = channels.map((c) => filter(filter(c, shelf), highPass));
+  const length = channels[0].length;
+  const block = Math.min(length, Math.round(0.4 * rate));
+  const step = Math.max(1, Math.round(0.1 * rate));
+  if (!block) return null;
+  const powers: number[] = [];
+  for (let start = 0; start + block <= length; start += step) {
+    let sum = 0;
+    for (const w of weighted) for (let i = start; i < start + block; i++) sum += w[i] * w[i];
+    powers.push(sum / block);
+  }
+  const lufs = (p: number) => -0.691 + 10 * Math.log10(p);
+  const mean = (ps: number[]) => ps.reduce((s, p) => s + p, 0) / ps.length;
+  const loud = powers.filter((p) => p > 0 && lufs(p) > -70);
+  if (!loud.length) return null;
+  const gate = lufs(mean(loud)) - 10;
+  return lufs(mean(loud.filter((p) => lufs(p) > gate)));
+}
+
+// Long-term spectrum, from a spectrogram on the octave scale
+
+/** The centre frequency of each row. */
+export const rowFrequencies = (spec: Spectrogram) => Float32Array.from({ length: spec.rows }, (_, r) => frequencyAt((r + 0.5) / spec.rows, spec.scale, spec.fMin, spec.fMax));
+
+/** Mean power of each row over the frames between two moments, in dB. */
+export function averageSpectrum(spec: Spectrogram, from = 0, to = Infinity): Float32Array {
+  const first = clamp(Math.floor(from / spec.hop), 0, spec.frames - 1);
+  const last = clamp(Math.ceil(to / spec.hop), first + 1, spec.frames);
+  const out = new Float32Array(spec.rows);
+  for (let r = 0; r < spec.rows; r++) {
+    let sum = 0;
+    for (let f = first; f < last; f++) sum += 10 ** (spec.data[f * spec.rows + r] / 10);
+    const p = sum / (last - first);
+    out[r] = p > 0 ? Math.max(MIN_DB, 10 * Math.log10(p)) : MIN_DB;
+  }
+  return out;
+}
+
+/** Averages power over a window `octaves` wide round each row, so the lines read as shapes. */
+export function smoothSpectrum(levels: Float32Array, freqs: Float32Array, octaves = 1 / 6): Float32Array {
+  const out = new Float32Array(levels.length);
+  const half = 2 ** (octaves / 2);
+  for (let r = 0; r < levels.length; r++) {
+    let sum = 0;
+    let n = 0;
+    for (let k = r; k >= 0 && freqs[k] >= freqs[r] / half; k--) (sum += 10 ** (levels[k] / 10)), n++;
+    for (let k = r + 1; k < levels.length && freqs[k] <= freqs[r] * half; k++) (sum += 10 ** (levels[k] / 10)), n++;
+    out[r] = Math.max(MIN_DB, 10 * Math.log10(sum / n));
+  }
+  return out;
+}
+
+export const OCTAVES = [63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+
+/** The level of each octave band, its rows' power averaged; null for a band beyond the sound's range. */
+export function octaveBands(levels: Float32Array, freqs: Float32Array): (number | null)[] {
+  return OCTAVES.map((centre) => {
+    let sum = 0;
+    let n = 0;
+    for (let r = 0; r < levels.length; r++) {
+      if (freqs[r] >= centre / Math.SQRT2 && freqs[r] < centre * Math.SQRT2) (sum += 10 ** (levels[r] / 10)), n++;
+    }
+    return n ? Math.max(MIN_DB, 10 * Math.log10(sum / n)) : null;
+  });
+}
+
+/** Gains that bring every loudness down to the quietest, so nothing clips; 0 for unknown ones. */
+export function matchGains(levels: (number | null)[]): number[] {
+  const known = levels.filter((l): l is number => l !== null);
+  const target = Math.min(...known);
+  return levels.map((l) => (l === null || !known.length ? 0 : target - l));
+}

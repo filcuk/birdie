@@ -1,6 +1,6 @@
 // Sounds decoded for the viewer, and their spectrograms, kept while they are likely to be used again.
 
-import { mono, summary, type FreqScale, type Spectrogram, type Summary } from './dsp';
+import { loudness, mono, summary, type FreqScale, type Spectrogram, type Summary } from './dsp';
 import type { SpectrumRequest } from './spectrum.worker';
 
 export interface Track {
@@ -11,6 +11,8 @@ export interface Track {
   sampleRate: number;
   duration: number;
   summary: Summary;
+  /** Integrated loudness, LUFS; null for silence. */
+  loudness: number | null;
 }
 
 let context: AudioContext | null = null;
@@ -25,8 +27,17 @@ async function decode(url: string): Promise<Track> {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`Could not load ${url}`);
   const buffer = await audioContext().decodeAudioData(await res.arrayBuffer());
-  const samples = mono(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)));
-  return { url, buffer, samples, sampleRate: buffer.sampleRate, duration: buffer.duration, summary: summary(samples, buffer.sampleRate) };
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  const samples = mono(channels);
+  return {
+    url,
+    buffer,
+    samples,
+    sampleRate: buffer.sampleRate,
+    duration: buffer.duration,
+    summary: summary(samples, buffer.sampleRate),
+    loudness: loudness(channels, buffer.sampleRate),
+  };
 }
 
 export function loadTrack(url: string): Promise<Track> {

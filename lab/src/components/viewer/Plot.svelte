@@ -5,7 +5,8 @@
   /**
    * A chart along time with the shared marks on top: the playhead, the loop and a crosshair with
    * readings. Click to jump, drag to loop a stretch, Ctrl + scroll (or pinch) to zoom, Shift +
-   * scroll to move along. As a slider, the arrow keys move the playhead.
+   * scroll to move along. As a slider, the arrow keys move the playhead. Charts stacked together
+   * share the crosshair through `cursor` and `onhover`.
    */
   let {
     label,
@@ -19,6 +20,8 @@
     onloop,
     onzoom,
     onpan,
+    cursor = null,
+    onhover,
     children,
   }: {
     label: string;
@@ -33,6 +36,9 @@
     onloop: (loop: [number, number]) => void;
     onzoom: (factor: number, anchor: number) => void;
     onpan: (seconds: number) => void;
+    /** Where the pointer is over any chart in the stack. */
+    cursor?: number | null;
+    onhover?: (seconds: number | null) => void;
     children: Snippet;
   } = $props();
 
@@ -62,6 +68,7 @@
 
   function move(e: PointerEvent) {
     hover = point(e);
+    onhover?.(at(hover.x));
     if (press && Math.abs(hover.x - press.x) > 4) {
       const now = at(hover.x);
       drag = [Math.min(press.seconds, now), Math.max(press.seconds, now)];
@@ -119,7 +126,7 @@
   onpointermove={move}
   onpointerup={up}
   onpointercancel={() => ((press = null), (drag = null))}
-  onpointerleave={() => (hover = null)}
+  onpointerleave={() => ((hover = null), onhover?.(null))}
   onkeydown={key}
 >
   {@render children()}
@@ -128,6 +135,9 @@
   {/if}
   {#if position >= span.start && position <= span.end}
     <div class="playhead" style:left={left(position)}></div>
+  {/if}
+  {#if !hover && cursor !== null && cursor >= span.start && cursor <= span.end}
+    <div class="cross" style:left={left(cursor)}></div>
   {/if}
   {#if hover}
     <div class="cross" style:left={`${hover.x}px`}></div>
