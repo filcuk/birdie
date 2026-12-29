@@ -362,7 +362,7 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
 
 def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: int) -> list[np.ndarray]:
     """
-    Sways put together from real pieces. Bending wood sticks and slips evenly and quickly
+    Sways put together from real pieces, then slowed down to half speed and pitch. Bending wood sticks and slips evenly and quickly
     (20 to 200 times a second in real creaks). At 20 to 60 a second the knocks almost fuse,
     and the grain of each is still heard inside the tone; faster, with a gliding pitch, it
     sounds like a throat. It rises a little as the trunk picks up speed, sinks as it slows and
@@ -410,25 +410,29 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         edge = np.diff(dry, prepend=0.0)
         strain = np.clip(speed, 0, 1)
         tight = (1 - strain) * ring(edge, np.random.default_rng(wood[0]), 0.88) + strain * ring(edge, np.random.default_rng(wood[0]), 1.12)
-        out[i : i + n] += gain * (0.3 * dry + 0.7 * tight + 0.05 * swell * groan(groans, n, rng, 2.2 * (high / 140) ** 0.3))
+        out[i : i + n] += gain * (0.3 * dry + 0.7 * tight + 0.1 * swell * groan(groans, n, rng, 2.2 * (high / 140) ** 0.3))
 
+    # Each sway is put together twice as fast and high, then played at half speed: a big trunk
+    # groans deep and slow, its knocks lower and longer, as in a slowed-down creak.
+    slow = 2
     for n in range(count):
-        sway, pause = rng.uniform(1.6, 3.2), rng.uniform(0.25, 0.9)
+        sway, pause = rng.uniform(1.2, 2.2), rng.uniform(0.15, 0.45)
         back = 0 if n % 5 == 4 else sway * rng.uniform(0.7, 1.1)
-        low, high = rng.uniform(20, 30), rng.uniform(38, 60)
+        low, high = rng.uniform(40, 60), rng.uniform(76, 120)
         wood = [int(k) for k in rng.choice(len(clear), 2, replace=False)]
         out = np.zeros(int((sway + pause + back + 0.4) * SR))
         lean(out, 0.02, sway, low, high, wood, 1)
         if back:
             lean(out, sway + pause, back, low, max(low * 1.25, high * rng.uniform(0.6, 0.8)), wood, rng.uniform(0.4, 0.65))
-        clips.append(soften(out, 7000))
+        out = np.interp(np.arange(len(out) * slow) / slow, np.arange(len(out)), out)
+        clips.append(soften(out, 5000))
     return clips
 
 
 def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
     """Like process(), for clips arranged from single knocks."""
     mode = MODES[src.mode]
-    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 9"]).encode()).hexdigest()[:16]
+    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 10"]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)
     clips = arrange_creaks(knocks, find_groans(input_dir / src.file), src.count)
@@ -455,8 +459,18 @@ def cut_air(path: Path, highpass: int, seconds: float) -> np.ndarray:
     return x / np.sqrt((x**2).mean()) * 0.1
 
 
-def cut_hits(path: Path, highpass: int, above_db: float, slot: float) -> np.ndarray:
-    """Single drops that stand clear of the background, one per slot of `slot` seconds, shortest ring first."""
+def flatness_of(hit: np.ndarray) -> tuple[float, float]:
+    """How even a drop's spectrum is from 300 Hz to 8 kHz (1 is noise-like), and its strongest pitch."""
+    spectrum = np.abs(np.fft.rfft(hit * np.hanning(len(hit)))) + 1e-9
+    f = np.fft.rfftfreq(len(hit), 1 / SR)
+    band = (f > 300) & (f < 8000)
+    s = spectrum[band]
+    return float(np.exp(np.log(s).mean()) / s.mean()), float(f[band][np.argmax(s)])
+
+
+def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: float | None = None) -> np.ndarray:
+    """Single drops that stand clear of the background, one per slot of `slot` seconds, shortest ring first.
+    With `ring_hz`, drops that ring at that pitch (something hollow struck along with the water) are left out."""
     x = decode(path, highpass)
     hop = 240
     db = 20 * np.log10(np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1)) + 1e-9)
@@ -472,6 +486,10 @@ def cut_hits(path: Path, highpass: int, above_db: float, slot: float) -> np.ndar
         # Fades with the drop itself, so little of the background comes along.
         hit *= np.exp(-np.arange(len(hit)) / (0.22 * size)) * np.minimum(1, np.linspace(5, 0, len(hit)))
         ring = float((hit**2 * np.arange(len(hit))).sum() / (hit**2).sum())
+        if ring_hz:
+            flat, peak = flatness_of(hit)
+            if flat < 0.8 or abs(peak / ring_hz - 1) < 0.12:
+                continue
         out.append((ring, np.pad(hit / np.abs(hit).max() * 0.7, (0, size - len(hit)))))
     return np.concatenate([h for _, h in sorted(out, key=lambda o: o[0])])
 
@@ -495,7 +513,8 @@ MATERIALS = {
     "rain-air": Material(*LIGHT_RAIN, cut=lambda p: cut_air(p, 150, 20)),
     "leaf-rain-air": Material(*LEAF_RAIN, cut=lambda p: cut_air(p, 250, 20)),
     "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12), slot=0.12),
-    "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2), slot=0.2),
+    # Most drops in it also ring the gutter, near 570 Hz, which sounds like hollow wood.
+    "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2, ring_hz=570), slot=0.2),
 }
 
 

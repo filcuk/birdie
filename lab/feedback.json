@@ -246,5 +246,67 @@
         "note": "This isn't bad, but it sounds like raging river"
       }
     }
+  },
+  "5": {
+    "note": "",
+    "sounds": {
+      "wind-whistling": {
+        "rating": 4,
+        "note": "I think the drops are too sudden and unnatural, but it's better"
+      },
+      "trees-rustling-leaves": {
+        "rating": 4,
+        "note": "This is much better. I don't think it's perfect but I don't know what would need to change to improve it further."
+      },
+      "trees-deep-canopy": {
+        "rating": 5,
+        "done": true,
+        "note": "Yes, low rumbling, wooshing, I like this."
+      },
+      "trees-swaying-branches": {
+        "rating": 4,
+        "note": "This is it! However there's some kind of vibrating reverb whenever the sound peaks which ruins it."
+      },
+      "trees-creaking-wood": {
+        "rating": 2,
+        "note": "Less bad, but still bad. Have you ever heard the living trees in LoTR? That's the kind of groan we're looking for (not them talking to be clear)"
+      },
+      "water-running-stream": {
+        "rating": 4,
+        "done": false,
+        "note": "There are still points where it goes too 'bright' and it keeps oscillating, it's very irregular for a simple stream. better though!"
+      },
+      "water-running-river": {
+        "rating": 5,
+        "done": true
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "note": "Close to perfect, similar issue as stream!"
+      },
+      "water-running-babbling-brook": {
+        "rating": 5,
+        "done": true
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "note": "Most drops still have that 'hollow wood ring'. The few drops that don't are absolutely perfect. They should land flatly I think."
+      },
+      "water-waterfall-waterfall": {
+        "rating": 5,
+        "done": true
+      },
+      "water-waterfall-cascades": {
+        "rating": 5,
+        "done": true
+      },
+      "human-camping-campfire": {
+        "rating": 3,
+        "note": "The little 'tss' noises, like steam, are too similar and frequent. The wood crackling is not crisp enough, too dull. It's missing large pops or even bangs that normal wood give out when burning, especially if not fully dry."
+      },
+      "water-rain-rain-on-leaves": {
+        "done": true
+      }
+    }
   }
 }

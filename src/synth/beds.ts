@@ -127,14 +127,15 @@ function wind(n: number, rng: Rng): Float32Array {
 function whistle(sr: number, rng: Rng): Make {
   const seconds = RECIPES.whistle.seconds;
   // Two lulls of their own length, apart by an uneven stretch; none across the seam.
-  const first = between(rng, 5, 14);
-  const lulls = [first, first + between(rng, 20, 28)].map((start) => ({ start, fade: between(rng, 1.2, 2.5), hold: between(rng, 2, 6), back: between(rng, 2, 3.5) }));
+  // The wind eases off over several seconds and picks up again more slowly; a quick drop sounds cut.
+  const first = between(rng, 3, 8);
+  const lulls = [first, first + between(rng, 22, 26)].map((start) => ({ start, fade: between(rng, 4, 7), hold: between(rng, 1, 4), back: between(rng, 5, 9) }));
   const quiet = (t: number) => {
     let k = 1;
     for (const { start, fade, hold, back } of lulls) {
       const x = t - start;
       const down = x < 0 ? 0 : x < fade ? x / fade : x < fade + hold ? 1 : x < fade + hold + back ? 1 - (x - fade - hold) / back : 0;
-      k = Math.min(k, 1 - 0.9 * down * down * (3 - 2 * down));
+      k = Math.min(k, 1 - 0.85 * down ** 3 * (10 - 15 * down + 6 * down ** 2));
     }
     return k;
   };

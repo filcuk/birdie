@@ -53,6 +53,11 @@ What the listener heard, and what caused it:
 - **Windy**: band noise surging quickly in water sounds like wind, not water.
 - **Sploshing in a waterfall**: slaps and bubbles. A waterfall is mostly roar that swells.
 - **Hollow wooden box**: drops that ring long, and the short echoes of `space()` turned up. Keep `space()` faint on single drops.
+- **Ents, not a cow**: the deep groan wanted for creaking wood. A creak arranged fast and high, then slowed to half speed (round 6).
+- **Vibrating reverb**: `space()` with a lot of wet signal; its short echoes buzz when the sound swells. Keep it faint on beds that swell.
+- **Hollow wood in the drips**: the gutter recording rings near 570 Hz in most drops. `cut_hits(..., ring_hz=570)` leaves those out.
+- **Oscillating, too bright stream**: rushes whose filter follows their swell. `rush(..., { sweep, flicker })` keeps the colour.
+- **Dull fire**: cracks below about 2 kHz and a closing low-pass. Crisp edges and rare big pops give it life; steam must be rare and varied.
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
 - What worked best for rain and dripping: real drops and slivers under a second, arranged at random.
 
@@ -62,9 +67,8 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-**Round 5 is waiting for the listener**: thirteen sounds changed from the round 4 notes (see `rounds.json`). Read their ratings before changing anything.
+**Round 6 is waiting for the listener**: creaking wood, swaying branches, whistling, stream, trickle, dripping and campfire changed (see `rounds.json`). Read their ratings before changing anything.
 
-- Creaking wood followed all the round 4 ideas (20 to 60 knocks a second, little glide, many brief uneven wood pitches, little bass). If it now sounds like a ratchet or footsteps, raise the rate a little or even out the knocks; if it still sounds like a voice, lower the glide further.
-- Campfire: the scoring model rates it lower now that the flame is steady (margin +0.08 to +0.01). If the listener misses life in it, add slow, rare flare-ups rather than flutter.
-- Stream and brook were smoothed only partway; the test above sets how far the stream can go.
-- Rain on leaves (rated 4, "excellent improvement") was left alone.
+- Creaking wood is the weakest (rated 2 in round 5). If the slowed groan is still wrong, try a slower speed (3x), or longer sways with the pitch rising through them; keep the knocks fairly even.
+- Rustling leaves (rated 4, "I don't know what would need to change") was left alone. If asked again, try a slower, wider breeze or a little of the canopy's low roar under it.
+- Dripping now has only 30 flat drops to choose from. If it starts to sound repetitive, find another approved roof recording.

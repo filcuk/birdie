@@ -176,7 +176,7 @@
     },
     {
       "n": 5,
-      "commit": null,
+      "commit": "fb5ca02",
       "title": "Calmer and less distinct",
       "summary": "Thirteen sounds tuned from the round 4 notes: calmer water, fewer things that stand out, a creak with grain instead of a voice, and lulls in the whistling.",
       "changes": {
@@ -193,6 +193,22 @@
         "water-waterfall-cascades": "Much less windy surging and few slaps; the falls pour more steadily and their bubbles come forward.",
         "water-rain-dripping": "Drops that ring less, and almost none of the short close echo that sounded like a hollow box.",
         "human-camping-campfire": "The flame burns steadily, with only a slight flutter; the crackling is unchanged."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 6,
+      "commit": null,
+      "title": "Deeper groan, flat drops, popping fire",
+      "summary": "Seven sounds tuned from the round 5 notes; the rest left alone.",
+      "changes": {
+        "trees-creaking-wood": "Slowed down to half speed and pitch: a deep, slow groan of a big trunk, with longer sways and a little more of the bass.",
+        "trees-swaying-branches": "Much less echo, so nothing buzzes or vibrates when a gust peaks; the tree behind is dull rather than echoing.",
+        "wind-whistling": "The lulls come on over 4 to 7 seconds and the whistle returns over 5 to 9, and it no longer dies away quite as far.",
+        "water-running-stream": "The flow keeps its colour instead of brightening with every swell, trembles less and changes more slowly; bubbles a little more even.",
+        "water-running-trickle": "The same as the stream: steady colour, slower and smaller swells.",
+        "water-rain-dripping": "Only drops that land flat; the ones that also rang the gutter (the hollow wood) are left out of the material.",
+        "human-camping-campfire": "Crisper, brighter cracks; a loud pop or bang about every 15 seconds with sparks after it; steam much rarer and never twice alike."
       },
       "date": "2026-12-29"
     }

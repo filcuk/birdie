@@ -60,12 +60,15 @@ function sparkle(t: Texture, perSecond: number, level: number, hz: [number, numb
   }
 }
 
-/** A rush of water at one place, rising and easing, never quite steady. `gap` is how often it changes, in seconds. */
-function rush(t: Texture, hz: number, level: number, pan: number, { q = 0.5, depth = 0.6, gap = [0.25, 1.3] as [number, number] } = {}): Curve {
+/**
+ * A rush of water at one place, rising and easing, never quite steady. `gap` is how often it changes,
+ * in seconds; `sweep` how far its colour follows (it brightens as it swells); `flicker` its quick tremble.
+ */
+function rush(t: Texture, hz: number, level: number, pan: number, { q = 0.5, depth = 0.6, gap = [0.25, 1.3] as [number, number], sweep = 0.6, flicker = 0.4 } = {}): Curve {
   const surge = t.wander(gap, 1.2);
-  const flicker = t.wander([0.06, 0.25]);
-  const strength = t.curve((_, b) => level * (1 - depth + depth * surge(b)) * (0.8 + 0.4 * flicker(b)));
-  t.layer({ filter: 'band', hz: t.curve((_, b) => hz * (0.75 + 0.6 * surge(b))), q, gain: strength, pan });
+  const tremble = t.wander([0.06, 0.25]);
+  const strength = t.curve((_, b) => level * (1 - depth + depth * surge(b)) * (1 - flicker / 2 + flicker * tremble(b)));
+  t.layer({ filter: 'band', hz: t.curve((_, b) => hz * (1.05 - sweep / 2 + sweep * surge(b))), q, gain: strength, pan });
   return surge;
 }
 
@@ -87,14 +90,16 @@ export function river(t: Texture) {
 /** A gentle stream: smooth water slipping past, with a faint murmur of bubbles in it. */
 export function stream(t: Texture) {
   t.layer({ filter: 'band', hz: 900, q: 0.35, gain: 0.04 });
-  rush(t, 550, 0.06, -0.45, { depth: 0.35, gap: [1.2, 3.5] });
-  rush(t, 1000, 0.06, 0.5, { depth: 0.35, gap: [1.2, 3.5] });
-  rush(t, 2000, 0.045, -0.05, { depth: 0.35, gap: [1, 3] });
+  // The flow keeps its colour: rushes that brighten as they swell make it oscillate.
+  const steady = { depth: 0.25, gap: [2, 5] as [number, number], sweep: 0.12, flicker: 0.12 };
+  rush(t, 550, 0.065, -0.45, steady);
+  rush(t, 1000, 0.06, 0.5, steady);
+  rush(t, 1800, 0.035, -0.05, steady);
   // Even runs of small, alike bubbles; variety belongs to the brook.
-  for (const [lo, hi, pan, level] of [[400, 900, -0.55, 0.062], [600, 1400, 0.35, 0.065], [900, 2300, -0.1, 0.055], [1300, 3200, 0.7, 0.045]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond: 55, level, gap: [1, 3], shape: 0.8, rarity: 2.6, calm: 0.45 });
+  for (const [lo, hi, pan, level] of [[400, 900, -0.55, 0.062], [600, 1400, 0.35, 0.065], [900, 2300, -0.1, 0.055], [1300, 3000, 0.7, 0.045]]) {
+    babble(t, { pan, hz: [lo, hi], perSecond: 55, level, gap: [2, 5], shape: 0.8, rarity: 2.6, calm: 0.6 });
   }
-  sparkle(t, 260, 0.025, [1500, 6000]);
+  sparkle(t, 240, 0.022, [1500, 4500]);
   t.space(0.12, 0.3, 2500);
 }
 
@@ -103,11 +108,12 @@ export function stream(t: Texture) {
  * evenly, close in pitch and strength. Wild changes or bright specks sound like a worn record.
  */
 export function trickle(t: Texture) {
-  rush(t, 1900, 0.055, 0.1, { depth: 0.3, gap: [0.8, 2.5] });
-  rush(t, 900, 0.04, -0.1, { depth: 0.3, gap: [1, 3] });
+  // As in the stream, the flow keeps its colour.
+  rush(t, 1800, 0.05, 0.1, { depth: 0.2, gap: [1.5, 4], sweep: 0.12, flicker: 0.12 });
+  rush(t, 900, 0.045, -0.1, { depth: 0.2, gap: [1.5, 4], sweep: 0.12, flicker: 0.12 });
   // Fewer, slightly lower bubbles: too many quick high ones is too much trickle.
   for (const [lo, hi, pan, level, perSecond] of [[600, 1400, -0.2, 0.06, 38], [900, 2400, 0.2, 0.062, 48], [1500, 3400, 0, 0.045, 30]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.8, 2.6], shape: 1, rarity: 2.4, calm: 0.5 });
+    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [1.2, 3.5], shape: 1, rarity: 2.4, calm: 0.62 });
   }
   sparkle(t, 110, 0.022, [1800, 5500]);
   t.space(0.12, 0.25, 2500);

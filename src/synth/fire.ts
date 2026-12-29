@@ -6,9 +6,10 @@ import { between } from './util';
 /** Wood snapping: a sharp crack, the log's short knock under it, and the ground sending a little back. */
 function crack(t: Texture, at: number, level: number, pan: number) {
   const { rng } = t;
-  const hz = logBetween(rng, 1300, 6500);
-  // Big cracks last longer and reach lower.
-  t.grain({ at, level, hz, q: between(rng, 0.7, 1.6), decay: between(rng, 0.0006, 0.002) * (1 + 1.5 * level), pan });
+  const hz = logBetween(rng, 2000, 8000);
+  // Big cracks last longer and reach lower. A bright, very short edge keeps them crisp.
+  t.grain({ at, level, hz, q: between(rng, 0.6, 1.3), decay: between(rng, 0.0005, 0.0016) * (1 + 1.5 * level), pan });
+  t.grain({ at, level: level * 0.6, hz: between(rng, 7000, 10000), q: 0.5, decay: 0.0003, pan });
   if (level > 0.12) {
     t.grain({ at, level: level * 0.8, hz: logBetween(rng, 500, 1300), q: 1.2, decay: between(rng, 0.003, 0.007), pan });
     t.grain({ at: at + between(rng, 0.004, 0.012), level: level * 0.25, hz: hz * 0.5, q: 0.6, attack: 0.002, decay: 0.012, pan: -pan * 0.6 });
@@ -47,6 +48,20 @@ export function fire(t: Texture) {
       gap *= 0.88;
     }
   }
-  // Steam escaping from damp wood.
-  for (const at of t.times(0.12)) t.grain({ at, level: between(rng, 0.02, 0.05), hz: between(rng, 4000, 7500), q: 1.5, attack: 0.15, decay: between(rng, 0.15, 0.4), pan: between(rng, -0.4, 0.4) });
+  // Damp wood bursting: a loud pop or bang, a deep thump under it, and sparks after. Rare.
+  for (const at of t.times(0.07)) pop(t, at, natural(rng, 0.5, 1.2), between(rng, -0.5, 0.5));
+  // Steam escaping from damp wood, now and then, never twice alike.
+  for (const at of t.times(0.035)) {
+    t.grain({ at, level: between(rng, 0.012, 0.04), hz: logBetween(rng, 2500, 8000), q: between(rng, 0.4, 1.2), attack: between(rng, 0.08, 0.5), decay: between(rng, 0.1, 0.9), pan: between(rng, -0.4, 0.4) });
+  }
+}
+
+/** Sap or water trapped in a log bursting: louder and fuller than a crack. */
+function pop(t: Texture, at: number, size: number, pan: number) {
+  const { rng } = t;
+  t.grain({ at, level: 2.2 * size, hz: between(rng, 2500, 5000), q: 0.5, decay: between(rng, 0.0015, 0.003), pan });
+  t.grain({ at, level: 1.8 * size, hz: between(rng, 700, 1400), q: 0.7, decay: between(rng, 0.004, 0.008), pan });
+  t.tone({ at, level: 0.9 * size, hz: between(rng, 70, 130), decay: 0.03, rise: -0.2, attack: 0.001, pan });
+  // Sparks and bits of bark landing after it.
+  for (let i = Math.floor(between(rng, 2, 7)); i > 0; i--) crack(t, at + between(rng, 0.02, 0.4), 0.25 * size * rng(), pan + between(rng, -0.3, 0.3));
 }

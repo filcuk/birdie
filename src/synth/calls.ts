@@ -43,8 +43,8 @@ function drips(rng: Rng, sr: number, material: Material): Float32Array {
   for (let spot = 2 + Math.floor(rng() * 2); spot > 0; spot--) {
     const gap = logBetween(rng, 0.5, 1.7);
     const level = between(rng, 0.4, 1);
-    // The drops that ring shortest: a splat, not a knock on wood.
-    const kind = between(rng, 0.15, 0.55);
+    // Only drops that land flat are in the material; those ringing the gutter sounded like hollow wood.
+    const kind = between(rng, 0, 0.8);
     const rate = between(rng, 0.8, 1.1);
     for (let at = between(rng, 0.02, gap); at < seconds; at += gap * between(rng, 0.75, 1.3)) {
       const force = level * between(rng, 0.5, 1);

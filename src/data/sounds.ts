@@ -326,11 +326,11 @@ export const SOUNDS: Sound[] = [
     category: 'human',
     type: 'bed',
     generator: 'fire',
-    // The filter mostly breathes: a fire flaring up gets brighter and louder.
+    // The filter mostly breathes: a fire flaring up gets brighter and louder. Never dull: the crackle is crisp.
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [6000, 14000], seconds: [4, 12], log: true },
+      frequency: { range: [10000, 16000], seconds: [4, 12], log: true },
       level: { range: [0.7, 1], seconds: [3, 10] },
     },
   },

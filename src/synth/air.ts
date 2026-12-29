@@ -124,11 +124,12 @@ export function branches(t: Texture) {
   // The tree behind: duller, blurred by distance.
   bough(-0.85, 1.4, 2.6, 260, 0.5);
   bough(0.85, 2.2, 2.9, 230, 0.5);
-  t.space(0.6, 0.7, 1400);
+  // Distance makes it duller, not more echoing: strong short echoes buzz when it swells.
+  t.space(0.12, 0.5, 1200);
   bough(-0.55, 0, 1.9, 380, 0.8);
   bough(0.1, 0.5, 2.4, 290, 1);
   bough(0.35, 0.7, 1.3, 560, 0.55);
   bough(0.7, 1, 1.6, 450, 0.7);
   t.layer({ filter: 'low', hz: 700, gain: 0.05 });
-  t.space(0.18, 0.4, 2200);
+  t.space(0.06, 0.4, 2200);
 }
