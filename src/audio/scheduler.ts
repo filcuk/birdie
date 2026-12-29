@@ -23,10 +23,26 @@ export const LOOKAHEAD_SECONDS = 90;
 
 const between = (rng: Rng, lo: number, hi: number) => lo + rng() * (hi - lo);
 
-/** Random gap around the slider's mean: 0.4× to 1.6×, so calls never sound regular. */
+/** Shortest and longest gap, relative to the slider's mean; wide enough that calls never sound regular. */
+const GAP_RANGE = [0.4, 1.6] as const;
+
+/** Random gap around the slider's mean. */
 export function nextGap(value: number, timing: CallTiming, rng: Rng): number {
   const mean = meanGapForSlider(value, timing);
-  return mean * between(rng, 0.4, 1.6);
+  return mean * between(rng, ...GAP_RANGE);
+}
+
+/**
+ * Wait before the first call, as if the voice had been going for a while already.
+ * Starting every voice with a whole gap would leave a silence and then bring them
+ * all in together.
+ */
+export function firstGap(value: number, timing: CallTiming, rng: Rng): number {
+  const [lo, hi] = GAP_RANGE;
+  // A random moment is more likely to fall in a long gap than in a short one…
+  const gap = Math.sqrt(lo ** 2 + rng() * (hi ** 2 - lo ** 2));
+  // …and anywhere within it.
+  return meanGapForSlider(value, timing) * gap * rng();
 }
 
 /** Picks a clip index, never the same as the previous one when there is a choice. */
@@ -74,7 +90,11 @@ export class CallQueue {
   reset(value: number, now: number, density = 1) {
     this.value = value;
     this.density = density;
-    this.nextTime = now + this.gap();
+    this.nextTime = now + this.firstGap();
+  }
+
+  private firstGap() {
+    return firstGap(this.value, this.timing, this.rng) / this.density;
   }
 
   private gap() {
@@ -87,7 +107,7 @@ export class CallQueue {
     if (this.value <= 0 || this.clipCount === 0) return out;
     const until = Math.min(now + this.lookahead, gate?.until ?? Infinity);
     // Refilled too late, for example after a long timer delay: start again from now.
-    if (this.nextTime < now) this.nextTime = now + this.gap();
+    if (this.nextTime < now) this.nextTime = now + this.firstGap();
     while (this.nextTime <= until) {
       const t = this.nextTime;
       this.nextTime += this.gap();

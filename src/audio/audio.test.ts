@@ -123,6 +123,20 @@ describe('CallQueue', () => {
     }
   });
 
+  it('starts as if it had been going for a while: no silence, no rush', () => {
+    // Starts of many voices together: every 10 s should bring about as many calls as any other.
+    const rng = seededRng(5);
+    const slots = Array(9).fill(0);
+    const voices = 6000;
+    for (let i = 0; i < voices; i++) {
+      const q = new CallQueue(4, timing, rng);
+      q.reset(50, 0);
+      for (const c of q.refill(0)) slots[Math.min(8, Math.floor(c.time / 10))]++;
+    }
+    const expected = (voices * 10) / meanGapForSlider(50, timing);
+    for (const n of slots) expect(Math.abs(n / expected - 1)).toBeLessThan(0.06);
+  });
+
   it('keeps to the intended average gap, also for rare calls', () => {
     const rare = { busiestGap: 15, quietestGap: 180 };
     for (const value of [10, 30, 100]) {
