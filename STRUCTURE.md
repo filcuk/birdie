@@ -41,7 +41,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 ## src/state
 
 - `mix.ts`: group copies, voice settings, modes, saved mixes, engine voice list, storing and loading
-- `activity.ts`: what is sounding, the recent-calls log, finding the call under a chart tap, clip reports
+- `activity.ts`: what is sounding, the recent-calls log, the latest calls in fixed slots, finding the call under a chart tap, clip reports, the log as text
 - `player.svelte.ts`: the single app-wide player (engine plus reactive state)
 
 ## src/components
@@ -54,7 +54,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `VoicePicker.svelte`: adds groups
 - `ModePicker.svelte`: mode and saved mix chips; save, rename and delete
 - `Credits.svelte`: recordings and synthesised sounds
-- `ActivityLog.svelte`: recent calls with Replay and Report, its own play/pause, highlight for a call picked on the chart, copyable report list
+- `ActivityLog.svelte`: recent calls with Replay and Report, the latest in fixed slots, download, its own play/pause, highlight for a call picked on the chart, copyable report list
 
 ## Other
 

@@ -1,8 +1,10 @@
 <script lang="ts">
   // Recent calls, newest first, with a flag to report clips that need attention.
+  // Above the list the latest ones sit in fixed slots, so they can be pressed at leisure.
   // Has its own play/pause, so a call can be caught without scrolling back up.
   // A call picked on the chart is scrolled to and highlighted here.
   import { tick } from 'svelte';
+  import type { CallEvent } from '../audio/engine';
   import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { eventId, reportText } from '../state/activity';
   import { player } from '../state/player.svelte';
@@ -36,6 +38,17 @@
     return s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ago`;
   };
 
+  /** Saves the log as a text file, for reporting problems from a phone. */
+  function download() {
+    const url = URL.createObjectURL(new Blob([player.logText()], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `birdie-log-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.txt`;
+    link.click();
+    // Some browsers start the download a moment later.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(reportText(player.reports));
@@ -50,16 +63,52 @@
 <section class="activity" aria-labelledby="activity-title">
   <header>
     <h2 id="activity-title">Activity log</h2>
-    {#if player.reports.length}<span class="count">{player.reports.length} reported</span>{/if}
+    <button class="download" onclick={download} disabled={!player.log.length && !player.reports.length}>Download</button>
     <button class="toggle" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
       <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
       {player.toggleLabel}
     </button>
   </header>
 
+  {#if player.log.length}
+    <ul class="recent" aria-label="Latest calls">
+      {#each player.recent.slots as e, i (i)}
+        {#if e}
+          {const id = $derived(eventId(e))}
+          <li
+            class={['slot', { newest: id === eventId(player.log[0]), focused: player.focused === id }]}
+            style="--cat: var(--cat-{category(e.sound)})"
+          >
+            <span class="slot-name">{player.eventLabel(e)}</span>
+            <span class="slot-info"><span>clip {e.clip + 1}</span><time>{ago(e.time)}</time></span>
+            {@render actions(e)}
+          </li>
+        {:else}
+          <li class="slot" aria-hidden="true"></li>
+        {/if}
+      {/each}
+    </ul>
+    <ol class="log" bind:this={list}>
+      {#each player.log as e (eventId(e))}
+        <li data-id={eventId(e)} class={{ focused: player.focused === eventId(e) }} style="--cat: var(--cat-{category(e.sound)})">
+          <span class="swatch" style="background: var(--cat-{category(e.sound)})" aria-hidden="true"></span>
+          <span class="what">
+            {player.eventLabel(e)}
+            <small>clip {e.clip + 1}</small>
+          </span>
+          <time>{ago(e.time)}</time>
+          {@render actions(e)}
+        </li>
+      {/each}
+    </ol>
+  {:else}
+    <p class="empty">Calls appear here as they play. Beds play continuously and are not listed. Tap a call on the chart to find it here.</p>
+  {/if}
+
+  <!-- Last, so a new report does not push the buttons above away from the finger. -->
   {#if player.reports.length}
     <section class="reports">
-      <h3>Reported clips</h3>
+      <h3>Reported clips ({player.reports.length})</h3>
       <ul>
         {#each player.reports as r (`${r.voice}:${r.clip}`)}
           <li>
@@ -75,40 +124,26 @@
       </div>
     </section>
   {/if}
-
-  {#if player.log.length}
-    <ol class="log" bind:this={list}>
-      {#each player.log as e (eventId(e))}
-        <li data-id={eventId(e)} class={{ focused: player.focused === eventId(e) }} style="--cat: var(--cat-{category(e.sound)})">
-          <span class="swatch" style="background: var(--cat-{category(e.sound)})" aria-hidden="true"></span>
-          <span class="what">
-            {player.eventLabel(e)}
-            <small>clip {e.clip + 1}</small>
-          </span>
-          <time>{ago(e.time)}</time>
-          <button
-            class={['flag', { on: player.replaying === eventId(e) }]}
-            aria-pressed={player.replaying === eventId(e)}
-            aria-label="Replay {player.eventLabel(e)} clip {e.clip + 1}"
-            onclick={() => player.replay(e)}
-          >
-            {player.replaying === eventId(e) ? 'Stop' : 'Replay'}
-          </button>
-          <button
-            class={['flag', { on: player.isReported(e) }]}
-            aria-pressed={player.isReported(e)}
-            aria-label="Report {player.eventLabel(e)} clip {e.clip + 1}"
-            onclick={() => player.toggleReport(e)}
-          >
-            {player.isReported(e) ? 'Reported' : 'Report'}
-          </button>
-        </li>
-      {/each}
-    </ol>
-  {:else}
-    <p class="empty">Calls appear here as they play. Beds play continuously and are not listed. Tap a call on the chart to find it here.</p>
-  {/if}
 </section>
+
+{#snippet actions(e: CallEvent)}
+  <button
+    class={['flag', { on: player.replaying === eventId(e) }]}
+    aria-pressed={player.replaying === eventId(e)}
+    aria-label="Replay {player.eventLabel(e)} clip {e.clip + 1}"
+    onclick={() => player.replay(e)}
+  >
+    {player.replaying === eventId(e) ? 'Stop' : 'Replay'}
+  </button>
+  <button
+    class={['flag', { on: player.isReported(e) }]}
+    aria-pressed={player.isReported(e)}
+    aria-label="Report {player.eventLabel(e)} clip {e.clip + 1}"
+    onclick={() => player.toggleReport(e)}
+  >
+    {player.isReported(e) ? 'Reported' : 'Report'}
+  </button>
+{/snippet}
 
 <style>
   .activity {
@@ -130,7 +165,6 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    margin-left: auto;
     min-height: 2.5rem;
     padding: 0 1rem;
     border: none;
@@ -139,13 +173,67 @@
     color: var(--on-accent);
     font-weight: 600;
   }
-  .count {
-    font-size: 0.8rem;
-    font-weight: 500;
-    padding: 0.1rem 0.5rem;
-    border-radius: 1rem;
+  .download {
+    margin-left: auto;
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    border: none;
+    border-radius: 1.25rem;
     background: var(--surface-3);
     color: var(--text-primary);
+    font-size: 0.85rem;
+  }
+  .download:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  /* Two across on a phone, all in one row on a wide screen. */
+  .recent {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.1rem, 1fr));
+    gap: 0.35rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .slot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto 2.25rem;
+    gap: 1px;
+    min-height: 5rem;
+    min-width: 0;
+    border-radius: 0.4rem;
+    overflow: hidden;
+    background: var(--surface-1);
+    border-left: 0.3rem solid var(--cat, var(--surface-3));
+  }
+  /* Marks where the row has got to. */
+  .slot.newest {
+    background: color-mix(in srgb, var(--cat) 22%, var(--surface-1));
+  }
+  .slot.focused {
+    outline: 2px solid var(--cat);
+  }
+  .slot-name,
+  .slot-info {
+    grid-column: 1 / -1;
+    padding: 0 0.4rem;
+  }
+  .slot-name {
+    padding-top: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .slot-info {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 0.2rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
   }
   h3 {
     margin: 0.25rem 0;
@@ -158,9 +246,8 @@
     padding: 0;
   }
   .reports {
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 0.5rem;
+    padding: 0.4rem 0 0.75rem;
+    border-top: 1px solid var(--border);
   }
   .reports li {
     display: flex;
@@ -197,8 +284,8 @@
     transition: box-shadow 0.6s ease-out, background 0.6s ease-out;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.25rem 0.35rem;
+    gap: 0.4rem;
+    padding: 0.2rem 0.35rem;
     font-size: 0.9rem;
   }
   /* Picked on the chart. */
@@ -215,6 +302,7 @@
   .what {
     flex: 1;
     min-width: 0;
+    line-height: 1.2;
   }
   small {
     color: var(--text-secondary);
@@ -226,11 +314,23 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  .what small {
+    white-space: nowrap;
+  }
   .flag {
-    min-height: 2.25rem;
+    min-height: 2.1rem;
+    padding: 0 0.6rem;
     font-size: 0.8rem;
   }
-  .flag.on {
+  .slot .flag {
+    min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--surface-3);
+  }
+  .flag.on,
+  .slot .flag.on {
     background: var(--text-primary);
     color: var(--surface-1);
     border-color: var(--text-primary);

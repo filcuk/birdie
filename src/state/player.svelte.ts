@@ -7,7 +7,19 @@
 import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
 import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
-import { eventAt, eventId, makeReport, sameClip, sounding, started, type ClipReport } from './activity';
+import {
+  emptyRecent,
+  eventAt,
+  eventId,
+  fillRecent,
+  logText,
+  makeReport,
+  sameClip,
+  sounding,
+  started,
+  type ClipReport,
+  type RecentCalls,
+} from './activity';
 import {
   addGroup,
   currentVoice,
@@ -50,6 +62,8 @@ const REPORTS_KEY = 'birdie.reports';
 const SAVED_KEY = 'birdie.saved.v1';
 // Enough to cover the chart's 30 s window, so any call on it can be found in the log.
 const LOG_LENGTH = 60;
+/** Places for the latest calls above the log; about half a minute's worth in Forest. */
+const RECENT_SLOTS = 8;
 /** How long a log entry stays highlighted after picking it on the chart. */
 const FOCUS_MS = 3000;
 const TICK_MS = 100;
@@ -103,6 +117,8 @@ export class Player {
   active: Set<string> = $state(new Set());
   /** Recent calls, newest first. */
   log: CallEvent[] = $state([]);
+  /** The latest calls in fixed places, for catching one before it scrolls away. */
+  recent: RecentCalls = $state.raw(emptyRecent(RECENT_SLOTS));
   /** Audio clock time of the last tick, for "seconds ago" in the log. */
   now = $state(0);
   reports: ClipReport[] = $state(readReports());
@@ -157,6 +173,7 @@ export class Player {
     if (active.size !== this.active.size || [...active].some((v) => !this.active.has(v))) this.active = active;
     const log = started(calls, now, LOG_LENGTH);
     if (log[0] !== this.log[0] || log.length !== this.log.length) this.log = log;
+    this.recent = fillRecent(this.recent, this.log, this.replaying);
     // Whole seconds are enough for "seconds ago", and avoid re-rendering the log every tick.
     if (this.status === 'playing' && Math.floor(now) !== Math.floor(this.now)) this.now = now;
   }
@@ -219,6 +236,24 @@ export class Player {
       ? this.reports.filter((r) => !sameClip(r, report))
       : [...this.reports, report];
     writeStorage(REPORTS_KEY, JSON.stringify(this.reports));
+  }
+
+  /** The whole log as text, going back further than the list on screen. */
+  logText(): string {
+    const now = this.engine.now();
+    return logText(
+      {
+        made: new Date().toISOString(),
+        mix: this.mixName,
+        groups: this.groups,
+        browser: navigator.userAgent,
+        now,
+      },
+      this.reports,
+      started(this.engine.calls(), now, Infinity),
+      (e) => this.eventLabel(e),
+      (id) => SOUNDS_BY_ID.get(id),
+    );
   }
 
   clearReports() {
@@ -365,10 +400,15 @@ export class Player {
     this.engine.setTitle(this.title());
   }
 
-  /** Lock-screen title: the mode or saved mix name, or "Custom mix". */
-  private title() {
+  /** The mode or saved mix name, or "Custom mix". */
+  private get mixName() {
     const name = this.mode ? MODES_BY_ID.get(this.mode)?.name : this.savedMix(this.savedId)?.name;
-    return `Birdie · ${name ?? 'Custom mix'}`;
+    return name ?? 'Custom mix';
+  }
+
+  /** Lock-screen title. */
+  private title() {
+    return `Birdie · ${this.mixName}`;
   }
 
   private state(): MixState {

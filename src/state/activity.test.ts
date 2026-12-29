@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { CallEvent } from '../audio/engine';
 import type { CallSound } from '../data/sounds';
-import { eventAt, makeReport, reportText, sameClip, sounding, started } from './activity';
+import {
+  emptyRecent,
+  eventAt,
+  eventId,
+  fillRecent,
+  logText,
+  makeReport,
+  reportText,
+  sameClip,
+  sounding,
+  started,
+} from './activity';
 
 const ev = (sound: string, time: number, duration = 1, clip = 0): CallEvent => ({
   key: `g#1/${sound}`,
@@ -65,6 +76,46 @@ describe('reports', () => {
   it('matches by voice and clip', () => {
     expect(sameClip({ voice: 'a', clip: 1 }, { voice: 'a', clip: 1 })).toBe(true);
     expect(sameClip({ voice: 'a', clip: 1 }, { voice: 'a', clip: 2 })).toBe(false);
+  });
+});
+
+describe('recent calls', () => {
+  const names = (r: ReturnType<typeof emptyRecent>) => r.slots.map((e) => e?.sound ?? '-').join('');
+  const log = (...events: ReturnType<typeof ev>[]) => [...events].reverse();
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((s, i) => ev(s, i));
+
+  it('fill from left to right, each keeping its place, then start over', () => {
+    let r = fillRecent(emptyRecent(3), log(a), null);
+    expect(names(r)).toBe('a--');
+    r = fillRecent(r, log(a, b, c), null);
+    expect(names(r)).toBe('abc');
+    expect(fillRecent(r, log(a, b, c), null)).toBe(r);
+    expect(names(fillRecent(r, log(a, b, c, d), null))).toBe('dbc');
+  });
+
+  it('do not replace the one being replayed', () => {
+    const r = fillRecent(emptyRecent(3), log(a, b, c), null);
+    const held = fillRecent(r, log(a, b, c, d), eventId(a));
+    expect(names(held)).toBe('adc');
+    expect(held.next).toBe(2);
+  });
+});
+
+describe('downloaded log', () => {
+  const details = { made: '2026-01-02', mix: 'Forest', groups: [{ id: 'wind#1' }], browser: 'Test', now: 10 };
+
+  it('lists the mix, reports and calls, marking reported ones', () => {
+    const calls = [ev('b', 8), ev('a', 3, 1, 1)];
+    const reports = [makeReport(undefined, calls[1], 1)];
+    const text = logText(details, reports, calls, (e) => e.sound.toUpperCase(), () => undefined);
+    expect(text).toContain('Mix: Forest');
+    expect(text).toContain('Reported clips (1)\na clip 2 ((synthesised))');
+    expect(text).toContain('2 s ago: B, b clip 1 ((synthesised))\n7 s ago: A, a clip 2 ((synthesised)) [reported]');
+    expect(text).toContain('[{"id":"wind#1"}]');
+  });
+
+  it('says so when there is nothing', () => {
+    expect(logText(details, [], [], () => '', () => undefined).match(/^None$/gm)).toHaveLength(2);
   });
 });
 
