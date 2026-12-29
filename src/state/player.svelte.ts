@@ -8,18 +8,15 @@ import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
 import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
 import {
-  emptyRecent,
   eventAt,
   eventId,
-  fillRecent,
-  logText,
   makeReport,
   sameClip,
   sounding,
   started,
   type ClipReport,
-  type RecentCalls,
 } from './activity';
+import { extendSpans, makeComposition, parseComposition, type BedSpan, type Note } from './timeline';
 import {
   addGroup,
   BED_ON,
@@ -44,6 +41,8 @@ import {
   keepSolo,
   isBlank,
   newMix,
+  loadGroups,
+  cloneGroups,
   toggleCategorySolo,
   toggleSolo,
   parseMix,
@@ -66,11 +65,7 @@ const STORAGE_KEY = 'birdie.mix.v2';
 const REPORTS_KEY = 'birdie.reports';
 // Saved mixes live under their own key, so a broken current mix never takes them with it.
 const SAVED_KEY = 'birdie.saved.v1';
-// Enough to cover the chart's 30 s window, so any call on it can be found in the log.
-const LOG_LENGTH = 60;
-/** Places for the latest calls above the log; about half a minute's worth in Forest. */
-const RECENT_SLOTS = 8;
-/** How long a log entry stays highlighted after picking it on the chart. */
+/** How long a call stays highlighted on the timeline after picking it on the chart. */
 const FOCUS_MS = 3000;
 const TICK_MS = 100;
 const SOUNDS_BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
@@ -123,18 +118,19 @@ export class Player {
   error = $state('');
   /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
   active: Set<string> = $state(new Set());
-  /** Recent calls, newest first. */
-  log: CallEvent[] = $state([]);
-  /** The latest calls in fixed places, for catching one before it scrolls away. */
-  recent: RecentCalls = $state.raw(emptyRecent(RECENT_SLOTS));
-  /** Audio clock time of the last tick, for "seconds ago" in the log. */
-  now = $state(0);
+  /** Calls that have started, newest first, as far back as the engine remembers. */
+  calls: CallEvent[] = $state.raw([]);
+  /** When each bed was heard, oldest first, for the timeline. */
+  beds: BedSpan[] = $state.raw([]);
+  /** Notes on the timeline. Kept for this session only, like the calls they are about. */
+  notes: Note[] = $state([]);
+  private noteId = 0;
   reports: ClipReport[] = $state(readReports());
-  /** `key:time` of the log entry being replayed, if any. */
+  /** `key:time` of the call being replayed, if any. */
   replaying: string | null = $state(null);
   /** Paused by the app because nothing playable is on; resumes when something is added. */
   autoPaused = $state(false);
-  /** `key:time` of the log entry picked on the chart, highlighted for a moment. */
+  /** `key:time` of the call picked on the chart, highlighted for a moment. */
   focused: string | null = $state(null);
   private focusTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -179,11 +175,16 @@ export class Player {
     const active = sounding(calls, now);
     for (const key of this.engine.keys()) if (this.engine.isBedActive(key)) active.add(key);
     if (active.size !== this.active.size || [...active].some((v) => !this.active.has(v))) this.active = active;
-    const log = started(calls, now, LOG_LENGTH);
-    if (log[0] !== this.log[0] || log.length !== this.log.length) this.log = log;
-    this.recent = fillRecent(this.recent, this.log, this.replaying);
-    // Whole seconds are enough for "seconds ago", and avoid re-rendering the log every tick.
-    if (this.status === 'playing' && Math.floor(now) !== Math.floor(this.now)) this.now = now;
+    const list = started(calls, now, Infinity);
+    if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
+    // Beds are heard only while playing, and the clock stands still while paused.
+    if (this.status === 'playing') {
+      this.beds = extendSpans(
+        this.beds,
+        this.engine.keys().filter((key) => this.engine.isBedActive(key)),
+        now,
+      );
+    }
   }
 
   /** Whether any voice of this group is sounding. */
@@ -192,7 +193,7 @@ export class Player {
     return false;
   }
 
-  /** Label for a log entry: "Robin 2 · Song". */
+  /** Label for a call: "Robin 2 · Song". */
   eventLabel(event: CallEvent) {
     return this.keyLabel(event.key, event.sound);
   }
@@ -206,11 +207,11 @@ export class Player {
   }
 
   /**
-   * Highlights the logged call of voice `key` heard at audio time `time`, if there
+   * Highlights the call of voice `key` heard at audio time `time`, if there
    * is one. Returns whether it found one.
    */
   focusCall(key: string, time: number): boolean {
-    const event = eventAt(this.log, key, time, this.engine.now());
+    const event = eventAt(this.calls, key, time, this.engine.now());
     if (!event) return false;
     clearTimeout(this.focusTimer);
     this.focused = eventId(event);
@@ -218,7 +219,7 @@ export class Player {
     return true;
   }
 
-  /** Replays a logged call on its own, ducking the main mix; a second tap stops it. */
+  /** Replays a call on its own, ducking the main mix; a second tap stops it. */
   async replay(event: CallEvent) {
     const id = eventId(event);
     if (this.replaying === id) {
@@ -246,22 +247,50 @@ export class Player {
     writeStorage(REPORTS_KEY, JSON.stringify(this.reports));
   }
 
-  /** The whole log as text, going back further than the list on screen. */
-  logText(): string {
+  /** The timeline, its notes, the reports and the mix as a composition file (JSON). */
+  composition(): string {
     const now = this.engine.now();
-    return logText(
-      {
-        made: new Date().toISOString(),
-        mix: this.mixName,
-        groups: this.groups,
-        browser: navigator.userAgent,
-        now,
-      },
-      this.reports,
-      started(this.engine.calls(), now, Infinity),
-      (e) => this.eventLabel(e),
-      (id) => SOUNDS_BY_ID.get(id),
-    );
+    const rows = [...new Set([...this.groups.map((g) => g.id), ...this.calls.map((e) => groupOfKey(e.key))])];
+    const composition = makeComposition({
+      made: new Date().toISOString(),
+      browser: navigator.userAgent,
+      mixName: this.mixName,
+      groups: cloneGroups(this.groups),
+      rows: rows.map((id) => ({ group: id, label: this.labels.get(id) ?? id })),
+      calls: this.calls,
+      beds: this.beds,
+      notes: this.notes,
+      reports: this.reports,
+      now,
+      label: (key, sound) => this.keyLabel(key, sound),
+      soundOf: (id) => SOUNDS_BY_ID.get(id),
+    });
+    return JSON.stringify(composition, null, 1);
+  }
+
+  /** Recreates the mix in a composition file as an unsaved mix. Returns whether the file was one. */
+  loadComposition(text: string): boolean {
+    const loaded = parseComposition(text);
+    if (!loaded) return false;
+    this.solo = [];
+    this.set(loadGroups(this.state(), loaded.groups));
+    return true;
+  }
+
+  /** Pins an empty note to a moment of playing time and returns it. */
+  addNote(time: number): Note {
+    const note = { id: ++this.noteId, time, text: '' };
+    this.notes.push(note);
+    return this.notes.at(-1)!;
+  }
+
+  setNote(id: number, text: string) {
+    const note = this.notes.find((n) => n.id === id);
+    if (note) note.text = text;
+  }
+
+  removeNote(id: number) {
+    this.notes = this.notes.filter((n) => n.id !== id);
   }
 
   clearReports() {

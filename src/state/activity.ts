@@ -1,4 +1,4 @@
-// Pure helpers for the activity log, card highlights and clip reports.
+// Pure helpers for what is sounding, finding calls, card highlights and clip reports.
 
 import type { CallEvent } from '../audio/engine';
 import type { Sound } from '../data/sounds';
@@ -89,81 +89,3 @@ export function eventAt(
 
 /** Log entry ID, unique per call. */
 export const eventId = (e: CallEvent) => `${e.key}:${e.time}`;
-
-/** The latest calls in fixed places, so one can be pressed without it moving away. */
-export interface RecentCalls {
-  slots: readonly (CallEvent | null)[];
-  /** Slot the next call goes into. */
-  next: number;
-  /** Start of the newest call placed so far. */
-  since: number;
-}
-
-export const emptyRecent = (count: number): RecentCalls => ({
-  slots: Array<null>(count).fill(null),
-  next: 0,
-  since: -Infinity,
-});
-
-/**
- * Puts calls that started since last time into the slots, one after the other,
- * starting over at the first when full. `log` is newest first. The call with ID
- * `held` (being replayed) keeps its place.
- */
-export function fillRecent(recent: RecentCalls, log: readonly CallEvent[], held: string | null): RecentCalls {
-  const fresh = log.filter((e) => e.time > recent.since).reverse();
-  if (!fresh.length) return recent;
-  const slots = [...recent.slots];
-  let next = recent.next;
-  for (const e of fresh) {
-    const there = slots[next];
-    if (there && eventId(there) === held) next = (next + 1) % slots.length;
-    slots[next] = e;
-    next = (next + 1) % slots.length;
-  }
-  return { slots, next, since: fresh.at(-1)!.time };
-}
-
-export interface LogDetails {
-  /** When it was made, for example an ISO date. */
-  made: string;
-  /** Name of the playing mix. */
-  mix: string;
-  /** The mix itself, to recreate it. */
-  groups: unknown;
-  /** Browser and device. */
-  browser: string;
-  /** Audio clock time, for how long ago each call was. */
-  now: number;
-}
-
-/** The activity log as a text file: details of the mix and browser, reported clips, and calls newest first. */
-export function logText(
-  details: LogDetails,
-  reports: readonly ClipReport[],
-  calls: readonly CallEvent[],
-  label: (e: CallEvent) => string,
-  soundOf: (id: string) => Sound | undefined,
-): string {
-  const lines = calls.map((e) => {
-    const clip = makeReport(soundOf(e.sound), e, 0);
-    const flag = reports.some((r) => sameClip(r, clip)) ? ' [reported]' : '';
-    return `${Math.round(details.now - e.time)} s ago: ${label(e)}, ${reportText([clip])}${flag}`;
-  });
-  return [
-    'Birdie activity log',
-    `Made: ${details.made}`,
-    `Browser: ${details.browser}`,
-    `Mix: ${details.mix}`,
-    '',
-    `Reported clips (${reports.length})`,
-    reportText(reports) || 'None',
-    '',
-    `Calls (${calls.length}, newest first, in seconds of playing time)`,
-    lines.join('\n') || 'None',
-    '',
-    'Mix settings',
-    JSON.stringify(details.groups),
-    '',
-  ].join('\n');
-}

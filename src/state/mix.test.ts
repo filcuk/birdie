@@ -22,6 +22,7 @@ import {
   soloParts,
   isBlank,
   newMix,
+  loadGroups,
   toggleCategorySolo,
   addGroup,
   applyMode,
@@ -366,6 +367,14 @@ describe('modes', () => {
     expect(newMix(blank)).toBe(blank);
     expect(applyMode(blank, 'pond').custom).toEqual(blank.custom);
     expect(isBlank(applyMode(blank, 'pond'))).toBe(false);
+  });
+
+  it('load groups from a file as an unsaved mix, keeping the one it replaces', () => {
+    const mine = edited(DEFAULT_MIX, addGroup([], 'wind', canPlay));
+    const robin = addGroup([], 'birds-robin', canPlay);
+    const loaded = loadGroups(mine, robin);
+    expect(loaded).toMatchObject({ groups: robin, mode: null, savedId: null, base: null });
+    expect(loaded.custom).toEqual({ groups: mine.groups, base: null });
   });
 
   it('ignore unknown modes', () => {

@@ -308,5 +308,38 @@
         "done": true
       }
     }
+  },
+  "6": {
+    "note": "",
+    "sounds": {
+      "wind-whistling": {
+        "rating": 4,
+        "done": true
+      },
+      "trees-swaying-branches": {
+        "rating": 5,
+        "done": true
+      },
+      "trees-creaking-wood": {
+        "rating": 3,
+        "note": "better, but it's missing deep, rumbling lows of the sound. It's also too streamlined, it starts, peaks and returns. Tree usually rumbles from the wind pressing on it, so it groans deeply on pressure, then there's a lighter return/release."
+      },
+      "water-running-stream": {
+        "rating": 5,
+        "done": true
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "note": "There is too much 'running river' white noise, considering it's just a trickle"
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "note": "This is so much better. There is wierd clipping or peaking on the 'splash' that's making it sound off"
+      },
+      "human-camping-campfire": {
+        "rating": 4,
+        "note": "Too many pops, not enough cracking. The flame also feels more like gas, it feels we've toned the variance down in the wrong way. I don't hear the flames licking the wood."
+      }
+    }
   }
 }

@@ -23,7 +23,9 @@ To change the mix:
 
 Your mixes, the latest unsaved mix and the volume are kept on the device.
 
-The chart shows what has been playing over the last 30 seconds, from left to right, one colour per kind of sound and a shade for each channel. Point at it or tap it to see what was playing at that moment; tapping a call also highlights it in the **Activity log**, which lists recent calls and has its own play/pause button. The bars to its right show how loud the whole mix is, left and right; if they often reach red, turn the volume or a few sounds down. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on. The latest calls stay in fixed places above the list, so you have time to press their buttons. **Download** saves the whole log as a text file, with your mix and browser version.
+The chart shows what has been playing over the last 30 seconds, from left to right, one colour per kind of sound and a shade for each channel. Point at it or tap it to see what was playing at that moment; tapping a call also finds it on the **Timeline**. The bars to its right show how loud the whole mix is, left and right; if they often reach red, turn the volume or a few sounds down.
+
+The **Timeline** shows the last 10 minutes like an audio editor: a row per sound group, each call a coloured block and continuous sounds a faint band. Swipe it sideways to look back; **Now →** catches up again. Press a call to replay it or report a clip that sounds wrong; **Copy report** copies the list of reported clips. Press the time bar at the top, or **+ Note**, to write a note at that moment (for example "calls bunch up here"). **Download** saves it all as a composition file (calls, notes, reports and the mix) to share for review, and **Load** brings back the mix of a composition. Notes last until the app is closed.
 
 ## Install
 
@@ -34,7 +36,7 @@ In Firefox on Android, open the menu and choose **Install** (or **Add to Home sc
 - **The sound stops when the screen locks.** Check that battery saving or "background restrictions" for the browser are off in Android's settings. Starting playback from the installed app can also help.
 - **No sound at all.** Check the phone's media volume and the Volume slider. If the app says *Paused: no sounds switched on*, switch on a voice or pick a mode.
 - **Some voices are listed as "Coming later".** These sounds are not made yet and stay silent.
-- **A clip sounds noisy or wrong.** Press **Report** next to it in the Activity log, then copy the report, or press **Download**, and send it.
+- **A clip sounds noisy or wrong.** Press it on the Timeline and then **Report**, then copy the report, or press **Download** and send the composition.
 
 ## Credits
 

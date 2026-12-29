@@ -1,8 +1,8 @@
 <script lang="ts">
-  import ActivityLog from './components/ActivityLog.svelte';
   import Credits from './components/Credits.svelte';
   import GroupList from './components/GroupList.svelte';
   import ModePicker from './components/ModePicker.svelte';
+  import Timeline from './components/Timeline.svelte';
   import MuteButton from './components/MuteButton.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
@@ -74,7 +74,7 @@
     <button class="add" onclick={() => (picking = true)}>+ Add a sound</button>
   </section>
 
-  <ActivityLog />
+  <Timeline />
 
   <VoicePicker bind:open={picking} />
   <Credits bind:open={showCredits} />

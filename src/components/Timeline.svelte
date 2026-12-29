@@ -1,0 +1,676 @@
+<script lang="ts">
+  // What has played, laid out like an audio editor: a row per group, each call a
+  // coloured block in its voice's lane, beds as a faint band while heard. It
+  // scrolls sideways and follows the playhead until scrolled away. Pressing a call
+  // offers Replay and Report; pressing the time bar pins a note there. Download
+  // saves it all as a composition (with the mix and reports), and Load brings the
+  // mix of one back.
+  import { tick, untrack } from 'svelte';
+  import type { CallEvent } from '../audio/engine';
+  import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
+  import { eventId, reportText } from '../state/activity';
+  import { groupOfKey, voiceOfKey } from '../state/mix';
+  import { player } from '../state/player.svelte';
+  import { clockText, timelineStart, type BedSpan } from '../state/timeline';
+
+  /** Pixels per second of playing time, and the width of the names column. */
+  const PPS = 16;
+  const LABEL = 104;
+  /** Shortest a call is drawn, so a chirp can still be pressed. */
+  const MIN_CALL = 8;
+
+  interface Row {
+    id: string;
+    label: string;
+    category: string;
+    removed: boolean;
+    /** Call voices, one lane each. */
+    lanes: string[];
+    calls: CallEvent[];
+    beds: BedSpan[];
+  }
+
+  let scroller: HTMLDivElement;
+  let fileInput: HTMLInputElement;
+  let noteInput: HTMLTextAreaElement | undefined = $state();
+  /** Audio clock, read every frame. */
+  let clock = $state(0);
+  /** Keeps the playhead in view until the user scrolls away. */
+  let following = $state(true);
+  let selected: string | null = $state(null);
+  let editing: number | null = $state(null);
+  let copied = $state(false);
+
+  const start = $derived(timelineStart(clock, player.notes));
+  const x = (t: number) => (t - start) * PPS;
+  const width = $derived(Math.max(0, x(clock)) + 48);
+
+  const rows = $derived.by((): Row[] => {
+    const ids = player.groups.map((g) => g.id);
+    const add = (id: string) => !ids.includes(id) && ids.push(id);
+    for (const e of player.calls) if (e.time >= start) add(groupOfKey(e.key));
+    for (const s of player.beds) if (s.end >= start) add(groupOfKey(s.key));
+    return ids.map((id) => {
+      const group = GROUPS_BY_ID.get(player.groups.find((g) => g.id === id)?.group ?? id.split('#')[0]);
+      return {
+        id,
+        label: player.labels.get(id) ?? group?.name ?? id,
+        category: group?.category ?? 'wind',
+        removed: !player.groups.some((g) => g.id === id),
+        lanes: group?.voices.filter((v) => v.kind === 'call').map((v) => v.id) ?? [],
+        calls: player.calls.filter((e) => e.time >= start && groupOfKey(e.key) === id),
+        beds: player.beds.filter((s) => s.end >= start && groupOfKey(s.key) === id),
+      };
+    });
+  });
+
+  const ticks = $derived.by(() => {
+    const out: number[] = [];
+    for (let t = Math.ceil(start / 10) * 10; t <= clock + 10; t += 10) out.push(t);
+    return out;
+  });
+
+  const selectedCall = $derived(player.calls.find((e) => eventId(e) === selected));
+  const editingNote = $derived(player.notes.find((n) => n.id === editing));
+  const hasContent = $derived(player.calls.length > 0 || player.beds.length > 0);
+
+  // The playhead moves smoothly, and the view follows it.
+  $effect(() => {
+    let frame = 0;
+    const loop = () => {
+      frame = requestAnimationFrame(loop);
+      const now = player.engine.now();
+      if (now !== clock) clock = now;
+      if (following && scroller) scroller.scrollLeft = scroller.scrollWidth;
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  });
+
+  // When the start moves on a minute, keep what is in view where it was.
+  let lastStart = 0;
+  $effect(() => {
+    const moved = start - lastStart;
+    lastStart = start;
+    if (moved && scroller && !following) scroller.scrollLeft -= moved * PPS;
+  });
+
+  /** Any touch, wheel or press on the timeline stops it following, so it holds still under the finger. */
+  const hold = () => (following = false);
+
+  $effect(() => {
+    scroller.addEventListener('pointerdown', hold);
+    scroller.addEventListener('wheel', hold, { passive: true });
+    scroller.addEventListener('keydown', hold);
+    return () => {
+      scroller.removeEventListener('pointerdown', hold);
+      scroller.removeEventListener('wheel', hold);
+      scroller.removeEventListener('keydown', hold);
+    };
+  });
+
+  function onScroll() {
+    following = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 24;
+  }
+
+  /** Puts a moment in the middle of the view and stops following. */
+  function reveal(time: number) {
+    following = false;
+    const left = LABEL + x(time) - (scroller.clientWidth + LABEL) / 2;
+    scroller.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  function toNow() {
+    following = true;
+    scroller.scrollLeft = scroller.scrollWidth;
+  }
+
+  // A call picked on the chart is selected and brought into view.
+  $effect(() => {
+    const id = player.focused;
+    if (!id) return;
+    const call = untrack(() => player.calls.find((e) => eventId(e) === id));
+    if (!call) return;
+    selected = id;
+    editing = null;
+    reveal(call.time);
+  });
+
+  function pickCall(e: CallEvent) {
+    const id = eventId(e);
+    selected = selected === id ? null : id;
+    editing = null;
+  }
+
+  async function addNote(time: number) {
+    const note = player.addNote(Math.min(clock, Math.max(start, time)));
+    selected = null;
+    editing = note.id;
+    await tick();
+    noteInput?.focus();
+  }
+
+  function addNoteAt(e: MouseEvent & { currentTarget: HTMLElement }) {
+    const box = e.currentTarget.getBoundingClientRect();
+    void addNote(start + (e.clientX - box.left) / PPS);
+  }
+
+  async function editNote(id: number) {
+    selected = null;
+    editing = id;
+    await tick();
+    noteInput?.focus();
+  }
+
+  /** Closes the note; an empty one is not worth keeping. */
+  function closeNote() {
+    if (editingNote && !editingNote.text.trim()) player.removeNote(editingNote.id);
+    editing = null;
+  }
+
+  const callLabel = (e: CallEvent) => `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}`;
+  const lane = (row: Row, e: CallEvent) => Math.max(0, row.lanes.indexOf(e.sound));
+
+  /** Label for a reported clip, which belongs to a sound rather than a group copy. */
+  const reportLabel = (id: string) => {
+    const voice = VOICES_BY_ID.get(id);
+    return voice ? voiceLabel(voice) : id;
+  };
+  const category = (id: string) => VOICES_BY_ID.get(id)?.category ?? 'wind';
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([player.composition()], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `birdie-composition-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`;
+    link.click();
+    // Some browsers start the download a moment later.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
+  async function load(e: Event & { currentTarget: HTMLInputElement }) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!file) return;
+    player.error = player.loadComposition(await file.text()) ? '' : `“${file.name}” is not a Birdie composition.`;
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(reportText(player.reports));
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {
+      player.error = 'Could not copy to the clipboard.';
+    }
+  }
+</script>
+
+<section class="timeline" aria-labelledby="timeline-title">
+  <header>
+    <h2 id="timeline-title">Timeline</h2>
+    <div class="tools">
+      {#if !following}<button class="to-now" onclick={toNow}>Now →</button>{/if}
+      <button onclick={() => addNote(clock)} disabled={!hasContent}>+ Note</button>
+      <button onclick={() => fileInput.click()}>Load</button>
+      <button
+        onclick={download}
+        disabled={!hasContent && !player.notes.length && !player.reports.length}
+      >
+        Download
+      </button>
+      <input
+        bind:this={fileInput}
+        class="visually-hidden"
+        type="file"
+        accept=".json,application/json"
+        tabindex="-1"
+        aria-hidden="true"
+        onchange={load}
+      />
+    </div>
+  </header>
+
+  {#if !hasContent}
+    <p class="empty">
+      Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.
+    </p>
+  {/if}
+
+  <div
+    class="scroller"
+    bind:this={scroller}
+    onscroll={onScroll}
+    role="region"
+    aria-label="Timeline, scrolls sideways"
+    style:--label="{LABEL}px"
+  >
+    <div class="canvas" style:width="{LABEL + width}px">
+      <!-- Pressing the bar pins a note to that moment. -->
+      <div class="row ruler">
+        <div class="name">Notes</div>
+        <div class="lane" style:width="{width}px">
+          <button class="note-bar" tabindex="-1" aria-label="Add a note here" onclick={addNoteAt}></button>
+          {#each ticks as t (t)}
+            <span class={['tick', { major: t % 30 === 0 }]} style:left="{x(t)}px">
+              {#if t % 30 === 0}<span>{clockText(t)}</span>{/if}
+            </span>
+          {/each}
+          {#each player.notes as n (n.id)}
+            <button
+              class={['note', { editing: editing === n.id }]}
+              style:left="{x(n.time)}px"
+              title={n.text || 'Empty note'}
+              aria-label="Note at {clockText(n.time)}: {n.text || 'empty'}"
+              onclick={() => editNote(n.id)}
+            >
+              {n.text || '…'}
+            </button>
+          {/each}
+        </div>
+      </div>
+
+      {#each rows as row (row.id)}
+        <div class={['row', { removed: row.removed }]} style:--cat="var(--cat-{row.category})" style:--lanes={Math.max(1, row.lanes.length)}>
+          <div class="name" title={row.label}>
+            <span class="swatch" aria-hidden="true"></span>
+            <span class="label">{row.label}</span>
+          </div>
+          <div class="lane" style:width="{width}px">
+            {#each row.beds as s (`${s.key}:${s.start}`)}
+              <span
+                class="bed"
+                style:left="{x(s.start)}px"
+                style:width="{Math.max(2, (s.end - s.start) * PPS)}px"
+                title={player.keyLabel(s.key, voiceOfKey(s.key))}
+              ></span>
+            {/each}
+            {#each row.calls as e (eventId(e))}
+              {const id = $derived(eventId(e))}
+              <button
+                class={[
+                  'call',
+                  {
+                    reported: player.isReported(e),
+                    selected: selected === id,
+                    playing: player.replaying === id,
+                  },
+                ]}
+                style:left="{x(e.time)}px"
+                style:width="{Math.max(MIN_CALL, e.duration * PPS)}px"
+                style:--lane={lane(row, e)}
+                aria-pressed={selected === id}
+                aria-label={callLabel(e)}
+                title={callLabel(e)}
+                onclick={() => pickCall(e)}
+              ></button>
+            {/each}
+          </div>
+        </div>
+      {/each}
+
+      {#each player.notes as n (n.id)}
+        <span class="note-line" style:left="{LABEL + x(n.time)}px" aria-hidden="true"></span>
+      {/each}
+      <span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  {#if editingNote}
+    {const note = $derived(editingNote)}
+    <div class="detail note-editor">
+      <label>
+        <span>Note at {clockText(note.time)}</span>
+        <textarea
+          bind:this={noteInput}
+          rows="2"
+          placeholder="For example: calls bunch up here"
+          value={note.text}
+          oninput={(e) => player.setNote(note.id, e.currentTarget.value)}
+          onkeydown={(e) => e.key === 'Escape' && closeNote()}
+        ></textarea>
+      </label>
+      <div class="actions">
+        <button class="primary" onclick={closeNote}>Done</button>
+        <button onclick={() => reveal(note.time)}>Show</button>
+        <button class="quiet" onclick={() => (player.removeNote(note.id), (editing = null))}>Delete</button>
+      </div>
+    </div>
+  {:else if selectedCall}
+    {const e = $derived(selectedCall)}
+    <div class="detail" style:--cat="var(--cat-{category(e.sound)})">
+      <span class="swatch" aria-hidden="true"></span>
+      <span class="what">
+        {player.eventLabel(e)}
+        <small>clip {e.clip + 1} · at {clockText(e.time)}</small>
+      </span>
+      <div class="actions">
+        <button
+          class={{ on: player.replaying === eventId(e) }}
+          aria-pressed={player.replaying === eventId(e)}
+          onclick={() => player.replay(e)}
+        >
+          {player.replaying === eventId(e) ? 'Stop' : 'Replay'}
+        </button>
+        <button class={{ on: player.isReported(e) }} aria-pressed={player.isReported(e)} onclick={() => player.toggleReport(e)}>
+          {player.isReported(e) ? 'Reported' : 'Report'}
+        </button>
+        <button class="quiet" aria-label="Close" onclick={() => (selected = null)}>×</button>
+      </div>
+    </div>
+  {/if}
+
+  {#if player.reports.length}
+    <section class="reports">
+      <h3>Reported clips ({player.reports.length})</h3>
+      <ul>
+        {#each player.reports as r (`${r.voice}:${r.clip}`)}
+          <li>
+            <span class="swatch" style:background="var(--cat-{category(r.voice)})" aria-hidden="true"></span>
+            {reportLabel(r.voice)} · clip {r.clip}
+            {#if r.sourceStart !== undefined}<small>at {r.sourceStart} s in source</small>{/if}
+          </li>
+        {/each}
+      </ul>
+      <div class="actions">
+        <button onclick={copy}>{copied ? 'Copied' : 'Copy report'}</button>
+        <button class="quiet" onclick={() => player.clearReports()}>Clear</button>
+      </div>
+    </section>
+  {/if}
+</section>
+
+<style>
+  .timeline {
+    position: relative;
+    border-radius: 0.75rem;
+    background: var(--surface-2);
+    padding: 0 0.75rem 0.75rem;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.6rem;
+    min-height: 3rem;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .tools {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .tools button {
+    min-height: 2.5rem;
+    padding: 0 0.85rem;
+    border: none;
+    border-radius: 1.25rem;
+    background: var(--surface-3);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+  }
+  .tools button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .empty {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .scroller {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 0.5rem;
+    background: var(--surface-1);
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+  .canvas {
+    position: relative;
+    min-width: 100%;
+  }
+  .row {
+    display: flex;
+    height: calc(0.9rem * var(--lanes, 1) + 0.6rem);
+    min-height: 2rem;
+    border-bottom: 1px solid var(--surface-3);
+  }
+  .ruler {
+    height: 1.75rem;
+    min-height: 0;
+    border-bottom-color: var(--border);
+  }
+  /* The names stay put while the lanes scroll beneath them. */
+  .name {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: none;
+    box-sizing: border-box;
+    width: var(--label);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.5rem;
+    background: var(--surface-1);
+    border-right: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .ruler .name {
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+  .label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .removed .name {
+    color: var(--text-secondary);
+    font-style: italic;
+  }
+  .swatch {
+    flex: none;
+    width: 0.35rem;
+    height: 1rem;
+    border-radius: 0.15rem;
+    background: var(--cat);
+  }
+  .lane {
+    position: relative;
+    flex: none;
+  }
+  .note-bar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: copy;
+  }
+  .tick {
+    position: absolute;
+    bottom: 0;
+    height: 0.3rem;
+    border-left: 1px solid var(--border);
+    pointer-events: none;
+  }
+  .tick.major {
+    height: 0.6rem;
+  }
+  .tick span {
+    position: absolute;
+    bottom: 0.55rem;
+    left: 0.2rem;
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .note {
+    position: absolute;
+    top: 0.15rem;
+    z-index: 1;
+    max-width: 9rem;
+    height: 1.35rem;
+    padding: 0 0.4rem;
+    border: none;
+    border-radius: 0 0.3rem 0.3rem 0;
+    background: var(--text-primary);
+    color: var(--surface-1);
+    font-size: 0.7rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .note.editing {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .note-line,
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+  .note-line {
+    border-left: 1px dashed var(--text-primary);
+    opacity: 0.6;
+  }
+  .playhead {
+    z-index: 1;
+    border-left: 2px solid var(--accent);
+  }
+  .bed {
+    position: absolute;
+    top: 0.15rem;
+    bottom: 0.15rem;
+    border-radius: 0.2rem;
+    background: color-mix(in srgb, var(--cat) 18%, transparent);
+    pointer-events: none;
+  }
+  /* One lane per call voice of the group, top to bottom. */
+  .call {
+    position: absolute;
+    top: calc(0.3rem + var(--lane) * 0.9rem);
+    height: 0.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 0.375rem;
+    background: var(--cat);
+  }
+  .call.reported {
+    box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3.5px #c0392b;
+  }
+  .call.selected,
+  .call.playing {
+    box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-primary);
+    z-index: 1;
+  }
+  .tools .to-now {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.6rem;
+  }
+  .detail > .swatch {
+    height: 1.5rem;
+  }
+  .what {
+    display: grid;
+    flex: 1;
+    min-width: 8rem;
+    font-weight: 600;
+  }
+  .what small {
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+  .note-editor label {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  textarea {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font: inherit;
+    resize: vertical;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .actions button {
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  .actions button.on {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: var(--surface-1);
+  }
+  .actions button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .quiet {
+    color: var(--text-secondary);
+  }
+  .reports {
+    margin-top: 0.75rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    margin: 0.2rem 0;
+    font-size: 0.9rem;
+  }
+  .reports ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .reports li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    font-size: 0.9rem;
+  }
+  .reports li .swatch {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+  .reports .actions {
+    margin-top: 0.5rem;
+  }
+  small {
+    color: var(--text-secondary);
+  }
+</style>

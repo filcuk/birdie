@@ -109,6 +109,11 @@ const putAside = (mix: MixState): Draft | null =>
 /** A new mix with no groups; it has nothing to save yet. */
 export const isBlank = (mix: MixState) => isCustom(mix) && mix.groups.length === 0 && mix.base === null;
 
+/** Switches to groups loaded from a file, as an unsaved mix. An unsaved custom mix it replaces is kept. */
+export function loadGroups(mix: MixState, groups: GroupState[]): MixState {
+  return { ...mix, groups: cloneGroups(groups), mode: null, savedId: null, base: null, custom: putAside(mix) };
+}
+
 /** Starts a blank mix. Leaving an unsaved custom mix keeps it so it can be restored. */
 export function newMix(mix: MixState): MixState {
   if (isBlank(mix)) return mix;

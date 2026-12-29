@@ -1,0 +1,164 @@
+// Pure helpers for the timeline: when beds played, notes, and the composition file
+// that holds the timeline, its notes, the reports and the mix, so it can be shared
+// for review and loaded back in.
+
+import type { CallEvent } from '../audio/engine';
+import type { Sound } from '../data/sounds';
+import { makeReport, sameClip, type ClipReport } from './activity';
+import { groupOfKey, parseMix, voiceOfKey, type GroupState } from './mix';
+
+/** Seconds of playing time the timeline keeps, the same as the engine's call history. */
+export const WINDOW = 600;
+/** A bed that stops for longer than this starts a new span. */
+const SPAN_GAP = 0.5;
+
+/** A stretch of playing time during which a bed was heard. */
+export interface BedSpan {
+  key: string;
+  start: number;
+  end: number;
+}
+
+/** A note pinned to a moment of playing time. */
+export interface Note {
+  id: number;
+  time: number;
+  text: string;
+}
+
+/**
+ * Extends the spans of beds heard at `now` and starts new ones, dropping spans
+ * that ended before the window. Spans are oldest first.
+ */
+export function extendSpans(spans: readonly BedSpan[], heard: Iterable<string>, now: number): BedSpan[] {
+  const out = spans.filter((s) => s.end >= now - WINDOW).map((s) => ({ ...s }));
+  for (const key of heard) {
+    let last: BedSpan | undefined;
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (out[i].key === key) {
+        last = out[i];
+        break;
+      }
+    }
+    if (last && now - last.end <= SPAN_GAP) last.end = Math.max(last.end, now);
+    else out.push({ key, start: now, end: now });
+  }
+  return out;
+}
+
+/** Start of the timeline: the window, reaching back for older notes, on whole minutes so it rarely moves. */
+export function timelineStart(now: number, notes: readonly Note[]): number {
+  const earliest = Math.min(Math.max(0, now - WINDOW), ...notes.map((n) => n.time));
+  return Math.max(0, Math.floor(earliest / 60) * 60);
+}
+
+/** Playing time as m:ss. */
+export function clockText(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export const COMPOSITION_KIND = 'birdie-composition';
+
+export interface Composition {
+  kind: typeof COMPOSITION_KIND;
+  version: 1;
+  /** When it was made, an ISO date. */
+  made: string;
+  browser: string;
+  /** Seconds of playing time covered; every time below is from its start. */
+  length: number;
+  mix: { name: string; groups: GroupState[] };
+  /** The timeline's rows, top to bottom. */
+  rows: { group: string; label: string }[];
+  calls: {
+    group: string;
+    label: string;
+    sound: string;
+    /** 1-based, matching the file name. */
+    clip: number;
+    file: string;
+    time: number;
+    duration: number;
+    reported?: true;
+  }[];
+  beds: { group: string; label: string; sound: string; start: number; end: number }[];
+  notes: { time: number; text: string }[];
+  reports: ClipReport[];
+}
+
+export interface CompositionInput {
+  made: string;
+  browser: string;
+  mixName: string;
+  groups: GroupState[];
+  rows: { group: string; label: string }[];
+  /** Calls that have started, in any order. */
+  calls: readonly CallEvent[];
+  beds: readonly BedSpan[];
+  notes: readonly Note[];
+  reports: readonly ClipReport[];
+  now: number;
+  label: (key: string, sound: string) => string;
+  soundOf: (id: string) => Sound | undefined;
+}
+
+const round = (x: number) => Math.round(x * 100) / 100;
+
+/** The timeline as a composition, its times counted from the earliest thing on it. */
+export function makeComposition(input: CompositionInput): Composition {
+  const notes = input.notes.filter((n) => n.text.trim());
+  const start = Math.min(
+    input.now,
+    ...input.calls.map((e) => e.time),
+    ...input.beds.map((s) => s.start),
+    ...notes.map((n) => n.time),
+  );
+  const at = (t: number) => round(t - start);
+  return {
+    kind: COMPOSITION_KIND,
+    version: 1,
+    made: input.made,
+    browser: input.browser,
+    length: at(input.now),
+    mix: { name: input.mixName, groups: input.groups },
+    rows: input.rows,
+    calls: [...input.calls]
+      .sort((a, b) => a.time - b.time)
+      .map((e) => {
+        const clip = makeReport(input.soundOf(e.sound), e, 0);
+        return {
+          group: groupOfKey(e.key),
+          label: input.label(e.key, e.sound),
+          sound: e.sound,
+          clip: clip.clip,
+          file: clip.file,
+          time: at(e.time),
+          duration: round(e.duration),
+          ...(input.reports.some((r) => sameClip(r, clip)) && { reported: true as const }),
+        };
+      }),
+    beds: input.beds.map((s) => ({
+      group: groupOfKey(s.key),
+      label: input.label(s.key, voiceOfKey(s.key)),
+      sound: voiceOfKey(s.key),
+      start: at(s.start),
+      end: at(s.end),
+    })),
+    notes: [...notes].sort((a, b) => a.time - b.time).map((n) => ({ time: at(n.time), text: n.text.trim() })),
+    reports: [...input.reports],
+  };
+}
+
+/** The mix in a composition file, checked like a stored mix; null if it is not one. */
+export function parseComposition(text: string): { name: string; groups: GroupState[] } | null {
+  try {
+    const data = JSON.parse(text) as Partial<Composition>;
+    if (data?.kind !== COMPOSITION_KIND || !Array.isArray(data.mix?.groups)) return null;
+    const groups = parseMix(JSON.stringify({ groups: data.mix.groups })).groups;
+    const name = typeof data.mix.name === 'string' ? data.mix.name : '';
+    return { name, groups };
+  } catch {
+    return null;
+  }
+}
