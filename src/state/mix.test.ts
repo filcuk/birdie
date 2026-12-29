@@ -20,6 +20,8 @@ import { MODES } from '../data/modes';
 import {
   categoryKeys,
   soloParts,
+  groupKeys,
+  toggleGroupSolo,
   isBlank,
   newMix,
   loadGroups,
@@ -234,8 +236,21 @@ describe('isolating voices', () => {
     // Only some birds picked: the press adds the rest.
     expect(toggleCategorySolo([song], list, 'birds').sort()).toEqual([...birds].sort());
     expect(toggleCategorySolo([], list, 'frogs')).toEqual([]);
-    expect(soloParts(list, solo)).toEqual({ categories: ['birds', 'wind'], keys: [] });
-    expect(soloParts(list, [song])).toEqual({ categories: [], keys: [song] });
+    expect(soloParts(list, solo)).toEqual({ categories: ['birds', 'wind'], groups: [], keys: [] });
+    expect(soloParts(list, [song])).toEqual({ categories: [], groups: [], keys: [song] });
+  });
+
+  it('picks a whole group copy at once, named by the group', () => {
+    const chirp = 'birds-robin#1/birds-robin-chirp';
+    const list = setChannel(groups(), 'birds-robin#1', 'birds-robin-chirp', 'low');
+    expect(groupKeys(list, 'birds-robin#1')).toEqual([song, chirp]);
+    const solo = toggleGroupSolo([], list, 'birds-robin#1');
+    expect(heard(list, solo)).toEqual([song, chirp]);
+    expect(toggleGroupSolo(solo, list, 'birds-robin#1')).toEqual([]);
+    expect(toggleGroupSolo([], list, 'nope#1')).toEqual([]);
+    // With a blackbird in the mix the robin is not all of Birds, so it is named as a group.
+    const more = addGroup(list, 'birds-blackbird', canPlay);
+    expect(soloParts(more, solo)).toEqual({ categories: [], groups: ['birds-robin#1'], keys: [] });
   });
 
   it('ends for voices that are switched off or removed', () => {

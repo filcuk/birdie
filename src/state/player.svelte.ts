@@ -44,6 +44,7 @@ import {
   loadGroups,
   cloneGroups,
   toggleCategorySolo,
+  toggleGroupSolo,
   toggleSolo,
   parseMix,
   removeGroup,
@@ -347,6 +348,12 @@ export class Player {
   /** Isolates every voice of a category, or stops isolating them. */
   toggleCategorySolo(category: string) {
     this.solo = toggleCategorySolo(this.solo, this.groups, category);
+    this.sync();
+  }
+
+  /** Isolates every voice of a group copy, or stops isolating them. */
+  toggleGroupSolo(id: string) {
+    this.solo = toggleGroupSolo(this.solo, this.groups, id);
     this.sync();
   }
 

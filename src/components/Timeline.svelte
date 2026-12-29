@@ -9,7 +9,7 @@
   import type { CallEvent } from '../audio/engine';
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { eventId, reportText } from '../state/activity';
-  import { groupOfKey, voiceOfKey } from '../state/mix';
+  import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { clockText, timelineStart, type BedSpan } from '../state/timeline';
 
@@ -51,14 +51,20 @@
     for (const e of player.calls) if (e.time >= start) add(groupOfKey(e.key));
     for (const s of player.beds) if (s.end >= start) add(groupOfKey(s.key));
     return ids.map((id) => {
-      const group = GROUPS_BY_ID.get(player.groups.find((g) => g.id === id)?.group ?? id.split('#')[0]);
+      const state = player.groups.find((g) => g.id === id);
+      const group = GROUPS_BY_ID.get(state?.group ?? id.split('#')[0]);
+      const calls = player.calls.filter((e) => e.time >= start && groupOfKey(e.key) === id);
       return {
         id,
         label: player.labels.get(id) ?? group?.name ?? id,
         category: group?.category ?? 'wind',
-        removed: !player.groups.some((g) => g.id === id),
-        lanes: group?.voices.filter((v) => v.kind === 'call').map((v) => v.id) ?? [],
-        calls: player.calls.filter((e) => e.time >= start && groupOfKey(e.key) === id),
+        removed: !state,
+        // A lane only for call voices that are on or still have calls in view.
+        lanes:
+          group?.voices
+            .filter((v) => v.kind === 'call' && (isOn(state?.channels[v.id]) || calls.some((e) => e.sound === v.id)))
+            .map((v) => v.id) ?? [],
+        calls,
         beds: player.beds.filter((s) => s.end >= start && groupOfKey(s.key) === id),
       };
     });
@@ -275,10 +281,19 @@
 
       {#each rows as row (row.id)}
         <div class={['row', { removed: row.removed }]} style:--cat="var(--cat-{row.category})" style:--lanes={Math.max(1, row.lanes.length)}>
-          <div class="name" title={row.label}>
+          <!-- Pressing the name plays only this group, like a voice's name on its card. -->
+          {const keys = $derived(groupKeys(player.groups, row.id))}
+          <button
+            class={['name', { soloed: allSoloed(player.solo, keys) }]}
+            disabled={!keys.length}
+            aria-pressed={allSoloed(player.solo, keys)}
+            aria-label="Play only {row.label}"
+            title={keys.length ? `Play only ${row.label}` : `${row.label}: nothing switched on`}
+            onclick={() => player.toggleGroupSolo(row.id)}
+          >
             <span class="swatch" aria-hidden="true"></span>
             <span class="label">{row.label}</span>
-          </div>
+          </button>
           <div class="lane" style:width="{width}px">
             {#each row.beds as s (`${s.key}:${s.start}`)}
               <span
@@ -463,9 +478,28 @@
     gap: 0.4rem;
     padding: 0 0.5rem;
     background: var(--surface-1);
+    border: none;
     border-right: 1px solid var(--border);
+    color: var(--text-primary);
     font-size: 0.8rem;
     font-weight: 600;
+    text-align: left;
+  }
+  button.name {
+    padding: 0 0.5rem;
+  }
+  button.name:enabled:hover {
+    background: var(--surface-3);
+  }
+  button.name:disabled {
+    cursor: default;
+    color: var(--text-secondary);
+  }
+  /* Inverted like a voice playing alone (GroupCard). */
+  button.name.soloed,
+  button.name.soloed:hover {
+    background: var(--text-primary);
+    color: var(--surface-1);
   }
   .ruler .name {
     font-weight: 400;

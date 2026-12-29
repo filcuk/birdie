@@ -17,9 +17,10 @@
 
   /** What is playing alone, naming whole categories rather than each of their voices. */
   const soloNames = $derived.by(() => {
-    const { categories, keys } = soloParts(player.groups, player.solo);
+    const { categories, groups, keys } = soloParts(player.groups, player.solo);
     return [
       ...CATEGORIES.filter((c) => categories.includes(c.id)).map((c) => c.name),
+      ...groups.map((id) => player.labels.get(id) ?? id),
       ...keys.map((key) => player.keyLabel(key, voiceOfKey(key))),
     ].join(', ');
   });

@@ -333,24 +333,54 @@ export const categoryKeys = (groups: GroupState[], category: string): string[] =
     .filter((g) => GROUPS_BY_ID.get(g.group)?.category === category)
     .flatMap((g) => Object.keys(g.channels).filter((v) => isOn(g.channels[v])).map((v) => voiceKey(g.id, v)));
 
-/** Isolates every voice of a category, or stops isolating them once they all are. */
-export function toggleCategorySolo(solo: readonly string[], groups: GroupState[], category: string): string[] {
-  const keys = categoryKeys(groups, category);
+/** Keys of the switched-on voices of one group copy. */
+export const groupKeys = (groups: GroupState[], id: string): string[] => {
+  const g = groups.find((x) => x.id === id);
+  return g ? Object.keys(g.channels).filter((v) => isOn(g.channels[v])).map((v) => voiceKey(g.id, v)) : [];
+};
+
+/** Isolates all of `keys`, or stops isolating them once they all are. */
+function toggleKeys(solo: readonly string[], keys: string[]): string[] {
   if (keys.length && keys.every((k) => solo.includes(k))) return solo.filter((k) => !keys.includes(k));
   return [...solo, ...keys.filter((k) => !solo.includes(k))];
 }
 
-/** Isolated voices for showing: whole categories by their ID, and the voice keys left over. */
-export function soloParts(groups: GroupState[], solo: readonly string[]): { categories: string[]; keys: string[] } {
+/** Isolates every voice of a category, or stops isolating them once they all are. */
+export const toggleCategorySolo = (solo: readonly string[], groups: GroupState[], category: string) =>
+  toggleKeys(solo, categoryKeys(groups, category));
+
+/** Isolates every voice of a group copy, or stops isolating them once they all are. */
+export const toggleGroupSolo = (solo: readonly string[], groups: GroupState[], id: string) =>
+  toggleKeys(solo, groupKeys(groups, id));
+
+/** Whether every switched-on voice of these keys is isolated (and there is one). */
+export const allSoloed = (solo: readonly string[], keys: string[]) => keys.length > 0 && keys.every((k) => solo.includes(k));
+
+/**
+ * Isolated voices for showing: whole categories by their ID, then whole group
+ * copies by their ID, and the voice keys left over.
+ */
+export function soloParts(
+  groups: GroupState[],
+  solo: readonly string[],
+): { categories: string[]; groups: string[]; keys: string[] } {
   const categories: string[] = [];
+  const whole: string[] = [];
   const covered = new Set<string>();
   for (const c of new Set(groups.map((g) => GROUPS_BY_ID.get(g.group)?.category ?? ''))) {
     const keys = categoryKeys(groups, c);
-    if (!keys.length || !keys.every((k) => solo.includes(k))) continue;
+    if (!allSoloed(solo, keys)) continue;
     categories.push(c);
     for (const k of keys) covered.add(k);
   }
-  return { categories, keys: solo.filter((k) => !covered.has(k)) };
+  for (const g of groups) {
+    const keys = groupKeys(groups, g.id);
+    // A group of one voice reads just as well by the voice's own name.
+    if (keys.length < 2 || keys.some((k) => covered.has(k)) || !allSoloed(solo, keys)) continue;
+    whole.push(g.id);
+    for (const k of keys) covered.add(k);
+  }
+  return { categories, groups: whole, keys: solo.filter((k) => !covered.has(k)) };
 }
 
 export const keepSolo = (solo: readonly string[], groups: GroupState[]): string[] =>
