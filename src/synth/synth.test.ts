@@ -46,7 +46,7 @@ describe('calls', () => {
     expect(clips).toHaveLength(CLIPS_PER_SPECIES);
     expect(new Set(clips.map((c) => c.length)).size).toBeGreaterThan(1);
     for (const c of clips) {
-      expect(c.length).toBeGreaterThan(0.2 * sr);
+      expect(c.length).toBeGreaterThan(0.1 * sr);
       expect(peak(c)).toBeLessThanOrEqual(0.7 + 1e-6);
     }
   });

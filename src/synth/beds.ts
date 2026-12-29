@@ -32,61 +32,36 @@ function wind(n: number, rng: Rng): Float32Array {
   return brown;
 }
 
-/** Many tiny bright noise bursts, bunched into clusters like leaves moving in a breeze. */
-function leaves(sr: number) {
-  return (n: number, rng: Rng): Float32Array => {
-    const out = new Float32Array(n);
-    // A slowly wandering density between quiet patches and busy rustles.
-    let density = 0.5;
-    let target = rng();
-    const step = Math.floor(sr / 20);
-    for (let start = 0; start < n; start += step) {
-      if (rng() < 0.05) target = rng();
-      density += (target - density) * 0.1;
-      const grains = Math.round((40 + 260 * density) / 20);
-      for (let g = 0; g < grains; g++) {
-        const at = start + Math.floor(rng() * step);
-        const len = Math.floor(between(rng, 0.003, 0.025) * sr);
-        const amp = rng() ** 2 * (0.3 + 0.7 * density);
-        const tau = len / 3;
-        let prev = 0;
-        for (let i = 0; i < len && at + i < n; i++) {
-          const w = rng() * 2 - 1;
-          // First difference brightens the noise like dry leaves.
-          out[at + i] += amp * Math.exp(-i / tau) * (w - prev);
-          prev = w;
-        }
-      }
-    }
-    return out;
-  };
+/** Plain pink noise, as in the first demo; the engine's slow level drift does the rest. */
+function leaves(n: number, rng: Rng): Float32Array {
+  return pinkNoise(n, rng);
 }
 
-/** A soft rush plus many small bubbles: decaying sine tones that rise slightly in pitch. */
+/** Mostly an open rush of water, with a few quiet bubbles on top. */
 function water(sr: number) {
   return (n: number, rng: Rng): Float32Array => {
     const out = pinkNoise(n, rng);
-    // Low-pass the rush so it sits under the bubbles.
+    // Soften the very top of the rush slightly (one-pole low-pass, around 3 kHz).
     let lp = 0;
     for (let i = 0; i < n; i++) {
-      lp += 0.08 * (out[i] - lp);
-      out[i] = lp * 0.6;
+      lp += 0.33 * (out[i] - lp);
+      out[i] = lp;
     }
-    const bubblesPerSecond = 70;
+    const bubblesPerSecond = 10;
     const count = Math.floor((n / sr) * bubblesPerSecond);
     for (let b = 0; b < count; b++) {
       const at = Math.floor(rng() * n);
-      // Smaller bubbles are higher, shorter and more common.
-      const f0 = 350 * 2 ** (rng() * 2.4);
+      // Small, high, short bubbles only; big low ones sounded too much like a drink being blown into.
+      const f0 = 900 * 2 ** (rng() * 1.6);
       const decay = 0.043 * f0 + 0.0014 * f0 ** 1.5;
       const len = Math.min(Math.floor((5 / decay) * sr), n - at);
-      const amp = 0.05 + rng() ** 3 * 0.25;
-      const rise = between(rng, 0.1, 0.5);
+      const amp = 0.01 + rng() ** 3 * 0.04;
+      const rise = between(rng, 0.1, 0.3);
       let phase = 0;
       for (let i = 0; i < len; i++) {
         const t = i / sr;
         phase += (2 * Math.PI * f0 * (1 + rise * decay * t)) / sr;
-        const attack = Math.min(1, i / (0.001 * sr));
+        const attack = Math.min(1, i / (0.002 * sr));
         out[at + i] += amp * attack * Math.exp(-decay * t) * Math.sin(phase);
       }
     }
@@ -100,7 +75,7 @@ export function bedSamples(generator: BedGenerator, sampleRate: number, seed: nu
     case 'wind':
       return loop(sampleRate, rng, wind);
     case 'leaves':
-      return loop(sampleRate, rng, leaves(sampleRate));
+      return loop(sampleRate, rng, leaves);
     case 'water':
       return loop(sampleRate, rng, water(sampleRate));
   }

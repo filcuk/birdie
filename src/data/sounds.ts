@@ -56,11 +56,12 @@ export const SOUNDS: Sound[] = [
     name: 'Leaves',
     type: 'bed',
     generator: 'leaves',
-    filter: 'bandpass',
+    // Nearly open filter and a gentle swell, close to the first demo.
+    filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [2500, 6500], seconds: [4, 12], log: true },
-      level: { range: [0.2, 1], seconds: [2, 8] },
+      frequency: { range: [5000, 12000], seconds: [6, 15], log: true },
+      level: { range: [0.55, 1], seconds: [3, 9] },
     },
   },
   {
@@ -71,8 +72,8 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [1800, 5000], seconds: [5, 15], log: true },
-      level: { range: [0.7, 1], seconds: [4, 12] },
+      frequency: { range: [2500, 6000], seconds: [5, 15], log: true },
+      level: { range: [0.8, 1], seconds: [4, 12] },
     },
   },
   {
