@@ -47,16 +47,23 @@ function flutter(t: Texture, wind: Curve, perSecond: number, level: number, hz: 
   }
 }
 
-/** Leaves close by: an airy rustle with single leaves flicking in it. */
+/**
+ * Leaves close by: a soft, airy rustle that shifts from side to side. The leaves brush
+ * past each other rather than tick; sharp little clicks turn it into a plastic bag.
+ */
 export function leaves(t: Texture) {
-  for (const pan of [-0.6, 0, 0.6]) {
-    const wind = t.wander([0.5, 2.5]);
-    const shake = t.wander([0.05, 0.2]);
-    const strength = t.curve((_, b) => (0.35 + 0.65 * wind(b)) * (0.7 + 0.6 * shake(b)));
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 2300 + 1800 * wind(b)), q: 0.35, gain: t.curve((_, b) => 0.26 * strength(b)), pan });
-    t.layer({ filter: 'low', hz: 900, gain: t.curve((_, b) => 0.1 * strength(b)), pan });
-    flutter(t, strength, 220, 0.3, [1800, 8000], pan, 0.35);
+  const { rng } = t;
+  t.layer({ filter: 'low', hz: 5000, gain: 0.3 });
+  for (const pan of [-0.7, 0, 0.7]) {
+    const wind = t.wander([0.8, 3]);
+    const shake = t.wander([0.12, 0.45]);
+    const strength = t.curve((_, b) => (0.3 + 0.7 * wind(b)) * (0.8 + 0.4 * shake(b)));
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 1500 + 1400 * wind(b)), q: 0.35, gain: t.curve((_, b) => 0.4 * strength(b)), pan });
+    for (const at of t.times(26, wind)) {
+      t.grain({ at, level: 0.35 * natural(rng, 0.3, 2.5), hz: logBetween(rng, 1300, 4200), q: 0.6, attack: between(rng, 0.01, 0.03), decay: between(rng, 0.015, 0.045), pan: pan + between(rng, -0.3, 0.3) });
+    }
   }
+  t.space(0.15, 0.3, 3000);
 }
 
 /** A whole wood moving: a deep, wide roar that rolls from tree to tree, leaves far off on top. */

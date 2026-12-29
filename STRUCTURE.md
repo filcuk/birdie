@@ -29,7 +29,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `beds.ts`: list of beds with loop length and loudness, and the ones that are plain shaped noise (breeze, whistling, lapping waves, waterfall)
 - `texture.ts`: the stereo loop the other beds are built on: noise layers, bubbles, short bursts, slow curves
 - `water.ts`, `air.ts`, `fire.ts`: running water, shore, rain and cascades; howling and trees; campfire
-- `calls.ts`: creaking wood, dripping, bird stand-in chirps
+- `calls.ts`: dripping, bird stand-in chirps
 - `samples.ts`, `worker.ts`, `render.ts`: one entry point for all of them, the worker that runs it, and the queue of workers the engine uses
 - `util.ts`: noise colours, seeded random, loop crossfade, normalising
 

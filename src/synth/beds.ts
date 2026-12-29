@@ -2,11 +2,10 @@
 // (filter and level) on top. The plainest beds are shaped noise and live here;
 // the rest are built from single events in air.ts, water.ts and fire.ts.
 
-import { softPeak } from '../audio/curves';
 import { branches, canopy, howl, leaves } from './air';
 import { fire } from './fire';
 import { Texture } from './texture';
-import { between, brownNoise, crossfadeLoop, pinkNoise, seededRng, whiteNoise, type Rng } from './util';
+import { between, brownNoise, crossfadeLoop, limit, pinkNoise, seededRng, whiteNoise, type Rng } from './util';
 import { brook, cascades, leafRain, lightRain, river, rockWaves, stream, trickle } from './water';
 
 type Make = (n: number, rng: Rng) => Float32Array;
@@ -14,7 +13,7 @@ type Make = (n: number, rng: Rng) => Float32Array;
 interface Recipe {
   /** Loop length. Beds with slow swells or events that stand out get longer, so the pattern is not noticed. */
   seconds: number;
-  /** Loudness of the texture (RMS, dB); peaks above 0.8 are rounded off. */
+  /** Loudness of the texture (RMS, dB); peaks above 0.8 are turned down. */
   level: number;
   /** Shaped noise, made per ear. */
   noise?: (sr: number, rng: Rng) => Make;
@@ -48,14 +47,14 @@ export const bedSeconds = (generator: BedGenerator) => RECIPES[generator].second
 
 const FADE_SECONDS = 1;
 
-/** Sets the loudness, then rounds off what sticks out above 0.8. */
+/** Sets the loudness, then turns down what sticks out above 0.8. */
 function setLevel(channels: Float32Array[], level: number): Float32Array[] {
   let sum = 0;
   for (const ch of channels) for (const x of ch) sum += x * x;
   const rms = Math.sqrt(sum / (channels.length * channels[0].length));
   const k = rms > 0 ? 10 ** (level / 20) / rms : 1;
-  for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] = 0.8 * softPeak((ch[i] * k) / 0.8);
-  return channels;
+  for (const ch of channels) for (let i = 0; i < ch.length; i++) ch[i] *= k;
+  return limit(channels, 0.8);
 }
 
 /** One-pole low-pass, in place. */

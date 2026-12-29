@@ -332,6 +332,37 @@
       }
     ]
   },
+  "trees-creaking-wood": {
+    "signature": "d2319ac40b9e4ccb",
+    "files": [
+      "sounds/trees-creaking-wood/1.ogg",
+      "sounds/trees-creaking-wood/2.ogg",
+      "sounds/trees-creaking-wood/3.ogg",
+      "sounds/trees-creaking-wood/4.ogg",
+      "sounds/trees-creaking-wood/5.ogg",
+      "sounds/trees-creaking-wood/6.ogg",
+      "sounds/trees-creaking-wood/7.ogg",
+      "sounds/trees-creaking-wood/8.ogg"
+    ],
+    "starts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "source": "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound-argentina-tierra-del-fuego.wav",
+    "credits": [
+      {
+        "author": "felix.blume",
+        "source": "https://freesound.org/people/felix.blume/sounds/140047/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
   "insects-grasshopper": {
     "signature": "3572dea27447c00d",
     "files": [

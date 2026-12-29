@@ -265,6 +265,48 @@ export class Texture {
       if (++ri === length) ri = 0;
     }
   }
+
+  /**
+   * A drop landing: a knock of coloured noise with a soft edge and a trace of pitch.
+   * All noise would crackle like a radio, all pitch would sound electronic.
+   */
+  pat(at: number, level: number, hz: number, pan: number, length = 1) {
+    // Small, high drops carry less.
+    const size = level * Math.min(1.3, (900 / hz) ** 0.6);
+    const decay = (length * 2.6) / (hz + 250);
+    this.grain({ at, level: size * 2, hz, q: 0.75, attack: 0.25 / hz + 0.0003, decay, pan });
+    this.tone({ at, level: size * 0.18, hz: hz * between(this.rng, 0.8, 1.1), decay: decay * 0.8, attack: 0.3 / hz, pan });
+  }
+
+  /**
+   * Places everything so far outdoors: faint, dull reflections from ground and trees that
+   * die away within `seconds`. Without them single events sound dry and electronic.
+   */
+  space(wet: number, seconds: number, hz: number) {
+    const { sr, length, left, right } = this;
+    const lines = [0.0113, 0.0179, 0.0267, 0.0371].map((d) => new Float32Array(Math.max(1, Math.round(d * sr))));
+    const feedback = lines.map((l) => 10 ** ((-3 * l.length) / sr / seconds) / 2);
+    const damp = 1 - Math.exp((-2 * Math.PI * this.safeHz(hz)) / sr);
+    const at = [0, 0, 0, 0];
+    const dull = [0, 0, 0, 0];
+    const [dryL, dryR] = [left.slice(), right.slice()];
+    // Runs into the loop from its end, so the reflections wrap around too.
+    for (let i = -Math.min(length, Math.round(seconds * sr)); i < length; i++) {
+      const s = i < 0 ? i + length : i;
+      for (let n = 0; n < 4; n++) dull[n] += damp * (lines[n][at[n]] - dull[n]);
+      const [a, b, c, d] = dull;
+      const l = dryL[s];
+      const r = dryR[s];
+      lines[0][at[0]] = l + feedback[0] * (a + b + c + d);
+      lines[1][at[1]] = r + feedback[1] * (a - b + c - d);
+      lines[2][at[2]] = l + feedback[2] * (a + b - c - d);
+      lines[3][at[3]] = r + feedback[3] * (a - b - c + d);
+      for (let n = 0; n < 4; n++) if (++at[n] === lines[n].length) at[n] = 0;
+      if (i < 0) continue;
+      left[i] += wet * (a + c);
+      right[i] += wet * (b + d);
+    }
+  }
 }
 
 /** Equal-power gains, never quite silent on the far side, as sound bends around a head. */

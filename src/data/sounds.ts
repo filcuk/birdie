@@ -1,5 +1,5 @@
 // Engine definitions for the voices that can play today. IDs match `VOICES`
-// in catalogue.ts. Beds are synthesised, and so are creaking wood and dripping.
+// in catalogue.ts. Beds are synthesised, and so is dripping.
 // Other calls use approved recordings (recordings.json); some birds without one
 // get a synthesised chirp.
 
@@ -320,7 +320,6 @@ export const SOUNDS: Sound[] = [
       level: { range: [0.7, 1], seconds: [3, 10] },
     },
   },
-  synthesised('trees-creaking-wood', { kind: 'creak' }),
   synthesised('water-rain-dripping', { kind: 'drips' }),
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),

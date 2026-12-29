@@ -55,6 +55,8 @@ MODES = {
     # The narrow band drops the crickets (10 kHz) and rumble around the toads.
     "midwife-toad": Mode(1000, 12, 0.05, 0.07, 0.5, 0.04, 0.12, 900, 2000),
     "bullfrog": Mode(150, 20, 0.15, 0.5, 2.0, 0.08, 0.25, 100, 3500),
+    # Single knocks, put together again by arrange_creaks(). Phones play little below 200 Hz.
+    "creak": Mode(180, 22, 0, 0, 0, 0.004, 0.09, 180, 7000),
     # Used with `cuts`: only the output filters matter.
     "grasshopper": Mode(1500, 10, 0.1, 0.1, 6.0, 0, 0, 1500),
     "bumblebee": Mode(150, 10, 0.1, 0.1, 9.0, 0, 0, 120, 9000),
@@ -103,6 +105,10 @@ SOURCES = [
            "chrisfurby", "https://freesound.org/people/chrisfurby/sounds/157811/"),
     Source("frogs-bellow", "188723__soloan__bullfrog-concerto.wav", "bullfrog",
            "soloan", "https://freesound.org/people/soloan/sounds/188723/", "CC BY 4.0"),
+    Source("trees-creaking-wood",
+           "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound"
+           "-argentina-tierra-del-fuego.wav", "creak",
+           "felix.blume", "https://freesound.org/people/felix.blume/sounds/140047/"),
     Source("insects-grasshopper", "578702__spicydofu__grasshopper-singing.wav", "grasshopper",
            "SpicyDofu", "https://freesound.org/s/578702/",
            # Cut in the silent gaps between notes.
@@ -274,6 +280,79 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
     return files, review, signature
 
 
+def find_knocks(x: np.ndarray, mode: Mode) -> list[np.ndarray]:
+    """Single knocks of the creaking tree, quietest first, each fading out before the next one."""
+    hop = 240
+    env = np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1))
+    loud = np.median(env) * 10 ** (mode.threshold_db / 20)
+    peaks = [i for i in range(4, len(env) - 24) if env[i] >= loud and env[i] == env[i - 4 : i + 5].max()]
+    pre, size = int(mode.pre * SR), int(mode.post * SR)
+    knocks = []
+    for n, i in enumerate(peaks):
+        around = x[(i - 1) * hop : (i + 2) * hop]
+        start = (i - 1) * hop + int(np.argmax(np.abs(around) > np.abs(around).max() * 0.3)) - pre
+        until = peaks[n + 1] * hop - start - 2 * pre if n + 1 < len(peaks) else size
+        length = int(np.clip(until, 0.03 * SR, size))
+        knock = x[start : start + length].copy()
+        knock[:pre] *= np.linspace(0, 1, pre)
+        knock *= np.minimum(1, np.linspace(1.6, 0, length)) ** 2
+        knocks.append(knock)
+    return sorted(knocks, key=lambda k: float(np.abs(k).max()))
+
+
+def arrange_creaks(knocks: list[np.ndarray], count: int) -> list[np.ndarray]:
+    """
+    Sways put together from real knocks. The trunk leans: knocks start slowly, crowd together
+    while it moves fastest and spread out again. Then it mostly creaks back, softer and slower.
+    """
+    rng = np.random.default_rng(7)
+    clips = []
+
+    def lean(out: np.ndarray, start: float, seconds: float, fastest: float, pitch: float, gain: float) -> None:
+        slowest, at = rng.uniform(2.5, 4.5), start
+        last = -1
+        while at < start + seconds:
+            speed = np.sin(np.pi * (at - start) / seconds) ** 1.4
+            # Harder knocks while it moves fast; never the same one twice in a row.
+            pick = last
+            while pick == last:
+                pick = int(np.clip((0.15 + 0.6 * speed + rng.uniform(-0.2, 0.25)) * len(knocks), 0, len(knocks) - 1))
+            last = pick
+            knock = knocks[pick] / np.abs(knocks[pick]).max()
+            rate = pitch * (1 + 0.08 * speed) * rng.uniform(0.96, 1.04)
+            knock = np.interp(np.arange(0, len(knock) - 1, rate), np.arange(len(knock)), knock)
+            i = int(at * SR)
+            out[i : i + len(knock)] += knock * gain * (0.12 + 0.88 * speed) * rng.uniform(0.55, 1)
+            at += rng.uniform(0.75, 1.3) / (slowest + (fastest - slowest) * speed)
+
+    for n in range(count):
+        sway, pause = rng.uniform(1.6, 3.2), rng.uniform(0.4, 1.3)
+        back = 0 if n % 5 == 4 else sway * rng.uniform(0.7, 1.1)
+        fastest, pitch = rng.uniform(9, 20), rng.uniform(0.85, 1.2)
+        out = np.zeros(int((sway + pause + back + 0.4) * SR))
+        lean(out, 0.02, sway, fastest, pitch, 1)
+        if back:
+            lean(out, sway + pause, back, fastest * rng.uniform(0.55, 0.8), pitch * 0.95, rng.uniform(0.35, 0.6))
+        clips.append(out)
+    return clips
+
+
+def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
+    """Like process(), for clips arranged from single knocks."""
+    mode = MODES[src.mode]
+    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 1"]).encode()).hexdigest()[:16]
+    files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
+    knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)
+    clips = arrange_creaks(knocks, src.count)
+    if not (previous and previous.get("signature") == signature and all((ROOT / "public" / f).exists() for f in files)):
+        for f, clip in zip(files, clips):
+            encode(level(clip, -17), ROOT / "public" / f)
+    # Put together from the whole recording, so there is no single start time.
+    review = [{"file": f, "start": 0, "length": round(len(c) / SR, 2), "clear": round(mode.threshold_db)}
+              for f, c in zip(files, clips)]
+    return files, review, signature
+
+
 def write_review(input_dir: Path, results: dict[str, list[dict]]) -> None:
     rows = []
     for voice, clips in results.items():
@@ -305,7 +384,8 @@ def main() -> None:
         if not (input_dir / src.file).exists():
             print(f"skip {src.voice}: {src.file} not found")
             continue
-        files, clips, signature = process(src, input_dir, previous.get(src.voice))
+        work = process_creaks if src.mode == "creak" else process
+        files, clips, signature = work(src, input_dir, previous.get(src.voice))
         manifest[src.voice] = {
             "signature": signature,
             "files": files,

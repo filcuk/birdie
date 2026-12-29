@@ -32,8 +32,11 @@ Decisions to respect when contributing.
 - Beds are synthesised: a seamless 30 to 60 s texture through a filter whose frequency and level drift at random. Textures with swells or events that stand out get the longer loops.
 - Water, rain, leaves and fire are built from single events (bubbles, drops, leaf ticks, cracks) over a little noise. Noise alone sounds like a radio. Water is heard through its bubbles, which ring at a pitch set by their size; they hardly slide in pitch, as sliding makes them sound electronic. Bubbles come in runs at fixed places, each with its own pitch, rhythm and position.
 - An event reaches both ears, a little later and quieter on the far side. Events wrap around the end of the loop.
-- Textures are set to a loudness, not a peak; peaks above 0.8 are rounded off. Whistling gets extra gain because its narrow filter removes most of the texture.
-- Creaking wood and dripping are synthesised calls. A creak is a series of clicks that crowd together as the trunk moves fastest and spread out again, mostly followed by a softer one as it sways back. Its sound sits above 200 Hz, as phone speakers play nothing lower. Drips land on open ground, without the echo and high plink of a cave.
+- Textures are set to a loudness, not a peak; peaks above 0.8 are turned down over a few milliseconds, never cut off, as flattened peaks sound electronic. Whistling gets extra gain because its narrow filter removes most of the texture.
+- A drop is a knock of coloured noise with a soft edge and a trace of pitch. Bursts of white noise with a hard start sound like a radio, a worn record or a plastic bag; pure tones sound like a synthesiser. Faint outdoor reflections (`Texture.space`) keep events from sounding dry.
+- Each kind of water has its own make-up: bubbles lead in the brook, are faint in the stream, low and dull in the river, and absent from the shore.
+- Creaking wood is put together from single knocks of an approved recording (`arrange_creaks` in `scripts/prepare_clips.py`): they crowd together as the trunk moves fastest and spread out again, mostly followed by a softer creak as it sways back. Everything below 180 Hz is removed, as phone speakers cannot play it.
+- Dripping is synthesised: drops land on open ground, without the echo and high plink of a cave.
 - Synthesised sounds are generated in workers, up to three at a time, so the page never freezes.
 - Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
@@ -72,6 +75,6 @@ Decisions to respect when contributing.
 ## Install and offline
 
 - The manifest and icons are hand-made; `vite-plugin-pwa` runs with `manifest: false` so it does not replace them.
-- The service worker precaches the app shell, icons and every recorded clip (about 1.5 MB). Beds are generated in the browser, so they need no files.
+- The service worker precaches the app shell, icons and every recorded clip (about 2 MB). Beds are generated in the browser, so they need no files.
 - Updates install in the background (`autoUpdate`) and take over on the next launch, so playback is never interrupted.
 - `base: './'` keeps the build working from any path, such as a GitHub Pages project site.

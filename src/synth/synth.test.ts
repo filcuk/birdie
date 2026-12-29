@@ -3,7 +3,7 @@ import { DriftQueue } from '../audio/modulation';
 import { LOOKAHEAD_SECONDS } from '../audio/scheduler';
 import { BED_GENERATORS, bedSamples, bedSeconds } from './beds';
 import { callClips, CLIPS_PER_SPECIES } from './calls';
-import { crossfadeLoop, seededRng } from './util';
+import { crossfadeLoop, limit, seededRng } from './util';
 
 const sr = 8000;
 const peak = (data: Float32Array) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
@@ -16,6 +16,17 @@ describe('crossfadeLoop', () => {
     // At the very start the tail dominates, so sample 0 continues from sample 99.
     expect(out[0]).toBe(100);
     expect(out[99]).toBe(99);
+  });
+});
+
+describe('limit', () => {
+  it('turns loud moments down without flattening them, and leaves the rest alone', () => {
+    const wave = Float32Array.from({ length: 6400 }, (_, i) => (i > 3000 && i < 3400 ? 2 : 0.2) * Math.sin(i / 5));
+    const [out] = limit([wave.slice()], 0.8);
+    expect(peak(out)).toBeLessThanOrEqual(0.8 + 1e-6);
+    expect(out.slice(0, 1500)).toEqual(wave.slice(0, 1500));
+    // Flattened peaks would sit at the ceiling for several samples in a row.
+    expect(out.filter((x) => Math.abs(x) > 0.799).length).toBeLessThan(30);
   });
 });
 
@@ -74,7 +85,7 @@ describe('beds', () => {
 });
 
 describe('calls', () => {
-  for (const kind of ['creak', 'drips'] as const) {
+  for (const kind of ['drips'] as const) {
     it(`${kind}: distinct clips, a few seconds long, within level and ending quietly`, () => {
       const clips = callClips({ kind }, sr, 3);
       expect(new Set(clips.map((c) => c.length)).size).toBe(CLIPS_PER_SPECIES);
@@ -89,13 +100,6 @@ describe('calls', () => {
     });
   }
 
-  it('creaks hardest partway through a lean, not at once', () => {
-    for (const c of callClips({ kind: 'creak' }, sr, 3)) {
-      const top = peak(c);
-      const loudest = c.findIndex((x) => Math.abs(x) === top);
-      expect(loudest).toBeGreaterThan(0.25 * sr);
-    }
-  });
 
   it('makes distinct chirp stand-ins within level', () => {
     const clips = callClips({ kind: 'chirp', baseFreq: 3000 }, sr, 3);

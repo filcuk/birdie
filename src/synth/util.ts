@@ -77,3 +77,37 @@ export function normalize(data: Float32Array, peak = 0.9): Float32Array {
   }
   return data;
 }
+
+/**
+ * Keeps peaks below `ceiling` by turning the sound down for a few milliseconds around
+ * each one, so its shape survives; cutting peaks off sounds electronic. Works in a loop.
+ */
+export function limit(channels: Float32Array[], ceiling: number): Float32Array[] {
+  const BLOCK = 64;
+  const length = channels[0].length;
+  const blocks = Math.ceil(length / BLOCK);
+  const wrap = (b: number) => (b + blocks) % blocks;
+  const need = Float32Array.from({ length: blocks }, (_, b) => {
+    let top = 0;
+    for (const ch of channels) for (let i = b * BLOCK; i < Math.min(length, (b + 1) * BLOCK); i++) top = Math.max(top, Math.abs(ch[i]));
+    return top > ceiling ? ceiling / top : 1;
+  });
+  // The lowest gain nearby, then an average over a narrower stretch: smooth, and never too late.
+  const low = need.map((_, b) => {
+    let least = 1;
+    for (let i = -7; i <= 7; i++) least = Math.min(least, need[wrap(b + i)]);
+    return least;
+  });
+  const gain = low.map((_, b) => {
+    let sum = 0;
+    for (let i = -6; i <= 6; i++) sum += low[wrap(b + i)];
+    return sum / 13;
+  });
+  for (const ch of channels) {
+    for (let i = 0; i < length; i++) {
+      const b = Math.floor(i / BLOCK);
+      ch[i] *= gain[b] + ((gain[wrap(b + 1)] - gain[b]) * (i % BLOCK)) / BLOCK;
+    }
+  }
+  return channels;
+}
