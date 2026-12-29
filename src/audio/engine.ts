@@ -156,6 +156,13 @@ export class AudioEngine {
   private peakMeters: AnalyserNode[] = [];
   private readonly peakData = new Float32Array(PEAK_SIZE);
   private history: CallEvent[] = [];
+  /**
+   * Playing time is the audio clock without the pauses. `gap` is the audio time
+   * spent paused so far (fades out included); `pausedAt` is the audio time the
+   * current pause began, while paused.
+   */
+  private gap = 0;
+  private pausedAt: number | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Bumped on every play/pause/close so stale async work can tell it is out of date. */
   private generation = 0;
@@ -271,9 +278,30 @@ export class AudioEngine {
     return [left, right];
   }
 
-  /** Current audio clock time, seconds (0 before the first play). */
+  /**
+   * Playing time, seconds (0 before the first play): stops the moment pause is
+   * pressed, while the sound still fades out, and carries on from there on play.
+   * Call times in calls() are on this clock.
+   */
   now(): number {
-    return this.ctx?.currentTime ?? 0;
+    if (!this.ctx) return 0;
+    return (this.pausedAt ?? this.ctx.currentTime) - this.gap;
+  }
+
+  /** Stops playing time now and drops calls that had not started, so none land in the fade-out. */
+  private stopClock() {
+    if (!this.ctx || this.pausedAt !== null) return;
+    this.pausedAt = this.ctx.currentTime;
+    for (const ch of this.channels.values()) this.cancelQueued(ch, this.pausedAt);
+  }
+
+  /** Starts playing time again where it stopped, and plans calls afresh from here. */
+  private startClock() {
+    const ctx = this.ctx;
+    if (!ctx || this.pausedAt === null) return;
+    this.gap += ctx.currentTime - this.pausedAt;
+    this.pausedAt = null;
+    for (const ch of this.channels.values()) if (ch.queue) this.replan(ch, ctx.currentTime);
   }
 
   /** Calls scheduled recently or coming up, oldest first. Includes calls queued for the future. */
@@ -304,6 +332,7 @@ export class AudioEngine {
     await this.ctx.resume();
     await this.element?.play();
     if (generation !== this.generation) return;
+    this.startClock();
     this.refill();
     this.addMissing();
     this.ramp(this.fadeGain!.gain, 1, PLAY_FADE_SECONDS, true);
@@ -314,6 +343,7 @@ export class AudioEngine {
     this.stopAudition();
     const generation = ++this.generation;
     const wasLoading = this._state === 'loading';
+    this.stopClock();
     this.setState('paused');
     if (wasLoading) {
       // Loading stops at its next check; the graph stays so play() can resume.
@@ -411,6 +441,8 @@ export class AudioEngine {
     this.loading.clear();
     this.buffers.clear();
     this.history = [];
+    this.gap = 0;
+    this.pausedAt = null;
     this.selfPausing = true;
     this.element?.pause();
     if (this.element) this.element.srcObject = null;
@@ -666,7 +698,8 @@ export class AudioEngine {
       key: ch.key,
       sound: ch.sound.id,
       clip: call.clip,
-      time: call.time,
+      // Planned while playing, so the gap so far is the one that applies.
+      time: call.time - this.gap,
       duration: source.buffer.duration / call.rate,
     };
     const item: Queued = { source, nodes: [source, gain, pan], time: call.time, event };
@@ -696,7 +729,7 @@ export class AudioEngine {
   }
 
   private remember(event: CallEvent) {
-    const cutoff = (this.ctx?.currentTime ?? 0) - HISTORY_SECONDS;
+    const cutoff = this.now() - HISTORY_SECONDS;
     if (this.history.length && this.history[0].time < cutoff) {
       this.history = this.history.filter((e) => e.time >= cutoff);
     }
@@ -738,6 +771,7 @@ export class AudioEngine {
   private readonly onElementPause = () => {
     if (this.selfPausing || this._state !== 'playing' || !this.ctx) return;
     this.generation++;
+    this.stopClock();
     this.fadeGain?.gain.setValueAtTime(0, this.ctx.currentTime);
     this.setState('paused');
     void this.ctx.suspend();
