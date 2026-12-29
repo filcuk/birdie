@@ -1,7 +1,7 @@
 <script lang="ts">
   // One group in the mix: a single volume, and a row per voice (channel).
   import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
-  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, isOn, voiceKey, type GroupState } from '../state/mix';
+  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, findLeader, isOn, voiceKey, type GroupState } from '../state/mix';
   import { player } from '../state/player.svelte';
 
   let { group }: { group: GroupState } = $props();
@@ -57,6 +57,7 @@
 </li>
 
 {#snippet channel(id: string, name: string, kind: 'bed' | 'call')}
+  {const leader = $derived(isOn(group.channels[id]) ? findLeader(player.groups, group.id, id) : null)}
   <li
     class={[
       'channel',
@@ -104,6 +105,16 @@
           On
         </button>
       </div>
+    {/if}
+    {#if leader}
+      <label class="follow">
+        <input
+          type="checkbox"
+          checked={group.follow?.[id] ?? false}
+          onchange={(e) => player.setFollow(group.id, id, e.currentTarget.checked)}
+        />
+        <span><span class="visually-hidden">{name}: </span>Follow {player.keyLabel(leader.key, leader.voice)}</span>
+      </label>
     {/if}
   </li>
 {/snippet}
@@ -236,6 +247,21 @@
   .segments.two {
     grid-column: 3;
     grid-template-columns: repeat(2, 3.5rem);
+  }
+  .follow {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .follow input {
+    width: 1.2rem;
+    height: 1.2rem;
+    margin: 0;
+    accent-color: var(--accent);
   }
   .segments button {
     min-height: 2.75rem;

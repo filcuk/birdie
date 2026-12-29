@@ -94,6 +94,54 @@ describe('DriftQueue', () => {
     }
   });
 
+  it('reads back the planned value, and carries on from it after a restart', () => {
+    const q = new DriftQueue(spec, seededRng(3));
+    const first = q.start(0);
+    const [next] = q.refill(0);
+    expect(q.valueAt(0)).toBe(first.value);
+    // Halfway along an exponential ramp is the geometric mean.
+    expect(q.valueAt(next.time / 2)).toBeCloseTo(Math.sqrt(first.value * next.value));
+    const from = q.restart(next.time / 2);
+    expect(from.value).toBeCloseTo(Math.sqrt(first.value * next.value));
+    expect(q.refill(from.time)[0].time).toBeGreaterThan(from.time);
+  });
+
+  it('follows a leader: same swells, later, in its own range, across refills', () => {
+    const leader = new DriftQueue({ range: [0, 1], seconds: [1.5, 5] }, seededRng(4));
+    const follower = new DriftQueue(spec, seededRng(5));
+    leader.start(0);
+    follower.start(0);
+    let last = 0;
+    for (let now = 0; now < 300; now += 5) {
+      leader.refill(now);
+      for (const p of follower.follow(leader, 0.5, now)) {
+        expect(p.time).toBeGreaterThan(last);
+        last = p.time;
+      }
+      for (let t = now + 1; t < now + 80; t += 0.7) {
+        expect(follower.positionAt(t + 0.5)).toBeCloseTo(leader.positionAt(t));
+      }
+    }
+    expect(last).toBeGreaterThan(350);
+  });
+
+  it('joins a leader part way without a jump', () => {
+    const leader = new DriftQueue({ range: [0, 1], seconds: [1.5, 5] }, seededRng(6));
+    const follower = new DriftQueue(spec, seededRng(7));
+    leader.start(0);
+    leader.refill(0);
+    follower.start(0);
+    follower.refill(0);
+    follower.restart(20);
+    const points = follower.follow(leader, 0.5, 20, [100, 1000]);
+    expect(points.length).toBeGreaterThan(5);
+    expect(points[0].time).toBeGreaterThan(20.3);
+    for (const p of points) {
+      expect(p.value).toBeGreaterThanOrEqual(100);
+      expect(p.value).toBeLessThanOrEqual(1000);
+    }
+  });
+
   it('keeps moving rather than settling', () => {
     const q = new DriftQueue(spec, seededRng(2));
     q.start(0);

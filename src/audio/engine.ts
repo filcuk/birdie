@@ -16,7 +16,7 @@ import { callClips } from '../synth/calls';
 import { hash } from '../synth/util';
 import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
-import { DriftQueue } from './modulation';
+import { DriftQueue, type DriftPoint } from './modulation';
 import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
 
 /** `element` plays through an <audio> element, which keeps Android playing with the screen locked. */
@@ -32,7 +32,24 @@ export interface VoiceMix {
    * Without it, every call lands somewhere random.
    */
   position?: number;
+  /**
+   * Moves with a bed instead of at random: a bed copies its swells, calls gather in them.
+   * Ignored while no such bed is playing.
+   */
+  follow?: Follow;
 }
+
+export interface Follow {
+  /** Key of the leading bed. */
+  key: string;
+  /** Seconds to trail behind it. */
+  lag: number;
+  /** Level range for a bed while following; its own drift range if missing. */
+  level?: [number, number];
+}
+
+/** A follower's calls are planned this much denser, as on average half are dropped in lulls. */
+const FOLLOW_DENSITY = 2;
 
 /** How far a single call can stray from its voice's position. */
 const POSITION_SPREAD = 0.25;
@@ -76,6 +93,12 @@ export interface CallEvent {
 /** How long scheduled calls are remembered after they start. */
 const HISTORY_SECONDS = 600;
 
+interface Drift {
+  param: AudioParam;
+  queue: DriftQueue;
+  exponential: boolean;
+}
+
 interface Channel {
   key: string;
   sound: Sound;
@@ -87,7 +110,11 @@ interface Channel {
   position?: number;
   bed?: AudioBufferSourceNode;
   extra: AudioNode[];
-  drifts: { param: AudioParam; queue: DriftQueue; exponential: boolean }[];
+  /** Only beds drift. */
+  drifts?: Record<'frequency' | 'level', Drift>;
+  follow?: Follow;
+  /** The bed this voice is following right now. */
+  leader?: Channel;
   queue?: CallQueue;
   queued: Set<Queued>;
 }
@@ -162,10 +189,13 @@ export class AudioEngine {
     if (ch) {
       this.ramp(ch.gain.gain, gainForSlider(mix.level), fadeSeconds);
       ch.position = mix.position;
+      ch.follow = mix.follow;
       if (ch.queue && ch.rate !== mix.rate) {
         ch.rate = mix.rate;
         this.requeue(ch);
       }
+      // A changed link takes effect now rather than at the next refill.
+      if (this._state === 'playing' && this.leaderOf(ch) !== ch.leader) this.refillChannel(this.ctx!, ch);
     } else if (isNew && this.ctx && this._state !== 'loading') {
       void this.addChannel(key, VOICE_FADE_SECONDS);
     }
@@ -475,8 +505,8 @@ export class AudioEngine {
       buffers,
       rate: mix.rate,
       position: mix.position,
+      follow: mix.follow,
       extra: [],
-      drifts: [],
       queued: new Set(),
     };
 
@@ -489,11 +519,15 @@ export class AudioEngine {
       filter.Q.value = sound.q;
       const swell = ctx.createGain();
       src.connect(filter).connect(swell).connect(gain);
-      ch.drifts = [
-        { param: filter.frequency, queue: new DriftQueue(sound.drift.frequency, this.rng), exponential: true },
-        { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
-      ];
-      for (const d of ch.drifts) d.param.setValueAtTime(d.queue.start(now).value, now);
+      ch.drifts = {
+        frequency: {
+          param: filter.frequency,
+          queue: new DriftQueue(sound.drift.frequency, this.rng),
+          exponential: true,
+        },
+        level: { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
+      };
+      for (const d of Object.values(ch.drifts)) d.param.setValueAtTime(d.queue.start(now).value, now);
       // Start at a random point so beds do not line up the same way every time.
       src.start(now, this.rng() * src.buffer.duration);
       ch.bed = src;
@@ -503,7 +537,16 @@ export class AudioEngine {
       ch.queue.reset(mix.rate, now);
     }
     this.channels.set(key, ch);
-    if (this._state === 'playing') this.refillChannel(ctx, ch);
+    if (this._state !== 'playing') return;
+    this.refillChannel(ctx, ch);
+    // Voices that were waiting for this one to follow.
+    for (const other of this.channels.values()) if (other.follow?.key === key) this.refillChannel(ctx, other);
+  }
+
+  /** The bed a voice should follow, if it is playing. */
+  private leaderOf(ch: Channel): Channel | undefined {
+    const leader = ch.follow && this.channels.get(ch.follow.key);
+    return leader?.drifts && leader !== ch ? leader : undefined;
   }
 
   /** Tops every call and drift queue up to the lookahead. Runs on a timer and when the page becomes visible. */
@@ -511,27 +554,58 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx || this._state !== 'playing') return;
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
-    for (const ch of this.channels.values()) this.refillChannel(ctx, ch);
+    // Followers read what their leader has planned, so leaders go first.
+    const channels = [...this.channels.values()];
+    for (const ch of channels) if (!ch.follow) this.refillChannel(ctx, ch);
+    for (const ch of channels) if (ch.follow) this.refillChannel(ctx, ch);
   }
 
   private refillChannel(ctx: AudioContext, ch: Channel) {
     const now = ctx.currentTime;
-    for (const d of ch.drifts) {
-      for (const p of d.queue.refill(now)) {
-        if (d.exponential) d.param.exponentialRampToValueAtTime(p.value, p.time);
-        else d.param.linearRampToValueAtTime(p.value, p.time);
-      }
+    const leader = this.leaderOf(ch);
+    if (leader !== ch.leader) this.relink(ch, leader, now);
+    const lead = leader?.drifts?.level.queue;
+    const { lag = 0, level } = ch.follow ?? {};
+    if (ch.drifts) {
+      const { frequency, level: swell } = ch.drifts;
+      this.glide(frequency, lead ? frequency.queue.follow(lead, lag, now) : frequency.queue.refill(now));
+      this.glide(swell, lead ? swell.queue.follow(lead, lag, now, level) : swell.queue.refill(now));
     }
-    if (ch.queue) for (const call of ch.queue.refill(now)) this.schedule(ctx, ch, call);
+    if (ch.queue) {
+      const gate = lead && { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) };
+      for (const call of ch.queue.refill(now, gate)) this.schedule(ctx, ch, call);
+    }
+  }
+
+  private glide(drift: Drift, points: DriftPoint[]) {
+    for (const p of points) {
+      if (drift.exponential) drift.param.exponentialRampToValueAtTime(p.value, p.time);
+      else drift.param.linearRampToValueAtTime(p.value, p.time);
+    }
+  }
+
+  /** Drops what a voice has planned, so it can go on with a new leader or on its own. */
+  private relink(ch: Channel, leader: Channel | undefined, now: number) {
+    ch.leader = leader;
+    for (const d of Object.values(ch.drifts ?? {})) {
+      // The planned value, not `param.value`, which Firefox does not keep up to date.
+      const from = d.queue.restart(now);
+      d.param.cancelScheduledValues(now);
+      d.param.setValueAtTime(from.value, now);
+    }
+    if (ch.queue) this.replan(ch, now);
   }
 
   /** Cancels a voice's queued calls that have not started and plans them again. */
   private requeue(ch: Channel) {
     const ctx = this.ctx!;
-    const now = ctx.currentTime;
-    this.cancelQueued(ch, now + 0.05);
-    ch.queue!.reset(ch.rate, now);
+    this.replan(ch, ctx.currentTime);
     if (this._state === 'playing') this.refillChannel(ctx, ch);
+  }
+
+  private replan(ch: Channel, now: number) {
+    this.cancelQueued(ch, now + 0.05);
+    ch.queue!.reset(ch.rate, now, ch.leader ? FOLLOW_DENSITY : 1);
   }
 
   private schedule(ctx: AudioContext, ch: Channel, call: ScheduledCall) {

@@ -29,6 +29,7 @@ import {
   removeGroup,
   serializeMix,
   setChannel,
+  setFollow,
   setGroupLevel,
   type Frequency,
   type Draft,
@@ -263,6 +264,10 @@ export class Player {
 
   setChannel(id: string, voice: string, setting: Frequency) {
     this.change(setChannel(this.groups, id, voice, setting));
+  }
+
+  setFollow(id: string, voice: string, on: boolean) {
+    this.change(setFollow(this.groups, id, voice, on));
   }
 
   /** Whether the current groups are an unsaved custom mix. */

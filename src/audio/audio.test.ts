@@ -149,6 +149,30 @@ describe('CallQueue', () => {
     expect(calls.at(-1)!.time).toBeLessThanOrEqual(30 + LOOKAHEAD_SECONDS);
   });
 
+  it('gathers calls where the gate lets them through, without repeating clips', () => {
+    const q = new CallQueue(3, timing, seededRng(9));
+    q.reset(100, 0, 2);
+    // Open for the first half of every 20 seconds.
+    const chance = (t: number) => (t % 20 < 10 ? 1 : 0);
+    const calls = [];
+    for (let now = 0; now < 600; now += 5) calls.push(...q.refill(now, { until: now + 60, chance }));
+    expect(calls.length).toBeGreaterThan(100);
+    let prev = -1;
+    for (const c of calls) {
+      expect(c.time % 20).toBeLessThan(10);
+      expect(c.clip).not.toBe(prev);
+      prev = c.clip;
+    }
+  });
+
+  it('plans nothing past what the gate knows', () => {
+    const q = new CallQueue(3, timing, seededRng(9));
+    q.reset(100, 0);
+    const calls = q.refill(0, { until: 30, chance: () => 1 });
+    expect(calls.length).toBeGreaterThan(0);
+    for (const c of calls) expect(c.time).toBeLessThanOrEqual(30);
+  });
+
   it('stops after the slider goes to 0', () => {
     const q = new CallQueue(4, timing, seededRng(10));
     q.reset(100, 0);

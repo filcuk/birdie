@@ -37,6 +37,14 @@ export function pickClip(count: number, previous: number, rng: Rng): number {
   return i >= previous ? i + 1 : i;
 }
 
+/** Makes calls depend on something else, such as the gusts that make wood creak. */
+export interface CallGate {
+  /** How far ahead `chance` is known; nothing is planned after it. */
+  until: number;
+  /** Chance (0–1) that a call planned for `time` happens. */
+  chance: (time: number) => number;
+}
+
 /**
  * The queue of upcoming calls for one species.
  * The engine calls `refill(now)` regularly and plays what it returns.
@@ -44,6 +52,7 @@ export function pickClip(count: number, previous: number, rng: Rng): number {
  */
 export class CallQueue {
   private value = 0;
+  private density = 1;
   private lastTime = 0;
   private lastClip = -1;
 
@@ -54,21 +63,27 @@ export class CallQueue {
     private readonly lookahead = LOOKAHEAD_SECONDS,
   ) {}
 
-  /** Changes the slider value and drops anything planned after `now`. */
-  reset(value: number, now: number) {
+  /**
+   * Changes the slider value and drops anything planned after `now`. A higher
+   * `density` plans more calls, to make up for the ones a gate will drop.
+   */
+  reset(value: number, now: number, density = 1) {
     this.value = value;
+    this.density = density;
     this.lastTime = now;
   }
 
-  /** Plans calls from the last queued one up to `now + lookahead`. */
-  refill(now: number): ScheduledCall[] {
+  /** Plans calls from the last queued one up to `now + lookahead`, leaving out those `gate` drops. */
+  refill(now: number, gate?: CallGate): ScheduledCall[] {
     const out: ScheduledCall[] = [];
     if (this.value <= 0 || this.clipCount === 0) return out;
-    const until = now + this.lookahead;
+    const until = Math.min(now + this.lookahead, gate?.until ?? Infinity);
     let t = Math.max(this.lastTime, now);
     for (;;) {
-      t += nextGap(this.value, this.timing, this.rng);
+      t += nextGap(this.value, this.timing, this.rng) / this.density;
       if (t > until) break;
+      this.lastTime = t;
+      if (gate && this.rng() >= gate.chance(t)) continue;
       const clip = pickClip(this.clipCount, this.lastClip, this.rng);
       out.push({
         time: t,
@@ -78,7 +93,6 @@ export class CallQueue {
         rate: between(this.rng, 0.94, 1.06),
       });
       this.lastClip = clip;
-      this.lastTime = t;
     }
     return out;
   }

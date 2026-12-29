@@ -14,6 +14,7 @@ To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume.
 - Each row in a card is one voice. Calls (a robin's song, a frog's croak) can be off, low, moderate or frequent. Continuous sounds (breeze, a stream) are off or on.
+- Some sounds can react to each other. With Gusts on, tick **Follow Wind · Gusts** under Rustling leaves and the leaves rustle with each gust. Branches and creaking wood can follow gusts too, and dripping can follow rain.
 - **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.
 - Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back.
 - **Save mix** keeps the current mix under a name; it then appears next to Forest and Pond. After changing a saved mix, **Save changes** updates it and **Save as new** keeps both. A saved mix can be renamed or deleted while it is selected.
