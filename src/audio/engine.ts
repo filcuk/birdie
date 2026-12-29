@@ -11,7 +11,8 @@
 // Beds skip the limiter: it would turn them down on every loud call, and even on
 // their own noise peaks, which makes steady noise sound jittery.
 
-import type { Sound } from '../data/sounds';
+import { MATERIAL, materialFor, type Sound } from '../data/sounds';
+import type { Material } from '../synth/material';
 import { renderSamples } from '../synth/render';
 import { hash } from '../synth/util';
 import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves';
@@ -748,20 +749,24 @@ export class AudioEngine {
   }
 }
 
+async function decode(ctx: AudioContext, file: string): Promise<AudioBuffer> {
+  const res = await fetch(import.meta.env.BASE_URL + file);
+  if (!res.ok) throw new Error(`Could not load ${file}: ${res.status}`);
+  return ctx.decodeAudioData(await res.arrayBuffer());
+}
+
 async function loadBuffers(ctx: AudioContext, sound: Sound): Promise<AudioBuffer[]> {
-  const { sampleRate } = ctx;
-  const seed = hash(sound.id);
-  if (sound.type === 'bed') return [toBuffer(ctx, await renderSamples({ bed: sound.generator, sampleRate, seed }))];
-  if (sound.files.length) {
-    return Promise.all(
-      sound.files.map(async (file) => {
-        const res = await fetch(import.meta.env.BASE_URL + file);
-        if (!res.ok) throw new Error(`Could not load ${file}: ${res.status}`);
-        return ctx.decodeAudioData(await res.arrayBuffer());
-      }),
-    );
-  }
-  return (await renderSamples({ call: sound.generator, sampleRate, seed })).map((c) => toBuffer(ctx, [c]));
+  if (sound.type === 'call' && sound.files.length) return Promise.all(sound.files.map((file) => decode(ctx, file)));
+  const material: Material = {};
+  await Promise.all(
+    materialFor(sound).map(async (name) => {
+      const { file, slot } = MATERIAL[name];
+      material[name] = { data: (await decode(ctx, file)).getChannelData(0), slot };
+    }),
+  );
+  const job = { sampleRate: ctx.sampleRate, seed: hash(sound.id), material };
+  if (sound.type === 'bed') return [toBuffer(ctx, await renderSamples({ bed: sound.generator, ...job }))];
+  return (await renderSamples({ call: sound.generator, ...job })).map((c) => toBuffer(ctx, [c]));
 }
 
 function toBuffer(ctx: BaseAudioContext, channels: Float32Array[]): AudioBuffer {

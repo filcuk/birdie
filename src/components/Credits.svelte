@@ -1,7 +1,7 @@
 <script lang="ts">
   // Who made the sounds: every recording with author, link and licence, and which sounds are synthesised.
   import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
-  import { SOUNDS } from '../data/sounds';
+  import { creditsFor, SOUNDS } from '../data/sounds';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
   let dialog: HTMLDialogElement;
@@ -16,8 +16,8 @@
     return voice ? voiceLabel(voice) : id;
   };
 
-  const recorded = SOUNDS.filter((s) => s.type === 'call' && s.files.length > 0);
-  const synthesised = SOUNDS.filter((s) => s.type === 'bed' || !s.files.length);
+  const recorded = SOUNDS.filter((s) => creditsFor(s).length > 0);
+  const synthesised = SOUNDS.filter((s) => !creditsFor(s).length);
 </script>
 
 <dialog bind:this={dialog} onclose={() => (open = false)} aria-labelledby="credits-title">
@@ -27,19 +27,17 @@
   </header>
 
   <h3>Recordings</h3>
-  <p class="intro">From <a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a> and <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, cut into short clips for Birdie. Thank you to the recordists.</p>
+  <p class="intro">From <a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a> and <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, cut into short clips and single drops for Birdie. Thank you to the recordists.</p>
   <ul>
     {#each recorded as s (s.id)}
-      {#if s.type === 'call'}
-        {#each s.credits as c (c.source)}
-          <li>
-            <span class="what">{label(s.id)}</span>
-            <span class="who">
-              <a href={c.source} target="_blank" rel="noopener">{c.author}</a> · {c.licence}
-            </span>
-          </li>
-        {/each}
-      {/if}
+      {#each creditsFor(s) as c (c.source)}
+        <li>
+          <span class="what">{label(s.id)}</span>
+          <span class="who">
+            <a href={c.source} target="_blank" rel="noopener">{c.author}</a> · {c.licence}
+          </span>
+        </li>
+      {/each}
     {/each}
   </ul>
 

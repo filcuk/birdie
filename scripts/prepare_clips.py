@@ -7,6 +7,7 @@ energy above the noise floor (or takes the ranges listed in `cuts`), picks the
 cleanest few, and writes:
 - public/sounds/<voice>/<n>.ogg  (mono Opus)
 - src/data/recordings.json      (files, source start times and credits per voice, read by sounds.ts)
+- public/sounds/material/ and src/data/material.json  (pieces of rain that src/synth arranges)
 - <input-dir>/review.html       (listen to every clip; reject with `exclude`)
 
 Needs ffmpeg on PATH and numpy.
@@ -22,12 +23,14 @@ import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_AUDIO = ROOT / "public" / "sounds"
 OUT_JSON = ROOT / "src" / "data" / "recordings.json"
+OUT_MATERIAL = ROOT / "src" / "data" / "material.json"
 SR = 48000
 HOP = 480  # 10 ms analysis frames
 
@@ -55,8 +58,8 @@ MODES = {
     # The narrow band drops the crickets (10 kHz) and rumble around the toads.
     "midwife-toad": Mode(1000, 12, 0.05, 0.07, 0.5, 0.04, 0.12, 900, 2000),
     "bullfrog": Mode(150, 20, 0.15, 0.5, 2.0, 0.08, 0.25, 100, 3500),
-    # Single knocks, put together again by arrange_creaks(). Phones play little below 200 Hz.
-    "creak": Mode(180, 22, 0, 0, 0, 0.004, 0.09, 180, 7000),
+    # Single knocks, put together again by arrange_creaks().
+    "creak": Mode(90, 22, 0, 0, 0, 0.006, 0.18, 90, 5000),
     # Used with `cuts`: only the output filters matter.
     "grasshopper": Mode(1500, 10, 0.1, 0.1, 6.0, 0, 0, 1500),
     "bumblebee": Mode(150, 10, 0.1, 0.1, 9.0, 0, 0, 120, 9000),
@@ -300,18 +303,65 @@ def find_knocks(x: np.ndarray, mode: Mode) -> list[np.ndarray]:
     return sorted(knocks, key=lambda k: float(np.abs(k).max()))
 
 
-def arrange_creaks(knocks: list[np.ndarray], count: int) -> list[np.ndarray]:
+def find_groans(path: Path) -> list[np.ndarray]:
+    """The unbroken bass of the trunk bending, heard under the knocks. Runs of it, at least 0.5 s long."""
+    x = decode(path, 40, 400)
+    hop = SR // 20
+    db = 20 * np.log10(np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1)) + 1e-9)
+    active = np.append(db > np.median(db) + 14, False)
+    out, start = [], None
+    for i, on in enumerate(active):
+        if on and start is None:
+            start = i
+        elif not on and start is not None:
+            if i - start >= 10:
+                run = x[start * hop : i * hop]
+                # Even out the swells; the arrangement brings its own.
+                env = np.sqrt(np.convolve(run**2, np.ones(4800) / 4800, "same")) + 1e-5
+                out.append(run / env)
+            start = None
+    return out
+
+
+def groan(groans: list[np.ndarray], samples: int, rng: np.random.Generator, pitch: float) -> np.ndarray:
+    """Overlaps random pieces of the bass into one unbroken sound."""
+    size = int(0.24 * SR)
+    window = np.sin(np.pi * np.arange(size) / size)
+    out = np.zeros(samples + 2 * size)
+    for i in range(0, samples + size, size // 2):
+        run = groans[rng.integers(len(groans))]
+        rate = pitch * rng.uniform(0.94, 1.06)
+        at = rng.uniform(0, max(1, len(run) - size * rate - 1))
+        out[i : i + size] += np.interp(at + np.arange(size) * rate, np.arange(len(run)), run) * window
+    out = out[size // 2 : size // 2 + samples]
+    # The trunk's bass is near 50 Hz. Raised and bent a little, its overtones reach small speakers.
+    return np.tanh(1.3 * out) + 0.35 * np.tanh(1.3 * out) ** 2
+
+
+def soften(x: np.ndarray, hz: float) -> np.ndarray:
+    """Gentle low-pass (two one-pole stages, by FFT)."""
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(np.fft.rfft(x) / (1 + (f / hz) ** 2), len(x))
+
+
+def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: int) -> list[np.ndarray]:
     """
-    Sways put together from real knocks. The trunk leans: knocks start slowly, crowd together
-    while it moves fastest and spread out again. Then it mostly creaks back, softer and slower.
+    Sways put together from real pieces. The trunk leans: an unbroken groan swells and sinks,
+    and soft knocks ride on it, crowding together while it moves fastest. Then it mostly
+    creaks back, softer and slower.
     """
     rng = np.random.default_rng(7)
     clips = []
 
     def lean(out: np.ndarray, start: float, seconds: float, fastest: float, pitch: float, gain: float) -> None:
-        slowest, at = rng.uniform(2.5, 4.5), start
-        last = -1
-        while at < start + seconds:
+        n = int(seconds * SR)
+        swell = np.sin(np.pi * np.arange(n) / n) ** 1.2
+        # Never quite even: wood gives way in small steps.
+        steps = np.interp(np.arange(n), np.linspace(0, n, int(seconds * 14) + 2), rng.uniform(0.6, 1, int(seconds * 14) + 2))
+        i = int(start * SR)
+        out[i : i + n] += gain * 0.2 * swell * steps * groan(groans, n, rng, pitch * 2.3)
+        slowest, at, last = rng.uniform(4, 6), start + 0.1 * seconds, -1
+        while at < start + 0.93 * seconds:
             speed = np.sin(np.pi * (at - start) / seconds) ** 1.4
             # Harder knocks while it moves fast; never the same one twice in a row.
             pick = last
@@ -319,31 +369,31 @@ def arrange_creaks(knocks: list[np.ndarray], count: int) -> list[np.ndarray]:
                 pick = int(np.clip((0.15 + 0.6 * speed + rng.uniform(-0.2, 0.25)) * len(knocks), 0, len(knocks) - 1))
             last = pick
             knock = knocks[pick] / np.abs(knocks[pick]).max()
-            rate = pitch * (1 + 0.08 * speed) * rng.uniform(0.96, 1.04)
+            rate = pitch * (1 + 0.08 * speed) * rng.uniform(0.94, 1.06)
             knock = np.interp(np.arange(0, len(knock) - 1, rate), np.arange(len(knock)), knock)
             i = int(at * SR)
-            out[i : i + len(knock)] += knock * gain * (0.12 + 0.88 * speed) * rng.uniform(0.55, 1)
-            at += rng.uniform(0.75, 1.3) / (slowest + (fastest - slowest) * speed)
+            out[i : i + len(knock)] += knock * gain * (0.1 + 0.9 * speed) * rng.uniform(0.3, 1)
+            at += rng.uniform(0.7, 1.4) / (slowest + (fastest - slowest) * speed)
 
     for n in range(count):
-        sway, pause = rng.uniform(1.6, 3.2), rng.uniform(0.4, 1.3)
+        sway, pause = rng.uniform(1.8, 3.4), rng.uniform(0.3, 1.1)
         back = 0 if n % 5 == 4 else sway * rng.uniform(0.7, 1.1)
-        fastest, pitch = rng.uniform(9, 20), rng.uniform(0.85, 1.2)
-        out = np.zeros(int((sway + pause + back + 0.4) * SR))
+        fastest, pitch = rng.uniform(14, 28), rng.uniform(0.85, 1.2)
+        out = np.zeros(int((sway + pause + back + 0.5) * SR))
         lean(out, 0.02, sway, fastest, pitch, 1)
         if back:
-            lean(out, sway + pause, back, fastest * rng.uniform(0.55, 0.8), pitch * 0.95, rng.uniform(0.35, 0.6))
-        clips.append(out)
+            lean(out, sway + pause, back, fastest * rng.uniform(0.6, 0.85), pitch * 0.94, rng.uniform(0.4, 0.65))
+        clips.append(soften(out, 5000))
     return clips
 
 
 def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
     """Like process(), for clips arranged from single knocks."""
     mode = MODES[src.mode]
-    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 1"]).encode()).hexdigest()[:16]
+    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 3"]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)
-    clips = arrange_creaks(knocks, src.count)
+    clips = arrange_creaks(knocks, find_groans(input_dir / src.file), src.count)
     if not (previous and previous.get("signature") == signature and all((ROOT / "public" / f).exists() for f in files)):
         for f, clip in zip(files, clips):
             encode(level(clip, -17), ROOT / "public" / f)
@@ -351,6 +401,82 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     review = [{"file": f, "start": 0, "length": round(len(c) / SR, 2), "clear": round(mode.threshold_db)}
               for f, c in zip(files, clips)]
     return files, review, signature
+
+
+def cut_air(path: Path, highpass: int, seconds: float) -> np.ndarray:
+    """An even stretch of the recording, with what sticks out turned down, for weaving into new texture."""
+    x = decode(path, highpass)
+    x = x[int(1.5 * SR) : int((1.5 + seconds) * SR)]
+    hop = 96
+    top = np.abs(x[: len(x) // hop * hop].reshape(-1, hop)).max(axis=1)
+    allowed = np.sqrt((x**2).mean()) * 4.5
+    gain = np.minimum(1, allowed / (top + 1e-9))
+    gain = np.array([gain[max(0, i - 4) : i + 5].min() for i in range(len(gain))])
+    gain = np.convolve(np.pad(gain, 4, "edge"), np.ones(9) / 9, "valid")
+    x = x[: len(gain) * hop] * np.interp(np.arange(len(gain) * hop), np.arange(len(gain)) * hop, gain)
+    return x / np.sqrt((x**2).mean()) * 0.1
+
+
+def cut_hits(path: Path, highpass: int, above_db: float, slot: float) -> np.ndarray:
+    """Single drops that stand clear of the background, one per slot of `slot` seconds, shortest ring first."""
+    x = decode(path, highpass)
+    hop = 240
+    db = 20 * np.log10(np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1)) + 1e-9)
+    over = db - np.array([np.median(db[max(0, i - 60) : i + 60]) for i in range(len(db))])
+    size, pre, out = int(slot * SR), int(0.004 * SR), []
+    for i in range(8, len(over) - 40):
+        if over[i] < above_db or over[i] != over[i - 8 : i + 12].max():
+            continue
+        near = np.abs(x[(i - 1) * hop : (i + 2) * hop])
+        start = (i - 1) * hop + int(np.argmax(near > near.max() * 0.3)) - pre
+        hit = x[start : start + int(size * 0.8)].copy()
+        hit[:pre] *= np.sin(np.linspace(0, np.pi / 2, pre)) ** 2
+        # Fades with the drop itself, so little of the background comes along.
+        hit *= np.exp(-np.arange(len(hit)) / (0.22 * size)) * np.minimum(1, np.linspace(5, 0, len(hit)))
+        ring = float((hit**2 * np.arange(len(hit))).sum() / (hit**2).sum())
+        out.append((ring, np.pad(hit / np.abs(hit).max() * 0.7, (0, size - len(hit)))))
+    return np.concatenate([h for _, h in sorted(out, key=lambda o: o[0])])
+
+
+@dataclass
+class Material:
+    """Pieces of a recording that the app arranges itself (src/synth); never played as a loop."""
+
+    file: str
+    author: str
+    url: str
+    cut: Callable[[Path], np.ndarray]
+    slot: float = 0
+    licence: str = "CC0 1.0"
+
+
+LIGHT_RAIN = ("167034__soundrecorder7__light-rain.wav", "soundrecorder7", "https://freesound.org/people/soundrecorder7/sounds/167034/")
+LEAF_RAIN = ("328995__davenatale__rain-in-discovery-park.wav", "davenatale", "https://freesound.org/people/davenatale/sounds/328995/")
+GUTTER = ("427602__michorvath__gutter-water-spout-rain.wav", "michorvath", "https://freesound.org/people/michorvath/sounds/427602/")
+MATERIALS = {
+    "rain-air": Material(*LIGHT_RAIN, cut=lambda p: cut_air(p, 150, 20)),
+    "leaf-rain-air": Material(*LEAF_RAIN, cut=lambda p: cut_air(p, 250, 20)),
+    "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12), slot=0.12),
+    "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2), slot=0.2),
+}
+
+
+def write_materials(input_dir: Path) -> None:
+    """Writes public/sounds/material/<name>.ogg and src/data/material.json."""
+    known = json.loads(OUT_MATERIAL.read_text(encoding="utf-8")) if OUT_MATERIAL.exists() else {}
+    out = {}
+    for name, m in MATERIALS.items():
+        if not (input_dir / m.file).exists():
+            print(f"keep {name}: {m.file} not found")
+            out |= {name: known[name]} if name in known else {}
+            continue
+        x = m.cut(input_dir / m.file)
+        file = f"sounds/material/{name}.ogg"
+        encode(x, ROOT / "public" / file)
+        out[name] = {"file": file, "slot": m.slot,
+                     "credits": [{"author": m.author, "source": m.url, "licence": m.licence}]}
+        print(f"{name}: {len(x) / SR:.1f} s" + (f", {round(len(x) / SR / m.slot)} pieces" if m.slot else ""))
+    OUT_MATERIAL.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
 
 def write_review(input_dir: Path, results: dict[str, list[dict]]) -> None:
@@ -402,9 +528,10 @@ def main() -> None:
     # Only when every source was found, so a missing original never deletes its clips.
     listed = {src.voice for src in SOURCES}
     for voice_dir in OUT_AUDIO.iterdir() if listed <= manifest.keys() else []:
-        if voice_dir.is_dir() and voice_dir.name not in manifest:
+        if voice_dir.is_dir() and voice_dir.name not in {*manifest, "material"}:
             print(f"remove stale {voice_dir.name}")
             shutil.rmtree(voice_dir)
+    write_materials(input_dir)
     write_review(input_dir, review)
 
 

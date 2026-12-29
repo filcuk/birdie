@@ -50,7 +50,9 @@ Edit `design/icon.svg`, check it in `design/icon-preview.html`, then run `npm ru
 4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes `public/sounds/<voice>/`, `src/data/recordings.json` and `input/review.html`, which shows how far each clip stands above the background.
 5. Listen in `input/review.html`, or flag clips with Report in the app's activity log. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
-`creak` mode cuts the recording into single knocks and arranges them into sways, so its clips have no start time in the original.
+`creak` mode cuts the recording into knocks and stretches of bass groan and arranges them into sways, so its clips have no start time in the original.
+
+`MATERIALS` lists recordings that are cut into pieces for the synthesised rain and dripping; the app arranges them, so they are never looped.
 
 `drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between knocks is mostly dropped. Voices whose sources and settings have not changed are skipped. When every original is present, clip folders of voices no longer listed (removed or renamed) are deleted.
 
@@ -60,7 +62,7 @@ To make a new voice playable, add its definition to `src/data/sounds.ts` with th
 
 Work on these in rounds: change, render, score, listen.
 
-1. `node scripts/render_sounds.mjs input/synth/after brook` writes 40 s of each matching sound as WAV, with the same filter and drift as in the app. Without names it renders all of them; run it for a few names at a time in parallel to save time.
+1. `node scripts/render_sounds.mjs input/synth/after brook` writes 40 s of each matching sound as WAV, with the same filter and drift as in the app. It needs ffmpeg. Without names it renders all of them; run it for a few names at a time in parallel to save time.
 2. `python scripts/judge_sounds.py input/reference input/synth/before input/synth/after --only brook` compares renders with real recordings and with descriptions, using an audio recognition model (CLAP). `margin` should be above 0 (it sounds more like the wanted thing than like static or a video game) and `ref` close to 1. Add `--plot <dir>` for spectrograms beside a real recording. The start of the script explains every number and lists what it needs.
 3. Listen. The scores catch hiss, clicks and wrong colour; they do not replace ears.
 

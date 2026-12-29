@@ -1,6 +1,7 @@
 // Renders synthesised sounds to WAV the way the engine plays them (filter and
 // level drift included), so they can be measured or compared without a browser.
 // Usage: node scripts/render_sounds.mjs <out-dir> [sound-id-part ...]
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
@@ -67,7 +68,13 @@ const server = await createServer({
 });
 try {
   const load = (path) => server.ssrLoadModule(path);
-  const { SOUNDS } = await load('/src/data/sounds.ts');
+  const { SOUNDS, MATERIAL, materialFor } = await load('/src/data/sounds.ts');
+  /** Needs ffmpeg on the PATH. */
+  const decode = (file) => {
+    const args = ['-v', 'error', '-i', join('public', file), '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'];
+    const raw = execFileSync('ffmpeg', args, { maxBuffer: 2 ** 28 });
+    return new Float32Array(new Uint8Array(raw).buffer);
+  };
   const { bedSamples } = await load('/src/synth/beds.ts');
   const { callClips } = await load('/src/synth/calls.ts');
   const { hash, seededRng } = await load('/src/synth/util.ts');
@@ -77,13 +84,15 @@ try {
 
   for (const sound of SOUNDS) {
     if (only.length && !only.some((part) => sound.id.includes(part))) continue;
-    if (sound.type === 'call' && sound.files.length) continue;
     const n = SECONDS * SR;
     let out = [new Float32Array(n), new Float32Array(n)];
+    const pieces = materialFor(sound).map((name) => [name, { data: decode(MATERIAL[name].file), slot: MATERIAL[name].slot }]);
+    const material = Object.fromEntries(pieces);
+    const recorded = sound.type === 'call' && sound.files.map(decode);
     const started = performance.now();
     let took;
     if (sound.type === 'bed') {
-      const texture = bedSamples(sound.generator, SR, hash(sound.id));
+      const texture = bedSamples(sound.generator, SR, hash(sound.id), material);
       took = performance.now() - started;
       const rng = seededRng(99);
       const [freq, level] = ['frequency', 'level'].map((key) => {
@@ -103,7 +112,7 @@ try {
         return y;
       });
     } else {
-      const clips = callClips(sound.generator, SR, hash(sound.id));
+      const clips = recorded.length ? recorded : callClips(sound.generator, SR, hash(sound.id), material);
       took = performance.now() - started;
       const queue = new CallQueue(clips.length, sound.timing, seededRng(99));
       queue.reset(100, 0);

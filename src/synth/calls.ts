@@ -1,7 +1,8 @@
 // Mono call clips: water dripping off a roof, and simple chirps
 // that stand in for birds until their recordings are added.
 
-import { logBetween, natural, Texture } from './texture';
+import { piece, type Material } from './material';
+import { logBetween, Texture } from './texture';
 import { between, limit, seededRng, type Rng } from './util';
 
 export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' };
@@ -31,29 +32,27 @@ function chirp(baseFreq: number, rng: Rng, sr: number): Float32Array {
 
 /**
  * Water off the edge of a roof: a few spots along the eaves, each dripping at its own uneven
- * pace onto soft wet ground. Each drop is a deep pat with a few droplets hopping off it.
+ * pace. The drops are real ones; each spot keeps to a few that sound alike.
  */
-function drips(rng: Rng, sr: number): Float32Array {
+function drips(rng: Rng, sr: number, material: Material): Float32Array {
   const seconds = between(rng, 3, 5.5);
   const t = new Texture(sr, seconds + 0.9, rng);
+  const drops = piece(material, 'roof-drops');
+  const spatter = piece(material, 'leaf-drops');
   for (let spot = 2 + Math.floor(rng() * 2); spot > 0; spot--) {
     const gap = logBetween(rng, 0.5, 1.7);
     const level = between(rng, 0.4, 1);
-    const puddle = rng() < 0.5;
+    const kind = between(rng, 0.25, 0.9);
+    const rate = between(rng, 0.75, 1.15);
     for (let at = between(rng, 0.02, gap); at < seconds; at += gap * between(rng, 0.75, 1.3)) {
       const force = level * between(rng, 0.5, 1);
-      // Low, middle and top of the splat; no two drops land quite alike.
-      t.pat(at, force * 0.6, logBetween(rng, 260, 450), 0, 1.5);
-      t.pat(at + 0.0008, force, logBetween(rng, 600, 1300), 0, between(rng, 2.5, 5));
-      t.pat(at, force, logBetween(rng, 1800, 3500), 0, between(rng, 2, 5));
-      t.pat(at, force * 0.7, logBetween(rng, 4000, 7500), 0, 3);
-      if (puddle) t.tone({ at: at + between(rng, 0.012, 0.03), level: force * between(rng, 0.03, 0.12), hz: logBetween(rng, 480, 1200), rise: 0.03, attack: 0.004 });
-      for (let i = Math.floor(between(rng, 6, 18)); i > 0; i--) {
-        t.pat(at + 0.02 + 0.16 * rng() ** 1.3, force * 0.4 * natural(rng, 0.2, 2), logBetween(rng, 900, 6500), 0, 2);
+      t.hit(drops, { at, which: Math.min(0.999, kind + between(rng, 0, 0.1)), level: force, rate: rate * between(rng, 0.94, 1.06) });
+      for (let i = Math.floor(between(rng, 1, 5)); i > 0; i--) {
+        t.hit(spatter, { at: at + between(rng, 0.04, 0.2), which: rng(), level: force * between(rng, 0.04, 0.16), rate: between(rng, 1, 1.7) });
       }
     }
   }
-  t.space(0.16, 0.3, 2800);
+  t.space(0.1, 0.3, 2800);
   return t.left;
 }
 
@@ -66,14 +65,14 @@ function setLevel(clip: Float32Array, level: number): Float32Array {
   return limit([clip.map((x) => x * k)], 0.9)[0];
 }
 
-export function callClips(generator: CallGenerator, sampleRate: number, seed: number): Float32Array[] {
+export function callClips(generator: CallGenerator, sampleRate: number, seed: number, material: Material = {}): Float32Array[] {
   return Array.from({ length: CLIPS_PER_SPECIES }, (_, clip) => {
     const rng = seededRng(seed + clip * 7919);
     switch (generator.kind) {
       case 'chirp':
         return chirp(generator.baseFreq, rng, sampleRate);
       case 'drips':
-        return setLevel(drips(rng, sampleRate), -20);
+        return setLevel(drips(rng, sampleRate, material), -20);
     }
   });
 }

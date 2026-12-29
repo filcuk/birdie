@@ -38,4 +38,4 @@ In Firefox on Android, open the menu and choose **Install** (or **Add to Home sc
 
 ## Credits
 
-The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each one with its author, licence and a link. Wind, trees, water, rain and the campfire are generated in the browser.
+The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each one with its author, licence and a link. Wind, trees, water and the campfire are generated in the browser; rain is put together there from single recorded drops and short pieces of rain, so it never loops.

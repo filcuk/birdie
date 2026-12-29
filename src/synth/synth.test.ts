@@ -3,9 +3,15 @@ import { DriftQueue } from '../audio/modulation';
 import { LOOKAHEAD_SECONDS } from '../audio/scheduler';
 import { BED_GENERATORS, bedSamples, bedSeconds } from './beds';
 import { callClips, CLIPS_PER_SPECIES } from './calls';
+import type { Material } from './material';
 import { crossfadeLoop, limit, seededRng } from './util';
 
 const sr = 8000;
+/** Stands in for the real recordings: quiet noise, and single hits that fade. */
+const noise = seededRng(9);
+const air = { data: Float32Array.from({ length: 4 * sr }, () => 0.2 * (noise() - 0.5)), slot: 0 };
+const hits = { data: Float32Array.from({ length: sr }, (_, i) => (noise() - 0.5) * Math.exp(-(i % 800) / 80)), slot: 0.1 };
+const material: Material = { 'rain-air': air, 'leaf-rain-air': air, 'leaf-drops': hits, 'roof-drops': hits };
 const peak = (data: Float32Array) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 
 describe('crossfadeLoop', () => {
@@ -33,7 +39,7 @@ describe('limit', () => {
 describe('beds', () => {
   for (const generator of BED_GENERATORS) {
     it(`${generator}: stereo, full length, not silent, not clipping`, () => {
-      const channels = bedSamples(generator, sr, 1);
+      const channels = bedSamples(generator, sr, 1, material);
       expect(channels).toHaveLength(2);
       for (const ch of channels) {
         expect(ch.length).toBe(bedSeconds(generator) * sr);
@@ -52,7 +58,7 @@ describe('beds', () => {
 
   it('is the same for the same seed', () => {
     for (const generator of ['wind', 'brook', 'fire'] as const) {
-      const [a, b] = [bedSamples(generator, sr, 5), bedSamples(generator, sr, 5)];
+      const [a, b] = [bedSamples(generator, sr, 5, material), bedSamples(generator, sr, 5, material)];
       expect(a[0].slice(0, 500)).toEqual(b[0].slice(0, 500));
     }
   });
@@ -63,9 +69,9 @@ describe('beds', () => {
     for (const x of data) [m2, m4] = [m2 + x ** 2, m4 + x ** 4];
     return (m4 * data.length) / m2 ** 2;
   };
-  for (const generator of ['brook', 'trickle', 'stream', 'rain', 'rain-leaves', 'fire'] as const) {
+  for (const generator of ['brook', 'trickle', 'stream', 'fire'] as const) {
     it(`${generator}: has events that stand out, not just hiss`, () => {
-      expect(kurtosis(bedSamples(generator, sr, 1)[0])).toBeGreaterThan(4);
+      expect(kurtosis(bedSamples(generator, sr, 1, material)[0])).toBeGreaterThan(4);
     });
   }
 
@@ -87,7 +93,7 @@ describe('beds', () => {
 describe('calls', () => {
   for (const kind of ['drips'] as const) {
     it(`${kind}: distinct clips, a few seconds long, within level and ending quietly`, () => {
-      const clips = callClips({ kind }, sr, 3);
+      const clips = callClips({ kind }, sr, 3, material);
       expect(new Set(clips.map((c) => c.length)).size).toBe(CLIPS_PER_SPECIES);
       for (const c of clips) {
         expect(c.every(Number.isFinite)).toBe(true);

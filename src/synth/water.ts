@@ -1,6 +1,7 @@
 // Water beds built from single events. Running water is heard through its bubbles:
 // each drop over a stone traps air, and the air rings. A steady hiss alone sounds like a radio.
 
+import { piece, type Material, type Piece } from './material';
 import { logBetween, natural, type Curve, type Texture } from './texture';
 import { between } from './util';
 
@@ -68,16 +69,14 @@ function rush(t: Texture, hz: number, level: number, pan: number, { q = 0.5, dep
   return surge;
 }
 
-/** A river: a deep, wide body of water that heaves and gushes, with a dull gurgle under it. High bubbles belong to small, shallow water. */
+/** A river: a deep, wide body of water moving steadily, swelling a little here and there, with a dull gurgle under it. */
 export function river(t: Texture) {
-  const { rng } = t;
-  const heave = t.wander([0.5, 2]);
-  t.layer({ filter: 'low', hz: t.curve((_, b) => 2200 + 1200 * heave(b)), gain: t.curve((_, b) => 0.26 + 0.12 * heave(b)) });
+  const heave = t.wander([1, 3.5]);
+  t.layer({ filter: 'low', hz: t.curve((_, b) => 2300 + 700 * heave(b)), gain: t.curve((_, b) => 0.36 + 0.06 * heave(b)) });
   for (const [hz, pan] of [[420, -0.5], [650, 0.5], [1000, -0.1], [1600, 0.75], [2400, -0.8]]) {
-    const surge = rush(t, hz, 0.4, pan, { depth: 0.75, gap: [0.2, 1.1] });
-    for (const at of t.times(1.2, surge)) slap(t, at, 0.6 * natural(rng, 0.3, 2), hz * between(rng, 0.9, 1.6), pan + between(rng, -0.2, 0.2));
+    rush(t, hz, 0.3, pan, { depth: 0.4, gap: [0.5, 2.2] });
   }
-  for (const pan of [-0.5, 0.5]) babble(t, { pan, hz: [320, 900], perSecond: 40, level: 0.15, gap: [0.2, 1], shape: 1.2, rarity: 2 });
+  for (const pan of [-0.5, 0.5]) babble(t, { pan, hz: [320, 1000], perSecond: 60, level: 0.09, gap: [0.3, 1.5], shape: 1, rarity: 2.4, calm: 0.3 });
   t.space(0.1, 0.3, 3000);
 }
 
@@ -166,53 +165,37 @@ export function rockWaves(t: Texture) {
 }
 
 /**
- * Light rain on grass and soil. Every drop is a small round thud, never a burst of
- * noise, and they are sparse enough to be heard one by one; a dense bright hiss is a radio.
+ * Light rain, arranged from a real one: its texture woven anew, with a few single drops
+ * close by. Drops stay well within the texture; loud ones sound like a crackling speaker.
  */
-export function lightRain(t: Texture) {
+export function lightRain(t: Texture, material: Material) {
+  const { rng } = t;
+  const density = t.wander([3, 9]);
+  t.weave(piece(material, 'rain-air'), t.curve((_, b) => 0.75 + 0.35 * density(b)));
+  const drops = piece(material, 'leaf-drops');
+  for (const at of t.times(7, t.curve((_, b) => 0.3 + 0.7 * density(b)))) {
+    t.hit(drops, { at, which: rng(), level: 0.55 * natural(rng, 0.25, 2.5), rate: between(rng, 0.85, 1.5), pan: between(rng, -0.8, 0.8) });
+  }
+}
+
+/** One drop on a leaf, then what rolls off it lands lower down. */
+function leafDrop(t: Texture, drops: Piece, at: number, level: number, pan: number) {
+  const { rng } = t;
+  t.hit(drops, { at, which: rng(), level, rate: between(rng, 0.8, 1.4), pan });
+  if (rng() < 0.4) {
+    const later = at + between(rng, 0.08, 0.22);
+    t.hit(drops, { at: later, which: rng(), level: level * between(rng, 0.25, 0.5), rate: between(rng, 0.6, 0.85), pan: pan + between(rng, -0.15, 0.15) });
+  }
+}
+
+/** Rain on leaves, arranged from a real one: its texture woven anew, single drops falling on leaves close by. */
+export function leafRain(t: Texture, material: Material) {
   const { rng } = t;
   const density = t.wander([2, 7]);
-  const thinned = t.curve((_, b) => 0.45 + 0.55 * density(b));
-  // Far off: only a soft, dull breath of it is left.
-  t.layer({ filter: 'low', hz: 1100, gain: t.curve((_, b) => 0.02 + 0.015 * density(b)) });
-  for (const at of t.times(600, thinned)) t.pat(at, 0.05 * natural(rng, 0.3, 2.5), logBetween(rng, 500, 7500), between(rng, -1, 1));
-  t.space(0.3, 0.35, 3000);
-  // Near: soft pats, some with a lighter edge, a few plopping into a puddle.
-  for (const at of t.times(60, thinned)) t.pat(at, 0.12 * natural(rng, 0.25, 2.2), logBetween(rng, 450, 5500), between(rng, -0.9, 0.9), between(rng, 0.8, 1.8));
-  for (const at of t.times(9)) {
-    const pan = between(rng, -0.8, 0.8);
-    const level = 0.22 * natural(rng, 0.35, 2.5);
-    t.pat(at, level, logBetween(rng, 450, 1200), pan, 1.3);
-    t.pat(at, level, logBetween(rng, 1800, 5000), pan, 1.5);
-    if (rng() < 0.3) t.tone({ at: at + between(rng, 0.01, 0.03), level: level * 0.25, hz: logBetween(rng, 700, 1700), rise: 0.03, attack: 0.003, pan });
+  t.weave(piece(material, 'leaf-rain-air'), t.curve((_, b) => 0.6 + 0.3 * density(b)));
+  t.weave(piece(material, 'rain-air'), t.curve((_, b) => 0.3 + 0.2 * density(b)));
+  const drops = piece(material, 'leaf-drops');
+  for (const at of t.times(14, t.curve((_, b) => 0.35 + 0.65 * density(b)))) {
+    leafDrop(t, drops, at, 0.95 * natural(rng, 0.2, 2), between(rng, -0.85, 0.85));
   }
-  t.space(0.12, 0.3, 3000);
-}
-
-/** One drop on a leaf: the leaf's hollow knock with a light edge, then what rolls off lands lower down. */
-function leafDrop(t: Texture, at: number, level: number, pan: number) {
-  const { rng } = t;
-  const leaf = logBetween(rng, 420, 1050);
-  t.pat(at, level, leaf, pan, between(rng, 1, 1.8));
-  t.pat(at, level, leaf * between(rng, 2.2, 3.4), pan, 1.4);
-  t.pat(at, level * 0.9, logBetween(rng, 2800, 6500), pan, 1.5);
-  if (rng() < 0.55) {
-    const later = at + between(rng, 0.06, 0.18);
-    const low = pan + between(rng, -0.15, 0.15);
-    t.pat(later, level * 0.5, leaf * between(rng, 0.55, 0.8), low, 1.6);
-    t.pat(later + 0.002, level * 0.25, logBetween(rng, 900, 1800), low, 1.5);
-  }
-}
-
-/** Rain on leaves: a dull patter further off, single drops knocking on leaves close by. */
-export function leafRain(t: Texture) {
-  const { rng } = t;
-  const density = t.wander([1.5, 6]);
-  const thinned = t.curve((_, b) => 0.4 + 0.6 * density(b));
-  t.layer({ filter: 'low', hz: 900, gain: t.curve((_, b) => 0.025 + 0.02 * density(b)) });
-  for (const at of t.times(600, thinned)) t.pat(at, 0.06 * natural(rng, 0.3, 2.5), logBetween(rng, 450, 6000), between(rng, -1, 1), 1.4);
-  t.space(0.3, 0.4, 2600);
-  for (const at of t.times(75, thinned)) t.pat(at, 0.14 * natural(rng, 0.25, 2.2), logBetween(rng, 420, 4500), between(rng, -0.9, 0.9), between(rng, 1, 2.2));
-  for (const at of t.times(14, thinned)) leafDrop(t, at, 0.3 * natural(rng, 0.3, 2.2), between(rng, -0.85, 0.85));
-  t.space(0.14, 0.35, 2800);
 }

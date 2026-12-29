@@ -4,6 +4,7 @@
 
 import { branches, canopy, howl, leaves } from './air';
 import { fire } from './fire';
+import type { Material } from './material';
 import { Texture } from './texture';
 import { between, brownNoise, crossfadeLoop, limit, pinkNoise, seededRng, whiteNoise, type Rng } from './util';
 import { brook, cascades, leafRain, lightRain, river, rockWaves, stream, trickle } from './water';
@@ -18,7 +19,7 @@ interface Recipe {
   /** Shaped noise, made per ear. */
   noise?: (sr: number, rng: Rng) => Make;
   /** Built from layers and events. */
-  build?: (texture: Texture) => void;
+  build?: (texture: Texture, material: Material) => void;
 }
 
 const RECIPES = {
@@ -27,7 +28,7 @@ const RECIPES = {
   howl: { seconds: 60, level: -20, build: howl },
   leaves: { seconds: 40, level: -18, build: leaves },
   canopy: { seconds: 60, level: -18, build: canopy },
-  branches: { seconds: 60, level: -20, build: branches },
+  branches: { seconds: 60, level: -22, build: branches },
   river: { seconds: 40, level: -17, build: river },
   stream: { seconds: 40, level: -20, build: stream },
   trickle: { seconds: 40, level: -23, build: trickle },
@@ -36,8 +37,8 @@ const RECIPES = {
   'rock-waves': { seconds: 60, level: -20, build: rockWaves },
   waterfall: { seconds: 30, level: -15.4, noise: () => waterfall },
   cascades: { seconds: 40, level: -18, build: cascades },
-  rain: { seconds: 40, level: -22, build: lightRain },
-  'rain-leaves': { seconds: 40, level: -22, build: leafRain },
+  rain: { seconds: 60, level: -23, build: lightRain },
+  'rain-leaves': { seconds: 60, level: -23, build: leafRain },
   fire: { seconds: 60, level: -27, build: fire },
 } satisfies Record<string, Recipe>;
 
@@ -157,12 +158,12 @@ function waterfall(n: number, rng: Rng): Float32Array {
   return out;
 }
 
-export function bedSamples(generator: BedGenerator, sampleRate: number, seed: number): Float32Array[] {
+export function bedSamples(generator: BedGenerator, sampleRate: number, seed: number, material: Material = {}): Float32Array[] {
   const { seconds, level, noise, build }: Recipe = RECIPES[generator];
   const rng = seededRng(seed);
   if (build) {
     const texture = new Texture(sampleRate, seconds, rng);
-    build(texture);
+    build(texture, material);
     return setLevel([texture.left, texture.right], level);
   }
   const make = noise!(sampleRate, rng);

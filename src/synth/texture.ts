@@ -2,6 +2,7 @@
 // single events (bubbles, drops, crackles), all written into a stereo loop.
 // Everything wraps around the end of the loop, so there is no seam to hide.
 
+import type { Piece } from './material';
 import { between, brownNoise, crossfadeLoop, pinkNoise, whiteNoise, type Rng } from './util';
 
 /** Control curves are worked out once per block of samples. */
@@ -224,7 +225,7 @@ export class Texture {
     const a2 = g * a1;
     const a3 = g * a2;
     const fade = Math.exp(-1 / (spec.decay * sr));
-    const n = Math.min(Math.ceil(attack + spec.decay * 6 * sr), length);
+    const n = Math.min(Math.ceil(attack + spec.decay * 7 * sr), length);
     let env = spec.level;
     let ic1 = 0;
     let ic2 = 0;
@@ -248,7 +249,7 @@ export class Texture {
     const { sr, length, left, right } = this;
     let [li, l, ri, r] = this.ears(spec.at, spec.pan ?? 0);
     const damping = spec.decay ? 1 / spec.decay : bubbleDamping(spec.hz);
-    const n = Math.min(Math.ceil((5 / damping) * sr), length);
+    const n = Math.min(Math.ceil((7 / damping) * sr), length);
     const attack = (spec.attack ?? 0.0015) * sr;
     const fade = Math.exp(-damping / sr);
     let step = (2 * Math.PI * this.safeHz(spec.hz)) / sr;
@@ -266,16 +267,53 @@ export class Texture {
     }
   }
 
+  /** Adds one of the single hits in a recording. `which` runs from 0 to 1 through them. */
+  hit(from: Piece, spec: { at: number; which: number; level: number; rate?: number; pan?: number }) {
+    const { length, left, right } = this;
+    const size = Math.floor(from.slot * this.sr);
+    const count = Math.floor(from.data.length / size + 0.01);
+    const start = Math.min(count - 1, Math.floor(spec.which * count)) * size;
+    const rate = spec.rate ?? 1;
+    let [li, l, ri, r] = this.ears(spec.at, spec.pan ?? 0);
+    for (let p = 0; p < size - 1; p += rate) {
+      const i = start + Math.floor(p);
+      const next = from.data[i + 1] ?? 0;
+      const y = spec.level * (from.data[i] + (p % 1) * (next - from.data[i]));
+      left[li] += l * y;
+      right[ri] += r * y;
+      if (++li === length) li = 0;
+      if (++ri === length) ri = 0;
+    }
+  }
+
   /**
-   * A drop landing: a knock of coloured noise with a soft edge and a trace of pitch.
-   * All noise would crackle like a radio, all pitch would sound electronic.
+   * Weaves new texture from short pieces of a recording, picked at random and blended
+   * into each other, separately per ear. The recording itself is never heard in order.
    */
-  pat(at: number, level: number, hz: number, pan: number, length = 1) {
-    // Small, high drops carry less.
-    const size = level * Math.min(1.3, (900 / hz) ** 0.6);
-    const decay = (length * 2.6) / (hz + 250);
-    this.grain({ at, level: size * 2, hz, q: 0.75, attack: 0.25 / hz + 0.0003, decay, pan });
-    this.tone({ at, level: size * 0.18, hz: hz * between(this.rng, 0.8, 1.1), decay: decay * 0.8, attack: 0.3 / hz, pan });
+  weave(from: Piece, gain: number | Curve) {
+    const { sr, rng, length, blocks } = this;
+    const level = constant(gain);
+    const blend = Math.round(0.12 * sr);
+    for (const out of [this.left, this.right]) {
+      const cuts = [0];
+      while (cuts[cuts.length - 1] < length - 0.5 * sr) cuts.push(cuts[cuts.length - 1] + Math.round(between(rng, 0.2, 0.6) * sr));
+      cuts[cuts.length - 1] = length;
+      for (let c = 0; c + 1 < cuts.length; c++) {
+        const size = cuts[c + 1] - cuts[c] + blend;
+        const rate = between(rng, 0.92, 1.08);
+        const start = rng() * Math.max(0, from.data.length - size * rate - 2);
+        for (let i = 0; i < size; i++) {
+          const p = start + i * rate;
+          const j = Math.floor(p);
+          const x = from.data[j] + (p - j) * (from.data[j + 1] - from.data[j]);
+          const edge = Math.min(1, i / blend, (size - i) / blend);
+          const o = (cuts[c] + i) % length;
+          const b = Math.floor(o / BLOCK);
+          const g = level(b) + ((level((b + 1) % blocks) - level(b)) * (o % BLOCK)) / BLOCK;
+          out[o] += g * Math.sin((edge * Math.PI) / 2) * x;
+        }
+      }
+    }
   }
 
   /**

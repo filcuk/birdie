@@ -8,6 +8,8 @@ import type { DriftSpec } from '../audio/modulation';
 import type { BedGenerator } from '../synth/beds';
 import type { CallGenerator } from '../synth/calls';
 import { VOICES_BY_ID, type CategoryId } from './catalogue';
+import { NEEDS, type MaterialName } from '../synth/material';
+import material from './material.json';
 import recordings from './recordings.json';
 
 export interface Credit {
@@ -44,6 +46,18 @@ export interface CallSound {
 }
 
 export type Sound = BedSound | CallSound;
+
+/** Pieces of recordings that synthesised sounds are arranged from, written by `scripts/prepare_clips.py`. */
+export const MATERIAL: Record<MaterialName, { file: string; slot: number; credits: Credit[] }> = material;
+
+export const materialFor = (sound: Sound): MaterialName[] =>
+  (sound.type === 'bed' ? NEEDS[sound.generator] : sound.files.length ? [] : NEEDS[sound.generator.kind]) ?? [];
+
+/** Everyone whose recording is heard in a sound, without repeats. */
+export function creditsFor(sound: Sound): Credit[] {
+  const all = [...(sound.type === 'call' ? sound.credits : []), ...materialFor(sound).flatMap((m) => MATERIAL[m].credits)];
+  return [...new Map(all.map((c) => [c.source, c])).values()];
+}
 
 /** Average gaps between calls (slider at full / just above zero) by kind of sound. */
 const TIMING: Record<string, CallTiming> = {
