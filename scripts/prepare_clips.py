@@ -5,7 +5,7 @@ Usage: python -I scripts/prepare_clips.py <input-dir>
 For each source below it finds phrases (song), calls, or drumming rolls by
 energy above the noise floor, picks the cleanest few, and writes:
 - public/sounds/<voice>/<n>.ogg  (mono Opus)
-- src/data/recordings.json      (files and credits per voice, read by sounds.ts)
+- src/data/recordings.json      (files, source start times and credits per voice, read by sounds.ts)
 - <input-dir>/review.html       (listen to every clip; reject with `exclude`)
 
 Needs ffmpeg on PATH and numpy.
@@ -254,6 +254,9 @@ def main() -> None:
         files, clips = process(src, input_dir)
         manifest[src.voice] = {
             "files": files,
+            # Start of each clip in the source, so reports map onto `exclude`.
+            "starts": [c["start"] for c in clips],
+            "source": src.file,
             "credits": [{"author": src.author, "source": src.url, "licence": src.licence}],
         }
         review[src.voice] = clips

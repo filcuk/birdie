@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ActivityLog from './components/ActivityLog.svelte';
   import ChannelRow from './components/ChannelRow.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
@@ -42,6 +43,8 @@
     </ul>
     <button class="add" onclick={() => (picking = true)}>+ Add a sound</button>
   </section>
+
+  <ActivityLog />
 
   <VoicePicker bind:open={picking} />
 </main>

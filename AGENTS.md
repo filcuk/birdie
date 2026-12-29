@@ -60,7 +60,8 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `public/sounds/<voice>/`: generated clips (mono Opus)
 - `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
 - `src/state/player.svelte.ts`: the app-wide player store (engine plus reactive mix state)
-- `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow`, `VoicePicker`
+- `src/state/activity.ts`: pure helpers for what is sounding, the recent-calls log and clip reports
+- `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow` (lights up in its category colour while sounding), `VoicePicker`, `ActivityLog` (recent calls, Report buttons, copyable report list)
 
 ## Recordings
 
@@ -68,7 +69,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 2. The user downloads the originals into `input/` (gitignored; Freesound needs a login).
 3. Add a `Source` entry in `scripts/prepare_clips.py` (voice ID, file, mode `song` / `call` / `drum`, author, URL, licence).
 4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes clips, `src/data/recordings.json` and `input/review.html`.
-5. The user listens in `input/review.html`; bad clips go into that source's `exclude` list by start time, then rerun.
+5. The user listens in `input/review.html`, or flags clips with Report in the app's activity log and pastes the copied report. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
 `drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between the knocks is mostly dropped.
 

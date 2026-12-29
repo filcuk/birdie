@@ -11,7 +11,10 @@
   const label = $derived(voiceLabel(voice));
 </script>
 
-<li class={["channel", { silent: !playable }]}>
+<li
+  class={['channel', { silent: !playable, active: player.active.has(channel.voice) }]}
+  style="--cat: var(--cat-{voice.category})"
+>
   <div class="head">
     <span class="swatch" style="background: var(--cat-{voice.category})" aria-hidden="true"></span>
     <span class="names">
@@ -58,6 +61,21 @@
     background: var(--surface-2);
     display: grid;
     gap: 0.5rem;
+    box-shadow: inset 0 0 0 2px transparent;
+    transition: box-shadow 0.25s ease-out;
+  }
+  /* Lit in the category colour while this voice is sounding. */
+  .channel.active {
+    box-shadow: inset 0 0 0 2px var(--cat);
+    transition-duration: 0.05s;
+  }
+  .channel.active .swatch {
+    box-shadow: 0 0 0.6rem var(--cat);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .channel {
+      transition: none;
+    }
   }
   .silent .names,
   .silent .level,

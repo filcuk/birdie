@@ -44,7 +44,20 @@ interface Queued {
   source: AudioBufferSourceNode;
   nodes: AudioNode[];
   time: number;
+  event: CallEvent;
 }
+
+/** A call the engine has scheduled, for the activity log and card highlights. */
+export interface CallEvent {
+  voice: string;
+  clip: number;
+  /** Start on the audio clock, seconds. */
+  time: number;
+  duration: number;
+}
+
+/** How long scheduled calls are remembered after they start. */
+const HISTORY_SECONDS = 600;
 
 interface Channel {
   sound: Sound;
@@ -84,6 +97,7 @@ export class AudioEngine {
   private loading = new Set<string>();
   private buffers = new Map<string, Promise<AudioBuffer[]>>();
   private buses = new Map<string, Bus>();
+  private history: CallEvent[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Bumped on every play/pause/close so stale async work can tell it is out of date. */
   private generation = 0;
@@ -169,6 +183,22 @@ export class AudioEngine {
     return out;
   }
 
+  /** Current audio clock time, seconds (0 before the first play). */
+  now(): number {
+    return this.ctx?.currentTime ?? 0;
+  }
+
+  /** Calls scheduled recently or coming up, oldest first. Includes calls queued for the future. */
+  calls(): readonly CallEvent[] {
+    return this.history;
+  }
+
+  /** Whether a bed voice is sounding: playing, in the mix, level above 0. */
+  isBedActive(id: string): boolean {
+    const ch = this.channels.get(id);
+    return this._state === 'playing' && !!ch?.bed && (this.desired.get(id)?.level ?? 0) > 0;
+  }
+
   /** Must be called from a user gesture the first time. */
   async play() {
     if (this._state === 'playing' || this._state === 'loading') return;
@@ -220,6 +250,7 @@ export class AudioEngine {
     this.loading.clear();
     this.buffers.clear();
     this.buses.clear();
+    this.history = [];
     this.selfPausing = true;
     this.element?.pause();
     if (this.element) this.element.srcObject = null;
@@ -404,7 +435,14 @@ export class AudioEngine {
     const pan = ctx.createStereoPanner();
     pan.pan.value = call.pan;
     source.connect(gain).connect(pan).connect(ch.gain);
-    const item: Queued = { source, nodes: [source, gain, pan], time: call.time };
+    const event: CallEvent = {
+      voice: ch.sound.id,
+      clip: call.clip,
+      time: call.time,
+      duration: source.buffer.duration / call.rate,
+    };
+    const item: Queued = { source, nodes: [source, gain, pan], time: call.time, event };
+    this.remember(event);
     source.onended = () => {
       ch.queued.delete(item);
       for (const n of item.nodes) n.disconnect();
@@ -425,7 +463,19 @@ export class AudioEngine {
       }
       for (const n of item.nodes) n.disconnect();
       ch.queued.delete(item);
+      this.history = this.history.filter((e) => e !== item.event);
     }
+  }
+
+  private remember(event: CallEvent) {
+    const cutoff = (this.ctx?.currentTime ?? 0) - HISTORY_SECONDS;
+    if (this.history.length && this.history[0].time < cutoff) {
+      this.history = this.history.filter((e) => e.time >= cutoff);
+    }
+    // Keep time order; calls from different voices are planned independently.
+    let i = this.history.length;
+    while (i > 0 && this.history[i - 1].time > event.time) i--;
+    this.history.splice(i, 0, event);
   }
 
   private disconnect(ch: Channel) {

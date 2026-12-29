@@ -36,6 +36,8 @@ export interface CallSound {
   /** Paths under `public/`, one per clip. When empty, `generator` is used. */
   files: string[];
   credits: Credit[];
+  /** Where each recorded clip came from, for reporting bad clips. */
+  origin?: { file: string; starts: number[] };
   generator: CallGenerator;
 }
 
@@ -52,7 +54,14 @@ const birdTiming = (id: string) =>
   BIRD_TIMING[id.split('-').at(-1)!] ?? BIRD_TIMING.chirp;
 
 /** Bird voices with approved recordings, written by `scripts/prepare_clips.py`. */
-const recorded: CallSound[] = Object.entries(recordings as Record<string, { files: string[]; credits: Credit[] }>).map(
+interface Recording {
+  files: string[];
+  starts: number[];
+  source: string;
+  credits: Credit[];
+}
+
+const recorded: CallSound[] = Object.entries(recordings as Record<string, Recording>).map(
   ([id, r]) => ({
     id,
     category: 'birds',
@@ -60,6 +69,7 @@ const recorded: CallSound[] = Object.entries(recordings as Record<string, { file
     timing: birdTiming(id),
     files: r.files,
     credits: r.credits,
+    origin: { file: r.source, starts: r.starts },
     generator: { kind: 'chirp', baseFreq: 3000 },
   }),
 );
