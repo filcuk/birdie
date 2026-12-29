@@ -8,14 +8,21 @@
 
 <script lang="ts">
   // One group in the mix: a single volume, and a module per voice (channel). Modules
-  // slot into a grid like devices in a rack: beds are one unit high, calls two.
-  import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
-  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type GroupState } from '../state/mix';
+  // slot into a grid like devices in a rack, each one unit high with a single switch.
+  // Switching a call on brings back its last setting and lays its settings over the
+  // card for a moment, so it can be changed with one more press.
+  import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
+  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type Frequency, type GroupState } from '../state/mix';
   import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
+  import { displayLevel } from './visualiser';
 
   /** `height` is bound by GroupList, so Rearrange can keep each card's shape. */
   let { group, height = $bindable() }: { group: GroupState; height?: number } = $props();
+
+  /** How long the settings stay open when left alone, and after one is picked. */
+  const COLLAPSE_MS = 3000;
+  const PICKED_MS = 700;
 
   const catalogue = $derived(GROUPS_BY_ID.get(group.group)!);
   const category = $derived(CATEGORIES.find((c) => c.id === catalogue.category)!);
@@ -23,8 +30,85 @@
   const showCategory = $derived(catalogue.name !== category.name);
   const ready = $derived(catalogue.voices.filter((v) => player.canPlay(v.id)));
   const leaders = $derived(groupLeaders(player.groups, group));
+  const leaderNames = $derived(leaders.map((l) => player.keyLabel(l.key, l.voice)).join(', '));
+  const leaderCategory = $derived(leaders.length ? VOICES_BY_ID.get(leaders[0].voice)?.category : undefined);
+  const following = $derived(follows(group));
   const later = $derived(catalogue.voices.filter((v) => !player.canPlay(v.id)).map((v) => v.name));
 
+  /** The call whose settings are laid over the card. */
+  let expanded: string | null = $state(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let rack: HTMLUListElement;
+
+  function collapseLater(ms = COLLAPSE_MS) {
+    clearTimeout(timer);
+    timer = setTimeout(() => (expanded = null), ms);
+  }
+
+  function toggle(id: string, kind: 'bed' | 'call', on: boolean) {
+    if (on) {
+      player.setChannel(group.id, id, 'off');
+      if (expanded === id) expanded = null;
+      return;
+    }
+    player.setChannel(group.id, id, kind === 'call' ? player.lastSetting(group.id, id) : BED_ON);
+    if (kind === 'call') {
+      expanded = id;
+      collapseLater();
+    }
+  }
+
+  function pick(id: string, f: Frequency) {
+    player.setChannel(group.id, id, f);
+    if (f === 'off') expanded = null;
+    else collapseLater(PICKED_MS);
+  }
+
+  function closeOptions(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !expanded) return;
+    const id = expanded;
+    expanded = null;
+    rack.querySelector<HTMLElement>(`[data-voice="${id}"] .switch`)?.focus();
+  }
+
+  // A press anywhere else closes the settings straight away.
+  $effect(() => {
+    if (!expanded) return;
+    const id = expanded;
+    const outside = (e: PointerEvent) => {
+      if (!(e.target as Element).closest(`[data-voice="${id}"]`)) expanded = null;
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  });
+  $effect(() => () => clearTimeout(timer));
+
+  /** 0–1: how strongly the leader is moving now, scaled to its own recent range. */
+  let activity = $state(0);
+  $effect(() => {
+    if (!following || !leaders.length || player.status !== 'playing') {
+      activity = 0;
+      return;
+    }
+    const keys = leaders.map((l) => l.key);
+    let low = 1;
+    let high = 0;
+    let frame = 0;
+    let last = 0;
+    const loop = (t: number) => {
+      frame = requestAnimationFrame(loop);
+      if (t - last < 50) return;
+      last = t;
+      const levels = player.engine.levels();
+      const level = Math.max(...keys.map((k) => displayLevel(levels.get(k) ?? 0)));
+      // The range creeps inwards, so it keeps up with a leader that gets louder or quieter.
+      low = Math.min(level, low + 0.002);
+      high = Math.max(level, high - 0.002);
+      activity = high - low > 0.02 ? (level - low) / (high - low) : 0.5;
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  });
 </script>
 
 <li
@@ -53,24 +137,31 @@
     <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
 
-  <ul class="rack">
+  <ul class="rack" bind:this={rack}>
     {#each ready as voice (voice.id)}
       {@render module(voice.id, voice.name, voice.kind)}
     {/each}
     {#if leaders.length}
-      <li>
-        <label class="follow">
-          <input
-            type="checkbox"
-            checked={follows(group)}
-            onchange={(e) => player.setFollow(group.id, e.currentTarget.checked)}
-          />
-          <span>
-            <span class="visually-hidden">{label}: </span>Follow {leaders
-              .map((l) => player.keyLabel(l.key, l.voice))
-              .join(', ')}
+      <!-- The dot pulses with the sound being followed. -->
+      <li
+        class={['module', 'follow', { on: following, leading: following && activity > 0 }]}
+        style="--lead: var(--cat-{leaderCategory ?? catalogue.category}); --activity: {Math.round(activity * 100)}%"
+      >
+        <div class="face">
+          <span class="channel-name" title="Follow {leaderNames}">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="channel-label">Follow {leaderNames}</span>
           </span>
-        </label>
+          <button
+            class={['switch', { active: following }]}
+            role="switch"
+            aria-checked={following}
+            aria-label="{label}: follow {leaderNames}"
+            onclick={() => player.setFollow(group.id, !following)}
+          >
+            {following ? 'On' : 'Off'}
+          </button>
+        </div>
       </li>
     {/if}
     {#if later.length}
@@ -82,50 +173,63 @@
 {#snippet module(id: string, name: string, kind: 'bed' | 'call')}
   {const key = $derived(voiceKey(group.id, id))}
   {const soloed = $derived(player.solo.includes(key))}
-  {const on = $derived(isOn(group.channels[id]))}
+  {const setting = $derived(group.channels[id] ?? 'off')}
+  {const on = $derived(isOn(setting))}
   <li
     class={[
       'module',
       kind,
       { on, sounding: player.active.has(key), soloed, hushed: player.solo.length > 0 && !soloed },
     ]}
+    data-voice={id}
   >
-    <!-- Pressing the name plays only this voice, plus any others picked the same way. -->
-    <button
-      class="channel-name"
-      disabled={!on}
-      aria-pressed={soloed}
-      aria-label="Play only {label} {name}"
-      title="Play only {name}"
-      onclick={() => player.toggleSolo(key)}
-    >
-      <span class="dot" aria-hidden="true"></span>
-      <span class="channel-label">{name}</span>
-    </button>
-    {#if kind === 'call'}
-      <div class="segments" role="radiogroup" aria-label="How often: {label} {name}">
+    <div class="face">
+      <!-- Pressing the name plays only this voice, plus any others picked the same way. -->
+      <button
+        class="channel-name"
+        disabled={!on}
+        aria-pressed={soloed}
+        aria-label="Play only {label} {name}"
+        title="Play only {name}"
+        onclick={() => player.toggleSolo(key)}
+      >
+        <span class="dot" aria-hidden="true"></span>
+        <span class="channel-label">{name}</span>
+      </button>
+      <button
+        class={['switch', { active: on }]}
+        role="switch"
+        aria-checked={on}
+        aria-label="{label} {name}{kind === 'call' && on ? `, ${FREQUENCY_LABELS[setting]}` : ''}"
+        onclick={() => toggle(id, kind, on)}
+      >
+        {on ? (kind === 'call' ? FREQUENCY_SHORT[setting] : 'On') : 'Off'}
+      </button>
+    </div>
+    {#if kind === 'call' && expanded === id}
+      <div
+        class="options"
+        role="radiogroup"
+        aria-label="How often: {label} {name}"
+        tabindex="-1"
+        onkeydown={closeOptions}
+        onpointerenter={() => clearTimeout(timer)}
+        onpointerleave={() => collapseLater()}
+        onfocusin={() => clearTimeout(timer)}
+        onfocusout={() => collapseLater()}
+      >
         {#each FREQUENCIES as f (f)}
           <button
             role="radio"
-            aria-checked={(group.channels[id] ?? 'off') === f}
+            aria-checked={setting === f}
             aria-label={FREQUENCY_LABELS[f]}
-            class={{ active: (group.channels[id] ?? 'off') === f }}
-            onclick={() => player.setChannel(group.id, id, f)}
+            class={{ active: setting === f }}
+            onclick={() => pick(id, f)}
           >
             {FREQUENCY_SHORT[f]}
           </button>
         {/each}
       </div>
-    {:else}
-      <button
-        class={['switch', { active: on }]}
-        role="switch"
-        aria-checked={on}
-        aria-label="{label} {name}"
-        onclick={() => player.setChannel(group.id, id, on ? 'off' : BED_ON)}
-      >
-        {on ? 'On' : 'Off'}
-      </button>
     {/if}
   </li>
 {/snippet}
@@ -245,19 +349,18 @@
   .rack > li {
     min-width: 0;
   }
+  /* Name on the left, one switch on the right, for every kind of module. */
   .module {
+    position: relative;
+  }
+  .face {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.6rem;
     gap: 1px;
+    height: 100%;
     border-radius: 0.4rem;
     overflow: hidden;
     background: var(--surface-1);
-  }
-  .module.bed {
-    grid-template-columns: minmax(0, 1fr) 2.6rem;
-  }
-  .module.call {
-    grid-row: span 2;
-    grid-template-rows: 1fr 1fr;
   }
   .module button {
     min-width: 0;
@@ -272,20 +375,40 @@
     color: var(--on-accent);
     font-weight: 600;
   }
+  /* Laid over the module and the one beside it, right-aligned to the switch. */
+  .options {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    height: 100%;
+    min-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(2.6rem, 1fr));
+    gap: 1px;
+    border-radius: 0.4rem;
+    overflow: hidden;
+    background: var(--border);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+    animation: open 0.12s ease-out;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: scaleX(0.6);
+      transform-origin: right;
+    }
+  }
   /* Off is picked but not lit, so blue always means something is on. */
-  .module:not(.on) .segments button.active {
+  .options button[aria-checked='true']:first-child {
     background: color-mix(in srgb, var(--text-primary) 22%, var(--surface-3));
     color: var(--text-primary);
-  }
-  .segments {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1px;
   }
   .module .channel-name {
     display: flex;
     align-items: center;
     gap: 0.4rem;
+    min-width: 0;
     padding: 0 0.4rem;
     background: transparent;
     font-size: 0.85rem;
@@ -327,22 +450,16 @@
     box-shadow: 0 0 0.4rem var(--cat);
     transition-duration: 0.05s;
   }
-  .follow {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: var(--control);
-    padding: 0 0.3rem;
+  .follow .channel-name {
     font-size: 0.75rem;
-    line-height: 1.1;
-    color: var(--text-secondary);
   }
-  .follow input {
-    flex: none;
-    width: 1rem;
-    height: 1rem;
-    margin: 0;
-    accent-color: var(--accent);
+  .follow.on .dot {
+    background: color-mix(in srgb, var(--lead) 45%, var(--surface-3));
+  }
+  /* Brighter as the sound it follows swells. */
+  .follow.leading .dot {
+    background: color-mix(in srgb, var(--lead) calc(25% + var(--activity) * 0.75), var(--surface-3));
+    transition-duration: 0.05s;
   }
   .later {
     align-self: center;
@@ -355,6 +472,9 @@
     .group,
     .dot {
       transition: none;
+    }
+    .options {
+      animation: none;
     }
   }
 </style>

@@ -22,6 +22,9 @@ import {
 } from './activity';
 import {
   addGroup,
+  BED_ON,
+  isOn,
+  voiceKey,
   currentVoice,
   applyMode,
   applySaved,
@@ -115,6 +118,8 @@ export class Player {
   custom: Draft | null = $state(null);
   /** The user's saved mixes, in the order they were saved. */
   savedMixes: SavedMix[] = $state([]);
+  /** Last setting of each voice before it was switched off, by voice key. */
+  private lastSettings = new Map<string, Frequency>();
   error = $state('');
   /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
   active: Set<string> = $state(new Set());
@@ -347,7 +352,14 @@ export class Player {
   }
 
   setChannel(id: string, voice: string, setting: Frequency) {
+    const was = this.groups.find((g) => g.id === id)?.channels[voice];
+    if (setting === 'off' && isOn(was)) this.lastSettings.set(voiceKey(id, voice), was!);
     this.change(setChannel(this.groups, id, voice, setting));
+  }
+
+  /** What a voice was set to before it was last switched off; Mid if it never was. Not stored. */
+  lastSetting(id: string, voice: string): Frequency {
+    return this.lastSettings.get(voiceKey(id, voice)) ?? BED_ON;
   }
 
   setFollow(id: string, on: boolean) {

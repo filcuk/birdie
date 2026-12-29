@@ -13,11 +13,11 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything.
-- Each tile in a card is one voice, with its buttons. Calls (a robin's song, a frog's croak) can be off, low, mid or high, which sets how often they come. Continuous sounds (breeze, a stream) are off or on.
+- Each tile in a card is one voice, with a switch on the right. Continuous sounds (breeze, a stream) are off or on. Calls (a robin's song, a frog's croak) switch on at their last setting, and Off, Low, Mid and High open over the card for a few seconds so you can change how often they come; leave them and they close again.
 - Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** above the Play button to hear everything again. Pressing a kind of sound under the chart (Birds, Wind, …) does the same for all of it.
-- Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Untick **Follow …** on a card to let its sounds go their own way.
+- Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Switch off **Follow …** on a card to let its sounds go their own way.
 - **Rearrange** hides what is inside the cards so you can drag them into another order by their handles, across columns too. Press **Done** when finished.
-- **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.
+- **+ Add a sound** opens the list of groups. Press as many as you like, the same one more than once too (for example a second robin from a different direction), then **Done**.
 - Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back. **+ New**, at the end of the row, starts an empty mix.
 - The selected Custom or saved mix shows a pen ✎. Press it again to save it under a name, save the changes back to the mix it came from, or rename or delete a saved mix. Swipe the row sideways to see every mix.
 
