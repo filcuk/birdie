@@ -4,13 +4,17 @@
 //
 // Signal path: calls: source → per-call gain → per-call pan → voice gain
 //              beds:  source → drifting filter → drifting level → voice gain
-//              then:  level meter → master gain → fade gain → limiter → output
+//              then:  level meter → limiter (calls) or fixed gain (beds)
+//                     → master gain → fade gain → peak guard → output
+//
+// Beds skip the limiter: it would turn them down on every loud call, and even on
+// their own noise peaks, which makes steady noise sound jittery.
 
 import type { Sound } from '../data/sounds';
 import { bedSamples } from '../synth/beds';
 import { callClips } from '../synth/calls';
 import { hash } from '../synth/util';
-import { gainForSlider } from './curves';
+import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue } from './modulation';
 import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
@@ -106,7 +110,10 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private fadeGain: GainNode | null = null;
-  private limiter: DynamicsCompressorNode | null = null;
+  /** Where voices of each type join the mix. */
+  private inputs: Record<Sound['type'], AudioNode> | null = null;
+  /** Last node before the output. */
+  private output: AudioNode | null = null;
   private auditioning: { source: AudioBufferSourceNode; gain: GainNode; done: () => void } | null = null;
   private element: HTMLAudioElement | null = null;
   private channels = new Map<string, Channel>();
@@ -268,7 +275,7 @@ export class AudioEngine {
   async audition(soundId: string, clip: number): Promise<void> {
     const ctx = this.ctx;
     const sound = this.defs.get(soundId);
-    if (!ctx || !sound || !this.fadeGain || !this.limiter) return;
+    if (!ctx || !sound || !this.fadeGain || !this.output) return;
     const buffer = (await this.loadBuffers(ctx, sound))[clip];
     if (!buffer || ctx !== this.ctx) return;
     this.stopAudition();
@@ -282,8 +289,9 @@ export class AudioEngine {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
-    gain.gain.value = gainForSlider(this.master);
-    source.connect(gain).connect(this.limiter);
+    // Skips the limiter, so add the boost it would have given.
+    gain.gain.value = gainForSlider(this.master) * limiterMakeup();
+    source.connect(gain).connect(this.output);
     const lead = this._state === 'playing' ? AUDITION_FADE_SECONDS : 0.05;
 
     return new Promise((resolve) => {
@@ -343,7 +351,8 @@ export class AudioEngine {
     const ctx = this.ctx;
     this.ctx = null;
     this.masterGain = this.fadeGain = null;
-    this.limiter = null;
+    this.inputs = null;
+    this.output = null;
     this.setState('stopped');
     await ctx?.close();
   }
@@ -353,18 +362,29 @@ export class AudioEngine {
     const ctx = new AudioContext({ latencyHint: 'playback' });
     this.ctx = ctx;
 
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -6;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.25;
     const fadeGain = ctx.createGain();
     fadeGain.gain.value = 0;
     const masterGain = ctx.createGain();
     masterGain.gain.value = gainForSlider(this.master);
-    masterGain.connect(fadeGain).connect(limiter);
-    this.limiter = limiter;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = LIMITER.threshold;
+    limiter.knee.value = 0;
+    limiter.ratio.value = LIMITER.ratio;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.25;
+    limiter.connect(masterGain);
+    // The same boost the limiter adds, so beds and calls keep their balance.
+    const beds = ctx.createGain();
+    beds.gain.value = limiterMakeup();
+    beds.connect(masterGain);
+    this.inputs = { bed: beds, call: limiter };
+    // The curve covers inputs up to ±2, so halve the signal on the way in.
+    const halve = ctx.createGain();
+    halve.gain.value = 0.5;
+    const guard = ctx.createWaveShaper();
+    guard.curve = peakGuardCurve();
+    masterGain.connect(fadeGain).connect(halve).connect(guard);
+    this.output = halve;
     this.masterGain = masterGain;
     this.fadeGain = fadeGain;
 
@@ -372,14 +392,14 @@ export class AudioEngine {
     let elementPlaying: Promise<void> = Promise.resolve();
     if (this.route === 'element') {
       const dest = ctx.createMediaStreamDestination();
-      limiter.connect(dest);
+      guard.connect(dest);
       const el = new Audio();
       el.srcObject = dest.stream;
       el.addEventListener('pause', this.onElementPause);
       this.element = el;
       elementPlaying = el.play();
     } else {
-      limiter.connect(ctx.destination);
+      guard.connect(ctx.destination);
     }
     ctx.addEventListener('statechange', this.onContextState);
     setupMediaSession(this.title, { play: () => void this.play(), pause: () => void this.pause() });
@@ -400,7 +420,7 @@ export class AudioEngine {
     this.setState('playing');
     this.refill();
     this.addMissing();
-    this.ramp(fadeGain.gain, 1, PLAY_FADE_SECONDS, true);
+    this.ramp(fadeGain.gain, 1, PLAY_FADE_SECONDS, true, 0);
   }
 
   /** Starts voices that were added while the graph was still loading. */
@@ -440,10 +460,10 @@ export class AudioEngine {
     const gain = ctx.createGain();
     const meter = ctx.createAnalyser();
     meter.fftSize = METER_SIZE;
-    gain.connect(meter).connect(this.masterGain!);
+    gain.connect(meter).connect(this.inputs![sound.type]);
     if (fadeSeconds > 0) {
       gain.gain.value = 0;
-      this.ramp(gain.gain, gainForSlider(mix.level), fadeSeconds, true);
+      this.ramp(gain.gain, gainForSlider(mix.level), fadeSeconds, true, 0);
     } else {
       gain.gain.value = gainForSlider(mix.level);
     }
@@ -575,10 +595,15 @@ export class AudioEngine {
     ch.meter.disconnect();
   }
 
-  private ramp(param: AudioParam, target: number, seconds: number, linear = false) {
+  /**
+   * Glides to `target`. Pass `from` when the param was set just now: Firefox still
+   * reads back the node's default (1 for a gain) at that point, so a fade-in would
+   * start at full volume.
+   */
+  private ramp(param: AudioParam, target: number, seconds: number, linear = false, from = param.value) {
     const now = this.ctx!.currentTime;
     param.cancelScheduledValues(now);
-    param.setValueAtTime(param.value, now);
+    param.setValueAtTime(from, now);
     if (linear) param.linearRampToValueAtTime(target, now + seconds);
     else param.setTargetAtTime(target, now, Math.max(seconds, 0.01) / 3);
   }

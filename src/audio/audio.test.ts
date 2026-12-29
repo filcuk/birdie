@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gainForSlider, meanGapForSlider } from './curves';
+import { gainForSlider, limiterMakeup, meanGapForSlider, peakGuardCurve, softPeak } from './curves';
 import { CallQueue, LOOKAHEAD_SECONDS, pickClip } from './scheduler';
 import { seededRng } from '../synth/util';
 
@@ -11,6 +11,20 @@ describe('curves', () => {
     expect(gainForSlider(100)).toBe(1);
     expect(gainForSlider(150)).toBe(1);
     expect(gainForSlider(-5)).toBe(0);
+  });
+
+  it('knows the boost browsers add to the limiter (about 3.4 dB)', () => {
+    expect(20 * Math.log10(limiterMakeup())).toBeCloseTo(3.42, 2);
+  });
+
+  it('guards peaks without touching normal levels', () => {
+    expect(softPeak(0.5)).toBe(0.5);
+    expect(softPeak(-0.8)).toBe(-0.8);
+    const curve = peakGuardCurve();
+    expect(curve[(curve.length - 1) / 2]).toBe(0);
+    for (let i = 1; i < curve.length; i++) expect(curve[i]).toBeGreaterThanOrEqual(curve[i - 1]);
+    expect(Math.max(...curve)).toBeLessThanOrEqual(1);
+    expect(Math.min(...curve)).toBeGreaterThanOrEqual(-1);
   });
 
   it('gets busier as the slider rises', () => {

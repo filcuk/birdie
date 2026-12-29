@@ -29,7 +29,8 @@ Decisions to respect when contributing.
 - Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random.
 - Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
-- Signal path: voice source → voice gain → level meter (for the chart) → master gain → fade gain → limiter → output.
+- Signal path: voice source → voice gain → level meter (for the chart) → limiter (calls) or fixed gain (beds) → master gain → fade gain → peak guard → output.
+- Beds skip the limiter, because it turned them down on every loud call and on their own noise peaks, which made them jitter. The peak guard only rounds off peaks above 0.8 when everything adds up.
 - Output goes through an `<audio>` element by default (`route: 'element'`), since a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays as a fallback.
 - JavaScript timers are throttled while the screen is locked, so calls and bed drift are queued about 90 seconds ahead on the audio clock and topped up every few seconds. A frequency change cancels that voice's unstarted calls and plans them again.
 - Voices fade in and out when added or removed; play and pause fade too.

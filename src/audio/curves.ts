@@ -26,3 +26,27 @@ export function meanGapForSlider(value: number, timing: CallTiming): number {
   if (v === 0) return Infinity;
   return timing.quietestGap * (timing.busiestGap / timing.quietestGap) ** v;
 }
+
+/** Settings that turn a compressor node into a limiter. */
+export const LIMITER = { threshold: -6, ratio: 20 };
+
+/** Boost a DynamicsCompressorNode always adds with the LIMITER settings (from the Web Audio spec). */
+export function limiterMakeup(): number {
+  const fullRangeDb = LIMITER.threshold - LIMITER.threshold / LIMITER.ratio;
+  return 10 ** ((-fullRangeDb * 0.6) / 20);
+}
+
+const GUARD_START = 0.8;
+
+/** Leaves levels up to 0.8 alone and rounds off anything above, never reaching 1. */
+export function softPeak(x: number): number {
+  const a = Math.abs(x);
+  if (a <= GUARD_START) return x;
+  const room = 1 - GUARD_START;
+  return Math.sign(x) * (GUARD_START + room * Math.tanh((a - GUARD_START) / room));
+}
+
+/** softPeak() for inputs of ±2, as a wave shaper curve. It acts on each sample alone, so it cannot pump. */
+export function peakGuardCurve(points = 4097): Float32Array<ArrayBuffer> {
+  return Float32Array.from({ length: points }, (_, i) => softPeak((i / (points - 1)) * 4 - 2));
+}
