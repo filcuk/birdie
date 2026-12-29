@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { DriftQueue } from '../audio/modulation';
+import { LOOKAHEAD_SECONDS } from '../audio/scheduler';
+import { BED_SECONDS, bedSamples, type BedGenerator } from './beds';
+import { callClips, CLIPS_PER_SPECIES } from './calls';
+import { crossfadeLoop, seededRng } from './util';
+
+const sr = 8000;
+const peak = (data: Float32Array) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+
+describe('crossfadeLoop', () => {
+  it('blends the tail into the start so the end flows into the start', () => {
+    const data = new Float32Array(150).map((_, i) => i);
+    const out = crossfadeLoop(data, 100);
+    expect(out.length).toBe(100);
+    // At the very start the tail dominates, so sample 0 continues from sample 99.
+    expect(out[0]).toBe(100);
+    expect(out[99]).toBe(99);
+  });
+});
+
+describe('beds', () => {
+  for (const generator of ['wind', 'leaves', 'water'] as BedGenerator[]) {
+    it(`${generator}: stereo, full length, not silent, not clipping`, () => {
+      const channels = bedSamples(generator, sr, 1);
+      expect(channels).toHaveLength(2);
+      for (const ch of channels) {
+        expect(ch.length).toBe(BED_SECONDS * sr);
+        expect(ch.every(Number.isFinite)).toBe(true);
+        expect(peak(ch)).toBeGreaterThan(0.1);
+        expect(peak(ch)).toBeLessThanOrEqual(0.8 + 1e-6);
+      }
+      // The two channels differ, which gives the bed some width.
+      expect(channels[0][1000]).not.toBe(channels[1][1000]);
+    });
+  }
+
+  it('is the same for the same seed', () => {
+    expect(bedSamples('water', sr, 5)[0].slice(0, 500)).toEqual(bedSamples('water', sr, 5)[0].slice(0, 500));
+  });
+});
+
+describe('calls', () => {
+  it('makes distinct frog clips within level', () => {
+    const clips = callClips({ kind: 'frog' }, sr, 3);
+    expect(clips).toHaveLength(CLIPS_PER_SPECIES);
+    expect(new Set(clips.map((c) => c.length)).size).toBeGreaterThan(1);
+    for (const c of clips) {
+      expect(c.length).toBeGreaterThan(0.2 * sr);
+      expect(peak(c)).toBeLessThanOrEqual(0.7 + 1e-6);
+    }
+  });
+
+  it('makes chirp stand-ins', () => {
+    const clips = callClips({ kind: 'chirp', baseFreq: 3000 }, sr, 4);
+    expect(clips).toHaveLength(CLIPS_PER_SPECIES);
+    for (const c of clips) expect(peak(c)).toBeGreaterThan(0);
+  });
+});
+
+describe('DriftQueue', () => {
+  const spec = { range: [200, 800] as [number, number], seconds: [2, 6] as [number, number], log: true };
+
+  it('stays in range, in order and within the lookahead', () => {
+    const q = new DriftQueue(spec, seededRng(1));
+    const first = q.start(0);
+    expect(first.value).toBeGreaterThanOrEqual(200);
+    let last = 0;
+    for (let now = 0; now < 600; now += 5) {
+      for (const p of q.refill(now)) {
+        expect(p.time).toBeGreaterThan(last);
+        expect(p.time - last).toBeGreaterThanOrEqual(2);
+        expect(p.time).toBeLessThanOrEqual(now + LOOKAHEAD_SECONDS);
+        expect(p.value).toBeGreaterThanOrEqual(200);
+        expect(p.value).toBeLessThanOrEqual(800);
+        last = p.time;
+      }
+    }
+  });
+
+  it('keeps moving rather than settling', () => {
+    const q = new DriftQueue(spec, seededRng(2));
+    q.start(0);
+    const values = q.refill(0).map((p) => p.value);
+    expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(200);
+  });
+});

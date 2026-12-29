@@ -30,21 +30,23 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 ## Audio design
 
-- Beds (wind, leaves, water) are seamless loops with one gain each. Calls (bird species, frogs) are short clips played at random intervals with small changes in pitch, level and pan.
+- Beds (wind, leaves, water) are synthesised: a seamless 30 s generated texture through a filter whose frequency and level drift at random. Calls (bird species, frogs) are short clips played at random intervals with small changes in pitch, level and pan.
+- Frogs are synthesised. Birds use approved recordings; until then a synthesised chirp stands in. Start simple and improve the synthesis over time.
 - Sliders run 0–100. For a bed the slider sets level; for a species it sets both level and how often it calls, and 0 means off.
 - Signal path: source → per-call gain → per-call pan → per-sound gain → master gain → fade gain → limiter → output.
 - Output goes through an `<audio>` element by default (`route: 'element'`), since reports suggest a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays available as a fallback.
-- Calls are queued about 90 seconds ahead on the audio clock. A slider change cancels that species' unstarted calls and plans them again.
+- Calls and bed drift are queued about 90 seconds ahead on the audio clock. A slider change cancels that species' unstarted calls and plans them again.
 
 ## Layout
 
 - `src/audio/curves.ts`: slider to gain and slider to call rate
 - `src/audio/scheduler.ts`: pure call queue (`CallQueue`), clip choice, timing variation
+- `src/audio/modulation.ts`: pure drift queue (`DriftQueue`) for bed filter and level
 - `src/audio/engine.ts`: Web Audio graph, play/pause fades, output route, interruption handling
 - `src/audio/media-session.ts`: lock-screen title and controls
-- `src/audio/test-tones.ts`: generated stand-ins used while a sound has no `files`
-- `src/data/sounds.ts`: sound manifest with credits
+- `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (frogs, bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
+- `src/data/sounds.ts`: sound manifest: synthesis settings, bird recording files and credits
 
 ## Current state
 
-The engine runs on generated stand-in sounds. `src/App.svelte` is a temporary dev page with one slider per sound; the real interface replaces it later.
+Beds and frogs are synthesised; birds are still stand-in chirps until recordings are approved. `src/App.svelte` is a temporary dev page with one slider per sound; the real interface replaces it later.

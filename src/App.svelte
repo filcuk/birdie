@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Temporary dev page for listening to the engine. Replaced by the real interface in plan step 4.
+  // Temporary dev page for listening to the engine. Replaced by the real interface in plan step 5.
   import { AudioEngine, type EngineState, type OutputRoute } from './audio/engine';
   import { SOUNDS } from './data/sounds';
 
   const defaults: Record<string, number> = {
     wind: 40,
-    rustle: 30,
+    leaves: 30,
     water: 0,
     'bird-high': 60,
     'bird-low': 40,

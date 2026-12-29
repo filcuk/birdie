@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gainForSlider, meanGapForSlider } from './curves';
 import { CallQueue, LOOKAHEAD_SECONDS, pickClip } from './scheduler';
-import { bedSamples, callClips, crossfadeLoop, seededRng, STUB_CLIPS_PER_SPECIES } from './test-tones';
+import { seededRng } from '../synth/util';
 
 const timing = { busiestGap: 3, quietestGap: 60 };
 
@@ -141,30 +141,5 @@ describe('CallQueue', () => {
     q.refill(0);
     q.reset(0, 10);
     expect(run(q, 300, 5, 10)).toEqual([]);
-  });
-});
-
-describe('test tones', () => {
-  const sr = 8000;
-
-  it('crossfades the loop so the end flows into the start', () => {
-    const data = new Float32Array(150).map((_, i) => i);
-    const out = crossfadeLoop(data, 100);
-    expect(out.length).toBe(100);
-    // At the very start the tail dominates, so sample 0 continues from sample 99.
-    expect(out[0]).toBe(100);
-    expect(out[99]).toBe(99);
-  });
-
-  it('makes stereo beds and several call clips', () => {
-    const bed = bedSamples('wind', { kind: 'noise', colour: 'brown', swell: 0.5 }, sr);
-    expect(bed).toHaveLength(2);
-    expect(bed[0].some((x) => x !== 0)).toBe(true);
-    const clips = callClips('frog', { kind: 'croak', baseFreq: 220 }, sr);
-    expect(clips).toHaveLength(STUB_CLIPS_PER_SPECIES);
-    for (const c of clips) {
-      expect(c.length).toBeGreaterThan(0);
-      expect(Math.max(...c.map(Math.abs))).toBeLessThanOrEqual(1);
-    }
   });
 });

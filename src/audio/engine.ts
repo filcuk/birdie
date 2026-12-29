@@ -1,14 +1,18 @@
 // Web Audio engine: builds the graph, plays beds and queued calls, handles
 // play/pause fades and the output route. Timing decisions live in scheduler.ts.
 //
-// Signal path: source → per-call gain → per-call pan → per-sound gain
-//              → master gain → fade gain → limiter → output
+// Signal path: calls: source → per-call gain → per-call pan → per-sound gain
+//              beds:  source → drifting filter → drifting level → per-sound gain
+//              then:  master gain → fade gain → limiter → output
 
 import type { Sound } from '../data/sounds';
 import { gainForSlider } from './curves';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
+import { DriftQueue } from './modulation';
 import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
-import { bedSamples, callClips, toBuffer } from './test-tones';
+import { bedSamples } from '../synth/beds';
+import { callClips } from '../synth/calls';
+import { hash } from '../synth/util';
 
 /** `element` plays through an <audio> element, which keeps Android playing with the screen locked. */
 export type OutputRoute = 'element' | 'direct';
@@ -38,6 +42,7 @@ interface Channel {
   gain: GainNode;
   buffers: AudioBuffer[];
   bed?: AudioBufferSourceNode;
+  drifts: { param: AudioParam; queue: DriftQueue; exponential: boolean }[];
   queue?: CallQueue;
   queued: Set<Queued>;
 }
@@ -186,7 +191,14 @@ export class AudioEngine {
 
     setupMediaSession(this.title, { play: () => void this.play(), pause: () => void this.pause() });
 
-    const loaded = await Promise.all(this.sounds.map((s) => loadBuffers(ctx, s)));
+    // One sound at a time, yielding in between: generating beds takes a moment
+    // and the page should stay responsive meanwhile.
+    const loaded: AudioBuffer[][] = [];
+    for (const sound of this.sounds) {
+      await new Promise((r) => setTimeout(r));
+      if (generation !== this.generation) return;
+      loaded.push(await loadBuffers(ctx, sound));
+    }
     await elementPlaying;
     if (generation !== this.generation || this.ctx !== ctx) return;
 
@@ -195,12 +207,21 @@ export class AudioEngine {
       const gain = ctx.createGain();
       gain.gain.value = gainForSlider(this.getValue(sound.id));
       gain.connect(masterGain);
-      const ch: Channel = { sound, gain, buffers: loaded[i], queued: new Set() };
+      const ch: Channel = { sound, gain, buffers: loaded[i], drifts: [], queued: new Set() };
       if (sound.type === 'bed') {
         const src = ctx.createBufferSource();
         src.buffer = ch.buffers[0];
         src.loop = true;
-        src.connect(gain);
+        const filter = ctx.createBiquadFilter();
+        filter.type = sound.filter;
+        filter.Q.value = sound.q;
+        const swell = ctx.createGain();
+        src.connect(filter).connect(swell).connect(gain);
+        ch.drifts = [
+          { param: filter.frequency, queue: new DriftQueue(sound.drift.frequency, this.rng), exponential: true },
+          { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
+        ];
+        for (const d of ch.drifts) d.param.setValueAtTime(d.queue.start(now).value, now);
         // Start each bed at a random point so they do not line up the same way every time.
         src.start(now, this.rng() * src.buffer.duration);
         ch.bed = src;
@@ -218,12 +239,18 @@ export class AudioEngine {
     this.ramp(fadeGain.gain, 1, PLAY_FADE_SECONDS, true);
   }
 
-  /** Tops every call queue up to the lookahead. Runs on a timer and when the page becomes visible. */
+  /** Tops every call and drift queue up to the lookahead. Runs on a timer and when the page becomes visible. */
   private refill() {
     const ctx = this.ctx;
     if (!ctx || this._state !== 'playing') return;
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     for (const ch of this.channels.values()) {
+      for (const d of ch.drifts) {
+        for (const p of d.queue.refill(ctx.currentTime)) {
+          if (d.exponential) d.param.exponentialRampToValueAtTime(p.value, p.time);
+          else d.param.linearRampToValueAtTime(p.value, p.time);
+        }
+      }
       if (!ch.queue) continue;
       for (const call of ch.queue.refill(ctx.currentTime)) this.schedule(ctx, ch, call);
     }
@@ -322,6 +349,7 @@ export class AudioEngine {
 }
 
 async function loadBuffers(ctx: AudioContext, sound: Sound): Promise<AudioBuffer[]> {
+  if (sound.type === 'bed') return [toBuffer(ctx, bedSamples(sound.generator, ctx.sampleRate, hash(sound.id)))];
   if (sound.files.length) {
     return Promise.all(
       sound.files.map(async (file) => {
@@ -331,6 +359,11 @@ async function loadBuffers(ctx: AudioContext, sound: Sound): Promise<AudioBuffer
       }),
     );
   }
-  if (sound.type === 'bed') return [toBuffer(ctx, bedSamples(sound.id, sound.stub, ctx.sampleRate))];
-  return callClips(sound.id, sound.stub, ctx.sampleRate).map((c) => toBuffer(ctx, [c]));
+  return callClips(sound.generator, ctx.sampleRate, hash(sound.id)).map((c) => toBuffer(ctx, [c]));
+}
+
+function toBuffer(ctx: BaseAudioContext, channels: Float32Array[]): AudioBuffer {
+  const buffer = ctx.createBuffer(channels.length, channels[0].length, ctx.sampleRate);
+  channels.forEach((data, ch) => buffer.copyToChannel(data as Float32Array<ArrayBuffer>, ch));
+  return buffer;
 }
