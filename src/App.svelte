@@ -6,13 +6,23 @@
   import MuteButton from './components/MuteButton.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
-  import { voiceOfKey } from './state/mix';
+  import { CATEGORIES } from './data/catalogue';
+  import { soloParts, voiceOfKey } from './state/mix';
   import { player } from './state/player.svelte';
 
   let picking = $state(false);
   let showCredits = $state(false);
   /** Height of the playback panel, kept clear at the foot of the page. */
   let panelHeight = $state(0);
+
+  /** What is playing alone, naming whole categories rather than each of their voices. */
+  const soloNames = $derived.by(() => {
+    const { categories, keys } = soloParts(player.groups, player.solo);
+    return [
+      ...CATEGORIES.filter((c) => categories.includes(c.id)).map((c) => c.name),
+      ...keys.map((key) => player.keyLabel(key, voiceOfKey(key))),
+    ].join(', ');
+  });
 </script>
 
 <main style:padding-bottom="calc({panelHeight}px + 1.5rem)">
@@ -32,7 +42,7 @@
       {#if player.solo.length}
         <div class="solo" role="status">
           <span class="solo-names">
-            Only {player.solo.map((key) => player.keyLabel(key, voiceOfKey(key))).join(', ')}
+            Only {soloNames}
           </span>
           <button onclick={() => player.clearSolo()}>Play all</button>
         </div>

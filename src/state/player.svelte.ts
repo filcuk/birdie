@@ -39,6 +39,9 @@ import {
   groupOfKey,
   moveGroup,
   keepSolo,
+  isBlank,
+  newMix,
+  toggleCategorySolo,
   toggleSolo,
   parseMix,
   removeGroup,
@@ -307,6 +310,12 @@ export class Player {
     this.sync();
   }
 
+  /** Isolates every voice of a category, or stops isolating them. */
+  toggleCategorySolo(category: string) {
+    this.solo = toggleCategorySolo(this.solo, this.groups, category);
+    this.sync();
+  }
+
   /** Lets everything be heard again. */
   clearSolo() {
     this.solo = [];
@@ -350,6 +359,11 @@ export class Player {
     return isCustom(this.state());
   }
 
+  /** Whether the mix is a new one with nothing in it yet. */
+  get isBlank() {
+    return isBlank(this.state());
+  }
+
   savedMix(id: string | null) {
     return id ? this.savedMixes.find((m) => m.id === id) : undefined;
   }
@@ -366,6 +380,12 @@ export class Player {
     if (!saved) return;
     this.solo = [];
     this.set(applySaved(this.state(), saved));
+  }
+
+  /** Starts a blank mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
+  newMix() {
+    this.solo = [];
+    this.set(newMix(this.state()));
   }
 
   /** Brings back the unsaved custom mix that was put aside. */

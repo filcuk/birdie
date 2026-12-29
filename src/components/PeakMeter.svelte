@@ -1,14 +1,11 @@
 <script lang="ts">
-  // Peak meter for the whole mix: a bar per ear, a line that sticks at the latest
-  // peak for a moment, and that peak in dB. Red is where the peak guard steps in.
+  // Peak meter for the whole mix: a bar per ear and a line that sticks at the
+  // latest peak for a moment. Red is where the peak guard steps in.
   import { onMount } from 'svelte';
   import { player } from '../state/player.svelte';
   import { METER_MAX_DB, METER_MIN_DB, METER_ZONES, meterHeight, meterStep, SILENT_METER } from './visualiser';
 
-  const TICKS = [0, -12, -24, -36];
-
   let bars = $state.raw([SILENT_METER, SILENT_METER]);
-  const peak = $derived(Math.max(...bars.map((b) => b.held)));
 
   onMount(() => {
     let last = performance.now();
@@ -47,11 +44,7 @@
         {/if}
       </div>
     {/each}
-    <div class="ticks">
-      {#each TICKS as db (db)}<span style="bottom: {percent(db)}">{db}</span>{/each}
-    </div>
   </div>
-  <div class="peak">{peak > METER_MIN_DB ? `${Math.round(peak)} dB`.replace('-', '−') : '– dB'}</div>
 </div>
 
 <style>
@@ -59,7 +52,6 @@
     --good: #0aac23;
     --warning: #fbb315;
     --critical: #dc3c3d;
-    width: 3rem;
   }
   .scale {
     display: flex;
@@ -95,26 +87,5 @@
   }
   .hold.red {
     background: var(--critical);
-  }
-  .ticks {
-    position: relative;
-    flex: 1;
-    font-size: 0.65rem;
-    line-height: 1;
-    color: var(--text-secondary);
-  }
-  .ticks span {
-    position: absolute;
-    right: 0;
-    transform: translateY(50%);
-    font-variant-numeric: tabular-nums;
-  }
-  .peak {
-    padding-top: 0.2rem;
-    font-size: 0.75rem;
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
   }
 </style>

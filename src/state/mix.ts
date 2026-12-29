@@ -104,7 +104,16 @@ export function modeGroups(mode: Mode): GroupState[] {
 
 /** What to keep aside when leaving the current groups: the current custom mix, or the one already aside. */
 const putAside = (mix: MixState): Draft | null =>
-  isCustom(mix) ? { groups: mix.groups, base: mix.base } : mix.custom;
+  isCustom(mix) && mix.groups.length ? { groups: mix.groups, base: mix.base } : mix.custom;
+
+/** A new mix with no groups; it has nothing to save yet. */
+export const isBlank = (mix: MixState) => isCustom(mix) && mix.groups.length === 0 && mix.base === null;
+
+/** Starts a blank mix. Leaving an unsaved custom mix keeps it so it can be restored. */
+export function newMix(mix: MixState): MixState {
+  if (isBlank(mix)) return mix;
+  return { ...mix, groups: [], mode: null, savedId: null, base: null, custom: putAside(mix) };
+}
 
 /** Switches to a mode. Leaving an unsaved custom mix keeps it so it can be restored. */
 export function applyMode(mix: MixState, modeId: string): MixState {
@@ -309,6 +318,32 @@ export const toggleSolo = (solo: readonly string[], key: string): string[] =>
   solo.includes(key) ? solo.filter((k) => k !== key) : [...solo, key];
 
 /** Isolated voices that are still switched on in the mix; isolation ends when none are left. */
+/** Keys of the switched-on voices in groups of one category. */
+export const categoryKeys = (groups: GroupState[], category: string): string[] =>
+  groups
+    .filter((g) => GROUPS_BY_ID.get(g.group)?.category === category)
+    .flatMap((g) => Object.keys(g.channels).filter((v) => isOn(g.channels[v])).map((v) => voiceKey(g.id, v)));
+
+/** Isolates every voice of a category, or stops isolating them once they all are. */
+export function toggleCategorySolo(solo: readonly string[], groups: GroupState[], category: string): string[] {
+  const keys = categoryKeys(groups, category);
+  if (keys.length && keys.every((k) => solo.includes(k))) return solo.filter((k) => !keys.includes(k));
+  return [...solo, ...keys.filter((k) => !solo.includes(k))];
+}
+
+/** Isolated voices for showing: whole categories by their ID, and the voice keys left over. */
+export function soloParts(groups: GroupState[], solo: readonly string[]): { categories: string[]; keys: string[] } {
+  const categories: string[] = [];
+  const covered = new Set<string>();
+  for (const c of new Set(groups.map((g) => GROUPS_BY_ID.get(g.group)?.category ?? ''))) {
+    const keys = categoryKeys(groups, c);
+    if (!keys.length || !keys.every((k) => solo.includes(k))) continue;
+    categories.push(c);
+    for (const k of keys) covered.add(k);
+  }
+  return { categories, keys: solo.filter((k) => !covered.has(k)) };
+}
+
 export const keepSolo = (solo: readonly string[], groups: GroupState[]): string[] =>
   solo.filter((key) => groups.some((g) => g.id === groupOfKey(key) && isOn(g.channels[voiceOfKey(key)])));
 

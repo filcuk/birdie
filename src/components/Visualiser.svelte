@@ -5,7 +5,7 @@
   // tapping it) names the channel there and everything else sounding then.
   import { onMount } from 'svelte';
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
-  import { voiceOfKey } from '../state/mix';
+  import { categoryKeys, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
   import PeakMeter from './PeakMeter.svelte';
   import { bandAt, displayLevel, freeSlot, shade, smooth } from './visualiser';
@@ -50,6 +50,12 @@
       (c) => withData.has(c.id) || player.groups.some((g) => GROUPS_BY_ID.get(g.group)?.category === c.id),
     ),
   );
+
+  /** Whether every voice of a category is being isolated. */
+  const focused = (category: CategoryId) => {
+    const keys = categoryKeys(player.groups, category);
+    return keys.length > 0 && keys.every((k) => player.solo.includes(k));
+  };
 
   onMount(() => {
     const ctx = canvas.getContext('2d')!;
@@ -283,17 +289,22 @@
           </div>
         {/if}
       </div>
-      <div class="axis" aria-hidden="true">
-        <span>{HISTORY_SECONDS} s ago</span>
-        <span>{player.status === 'playing' ? 'now' : player.status === 'paused' ? 'paused' : ''}</span>
-      </div>
     </div>
     <PeakMeter />
   </div>
   {#if shown.length}
+    <!-- Pressing a category plays only its sounds, like pressing a voice's name. -->
     <figcaption class="legend">
       {#each shown as c (c.id)}
-        <span class="item"><span class="swatch" style="background: var(--cat-{c.id})"></span>{c.name}</span>
+        <button
+          class="item"
+          aria-pressed={focused(c.id)}
+          disabled={!categoryKeys(player.groups, c.id).length}
+          title="Play only {c.name}"
+          onclick={() => player.toggleCategorySolo(c.id)}
+        >
+          <span class="swatch" style="background: var(--cat-{c.id})"></span>{c.name}
+        </button>
       {/each}
     </figcaption>
   {:else}
@@ -368,18 +379,11 @@
     font-size: 0.9rem;
     color: var(--text-secondary);
   }
-  .axis {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    padding: 0.2rem 0.1rem 0;
-  }
   .legend,
   .empty {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 1rem;
+    gap: 0.35rem;
     margin-top: 0.4rem;
     font-size: 0.9rem;
     color: var(--text-primary);
@@ -391,6 +395,27 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: inherit;
+  }
+  .item:enabled:hover {
+    background: var(--surface-2);
+  }
+  .item:disabled {
+    cursor: default;
+    color: var(--text-secondary);
+  }
+  /* Inverted like a voice playing alone (GroupCard). */
+  .item[aria-pressed='true'],
+  .item[aria-pressed='true']:hover {
+    background: var(--text-primary);
+    color: var(--surface-1);
+    font-weight: 600;
   }
   .swatch {
     width: 0.8rem;
