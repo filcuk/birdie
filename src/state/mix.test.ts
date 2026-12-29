@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayLevel, smooth } from '../components/visualiser';
+import { bandAt, displayLevel, freeSlot, SHADES, shade, smooth } from '../components/visualiser';
 import { GROUPS, GROUPS_BY_ID, VOICES, VOICES_BY_ID } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
 import { MODES } from '../data/modes';
@@ -333,5 +333,27 @@ describe('visualiser helpers', () => {
 
   it('rises faster than it falls', () => {
     expect(smooth(0, 1)).toBeGreaterThan(1 - smooth(1, 0));
+  });
+});
+
+describe('chart channels', () => {
+  it('gives each shade of a colour a different value, starting with the colour itself', () => {
+    const shades = SHADES.map((_, i) => shade('#f47230', i));
+    expect(shades[0]).toBe('#f47230');
+    expect(new Set(shades).size).toBe(SHADES.length);
+    for (const s of shades) expect(s).toMatch(/^#[0-9a-f]{6}$/);
+    expect(shade('#f47230', SHADES.length)).toBe('#f47230');
+  });
+
+  it('reuses the lowest free shade', () => {
+    expect(freeSlot([])).toBe(0);
+    expect(freeSlot([0, 2])).toBe(1);
+  });
+
+  it('finds the band at a height, skipping silent channels', () => {
+    expect(bandAt([0.5, 0, 0.3], 0.2)).toBe(0);
+    expect(bandAt([0.5, 0, 0.3], 0.6)).toBe(2);
+    expect(bandAt([0.5, 0, 0.3], 0.9)).toBe(-1);
+    expect(bandAt([0, 0.4], 0)).toBe(1);
   });
 });

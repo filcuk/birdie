@@ -21,7 +21,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `curves.ts`: slider to gain, rate to mean call gap
 - `scheduler.ts`: call queue (`CallQueue`), clip choice, timing variation
 - `modulation.ts`: drift queue (`DriftQueue`) for bed filter and level
-- `engine.ts`: Web Audio graph, voices added and removed live, category level meters, play/pause fades, output route, interruption handling, clip audition
+- `engine.ts`: Web Audio graph, voices added and removed live, a level meter per voice, play/pause fades, output route, interruption handling, clip audition
 - `media-session.ts`: lock-screen title and controls
 
 ## src/synth
@@ -45,7 +45,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/components
 
-- `Visualiser.svelte` (+ `visualiser.ts`): live stacked area per category with legend
+- `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with category legend and a pointer/tap readout
 - `GroupCard.svelte`: one group copy: volume and a row per voice
 - `VoicePicker.svelte`: adds groups
 - `ModePicker.svelte`: mode and saved mix chips; save, rename and delete

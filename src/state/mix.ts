@@ -238,6 +238,7 @@ export interface EngineVoice {
 
 export const voiceKey = (groupId: string, voice: string) => `${groupId}/${voice}`;
 export const groupOfKey = (key: string) => key.split('/')[0];
+export const voiceOfKey = (key: string) => key.split('/')[1];
 
 /** Every voice that should be playing, one per group copy and switched-on channel. */
 export function engineVoices(groups: GroupState[]): EngineVoice[] {

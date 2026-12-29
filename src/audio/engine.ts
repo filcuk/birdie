@@ -4,7 +4,7 @@
 //
 // Signal path: calls: source → per-call gain → per-call pan → voice gain
 //              beds:  source → drifting filter → drifting level → voice gain
-//              then:  category bus (with level meter) → master gain → fade gain → limiter → output
+//              then:  level meter → master gain → fade gain → limiter → output
 
 import type { Sound } from '../data/sounds';
 import { bedSamples } from '../synth/beds';
@@ -76,6 +76,8 @@ interface Channel {
   key: string;
   sound: Sound;
   gain: GainNode;
+  /** Measures the voice after its volume, for the visualiser. */
+  meter: AnalyserNode;
   buffers: AudioBuffer[];
   rate: number;
   position?: number;
@@ -86,11 +88,8 @@ interface Channel {
   queued: Set<Queued>;
 }
 
-interface Bus {
-  gain: GainNode;
-  analyser: AnalyserNode;
-  data: Float32Array<ArrayBuffer>;
-}
+/** Samples per level reading (about 20 ms). */
+const METER_SIZE = 1024;
 
 export class AudioEngine {
   private readonly route: OutputRoute;
@@ -113,7 +112,7 @@ export class AudioEngine {
   private channels = new Map<string, Channel>();
   private loading = new Set<string>();
   private buffers = new Map<string, Promise<AudioBuffer[]>>();
-  private buses = new Map<string, Bus>();
+  private readonly meterData = new Float32Array(METER_SIZE);
   private history: CallEvent[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Bumped on every play/pause/close so stale async work can tell it is out of date. */
@@ -195,17 +194,17 @@ export class AudioEngine {
   }
 
   /**
-   * Current loudness per category (RMS, 0–1), for the visualiser.
+   * Current loudness per voice key (RMS, 0–1), for the visualiser.
    * Cheap enough to call every animation frame.
    */
   levels(): Map<string, number> {
     const out = new Map<string, number>();
     if (this._state !== 'playing') return out;
-    for (const [category, bus] of this.buses) {
-      bus.analyser.getFloatTimeDomainData(bus.data);
+    for (const [key, ch] of this.channels) {
+      ch.meter.getFloatTimeDomainData(this.meterData);
       let sum = 0;
-      for (const x of bus.data) sum += x * x;
-      out.set(category, Math.sqrt(sum / bus.data.length));
+      for (const x of this.meterData) sum += x * x;
+      out.set(key, Math.sqrt(sum / METER_SIZE));
     }
     return out;
   }
@@ -336,7 +335,6 @@ export class AudioEngine {
     this.channels.clear();
     this.loading.clear();
     this.buffers.clear();
-    this.buses.clear();
     this.history = [];
     this.selfPausing = true;
     this.element?.pause();
@@ -422,19 +420,6 @@ export class AudioEngine {
     return cached;
   }
 
-  private bus(ctx: AudioContext, category: string): Bus {
-    let bus = this.buses.get(category);
-    if (!bus) {
-      const gain = ctx.createGain();
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 1024;
-      gain.connect(analyser).connect(this.masterGain!);
-      bus = { gain, analyser, data: new Float32Array(analyser.fftSize) };
-      this.buses.set(category, bus);
-    }
-    return bus;
-  }
-
   /** Builds a voice's nodes and starts it, fading in over `fadeSeconds`. */
   private async addChannel(key: string, fadeSeconds: number) {
     const ctx = this.ctx;
@@ -453,7 +438,9 @@ export class AudioEngine {
 
     const now = ctx.currentTime;
     const gain = ctx.createGain();
-    gain.connect(this.bus(ctx, sound.category).gain);
+    const meter = ctx.createAnalyser();
+    meter.fftSize = METER_SIZE;
+    gain.connect(meter).connect(this.masterGain!);
     if (fadeSeconds > 0) {
       gain.gain.value = 0;
       this.ramp(gain.gain, gainForSlider(mix.level), fadeSeconds, true);
@@ -464,6 +451,7 @@ export class AudioEngine {
       key,
       sound,
       gain,
+      meter,
       buffers,
       rate: mix.rate,
       position: mix.position,
@@ -584,6 +572,7 @@ export class AudioEngine {
     ch.bed?.disconnect();
     for (const n of ch.extra) n.disconnect();
     ch.gain.disconnect();
+    ch.meter.disconnect();
   }
 
   private ramp(param: AudioParam, target: number, seconds: number, linear = false) {

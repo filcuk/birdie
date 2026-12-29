@@ -152,9 +152,14 @@ export class Player {
 
   /** Label for a log entry: "Robin 2 · Song". */
   eventLabel(event: CallEvent) {
-    const group = this.labels.get(groupOfKey(event.key));
-    const voice = VOICES_BY_ID.get(event.sound);
-    if (!voice) return event.sound;
+    return this.keyLabel(event.key, event.sound);
+  }
+
+  /** Label for a voice in the mix: "Robin 2 · Song". */
+  keyLabel(key: string, sound: string) {
+    const group = this.labels.get(groupOfKey(key));
+    const voice = VOICES_BY_ID.get(sound);
+    if (!voice) return sound;
     return group ? `${group} · ${voice.name}` : voiceLabel(voice);
   }
 

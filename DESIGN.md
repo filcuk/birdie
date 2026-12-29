@@ -29,7 +29,7 @@ Decisions to respect when contributing.
 - Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random.
 - Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
-- Signal path: voice source → voice gain → category bus (with a level meter for the chart) → master gain → fade gain → limiter → output.
+- Signal path: voice source → voice gain → level meter (for the chart) → master gain → fade gain → limiter → output.
 - Output goes through an `<audio>` element by default (`route: 'element'`), since a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays as a fallback.
 - JavaScript timers are throttled while the screen is locked, so calls and bed drift are queued about 90 seconds ahead on the audio clock and topped up every few seconds. A frequency change cancels that voice's unstarted calls and plans them again.
 - Voices fade in and out when added or removed; play and pause fade too.
@@ -50,6 +50,7 @@ Decisions to respect when contributing.
 ## Visual
 
 - Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, with separate light and dark values. They were checked as a set with a palette validator for colour-vision deficiency; wind is a slate gray by request, which the validator's chroma check flags.
+- The chart draws one band per channel, in shades of its category colour (`SHADES` in `src/components/visualiser.ts`: four steps, reused if a category has more channels). A channel keeps its shade while it is on the chart. Pointing at or tapping the chart names the channel there and everything else sounding at that moment.
 - Every colour appears next to a text label, so no meaning depends on colour alone.
 - A group card lights up in its category colour while any of its voices sounds.
 
