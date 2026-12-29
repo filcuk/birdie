@@ -45,7 +45,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - Signal path: voice source → voice gain → category bus (with a level meter for the visualiser) → master gain → fade gain → limiter → output.
 - Output goes through an `<audio>` element by default (`route: 'element'`), since reports suggest a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays available as a fallback.
 - Calls and bed drift are queued about 90 seconds ahead on the audio clock. A frequency change cancels that voice's unstarted calls and plans them again. Voices fade in and out when added to or removed from a playing mix.
-- There is exactly one engine, owned by `player` in `src/state/player.svelte.ts`. It lives in a module, not a component, and survives hot reload, so the UI always reflects what is actually playing. Components never create engines.
+- There is exactly one engine, owned by `player` in `src/state/player.svelte.ts`. It lives in a module, not a component, so re-created components still see what is actually playing. Components never create engines. When the player or engine module is hot-reloaded, the old player is disposed (audio stops) and a fresh one starts, so stale code never keeps running.
 
 ## Layout
 

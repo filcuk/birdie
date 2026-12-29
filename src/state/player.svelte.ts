@@ -1,6 +1,8 @@
 // The one player for the whole app. It lives in a module, not a component, so
 // the UI always reflects the engine that is actually playing, even when a
 // component is re-created (for example by hot reload during development).
+// When this module itself (or the engine) is hot-reloaded, the old player is
+// shut down and a new one starts, so the running code is always current.
 
 import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
 import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
@@ -85,7 +87,15 @@ export class Player {
     });
     this.engine.setMaster(this.master);
     this.sync();
-    if (typeof window !== 'undefined') setInterval(() => this.tick(), TICK_MS);
+    if (typeof window !== 'undefined') this.timer = setInterval(() => this.tick(), TICK_MS);
+  }
+
+  private timer: ReturnType<typeof setInterval> | undefined;
+
+  /** Stops everything; used when hot reload replaces this module. */
+  dispose() {
+    clearInterval(this.timer);
+    void this.engine.close();
   }
 
   /** Refreshes activity from the engine. Timers are slowed when hidden, which is fine: nothing is shown then. */
@@ -226,14 +236,9 @@ export class Player {
   }
 }
 
-function create(): Player {
-  // Keep one player across hot reloads of this module, so audio that is
-  // already playing never loses its controls.
-  const hot = import.meta.hot;
-  if (hot?.data.player) return hot.data.player as Player;
-  const player = new Player();
-  if (hot) hot.data.player = player;
-  return player;
-}
+export const player = new Player();
 
-export const player = create();
+// Reusing the old player across reloads would keep running stale code, so stop
+// it instead. Playback stops when this module or the engine changes; edits to
+// components alone leave it playing.
+import.meta.hot?.dispose(() => player.dispose());
