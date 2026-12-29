@@ -18,6 +18,11 @@ import { SOUNDS } from '../data/sounds';
 import { LINKS } from '../data/links';
 import { MODES } from '../data/modes';
 import {
+  categoryKeys,
+  soloParts,
+  isBlank,
+  newMix,
+  toggleCategorySolo,
   addGroup,
   applyMode,
   applySaved,
@@ -216,6 +221,22 @@ describe('isolating voices', () => {
     expect(heard(muted, [breeze])).toEqual([breeze]);
   });
 
+  it('picks a whole category at once, and lets it go again', () => {
+    const list = addGroup(groups(), 'birds-blackbird', canPlay);
+    const birds = categoryKeys(list, 'birds');
+    expect(birds).toContain(song);
+    expect(birds).not.toContain(breeze);
+    expect(birds.every((k) => k.startsWith('birds-'))).toBe(true);
+    const solo = toggleCategorySolo([breeze], list, 'birds');
+    expect(heard(list, solo).sort()).toEqual([breeze, ...birds].sort());
+    expect(toggleCategorySolo(solo, list, 'birds')).toEqual([breeze]);
+    // Only some birds picked: the press adds the rest.
+    expect(toggleCategorySolo([song], list, 'birds').sort()).toEqual([...birds].sort());
+    expect(toggleCategorySolo([], list, 'frogs')).toEqual([]);
+    expect(soloParts(list, solo)).toEqual({ categories: ['birds', 'wind'], keys: [] });
+    expect(soloParts(list, [song])).toEqual({ categories: [], keys: [song] });
+  });
+
   it('ends for voices that are switched off or removed', () => {
     expect(keepSolo([song, breeze], groups())).toEqual([song, breeze]);
     expect(keepSolo([song, breeze], setChannel(groups(), 'wind#1', 'wind-breeze', 'off'))).toEqual([song]);
@@ -322,6 +343,17 @@ describe('modes', () => {
     expect(changed).toMatchObject({ mode: null, custom: null });
   });
 
+  it('start a blank mix, keeping the unsaved one for later', () => {
+    const mine = edited(DEFAULT_MIX, addGroup([], 'birds-robin', canPlay));
+    const blank = newMix(mine);
+    expect(isBlank(blank)).toBe(true);
+    expect(blank.custom).toEqual({ groups: mine.groups, base: null });
+    // Pressing New again, or leaving the blank mix, keeps the unsaved mix rather than an empty one.
+    expect(newMix(blank)).toBe(blank);
+    expect(applyMode(blank, 'pond').custom).toEqual(blank.custom);
+    expect(isBlank(applyMode(blank, 'pond'))).toBe(false);
+  });
+
   it('ignore unknown modes', () => {
     expect(applyMode(DEFAULT_MIX, 'nope')).toBe(DEFAULT_MIX);
   });
@@ -355,10 +387,12 @@ describe('saved mixes', () => {
 
   it('remember the last unsaved mix while a saved mix or mode plays', () => {
     const { list } = saveMix(mine(), [], 'A');
-    const draft = edited(DEFAULT_MIX, []);
+    const draft = edited(DEFAULT_MIX, robin());
     const away = applySaved(applyMode(applySaved(draft, list[0]), 'pond'), list[0]);
-    expect(away.custom).toEqual({ groups: [], base: null });
-    expect(restoreCustom(away)).toMatchObject({ groups: [], savedId: null, mode: null, custom: null });
+    expect(away.custom).toEqual({ groups: robin(), base: null });
+    expect(restoreCustom(away)).toMatchObject({ groups: robin(), savedId: null, mode: null, custom: null });
+    // An empty mix is not worth keeping.
+    expect(applyMode(edited(DEFAULT_MIX, []), 'pond').custom).toBe(null);
   });
 
   it('rename, and clean names', () => {

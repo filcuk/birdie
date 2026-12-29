@@ -6,14 +6,26 @@
   import MuteButton from './components/MuteButton.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
-  import { voiceOfKey } from './state/mix';
+  import { CATEGORIES } from './data/catalogue';
+  import { soloParts, voiceOfKey } from './state/mix';
   import { player } from './state/player.svelte';
 
   let picking = $state(false);
   let showCredits = $state(false);
+  /** Height of the playback panel, kept clear at the foot of the page. */
+  let panelHeight = $state(0);
+
+  /** What is playing alone, naming whole categories rather than each of their voices. */
+  const soloNames = $derived.by(() => {
+    const { categories, keys } = soloParts(player.groups, player.solo);
+    return [
+      ...CATEGORIES.filter((c) => categories.includes(c.id)).map((c) => c.name),
+      ...keys.map((key) => player.keyLabel(key, voiceOfKey(key))),
+    ].join(', ');
+  });
 </script>
 
-<main>
+<main style:padding-bottom="calc({panelHeight}px + 1.5rem)">
   <header>
     <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
     <button class="credits" onclick={() => (showCredits = true)}>Credits</button>
@@ -21,34 +33,39 @@
 
   <ModePicker />
 
-  <!-- Stays at the top while the page scrolls. -->
-  <section class="transport" aria-label="Playback">
-    <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
-      <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
-      <span>{player.toggleLabel}</span>
-    </button>
-    <label class={['master', { muted: player.muted }]}>
-      <span>Volume</span>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        value={player.master}
-        oninput={(e) => player.setMaster(+e.currentTarget.value)}
-      />
-    </label>
-    <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
-    {#if player.solo.length}
-      <div class="solo" role="status">
-        <span class="solo-names">
-          Only {player.solo.map((key) => player.keyLabel(key, voiceOfKey(key))).join(', ')}
-        </span>
-        <button onclick={() => player.clearSolo()}>Play all</button>
+  <!-- Fixed to the foot of the screen, within thumb reach. It grows upwards, so
+       nothing on the page moves under the finger while voices are picked. -->
+  <section class="playback" aria-label="Playback" bind:offsetHeight={panelHeight}>
+    <div class="panel">
+      {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
+      {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
+      {#if player.solo.length}
+        <div class="solo" role="status">
+          <span class="solo-names">
+            Only {soloNames}
+          </span>
+          <button onclick={() => player.clearSolo()}>Play all</button>
+        </div>
+      {/if}
+      <div class="controls">
+        <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
+          <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
+          <span>{player.toggleLabel}</span>
+        </button>
+        <label class={['master', { muted: player.muted }]}>
+          <span>Volume</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={player.master}
+            oninput={(e) => player.setMaster(+e.currentTarget.value)}
+          />
+        </label>
+        <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
       </div>
-    {/if}
+    </div>
   </section>
-  {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
-  {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
 
   <Visualiser />
 
@@ -103,9 +120,9 @@
       --cat-human: #e24d8b;
     }
   }
-  /* Keeps whatever is scrolled to clear of the pinned controls. */
+  /* Keeps whatever is scrolled to clear of the playback panel. */
   :global(html) {
-    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
   :global(body) {
     margin: 0;
@@ -132,8 +149,7 @@
   main {
     max-width: 36rem;
     margin: 0 auto;
-    padding: 0.5rem 1rem 3rem;
-    /* Not a grid: a sticky grid item cannot leave its own row. */
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 3rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -162,27 +178,29 @@
   h1 img {
     display: block;
   }
-  .transport {
-    position: sticky;
-    top: 0;
+  .playback {
+    position: fixed;
+    inset: auto 0 0;
     /* Above the cards, the chart's readout and a card being dragged. */
     z-index: 3;
-    margin: -0.5rem -1rem;
-    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
     background: var(--surface-1);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -2px 8px rgb(0 0 0 / 0.12);
+  }
+  /* Lined up with the page above it. */
+  .panel {
+    box-sizing: border-box;
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+    display: grid;
+    gap: 0.5rem;
+  }
+  .controls {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.75rem;
-  }
-  /* What scrolls underneath fades out; at the top of the page there is nothing to see. */
-  .transport::after {
-    content: '';
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 0.5rem;
-    background: linear-gradient(var(--surface-1), transparent);
-    pointer-events: none;
   }
   .play {
     display: inline-flex;
@@ -212,19 +230,12 @@
   .master.muted input {
     opacity: 0.5;
   }
-  /* Hangs below the pinned controls, laid over the page so nothing moves under the
-     finger while picking several. */
   .solo {
-    position: absolute;
-    inset: 100% 0 auto;
-    z-index: 1;
-    padding: 0.35rem 1rem;
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    background: var(--surface-1);
+    padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
   }
   .solo-names {
     flex: 1;
@@ -236,14 +247,15 @@
     line-clamp: 2;
     font-size: 0.9rem;
   }
+  /* Inverted like the names that are playing alone (GroupCard). */
   .solo button {
     flex: none;
     min-height: 2.75rem;
     padding: 0 1rem;
     border: none;
     border-radius: 0.5rem;
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--text-primary);
+    color: var(--surface-1);
     font-weight: 600;
   }
   .error {
@@ -269,7 +281,8 @@
   }
   /* Tablets and desktops: room for several columns of cards. */
   @media (min-width: 48rem) {
-    main {
+    main,
+    .panel {
       max-width: 72rem;
     }
   }

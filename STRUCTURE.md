@@ -52,13 +52,13 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/components
 
-- `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with category legend and a pointer/tap readout
+- `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with a category legend that isolates a category and a pointer/tap readout
 - `MuteButton.svelte`: mute switch beside the master and group volumes
-- `PeakMeter.svelte`: peak meter for the whole mix, shown beside the chart
-- `GroupList.svelte`: the group cards, and the Rearrange mode with drag and drop
-- `GroupCard.svelte`: one group copy: volume, follow switch and a module per voice (press its name to isolate it)
-- `VoicePicker.svelte`: adds groups
-- `ModePicker.svelte`: mode and saved mix chips; save, rename and delete
+- `PeakMeter.svelte`: peak meter bars for the whole mix, shown beside the chart
+- `GroupList.svelte`: the group cards, and the Rearrange mode: tiles the size of the cards, with drag and drop
+- `GroupCard.svelte`: one group copy: volume, a module per voice with one switch (press its name to isolate it; a call's settings open over the card), and the follow module
+- `VoicePicker.svelte`: adds groups; stays open for adding several
+- `ModePicker.svelte`: one scrolling row of mode, saved mix, Custom and New chips; the save, rename and delete dialog
 - `Credits.svelte`: recordings and synthesised sounds
 - `ActivityLog.svelte`: recent calls with Replay and Report, the latest in fixed slots, download, its own play/pause, highlight for a call picked on the chart, copyable report list
 

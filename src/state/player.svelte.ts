@@ -22,6 +22,9 @@ import {
 } from './activity';
 import {
   addGroup,
+  BED_ON,
+  isOn,
+  voiceKey,
   currentVoice,
   applyMode,
   applySaved,
@@ -39,6 +42,9 @@ import {
   groupOfKey,
   moveGroup,
   keepSolo,
+  isBlank,
+  newMix,
+  toggleCategorySolo,
   toggleSolo,
   parseMix,
   removeGroup,
@@ -112,6 +118,8 @@ export class Player {
   custom: Draft | null = $state(null);
   /** The user's saved mixes, in the order they were saved. */
   savedMixes: SavedMix[] = $state([]);
+  /** Last setting of each voice before it was switched off, by voice key. */
+  private lastSettings = new Map<string, Frequency>();
   error = $state('');
   /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
   active: Set<string> = $state(new Set());
@@ -307,6 +315,12 @@ export class Player {
     this.sync();
   }
 
+  /** Isolates every voice of a category, or stops isolating them. */
+  toggleCategorySolo(category: string) {
+    this.solo = toggleCategorySolo(this.solo, this.groups, category);
+    this.sync();
+  }
+
   /** Lets everything be heard again. */
   clearSolo() {
     this.solo = [];
@@ -338,7 +352,14 @@ export class Player {
   }
 
   setChannel(id: string, voice: string, setting: Frequency) {
+    const was = this.groups.find((g) => g.id === id)?.channels[voice];
+    if (setting === 'off' && isOn(was)) this.lastSettings.set(voiceKey(id, voice), was!);
     this.change(setChannel(this.groups, id, voice, setting));
+  }
+
+  /** What a voice was set to before it was last switched off; Mid if it never was. Not stored. */
+  lastSetting(id: string, voice: string): Frequency {
+    return this.lastSettings.get(voiceKey(id, voice)) ?? BED_ON;
   }
 
   setFollow(id: string, on: boolean) {
@@ -348,6 +369,11 @@ export class Player {
   /** Whether the current groups are an unsaved custom mix. */
   get isCustom() {
     return isCustom(this.state());
+  }
+
+  /** Whether the mix is a new one with nothing in it yet. */
+  get isBlank() {
+    return isBlank(this.state());
   }
 
   savedMix(id: string | null) {
@@ -366,6 +392,12 @@ export class Player {
     if (!saved) return;
     this.solo = [];
     this.set(applySaved(this.state(), saved));
+  }
+
+  /** Starts a blank mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
+  newMix() {
+    this.solo = [];
+    this.set(newMix(this.state()));
   }
 
   /** Brings back the unsaved custom mix that was put aside. */

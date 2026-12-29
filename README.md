@@ -7,23 +7,23 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 ## Using it
 
 1. Open the app and pick a mode: **Forest** (birdsong, breeze and leaves), **Pond** (a gentle stream, frogs and a few birds), **Meadow** (insects and hedge birds), **Rainy day**, **Windy wood** (gusts, leaves and creaking trees) or **Campfire** (a fire, a trickle of water and frogs).
-2. Press **Play** and set the volume. These controls stay at the top of the screen as you scroll.
+2. Press **Play** and set the volume. These controls stay at the bottom of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 
 To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything.
-- Each tile in a card is one voice, with its buttons. Calls (a robin's song, a frog's croak) can be off, low, mid or high, which sets how often they come. Continuous sounds (breeze, a stream) are off or on.
-- Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** at the top to hear everything again.
-- Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Untick **Follow …** on a card to let its sounds go their own way.
-- **Rearrange** lets you drag the cards into another order by their handles. Press **Done** when finished.
-- **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.
-- Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back.
-- **Save mix** keeps the current mix under a name; it then appears next to the modes. After changing a saved mix, **Save changes** updates it and **Save as new** keeps both. A saved mix can be renamed or deleted while it is selected.
+- Each tile in a card is one voice, with a switch on the right. Continuous sounds (breeze, a stream) are off or on. Calls (a robin's song, a frog's croak) switch on at their last setting, and Off, Low, Mid and High open over the card for a few seconds so you can change how often they come; leave them and they close again.
+- Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** above the Play button to hear everything again. Pressing a kind of sound under the chart (Birds, Wind, …) does the same for all of it.
+- Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Switch off **Follow …** on a card to let its sounds go their own way.
+- **Rearrange** hides what is inside the cards so you can drag them into another order by their handles, across columns too. Press **Done** when finished.
+- **+ Add a sound** opens the list of groups. Press as many as you like, the same one more than once too (for example a second robin from a different direction), then **Done**.
+- Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back. **+ New**, at the end of the row, starts an empty mix.
+- The selected Custom or saved mix shows a pen ✎. Press it again to save it under a name, save the changes back to the mix it came from, or rename or delete a saved mix. Swipe the row sideways to see every mix.
 
 Your mixes, the latest unsaved mix and the volume are kept on the device.
 
-The chart shows what has been playing over the last 30 seconds, one colour per kind of sound and a shade for each channel. Point at it or tap it to see what was playing at that moment; tapping a call also highlights it in the **Activity log**, which lists recent calls and has its own play/pause button. The bars to its right show how loud the whole mix is, left and right; if they often reach red, turn the volume or a few sounds down. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on. The latest calls stay in fixed places above the list, so you have time to press their buttons. **Download** saves the whole log as a text file, with your mix and browser version.
+The chart shows what has been playing over the last 30 seconds, from left to right, one colour per kind of sound and a shade for each channel. Point at it or tap it to see what was playing at that moment; tapping a call also highlights it in the **Activity log**, which lists recent calls and has its own play/pause button. The bars to its right show how loud the whole mix is, left and right; if they often reach red, turn the volume or a few sounds down. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on. The latest calls stay in fixed places above the list, so you have time to press their buttons. **Download** saves the whole log as a text file, with your mix and browser version.
 
 ## Install
 
