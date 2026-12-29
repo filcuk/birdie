@@ -40,16 +40,42 @@ export interface GroupState {
   channels: Record<string, Frequency>;
 }
 
+/** A custom mix the user saved under a name. */
+export interface SavedMix {
+  id: string;
+  name: string;
+  groups: GroupState[];
+}
+
+/** An unsaved custom mix put aside by choosing a mode or saved mix. */
+export interface Draft {
+  groups: GroupState[];
+  /** Saved mix it was edited from, if any. */
+  base: string | null;
+}
+
 export interface MixState {
   master: number;
   groups: GroupState[];
-  /** Mode the groups came from, or null once edited (a custom mix). */
+  /** Built-in mode the groups came from, if unchanged. */
   mode: string | null;
-  /** The custom mix that was replaced by choosing a mode, so it can be brought back. */
-  custom: GroupState[] | null;
+  /** Saved mix the groups came from, if unchanged. */
+  savedId: string | null;
+  /** For an unsaved custom mix (no mode, no saved mix): the saved mix it was edited from. */
+  base: string | null;
+  /** The unsaved custom mix put aside by choosing a mode or saved mix; the Custom chip brings it back. */
+  custom: Draft | null;
 }
 
 export const DEFAULT_LEVEL = 60;
+export const NAME_LENGTH = 40;
+
+/** True when the current groups are an unsaved custom mix. */
+export const isCustom = (mix: MixState) => mix.mode === null && mix.savedId === null;
+
+/** Deep copy, safe on Svelte state proxies (which structuredClone rejects). */
+export const cloneGroups = (groups: GroupState[]): GroupState[] =>
+  groups.map((g) => ({ ...g, channels: { ...g.channels } }));
 
 /** The groups of a mode, as a fresh mix (IDs numbered per group). */
 export function modeGroups(mode: Mode): GroupState[] {
@@ -61,29 +87,87 @@ export function modeGroups(mode: Mode): GroupState[] {
   });
 }
 
-/** Switches to a mode. Leaving a custom mix keeps it in `custom` so it can be restored. */
+/** What to keep aside when leaving the current groups: the current custom mix, or the one already aside. */
+const putAside = (mix: MixState): Draft | null =>
+  isCustom(mix) ? { groups: mix.groups, base: mix.base } : mix.custom;
+
+/** Switches to a mode. Leaving an unsaved custom mix keeps it so it can be restored. */
 export function applyMode(mix: MixState, modeId: string): MixState {
   const mode = MODES_BY_ID.get(modeId);
   if (!mode) return mix;
-  const custom = mix.mode === null ? mix.groups : mix.custom;
-  return { ...mix, groups: modeGroups(mode), mode: mode.id, custom };
+  return { ...mix, groups: modeGroups(mode), mode: mode.id, savedId: null, base: null, custom: putAside(mix) };
 }
 
-/** Brings back the custom mix replaced by a mode. */
+/** Switches to a saved mix. Leaving an unsaved custom mix keeps it so it can be restored. */
+export function applySaved(mix: MixState, saved: SavedMix): MixState {
+  return { ...mix, groups: cloneGroups(saved.groups), mode: null, savedId: saved.id, base: null, custom: putAside(mix) };
+}
+
+/** Brings back the unsaved custom mix that was put aside. */
 export function restoreCustom(mix: MixState): MixState {
   if (!mix.custom) return mix;
-  return { ...mix, groups: mix.custom, mode: null, custom: null };
+  return { ...mix, groups: mix.custom.groups, mode: null, savedId: null, base: mix.custom.base, custom: null };
 }
 
-/** After any edit the mix is custom; an older stashed custom mix is dropped. */
+/**
+ * After any edit the mix is an unsaved custom mix. It remembers the saved mix
+ * it came from, so the changes can be saved back. It is now the latest unsaved
+ * mix, so an older one put aside is dropped.
+ */
 export function edited(mix: MixState, groups: GroupState[]): MixState {
-  return { ...mix, groups, mode: null, custom: null };
+  const base = isCustom(mix) ? mix.base : mix.savedId;
+  return { ...mix, groups, mode: null, savedId: null, base, custom: null };
+}
+
+/** Trims and shortens a mix name; empty names get a default. */
+export function cleanName(name: string): string {
+  const clean = name.replace(/\s+/g, ' ').trim().slice(0, NAME_LENGTH).trim();
+  return clean || 'My mix';
+}
+
+function nextSavedId(list: SavedMix[]): string {
+  const used = list.map((m) => Number(m.id.replace(/^mix-/, '')) || 0);
+  return `mix-${Math.max(0, ...used) + 1}`;
+}
+
+/** Saves the current groups as a new named mix and switches to it. */
+export function saveMix(mix: MixState, list: SavedMix[], name: string): { mix: MixState; list: SavedMix[] } {
+  const saved: SavedMix = { id: nextSavedId(list), name: cleanName(name), groups: cloneGroups(mix.groups) };
+  return { list: [...list, saved], mix: { ...mix, mode: null, savedId: saved.id, base: null } };
+}
+
+/** Writes an unsaved custom mix back over the saved mix it was edited from. */
+export function updateSaved(mix: MixState, list: SavedMix[]): { mix: MixState; list: SavedMix[] } {
+  const base = isCustom(mix) ? mix.base : null;
+  if (!base || !list.some((m) => m.id === base)) return { mix, list };
+  return {
+    list: list.map((m) => (m.id === base ? { ...m, groups: cloneGroups(mix.groups) } : m)),
+    mix: { ...mix, savedId: base, base: null },
+  };
+}
+
+export function renameSaved(list: SavedMix[], id: string, name: string): SavedMix[] {
+  return list.map((m) => (m.id === id ? { ...m, name: cleanName(name) } : m));
+}
+
+/** Deletes a saved mix. If it is playing, its groups stay and become the unsaved custom mix. */
+export function deleteSaved(mix: MixState, list: SavedMix[], id: string): { mix: MixState; list: SavedMix[] } {
+  const out = { ...mix };
+  if (out.savedId === id) {
+    // The current groups become the unsaved mix; an older one put aside would be a second, hidden one.
+    Object.assign(out, { savedId: null, base: null, custom: null });
+  }
+  if (out.base === id) out.base = null;
+  if (out.custom?.base === id) out.custom = { ...out.custom, base: null };
+  return { mix: out, list: list.filter((m) => m.id !== id) };
 }
 
 export const DEFAULT_MIX: MixState = {
   master: 80,
   groups: modeGroups(MODES_BY_ID.get('forest')!),
   mode: 'forest',
+  savedId: null,
+  base: null,
   custom: null,
 };
 
@@ -198,21 +282,51 @@ function parseGroups(list: unknown): GroupState[] {
   return groups;
 }
 
-/** Reads a saved mix, dropping anything unknown or malformed. Falls back to the default mix. */
-export function parseMix(raw: string | null): MixState {
+/**
+ * Reads the stored mix, dropping anything unknown or malformed. Falls back to
+ * the default mix. References to saved mixes that no longer exist are dropped.
+ */
+export function parseMix(raw: string | null, saved: SavedMix[] = []): MixState {
   if (!raw) return structuredClone(DEFAULT_MIX);
   try {
-    const data = JSON.parse(raw) as { master?: unknown; groups?: unknown; mode?: unknown; custom?: unknown };
+    const data = JSON.parse(raw) as Record<string, unknown>;
     if (!Array.isArray(data.groups)) return structuredClone(DEFAULT_MIX);
+    const savedRef = (x: unknown) => (typeof x === 'string' && saved.some((m) => m.id === x) ? x : null);
     const mode = typeof data.mode === 'string' && MODES_BY_ID.has(data.mode) ? data.mode : null;
+    const savedId = mode ? null : savedRef(data.savedId);
+    const draft = data.custom as Record<string, unknown> | unknown[] | null | undefined;
+    // Older versions stored the put-aside mix as a bare group list.
+    const custom: Draft | null = Array.isArray(draft)
+      ? { groups: parseGroups(draft), base: null }
+      : draft && Array.isArray(draft.groups)
+        ? { groups: parseGroups(draft.groups), base: savedRef(draft.base) }
+        : null;
     return {
       master: Math.round(clamp(data.master, 0, 100, DEFAULT_MIX.master)),
       groups: parseGroups(data.groups),
       mode,
-      custom: Array.isArray(data.custom) ? parseGroups(data.custom) : null,
+      savedId,
+      base: mode || savedId ? null : savedRef(data.base),
+      custom,
     };
   } catch {
     return structuredClone(DEFAULT_MIX);
+  }
+}
+
+/** Reads the saved mixes list, dropping malformed entries and duplicate IDs. */
+export function parseSaved(raw: string | null): SavedMix[] {
+  try {
+    const data = JSON.parse(raw ?? '[]') as unknown;
+    if (!Array.isArray(data)) return [];
+    const out: SavedMix[] = [];
+    for (const m of data as Record<string, unknown>[]) {
+      if (typeof m?.id !== 'string' || !m.id || out.some((x) => x.id === m.id)) continue;
+      out.push({ id: m.id, name: cleanName(typeof m.name === 'string' ? m.name : ''), groups: parseGroups(m.groups) });
+    }
+    return out;
+  } catch {
+    return [];
   }
 }
 

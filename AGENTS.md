@@ -39,4 +39,4 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 ## Current state
 
-v1 is feature complete pending device checks (see `DEVELOPMENT.md`). Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Modes, credits, activity log with clip reports, install and offline are in.
+v1 is feature complete pending device checks (see `DEVELOPMENT.md`). Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Modes, saved mixes, credits, activity log with clip reports, install and offline are in.

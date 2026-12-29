@@ -15,9 +15,10 @@ To change the mix:
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume.
 - Each row in a card is one voice. Calls (a robin's song, a frog's croak) can be off, low, moderate or frequent. Continuous sounds (breeze, a stream) are off or on.
 - **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.
-- Any change turns the mix into **Custom**. Picking a mode keeps your custom mix, and the Custom chip brings it back.
+- Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back.
+- **Save mix** keeps the current mix under a name; it then appears next to Forest and Pond. After changing a saved mix, **Save changes** updates it and **Save as new** keeps both. A saved mix can be renamed or deleted while it is selected.
 
-Your mix and volume are saved on the device.
+Your mixes, the latest unsaved mix and the volume are kept on the device.
 
 The chart shows what has been playing over the last 30 seconds, one colour per kind of sound. The **Activity log** lists recent calls. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on.
 

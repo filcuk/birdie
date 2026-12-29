@@ -6,8 +6,15 @@ import { MODES } from '../data/modes';
 import {
   addGroup,
   applyMode,
+  applySaved,
   autoPauseAction,
+  cleanName,
+  deleteSaved,
   edited,
+  parseSaved,
+  renameSaved,
+  saveMix,
+  updateSaved,
   modeGroups,
   restoreCustom,
   DEFAULT_MIX,
@@ -22,6 +29,7 @@ import {
   setChannel,
   setGroupLevel,
   type GroupState,
+  type MixState,
 } from './mix';
 
 const playable = new Set(SOUNDS.map((s) => s.id));
@@ -153,10 +161,10 @@ describe('modes', () => {
     expect(mine.mode).toBe(null);
     const pond = applyMode(mine, 'pond');
     expect(pond.mode).toBe('pond');
-    expect(pond.custom).toEqual(custom);
+    expect(pond.custom).toEqual({ groups: custom, base: null });
     // Switching between modes keeps the same custom mix.
     const forest = applyMode(pond, 'forest');
-    expect(forest.custom).toEqual(custom);
+    expect(forest.custom).toEqual({ groups: custom, base: null });
     const back = restoreCustom(forest);
     expect(back).toMatchObject({ groups: custom, mode: null, custom: null });
   });
@@ -169,6 +177,62 @@ describe('modes', () => {
 
   it('ignore unknown modes', () => {
     expect(applyMode(DEFAULT_MIX, 'nope')).toBe(DEFAULT_MIX);
+  });
+});
+
+describe('saved mixes', () => {
+  const robin = () => addGroup([], 'birds-robin', canPlay, () => 0.5);
+  const mine = () => edited(DEFAULT_MIX, robin());
+
+  it('save the current mix under a name and switch to it', () => {
+    const { mix, list } = saveMix(mine(), [], '  Quiet   morning ');
+    expect(list).toEqual([{ id: 'mix-1', name: 'Quiet morning', groups: robin() }]);
+    expect(mix).toMatchObject({ mode: null, savedId: 'mix-1', base: null });
+    expect(saveMix(mix, list, 'Again').list.map((m) => m.id)).toEqual(['mix-1', 'mix-2']);
+  });
+
+  it('keep the saved copy apart from later edits', () => {
+    const { mix, list } = saveMix(mine(), [], 'A');
+    const changed = edited(mix, setGroupLevel(mix.groups, 'birds-robin#1', 5));
+    expect(list[0].groups[0].level).toBe(60);
+    expect(changed).toMatchObject({ savedId: null, base: 'mix-1' });
+  });
+
+  it('save changes back to the mix they came from', () => {
+    const first = saveMix(mine(), [], 'A');
+    const changed = edited(first.mix, setGroupLevel(first.mix.groups, 'birds-robin#1', 5));
+    const { mix, list } = updateSaved(changed, first.list);
+    expect(list[0].groups[0].level).toBe(5);
+    expect(mix).toMatchObject({ savedId: 'mix-1', base: null });
+  });
+
+  it('remember the last unsaved mix while a saved mix or mode plays', () => {
+    const { list } = saveMix(mine(), [], 'A');
+    const draft = edited(DEFAULT_MIX, []);
+    const away = applySaved(applyMode(applySaved(draft, list[0]), 'pond'), list[0]);
+    expect(away.custom).toEqual({ groups: [], base: null });
+    expect(restoreCustom(away)).toMatchObject({ groups: [], savedId: null, mode: null, custom: null });
+  });
+
+  it('rename, and clean names', () => {
+    const { list } = saveMix(mine(), [], 'A');
+    expect(renameSaved(list, 'mix-1', 'B')[0].name).toBe('B');
+    expect(cleanName('')).toBe('My mix');
+    expect(cleanName('x'.repeat(60))).toHaveLength(40);
+  });
+
+  it('delete a playing saved mix, keeping its sounds as the unsaved mix', () => {
+    const saved = saveMix(mine(), [], 'A');
+    const withDraft: MixState = { ...saved.mix, custom: { groups: [], base: 'mix-1' } };
+    const { mix, list } = deleteSaved(withDraft, saved.list, 'mix-1');
+    expect(list).toEqual([]);
+    expect(mix).toMatchObject({ groups: robin(), savedId: null, base: null, custom: null });
+  });
+
+  it('delete another saved mix, unlinking drafts made from it', () => {
+    const saved = saveMix(mine(), [], 'A');
+    const draft = edited(saved.mix, []);
+    expect(deleteSaved(draft, saved.list, 'mix-1').mix).toMatchObject({ base: null, groups: [] });
   });
 });
 
@@ -192,8 +256,29 @@ describe('auto-pause', () => {
 
 describe('saved mix', () => {
   it('round-trips', () => {
-    const mix = { master: 55, groups: robinMix(), mode: null, custom: robinMix() };
-    expect(parseMix(serializeMix(mix))).toEqual(mix);
+    const saved = [{ id: 'mix-1', name: 'Evening', groups: robinMix() }];
+    const mix: MixState = {
+      master: 55,
+      groups: robinMix(),
+      mode: null,
+      savedId: null,
+      base: 'mix-1',
+      custom: { groups: robinMix(), base: 'mix-1' },
+    };
+    expect(parseMix(serializeMix(mix), saved)).toEqual(mix);
+    expect(parseSaved(JSON.stringify(saved))).toEqual(saved);
+  });
+
+  it('reads the older put-aside format and drops links to deleted saved mixes', () => {
+    const raw = JSON.stringify({ master: 50, groups: robinMix(), mode: null, savedId: 'mix-9', custom: robinMix() });
+    expect(parseMix(raw)).toMatchObject({ savedId: null, base: null, custom: { groups: robinMix(), base: null } });
+  });
+
+  it('drops malformed saved mixes', () => {
+    expect(parseSaved('{oops')).toEqual([]);
+    expect(parseSaved(JSON.stringify([{ name: 'no id' }, { id: 'a', name: '  ', groups: 3 }, { id: 'a' }]))).toEqual([
+      { id: 'a', name: 'My mix', groups: [] },
+    ]);
   });
 
   function robinMix(): GroupState[] {
@@ -225,6 +310,8 @@ describe('saved mix', () => {
       master: 100,
       groups: [{ id: 'wind#1', group: 'wind', level: 0, position: 1, channels: { 'wind-breeze': 'moderate' } }],
       mode: null,
+      savedId: null,
+      base: null,
       custom: null,
     });
   });

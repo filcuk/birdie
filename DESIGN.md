@@ -17,9 +17,12 @@ Decisions to respect when contributing.
 - The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"). Each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
 - `engineVoices()` turns the mix into engine voices keyed `<group copy>/<voice>`; the player syncs the engine to that list after every change.
 - The catalogue lists voices that cannot play yet. A voice plays when `src/data/sounds.ts` has a definition with the same ID; the rest are folded under "coming later" and stay silent.
-- Modes are ready-made mixes. Choosing one replaces the groups; any edit makes the mix custom (`mode: null`). Leaving a custom mix for a mode stashes it, and the Custom chip restores it. The app starts in Forest. The lock-screen title shows the mode.
+- Modes are ready-made mixes; saved mixes are the user's own, named. Choosing either replaces the groups. Any edit makes the mix an unsaved custom mix (`mode` and `savedId` both null); if it was edited from a saved mix, `base` remembers which, so the changes can be saved back.
+- Leaving an unsaved custom mix for a mode or saved mix puts it aside (`custom`), and the Custom chip restores it. Only the latest unsaved mix is kept: editing a mode or saved mix replaces the one put aside.
+- Saved mixes are copies: editing never changes a saved mix until "Save changes". Deleting the playing saved mix keeps its sounds as the unsaved mix.
+- The app starts in Forest. The lock-screen title shows the mode or saved mix name.
 - When nothing playable is switched on, playback pauses itself and resumes when a sound is switched on again. The chart keeps what it showed.
-- The mix, mode, stashed custom mix and master volume persist in `localStorage` (`birdie.mix.v2`). Clip reports persist in `birdie.reports`.
+- The current mix, its source, the unsaved mix put aside and master volume persist in `localStorage` (`birdie.mix.v2`). Saved mixes have their own key (`birdie.saved.v1`), so a broken current mix never takes them with it. Clip reports persist in `birdie.reports`.
 
 ## Audio
 
