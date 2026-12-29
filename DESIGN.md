@@ -1,0 +1,58 @@
+# Design
+
+Decisions to respect when contributing.
+
+## Goals
+
+- Firefox on Android (phone or tablet) is the main target; Chrome is secondary; iOS is best effort.
+- Sound must keep playing with the screen locked, for hours.
+- The soundscape must never sound like a loop: every call is placed, picked and varied at random.
+- v1 is ambience only. Later ideas go in `TODO.md`.
+- Static site, no backend, works offline.
+
+## Mix model
+
+- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Chirp); every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects.
+- A voice is a `bed` (continuous) or a `call` (comes and goes).
+- The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"). Each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
+- `engineVoices()` turns the mix into engine voices keyed `<group copy>/<voice>`; the player syncs the engine to that list after every change.
+- The catalogue lists voices that cannot play yet. A voice plays when `src/data/sounds.ts` has a definition with the same ID; the rest are folded under "coming later" and stay silent.
+- Modes are ready-made mixes. Choosing one replaces the groups; any edit makes the mix custom (`mode: null`). Leaving a custom mix for a mode stashes it, and the Custom chip restores it. The app starts in Forest. The lock-screen title shows the mode.
+- When nothing playable is switched on, playback pauses itself and resumes when a sound is switched on again. The chart keeps what it showed.
+- The mix, mode, stashed custom mix and master volume persist in `localStorage` (`birdie.mix.v2`). Clip reports persist in `birdie.reports`.
+
+## Audio
+
+- Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random.
+- Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
+- Birds use approved recordings, played directly; where none exists yet a synthesised chirp stands in. Frogs are synthesised. Start simple and improve synthesis over time.
+- Signal path: voice source → voice gain → category bus (with a level meter for the chart) → master gain → fade gain → limiter → output.
+- Output goes through an `<audio>` element by default (`route: 'element'`), since a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays as a fallback.
+- JavaScript timers are throttled while the screen is locked, so calls and bed drift are queued about 90 seconds ahead on the audio clock and topped up every few seconds. A frequency change cancels that voice's unstarted calls and plans them again.
+- Voices fade in and out when added or removed; play and pause fade too.
+- Replaying a clip from the activity log ducks the mix, plays the clip centred and unvaried, then restores the mix.
+- Timing logic is pure, with randomness and the clock injected, so it can be unit tested. Web Audio calls stay in thin wrappers.
+
+## Player
+
+- There is exactly one engine, owned by `player` in `src/state/player.svelte.ts`. It lives in a module, not a component, so re-created components still see what is actually playing. Components never create engines.
+- On hot reload of the player or engine module, the old player is disposed (audio stops) and a fresh one starts, so stale code never keeps running.
+
+## Recordings
+
+- CC0 or CC BY only. Each recording is proposed with its link, author and licence, and added only after approval. Credits are shown in the app.
+- Clips are cut automatically from the originals (`scripts/prepare_clips.py`): mono Opus, levelled to about -20 dBFS RMS, up to 8 per voice. Clip output is deterministic, so rerunning the script leaves unchanged voices alone.
+- Never generate or invent icons, images or sounds that stand in for final assets.
+
+## Visual
+
+- Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, with separate light and dark values. They were checked as a set with a palette validator for colour-vision deficiency; wind is a slate gray by request, which the validator's chroma check flags.
+- Every colour appears next to a text label, so no meaning depends on colour alone.
+- A group card lights up in its category colour while any of its voices sounds.
+
+## Install and offline
+
+- The manifest and icons are hand-made; `vite-plugin-pwa` runs with `manifest: false` so it does not replace them.
+- The service worker precaches the app shell, icons and every bird clip (about 1.3 MB). Beds and frogs are generated in the browser, so they need no files.
+- Updates install in the background (`autoUpdate`) and take over on the next launch, so playback is never interrupted.
+- `base: './'` keeps the build working from any path, such as a GitHub Pages project site.
