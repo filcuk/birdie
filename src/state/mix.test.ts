@@ -45,6 +45,8 @@ import {
   setChannel,
   setFollow,
   setMuted,
+  keepSolo,
+  toggleSolo,
   findLeader,
   groupLeaders,
   setGroupLevel,
@@ -175,6 +177,37 @@ describe('mute', () => {
     const mix: MixState = { ...DEFAULT_MIX, mode: null, groups: muted(), muted: true };
     expect(parseMix(serializeMix(mix))).toEqual(mix);
     expect(saveMix(mix, [], 'Quiet').list[0].groups[0]).not.toHaveProperty('muted');
+  });
+});
+
+describe('isolating voices', () => {
+  const groups = () => addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay);
+  const song = 'birds-robin#1/birds-robin-song';
+  const breeze = 'wind#1/wind-breeze';
+  const heard = (list: GroupState[], solo: string[]) =>
+    engineVoices(list, solo).filter((v) => v.mix.level > 0).map((v) => v.key);
+
+  it('plays only the picked voices, and everything again when none are left', () => {
+    let solo = toggleSolo([], song);
+    expect(heard(groups(), solo)).toEqual([song]);
+    expect(engineVoices(groups(), [breeze])[0].mix).toMatchObject({ level: 0, rate: 0 });
+    solo = toggleSolo(solo, breeze);
+    expect(heard(groups(), solo)).toEqual([song, breeze]);
+    solo = toggleSolo(toggleSolo(solo, song), breeze);
+    expect(solo).toEqual([]);
+    expect(heard(groups(), solo)).toEqual([song, breeze]);
+  });
+
+  it('is heard even in a muted group', () => {
+    const muted = setMuted(groups(), 'wind#1', true);
+    expect(heard(muted, [])).toEqual([song]);
+    expect(heard(muted, [breeze])).toEqual([breeze]);
+  });
+
+  it('ends for voices that are switched off or removed', () => {
+    expect(keepSolo([song, breeze], groups())).toEqual([song, breeze]);
+    expect(keepSolo([song, breeze], setChannel(groups(), 'wind#1', 'wind-breeze', 'off'))).toEqual([song]);
+    expect(keepSolo([song, breeze], removeGroup(groups(), 'birds-robin#1'))).toEqual([breeze]);
   });
 });
 

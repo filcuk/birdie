@@ -6,11 +6,21 @@
   import MuteButton from './components/MuteButton.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
+  import { voiceOfKey } from './state/mix';
   import { player } from './state/player.svelte';
 
   let picking = $state(false);
   let showCredits = $state(false);
 </script>
+
+{#if player.solo.length}
+  <div class="solo" role="status">
+    <span class="solo-names">
+      Only {player.solo.map((key) => player.keyLabel(key, voiceOfKey(key))).join(', ')}
+    </span>
+    <button onclick={() => player.clearSolo()}>Play all</button>
+  </div>
+{/if}
 
 <main>
   <header>
@@ -182,6 +192,42 @@
   }
   .master.muted input {
     opacity: 0.5;
+  }
+  /* Laid over the page, so nothing moves under the finger while picking several. */
+  .solo {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 3;
+    box-sizing: border-box;
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: calc(0.4rem + env(safe-area-inset-top)) 1rem 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+  }
+  .solo-names {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 0.9rem;
+  }
+  .solo button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
   }
   .error {
     margin: 0;

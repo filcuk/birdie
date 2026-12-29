@@ -25,6 +25,8 @@ import {
   engineVoices,
   groupLabels,
   groupOfKey,
+  keepSolo,
+  toggleSolo,
   parseMix,
   removeGroup,
   serializeMix,
@@ -83,6 +85,8 @@ export class Player {
   /** Everything silenced, keeping the volume. */
   muted = $state(false);
   groups: GroupState[] = $state([]);
+  /** Voice keys being isolated; while there are any, only they are heard. Not stored. */
+  solo: string[] = $state([]);
   /** Current mode ID, if the groups are an unchanged mode. */
   mode: string | null = $state(null);
   /** Current saved mix ID, if the groups are an unchanged saved mix. */
@@ -261,6 +265,18 @@ export class Player {
     this.save();
   }
 
+  /** Isolates a voice (everything else goes silent), or stops isolating it. */
+  toggleSolo(key: string) {
+    this.solo = toggleSolo(this.solo, key);
+    this.sync();
+  }
+
+  /** Lets everything be heard again. */
+  clearSolo() {
+    this.solo = [];
+    this.sync();
+  }
+
   /** Mutes or unmutes a group. Not an edit, so a mode or saved mix stays selected. */
   toggleGroupMuted(group: GroupState) {
     this.set({ ...this.state(), groups: setMuted(this.groups, group.id, !group.muted) });
@@ -298,17 +314,21 @@ export class Player {
 
   /** Replaces the mix with a mode; an unsaved custom mix it replaces is kept for restoreCustom(). */
   applyMode(id: string) {
+    this.solo = [];
     this.set(applyMode(this.state(), id));
   }
 
   /** Replaces the mix with a saved mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
   applySaved(id: string) {
     const saved = this.savedMix(id);
-    if (saved) this.set(applySaved(this.state(), saved));
+    if (!saved) return;
+    this.solo = [];
+    this.set(applySaved(this.state(), saved));
   }
 
   /** Brings back the unsaved custom mix that was put aside. */
   restoreCustom() {
+    this.solo = [];
     this.set(restoreCustom(this.state()));
   }
 
@@ -368,6 +388,7 @@ export class Player {
     this.savedId = mix.savedId;
     this.base = mix.base;
     this.custom = mix.custom;
+    this.solo = keepSolo(this.solo, this.groups);
     if (this.title() !== title) this.engine.setTitle(this.title());
     this.sync();
     this.save();
@@ -375,7 +396,7 @@ export class Player {
 
   /** Makes the engine's voices match the mix: removes what is gone, adds or updates the rest. */
   private sync() {
-    const wanted = engineVoices(this.groups);
+    const wanted = engineVoices(this.groups, this.solo);
     const keys = new Set(wanted.map((v) => v.key));
     for (const key of this.engine.keys()) if (!keys.has(key)) this.engine.removeVoice(key);
     for (const v of wanted) this.engine.setVoice(v.key, v.sound, v.mix);

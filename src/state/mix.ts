@@ -283,18 +283,28 @@ export function groupLeaders(groups: GroupState[], group: GroupState): { key: st
   return [...out.values()];
 }
 
+/** Isolates one more voice, or stops isolating it. */
+export const toggleSolo = (solo: readonly string[], key: string): string[] =>
+  solo.includes(key) ? solo.filter((k) => k !== key) : [...solo, key];
+
+/** Isolated voices that are still switched on in the mix; isolation ends when none are left. */
+export const keepSolo = (solo: readonly string[], groups: GroupState[]): string[] =>
+  solo.filter((key) => groups.some((g) => g.id === groupOfKey(key) && isOn(g.channels[voiceOfKey(key)])));
+
 /**
  * Every voice that should be playing, one per group copy and switched-on channel.
  * Muted groups stay, silent and without calls, so what follows them still can.
+ * With `solo` keys, only those voices are heard, even in a muted group.
  */
-export function engineVoices(groups: GroupState[]): EngineVoice[] {
+export function engineVoices(groups: GroupState[], solo: readonly string[] = []): EngineVoice[] {
   const out: EngineVoice[] = [];
   for (const g of groups) {
     for (const [voice, setting] of Object.entries(g.channels)) {
       if (!isOn(setting)) continue;
+      const silent = solo.length ? !solo.includes(voiceKey(g.id, voice)) : g.muted;
       const mix: VoiceMix = {
-        level: g.muted ? 0 : g.level,
-        rate: g.muted ? 0 : FREQUENCY_RATE[setting],
+        level: silent ? 0 : g.level,
+        rate: silent ? 0 : FREQUENCY_RATE[setting],
         position: g.position,
       };
       const leader = follows(g) ? findLeader(groups, g.id, voice) : null;

@@ -77,21 +77,34 @@
 </li>
 
 {#snippet channel(id: string, name: string, kind: 'bed' | 'call')}
+  {const key = $derived(voiceKey(group.id, id))}
+  {const soloed = $derived(player.solo.includes(key))}
   <li
     class={[
       'channel',
       {
         silent: !player.canPlay(id),
         on: isOn(group.channels[id]),
-        sounding: player.active.has(voiceKey(group.id, id)),
+        sounding: player.active.has(key),
+        soloed,
+        hushed: player.solo.length > 0 && !soloed,
       },
     ]}
   >
-    <span class="dot" aria-hidden="true"></span>
-    <span class="channel-name">
+    <!-- Pressing the name plays only this voice, plus any others picked the same way. -->
+    <button
+      class="channel-name"
+      disabled={!player.canPlay(id) || !isOn(group.channels[id])}
+      aria-pressed={soloed}
+      aria-label="Play only {label} {name}"
+      title="Play only this"
+      onclick={() => player.toggleSolo(key)}
+    >
+      <span class="dot" aria-hidden="true"></span>
       {name}
       {#if !player.canPlay(id)}<small>not yet</small>{/if}
-    </span>
+      {#if soloed}<small class="only">Only</small>{/if}
+    </button>
     {#if kind === 'call'}
       <div class="segments" role="radiogroup" aria-label="How often: {label} {name}">
         {#each FREQUENCIES as f (f)}
@@ -215,7 +228,7 @@
   .channel {
     list-style: none;
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto;
     align-items: center;
     gap: 0.3rem 0.5rem;
   }
@@ -246,10 +259,38 @@
     transition-duration: 0.05s;
   }
   .channel-name {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    margin-left: -0.5rem;
+    padding: 0 0.75rem 0 0.5rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--text-primary);
     font-size: 0.95rem;
+    text-align: left;
+  }
+  .channel-name:disabled {
+    cursor: default;
+  }
+  .channel-name:enabled:hover {
+    background: var(--surface-3);
+  }
+  .channel.soloed .channel-name {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .channel.soloed small {
+    color: inherit;
+  }
+  .channel.hushed .channel-name {
+    opacity: 0.5;
   }
   small {
-    margin-left: 0.3rem;
     font-size: 0.75rem;
     color: var(--text-secondary);
   }
@@ -263,7 +304,7 @@
   }
   /* Beds: a small On/Off on the name's row. */
   .segments.two {
-    grid-column: 3;
+    grid-column: 2;
     grid-template-columns: repeat(2, 3.5rem);
   }
   .follow {
