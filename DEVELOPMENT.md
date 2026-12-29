@@ -60,11 +60,24 @@ To make a new voice playable, add its definition to `src/data/sounds.ts` with th
 
 ## Synthesised sounds
 
-Work on these in rounds: change, render, score, listen.
+Work on these in rounds: change, render, score, listen. `lab/NOTES.md` has the method and lessons.
+
+`npm run lab` opens the sound lab at http://localhost:5320, on this computer only: every round with before and after, ratings and notes, and the history of each sound. Feedback is saved to `lab/feedback.json`. Commit it with the round.
+
+Python setup, once (about 3 GB, plus the model on first use):
+
+```
+uv venv -p 3.12 input/venv
+uv pip install -p input/venv/Scripts/python.exe --torch-backend=auto -r scripts/requirements-sound.txt
+```
+
+Run the `python` commands below with `input/venv/Scripts/python.exe`.
 
 1. `node scripts/render_sounds.mjs input/synth/after brook` writes 40 s of each matching sound as WAV, with the same filter and drift as in the app. It needs ffmpeg. Without names it renders all of them; run it for a few names at a time in parallel to save time.
 2. `python scripts/judge_sounds.py input/reference input/synth/before input/synth/after --only brook` compares renders with real recordings and with descriptions, using an audio recognition model (CLAP). `margin` should be above 0 (it sounds more like the wanted thing than like static or a video game) and `ref` close to 1. Add `--plot <dir>` for spectrograms beside a real recording. The start of the script explains every number and lists what it needs.
-3. Listen. The scores catch hiss, clicks and wrong colour; they do not replace ears.
+3. `python scripts/plot_sounds.py out.png 8 a.wav@2 b.wav` draws 8 s of each file above each other, the first from second 2.
+4. `npm run lab:round -- 5` renders everything for round 5, keeps what changed in `input/rounds/5/` and lists it.
+5. Listen. The scores catch hiss, clicks and wrong colour; they do not replace ears.
 
 `input/reference/<kind>/` holds real recordings per kind of sound (clips from the FSD50K and ESC-50 research sets). They are only measured: never commit or ship them.
 

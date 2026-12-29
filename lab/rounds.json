@@ -1,0 +1,178 @@
+{
+  "sounds": {
+    "wind-breeze": {
+      "name": "Breeze",
+      "group": "Wind"
+    },
+    "wind-gusts": {
+      "name": "Gusts",
+      "group": "Wind"
+    },
+    "wind-whistling": {
+      "name": "Whistling",
+      "group": "Wind"
+    },
+    "wind-howling": {
+      "name": "Howling",
+      "group": "Wind"
+    },
+    "trees-rustling-leaves": {
+      "name": "Rustling leaves",
+      "group": "Trees"
+    },
+    "trees-deep-canopy": {
+      "name": "Deep canopy",
+      "group": "Trees"
+    },
+    "trees-swaying-branches": {
+      "name": "Swaying branches",
+      "group": "Trees"
+    },
+    "trees-creaking-wood": {
+      "name": "Creaking wood",
+      "group": "Trees"
+    },
+    "water-running-stream": {
+      "name": "Stream",
+      "group": "Running water"
+    },
+    "water-running-river": {
+      "name": "River",
+      "group": "Running water"
+    },
+    "water-running-trickle": {
+      "name": "Trickle",
+      "group": "Running water"
+    },
+    "water-running-babbling-brook": {
+      "name": "Babbling brook",
+      "group": "Running water"
+    },
+    "water-running-rushing-stream": {
+      "name": "Rushing stream",
+      "group": "Running water",
+      "retired": "Became River in round 1"
+    },
+    "water-shore-lapping-waves": {
+      "name": "Lapping waves",
+      "group": "Shore"
+    },
+    "water-shore-waves-on-rocks": {
+      "name": "Waves on rocks",
+      "group": "Shore"
+    },
+    "water-rain-light-rain": {
+      "name": "Light rain",
+      "group": "Rain"
+    },
+    "water-rain-rain-on-leaves": {
+      "name": "Rain on leaves",
+      "group": "Rain"
+    },
+    "water-rain-dripping": {
+      "name": "Dripping",
+      "group": "Rain"
+    },
+    "water-waterfall-waterfall": {
+      "name": "Waterfall",
+      "group": "Waterfall"
+    },
+    "water-waterfall-cascades": {
+      "name": "Cascades",
+      "group": "Waterfall"
+    },
+    "human-camping-campfire": {
+      "name": "Campfire",
+      "group": "Camping"
+    }
+  },
+  "rounds": [
+    {
+      "n": 0,
+      "commit": "7f10801",
+      "title": "Starting point",
+      "summary": "The sounds before the rounds began. Creaking wood and dripping were plain recordings.",
+      "changes": {},
+      "date": "2026-12-29"
+    },
+    {
+      "n": 1,
+      "commit": "997dc11",
+      "title": "Built from single events",
+      "summary": "Weak sounds rebuilt from bubbles, drops, leaves and cracks instead of plain noise. Four new sounds.",
+      "changes": {
+        "wind-breeze": "Side effect of shared code, not intended: 0.6 dB quieter.",
+        "wind-gusts": "Side effect of shared code, not intended: 1 dB louder.",
+        "wind-howling": "Several pitches gliding together.",
+        "trees-rustling-leaves": "Single leaves flick within the rustle.",
+        "trees-deep-canopy": "New: the depth asked for under the leaves, as its own sound.",
+        "trees-swaying-branches": "Airy sweeps that swing back, instead of dull filtered noise.",
+        "trees-creaking-wood": "Recording replaced by synthesised clicks that build up and die down, then a softer sway back.",
+        "water-running-stream": "New and gentle.",
+        "water-running-river": "The old Rushing stream, renamed: stream base with sloshing on top.",
+        "water-running-trickle": "Continuous tinkle instead of separate drips.",
+        "water-running-babbling-brook": "Much more babble, from several spots.",
+        "water-shore-waves-on-rocks": "New: waves breaking over rocks.",
+        "water-rain-light-rain": "Made of actual drops (white-noise bursts).",
+        "water-rain-rain-on-leaves": "A knock on the leaf, then a second drop landing lower.",
+        "water-rain-dripping": "Recording replaced by synthesised drops falling off a roof onto open ground.",
+        "water-waterfall-cascades": "New: many small falls, built on the stream.",
+        "human-camping-campfire": "Wood cracks, flurries and flame flutter."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 2,
+      "commit": "eb16c28",
+      "title": "Less electronic",
+      "summary": "Loud hits were being flattened (the \"square/clipped\" sound); now they are turned down smoothly. Drops became soft knocks instead of hard bursts of white noise.",
+      "changes": {
+        "trees-creaking-wood": "Arranged from single knocks of the approved tree recording, keeping the bend and return.",
+        "trees-rustling-leaves": "Sharp ticks removed; leaves brush past each other softly.",
+        "water-running-stream": "Much smoother, only a faint murmur of bubbles.",
+        "water-running-river": "Its own deep base, no longer the stream with sloshing on top.",
+        "water-running-trickle": "Scratchy specks gone; runs more evenly.",
+        "water-running-babbling-brook": "Based on the round 1 stream, with less trickling.",
+        "water-shore-waves-on-rocks": "All trickling removed.",
+        "water-rain-light-rain": "Drops are soft knocks with some depth.",
+        "water-rain-rain-on-leaves": "Drops are soft knocks; nothing is flattened.",
+        "water-rain-dripping": "Drops are soft knocks with depth.",
+        "water-waterfall-cascades": "New base closer to the waterfall; quieter bubbles in the pools."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 3,
+      "commit": "f56ceaf",
+      "title": "Arranged from real pieces",
+      "summary": "Rain and dripping are arranged from pieces of approved recordings, never looped. Ticks in the trees replaced by soft swishes.",
+      "changes": {
+        "trees-creaking-wood": "An unbroken bass groan from the real tree under softer knocks.",
+        "trees-rustling-leaves": "Short loud swishes are slower and softer.",
+        "trees-deep-canopy": "Flapping that sounded like rain replaced by slow, soft swishes.",
+        "trees-swaying-branches": "Short loud swishes are slower and softer; about 2.7 dB quieter.",
+        "water-running-river": "Sloshing removed; steady flow with a low gurgle.",
+        "water-rain-light-rain": "Woven from slivers of real rain with single real drops. No more spikes.",
+        "water-rain-rain-on-leaves": "Woven from slivers of real rain on leaves with single real drops. No more spikes.",
+        "water-rain-dripping": "Real roof drips; each spot keeps its own uneven pace.",
+        "water-shore-waves-on-rocks": "Side effect of shared code, not intended: slightly different splashes.",
+        "water-waterfall-cascades": "Side effect of shared code, not intended: different splashes.",
+        "human-camping-campfire": "Side effect of shared code, not intended: slightly different crackle."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 4,
+      "commit": "cbaaff1",
+      "title": "Groan, boughs and foam",
+      "summary": "Four sounds changed; the rest left alone.",
+      "changes": {
+        "trees-creaking-wood": "Two knocks take turns, evenly, 55 to 200 times a second, so they fuse into a tone. It glides with the sway, catches, rings fixed wood pitches and breaks up into a few last ticks.",
+        "trees-swaying-branches": "Crisp leaf noise mostly removed. Gusts cross six boughs of two trees; each answers in turn and rocks on, with lulls between.",
+        "water-rain-rain-on-leaves": "Heavier drops land with a low thud.",
+        "water-waterfall-waterfall": "Rushes, slaps and foam land at random on top of the roar."
+      },
+      "date": "2026-12-29"
+    }
+  ]
+}

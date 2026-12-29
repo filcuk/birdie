@@ -1,0 +1,7 @@
+# For scripts/judge_sounds.py and scripts/plot_sounds.py
+matplotlib==3.11.2
+numpy==2.6.0
+scipy==1.18.1
+soundfile==0.14.0
+torch==2.6.0
+transformers==4.57.6

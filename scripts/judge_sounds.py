@@ -1,6 +1,6 @@
 """Scores rendered sounds against descriptions and real recordings.
 
-Usage: python scripts/judge_sounds.py <reference-dir> <render-dir> [<render-dir> ...] [--only part,part] [--plot dir]
+Usage: python scripts/judge_sounds.py <reference-dir> <render-dir> [<render-dir> ...] [--only part,part] [--plot dir] [--json file]
 
 Compares renders from scripts/render_sounds.mjs, for example before and after a change:
 - want/bad  closeness of a CLAP audio model's reading to the wanted description, and to
@@ -11,10 +11,15 @@ Compares renders from scripts/render_sounds.mjs, for example before and after a 
 - events    how far short-term peaks stand above the noise in each band (kurtosis of the
             envelope): 0 is steady hiss, higher means distinct drops, crackles or splashes;
             the recordings' middle half is shown beside it
+- spikes    hits per second more than 18 dB above their surroundings, heard as pops or jitter;
+            the highest one in dB follows. Not for calls, which start from silence
+
+--json adds the scores to a file, by render folder name (the sound lab's round number).
 
 Recordings are only measured, never shipped. Needs torch, transformers, scipy, soundfile, matplotlib.
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -88,6 +93,21 @@ def events(x):
         e = e - np.convolve(np.pad(e, k // 2, "edge"), np.ones(k) / k, "valid")
         out.append(((e - e.mean()) ** 3).mean() / (e.std() + 1e-6) ** 3 + 4 * e.std())
     return np.array(out)
+
+
+def spikes(x):
+    """Peaks per second over 18 dB above the half second around them, and the highest."""
+    x = sosfilt(butter(2, 150, "high", fs=SR, output="sos"), x)
+    slots = x[: len(x) // 96 * 96].reshape(-1, 96)
+    around = np.sqrt(np.convolve((slots**2).mean(1), np.ones(250) / 250, "same")) + 1e-6
+    over = 20 * np.log10(np.abs(slots).max(1) / around + 1e-9)
+    starts = (over > 18) & (np.r_[0, over[:-1]] <= 18)
+    return starts.sum() / (len(slots) / 500), over.max()
+
+
+def render(folder, sound):
+    """The WAV or, for a stored round, the OGG."""
+    return next((p for p in (folder / f"{sound}.wav", folder / f"{sound}.ogg") if p.exists()), None)
 
 
 class Clap:
@@ -170,12 +190,14 @@ def main():
     args.add_argument("renders", type=Path, nargs="+")
     args.add_argument("--only", default="")
     args.add_argument("--plot", type=Path)
+    args.add_argument("--json", type=Path)
     a = args.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     clap = Clap()
     only = [p for p in a.only.split(",") if p]
+    scores = {}
     for sound, (kind, want, bad) in SOUNDS.items():
-        found = [(d.name, d / f"{sound}.wav") for d in a.renders if (d / f"{sound}.wav").exists()]
+        found = [(d.name, render(d, sound)) for d in a.renders if render(d, sound)]
         if not found or (only and not any(p in sound for p in only)):
             continue
         refs = references(a.references, kind, clap)
@@ -197,9 +219,16 @@ def main():
         for (name, _), x, v in zip(found, clips, vectors):
             s = text @ v
             line = f"  {name:14} want {s[0]:.2f}  bad {s[1:].max():.2f} {lines[1 + s[1:].argmax()]!r}  margin {s[0] - s[1:].max():+.2f}"
+            score = {"want": s[0], "bad": s[1:].max(), "closest unwanted": lines[1 + s[1:].argmax()], "margin": s[0] - s[1:].max()}
             if refs is not None:
+                score |= {"ref": closeness(v, r) / own, "spec": np.abs(spectrum(x) - typical).mean()}
                 line += f"  ref {closeness(v, r) / own:.2f}  spec {np.abs(spectrum(x) - typical).mean():.1f}"
-            print(line + "  events " + " ".join(f"{e:.1f}" for e in events(x)))
+            line += "  events " + " ".join(f"{e:.1f}" for e in events(x))
+            if sound not in CALLS:
+                score["spikes"], score["highest spike"] = spikes(x)
+                line += f"  spikes {score['spikes']:.2f}/s {score['highest spike']:.0f} dB"
+            print(line)
+            scores.setdefault(name, {})[sound] = {k: w if isinstance(w, str) else round(float(w), 2) for k, w in score.items()}
         if a.plot:
             a.plot.mkdir(parents=True, exist_ok=True)
             examples = []
@@ -208,6 +237,12 @@ def main():
                 file = str(refs["names"][best]).rsplit(":", 1)[0]
                 examples = [(f"recording: {file}", read(a.references / kind / file))]
             plot(a.plot / f"{sound}.png", examples + [(n, c) for (n, _), c in zip(found, clips)])
+
+    if a.json:
+        known = json.loads(a.json.read_text(encoding="utf-8")) if a.json.exists() else {}
+        for name, sounds in scores.items():
+            known[name] = known.get(name, {}) | sounds
+        a.json.write_text(json.dumps(known, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 main()

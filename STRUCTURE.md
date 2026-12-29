@@ -11,7 +11,8 @@ src/
 public/         static files copied as is: manifest, icons, bird clips
 design/         icon source and preview
 scripts/        icon generation and clip preparation
-input/          original recordings and clip review page (gitignored)
+lab/            sound lab: rounds of sound work, feedback and notes for agents
+input/          original recordings clip review page and lab audio (gitignored)
 ```
 
 Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web Audio calls live only in `src/audio/engine.ts` and `src/audio/media-session.ts`.
@@ -70,5 +71,10 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `scripts/icons.mjs`: renders `public/` icons from `design/icon.svg`
 - `scripts/prepare_clips.py`: cuts approved recordings into clips
 - `scripts/render_sounds.mjs`, `scripts/judge_sounds.py`: render synthesised sounds to WAV and score them against real recordings
+- `scripts/plot_sounds.py`: spectrograms above each other; `scripts/requirements-sound.txt`: packages for both Python sound tools
+- `lab/index.html`, `lab/serve.mjs`: the portal for listening and rating, and its local server
+- `lab/round.mjs`: renders a round and finds which sounds changed
+- `lab/rounds.json`, `lab/feedback.json`, `lab/scores.json`: what changed, what the listener said, the scores
+- `lab/NOTES.md`: method, lessons and next steps for agents
 - `.github/workflows/deploy.yml`: manual GitHub Pages deploy
 - `TODO.md`: ideas after v1

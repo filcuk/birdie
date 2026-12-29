@@ -1,0 +1,183 @@
+{
+  "0": {
+    "note": "",
+    "sounds": {
+      "human-camping-campfire": {
+        "note": "maybe 10 years ago in an 8-bit game"
+      },
+      "trees-rustling-leaves": {
+        "note": "not bad actually, though it could use option to have more depth"
+      },
+      "trees-swaying-branches": {
+        "note": "sound more like if I was underwater"
+      },
+      "trees-creaking-wood": {
+        "note": "barely audible and doesn't really follow reality, it's more of a single crack at a time, whilst a swaying tree would creak in like a longer bell curve, and sometimes sway back again when the wind gust subsides"
+      },
+      "wind-breeze": {
+        "note": "ok"
+      },
+      "wind-gusts": {
+        "note": "ok"
+      },
+      "wind-whistling": {
+        "note": "ok"
+      },
+      "wind-howling": {
+        "note": "sounds very 'synthetic' (though it's not terrible)"
+      },
+      "water-running-rushing-stream": {
+        "note": "ok, though it sometimes devolves into a barely discernible white noise rather than distinct gushing and splashes, though it sounds more like a river - could add river then stream as new and make it a lot more gentle"
+      },
+      "water-running-trickle": {
+        "note": "actually sounds more like a stream, but it's too 'drippy'"
+      },
+      "water-running-babbling-brook": {
+        "note": "ok, not enough babbling I think and similar issue where it's too much like white noise without distinct water features"
+      },
+      "water-shore-lapping-waves": {
+        "note": "good; maybe another variant where waves break over rocks?"
+      },
+      "water-rain-light-rain": {
+        "note": "sounds more like radio noise, not good"
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "not terrible, but also lacks distinct drops and is closer to noise because of that (like when a drop hits a leaf there's a gunk and then splunk)"
+      },
+      "water-rain-dripping": {
+        "note": "needs to be remade to not sound like dripping in a basement, but more like when the rain is falling off a roof"
+      },
+      "water-waterfall-waterfall": {
+        "note": "not bad; maybe add many small waterfalls"
+      }
+    }
+  },
+  "1": {
+    "note": "",
+    "sounds": {
+      "trees-creaking-wood": {
+        "note": "sounds like plastic tearing, though even if the sound sucks, the 'setup' is a lot better, where it starts with creaking as it bends one way, then creaks a little as it returns"
+      },
+      "trees-rustling-leaves": {
+        "note": "sounds like rustling plastic bag"
+      },
+      "water-running-stream": {
+        "note": "so much better! but the 'trickling' is a bit too much and overpowering"
+      },
+      "water-running-river": {
+        "note": "seems to use the same stream base with sloshing added, but it's not working"
+      },
+      "water-running-babbling-brook": {
+        "note": "like an extreme of stream; if the current stream was babbling brook and the stream trickling was toned way down it would work"
+      },
+      "water-running-trickle": {
+        "note": "has these high noise patterns like there's grain on the gramophone player, it's not good, also the variance is too 'wild', unrealistic"
+      },
+      "water-rain-light-rain": {
+        "note": "still terrible, sounds like radio noise more than any water"
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "composed much better, though it suffers from the rain not sounding like rain"
+      },
+      "water-rain-dripping": {
+        "note": "composed well, but it feels like we're using square/clipped waveform, it's terribly 'electronic' and lacking in depth"
+      },
+      "water-shore-lapping-waves": {
+        "note": "really good",
+        "done": true
+      },
+      "water-shore-waves-on-rocks": {
+        "note": "would be great but there's this 'stream'/trickle background that doesn't belong"
+      },
+      "water-waterfall-waterfall": {
+        "note": "great"
+      },
+      "water-waterfall-cascades": {
+        "note": "well composed, though again they sound like they use the stream as base and suffer from its issues"
+      }
+    }
+  },
+  "2": {
+    "note": "I don't want to loop recordings, that's my only point. I want to either have perfect sounds to orchestrate as I want (works great with bird calls) or we can use real sounds to improve our synths, but not loops.",
+    "sounds": {
+      "trees-rustling-leaves": {
+        "note": "a TON better, though I hear occasional spikes/jitters that don't sound natural"
+      },
+      "trees-deep-canopy": {
+        "note": "conceptually great, but it almost sounds like dull rain, which doesn't make sense - the 'flapping' needs to be made better (to leaves/branches) or removed"
+      },
+      "trees-swaying-branches": {
+        "note": "much better with the same spike/jitter issue"
+      },
+      "trees-creaking-wood": {
+        "note": "too triangular/spiky. creak is a continuous sound, this is like many peaks, it needs a bass base connecting those peaks into continuous wave"
+      },
+      "water-shore-waves-on-rocks": {
+        "note": "Miles better! Amazing",
+        "done": true
+      },
+      "water-rain-light-rain": {
+        "note": "extremely noisy, my speakers are popping, bad - same seems to affect all rain sounds"
+      },
+      "water-waterfall-cascades": {
+        "note": "miles better"
+      },
+      "water-running-stream": {
+        "note": "good!",
+        "done": true
+      },
+      "water-running-river": {
+        "note": "too much sloshing"
+      },
+      "water-running-trickle": {
+        "note": "perfect",
+        "done": true
+      },
+      "water-running-babbling-brook": {
+        "note": "great",
+        "done": true
+      }
+    }
+  },
+  "3": {
+    "note": "",
+    "sounds": {
+      "water-rain-light-rain": {
+        "note": "light-years better"
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "very good, missing a bit of impact"
+      },
+      "water-rain-dripping": {
+        "note": "good",
+        "done": true
+      },
+      "water-waterfall-waterfall": {
+        "note": "could use a bit of foaming/splashing, it's too 'samey'"
+      },
+      "trees-rustling-leaves": {
+        "note": "massive improvement"
+      },
+      "trees-deep-canopy": {
+        "note": "interesting, I don't hate it, not sure yet"
+      },
+      "trees-swaying-branches": {
+        "note": "needs refining, it's like multiple people rustling plastic bags, stage too simple"
+      },
+      "trees-creaking-wood": {
+        "note": "step in the right direction, though it still sounds more like 'skittering feet' than groaning wood"
+      }
+    }
+  },
+  "4": {
+    "note": "",
+    "sounds": {
+      "trees-creaking-wood": {
+        "note": "now sounds like a creature, that is terrifying! Maybe if you adjust it enough though, the concept is there."
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "excellent improvement"
+      }
+    }
+  }
+}
