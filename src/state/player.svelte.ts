@@ -430,7 +430,17 @@ export class Player {
 
 export const player = new Player();
 
-// Reusing the old player across reloads would keep running stale code, so stop
-// it instead. Playback stops when this module or the engine changes; edits to
-// components alone leave it playing.
-import.meta.hot?.dispose(() => player.dispose());
+// Hot reload during development: when this module or anything it imports changes, a new
+// player is made and the components switch to it. Vite does not call `hot.dispose` here
+// (only for modules that accept updates themselves), so the new player finds the old
+// one in `hot.data`, stops it, and carries on playing if it was.
+if (import.meta.hot) {
+  const old = import.meta.hot.data.player as Player | undefined;
+  import.meta.hot.data.player = player;
+  if (old) {
+    const { playing, autoPaused } = old;
+    old.dispose();
+    if (playing) void player.toggle();
+    else player.autoPaused = autoPaused;
+  }
+}

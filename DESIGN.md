@@ -45,7 +45,7 @@ Decisions to respect when contributing.
 ## Player
 
 - There is exactly one engine, owned by `player` in `src/state/player.svelte.ts`. It lives in a module, not a component, so re-created components still see what is actually playing. Components never create engines.
-- On hot reload of the player or engine module, the old player is disposed (audio stops) and a fresh one starts, so stale code never keeps running.
+- On hot reload of the player or anything it imports, the new player stops the old one and carries on playing if it was, so stale code never keeps running and the page stays connected to the sound. It finds the old one through `import.meta.hot.data`; Vite does not call `hot.dispose` for a module that only its importers accept.
 
 ## Recordings
 
