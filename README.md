@@ -7,16 +7,16 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 ## Using it
 
 1. Open the app and pick a mode: **Forest** (birdsong, breeze and leaves), **Pond** (a gentle stream, frogs and a few birds), **Meadow** (insects and hedge birds), **Rainy day**, **Windy wood** (gusts, leaves and creaking trees) or **Campfire** (a fire, a trickle of water and frogs).
-2. Press **Play** and set the volume. These controls stay at the top of the screen as you scroll.
+2. Press **Play** and set the volume. These controls stay at the bottom of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 
 To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything.
 - Each tile in a card is one voice, with its buttons. Calls (a robin's song, a frog's croak) can be off, low, mid or high, which sets how often they come. Continuous sounds (breeze, a stream) are off or on.
-- Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** at the top to hear everything again.
+- Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** above the Play button to hear everything again.
 - Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Untick **Follow …** on a card to let its sounds go their own way.
-- **Rearrange** lets you drag the cards into another order by their handles. Press **Done** when finished.
+- **Rearrange** hides what is inside the cards so you can drag them into another order by their handles, across columns too. Press **Done** when finished.
 - **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.
 - Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back.
 - **Save mix** keeps the current mix under a name; it then appears next to the modes. After changing a saved mix, **Save changes** updates it and **Save as new** keeps both. A saved mix can be renamed or deleted while it is selected.

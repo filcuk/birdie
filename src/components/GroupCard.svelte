@@ -1,3 +1,11 @@
+<script module lang="ts">
+  /** Row height of the grid the cards sit in (GroupList), and the gap below a card, in pixels. */
+  const UNIT = 4;
+  const GAP = 8;
+  /** Grid rows a card of this height spans, so cards pack into columns without lining up. */
+  export const rowSpan = (height: number) => Math.ceil((height + GAP) / UNIT);
+</script>
+
 <script lang="ts">
   // One group in the mix: a single volume, and a module per voice (channel). Modules
   // slot into a grid like devices in a rack: beds are one unit high, calls two.
@@ -6,7 +14,8 @@
   import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
 
-  let { group }: { group: GroupState } = $props();
+  /** `height` is bound by GroupList, so Rearrange can keep each card's shape. */
+  let { group, height = $bindable() }: { group: GroupState; height?: number } = $props();
 
   const catalogue = $derived(GROUPS_BY_ID.get(group.group)!);
   const category = $derived(CATEGORIES.find((c) => c.id === catalogue.category)!);
@@ -16,22 +25,18 @@
   const leaders = $derived(groupLeaders(player.groups, group));
   const later = $derived(catalogue.voices.filter((v) => !player.canPlay(v.id)).map((v) => v.name));
 
-  /** Row height of the grid the cards sit in (GroupList), and the gap below a card, in pixels. */
-  const UNIT = 4;
-  const GAP = 8;
-  let height = $state(0);
 </script>
 
 <li
   class={['group', { active: player.isGroupActive(group.id) }]}
-  style="--cat: var(--cat-{catalogue.category}); grid-row: span {Math.ceil((height + GAP) / UNIT)}"
+  style="--cat: var(--cat-{catalogue.category}); grid-row: span {rowSpan(height ?? 0)}"
   bind:offsetHeight={height}
 >
   <div class="head">
     <span class="swatch" aria-hidden="true"></span>
     <span class="names">
-      {#if showCategory}<span class="category">{category.name}</span>{/if}
-      <span class="name">{label}</span>
+      {#if showCategory}<span class="category" title={category.name}>{category.name}</span>{/if}
+      <span class="name" title={label}>{label}</span>
     </span>
     <label class={['level', { muted: group.muted }]}>
       <span class="visually-hidden">Volume for {label}</span>
@@ -91,11 +96,11 @@
       disabled={!on}
       aria-pressed={soloed}
       aria-label="Play only {label} {name}"
-      title="Play only this"
+      title="Play only {name}"
       onclick={() => player.toggleSolo(key)}
     >
       <span class="dot" aria-hidden="true"></span>
-      {name}
+      <span class="channel-label">{name}</span>
     </button>
     {#if kind === 'call'}
       <div class="segments" role="radiogroup" aria-label="How often: {label} {name}">
@@ -169,6 +174,15 @@
     min-width: 0;
     line-height: 1.15;
   }
+  /* Labels stay on one line and end in an ellipsis, so every card head is the same height. */
+  .category,
+  .name,
+  .channel-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .category {
     font-size: 0.7rem;
     color: var(--text-secondary);
@@ -176,7 +190,6 @@
   .name {
     font-size: 0.95rem;
     font-weight: 600;
-    overflow-wrap: anywhere;
   }
   .remove {
     width: 2rem;
