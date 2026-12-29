@@ -1,0 +1,167 @@
+{
+  "birds-blackbird-song": {
+    "files": [
+      "sounds/birds-blackbird-song/1.ogg",
+      "sounds/birds-blackbird-song/2.ogg",
+      "sounds/birds-blackbird-song/3.ogg",
+      "sounds/birds-blackbird-song/4.ogg",
+      "sounds/birds-blackbird-song/5.ogg",
+      "sounds/birds-blackbird-song/6.ogg",
+      "sounds/birds-blackbird-song/7.ogg",
+      "sounds/birds-blackbird-song/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "richwise",
+        "source": "https://freesound.org/people/richwise/sounds/811988/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-blackbird-chirp": {
+    "files": [
+      "sounds/birds-blackbird-chirp/1.ogg",
+      "sounds/birds-blackbird-chirp/2.ogg",
+      "sounds/birds-blackbird-chirp/3.ogg",
+      "sounds/birds-blackbird-chirp/4.ogg",
+      "sounds/birds-blackbird-chirp/5.ogg",
+      "sounds/birds-blackbird-chirp/6.ogg",
+      "sounds/birds-blackbird-chirp/7.ogg",
+      "sounds/birds-blackbird-chirp/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "claraluzia",
+        "source": "https://freesound.org/people/claraluzia/sounds/751139/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-robin-song": {
+    "files": [
+      "sounds/birds-robin-song/1.ogg",
+      "sounds/birds-robin-song/2.ogg",
+      "sounds/birds-robin-song/3.ogg",
+      "sounds/birds-robin-song/4.ogg",
+      "sounds/birds-robin-song/5.ogg",
+      "sounds/birds-robin-song/6.ogg",
+      "sounds/birds-robin-song/7.ogg",
+      "sounds/birds-robin-song/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "Sacha.Julien",
+        "source": "https://freesound.org/people/Sacha.Julien/sounds/725331/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-robin-chirp": {
+    "files": [
+      "sounds/birds-robin-chirp/1.ogg",
+      "sounds/birds-robin-chirp/2.ogg",
+      "sounds/birds-robin-chirp/3.ogg",
+      "sounds/birds-robin-chirp/4.ogg",
+      "sounds/birds-robin-chirp/5.ogg",
+      "sounds/birds-robin-chirp/6.ogg",
+      "sounds/birds-robin-chirp/7.ogg",
+      "sounds/birds-robin-chirp/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "inchadney",
+        "source": "https://freesound.org/people/inchadney/sounds/165527/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-great-tit-song": {
+    "files": [
+      "sounds/birds-great-tit-song/1.ogg",
+      "sounds/birds-great-tit-song/2.ogg",
+      "sounds/birds-great-tit-song/3.ogg",
+      "sounds/birds-great-tit-song/4.ogg",
+      "sounds/birds-great-tit-song/5.ogg",
+      "sounds/birds-great-tit-song/6.ogg",
+      "sounds/birds-great-tit-song/7.ogg",
+      "sounds/birds-great-tit-song/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "pulswelle",
+        "source": "https://freesound.org/people/pulswelle/sounds/346066/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-chaffinch-song": {
+    "files": [
+      "sounds/birds-chaffinch-song/1.ogg",
+      "sounds/birds-chaffinch-song/2.ogg",
+      "sounds/birds-chaffinch-song/3.ogg",
+      "sounds/birds-chaffinch-song/4.ogg",
+      "sounds/birds-chaffinch-song/5.ogg",
+      "sounds/birds-chaffinch-song/6.ogg",
+      "sounds/birds-chaffinch-song/7.ogg",
+      "sounds/birds-chaffinch-song/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "straget",
+        "source": "https://freesound.org/people/straget/sounds/423701/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-wren-song": {
+    "files": [
+      "sounds/birds-wren-song/1.ogg",
+      "sounds/birds-wren-song/2.ogg",
+      "sounds/birds-wren-song/3.ogg",
+      "sounds/birds-wren-song/4.ogg",
+      "sounds/birds-wren-song/5.ogg"
+    ],
+    "credits": [
+      {
+        "author": "Sacha.Julien",
+        "source": "https://freesound.org/people/Sacha.Julien/sounds/734533/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-wren-chirp": {
+    "files": [
+      "sounds/birds-wren-chirp/1.ogg",
+      "sounds/birds-wren-chirp/2.ogg",
+      "sounds/birds-wren-chirp/3.ogg",
+      "sounds/birds-wren-chirp/4.ogg",
+      "sounds/birds-wren-chirp/5.ogg",
+      "sounds/birds-wren-chirp/6.ogg",
+      "sounds/birds-wren-chirp/7.ogg",
+      "sounds/birds-wren-chirp/8.ogg"
+    ],
+    "credits": [
+      {
+        "author": "newtad1",
+        "source": "https://freesound.org/people/newtad1/sounds/836392/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-woodpecker-drumming": {
+    "files": [
+      "sounds/birds-woodpecker-drumming/1.ogg",
+      "sounds/birds-woodpecker-drumming/2.ogg",
+      "sounds/birds-woodpecker-drumming/3.ogg",
+      "sounds/birds-woodpecker-drumming/4.ogg",
+      "sounds/birds-woodpecker-drumming/5.ogg"
+    ],
+    "credits": [
+      {
+        "author": "naturenotesuk",
+        "source": "https://freesound.org/people/naturenotesuk/sounds/428146/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  }
+}

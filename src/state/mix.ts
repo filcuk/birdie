@@ -42,8 +42,8 @@ export const DEFAULT_MIX: MixState = {
   channels: [
     { voice: 'wind-breeze', level: 40, frequency: 'moderate' },
     { voice: 'trees-rustling-leaves', level: 30, frequency: 'moderate' },
-    { voice: 'birds-blackbird-chirp', level: 60, frequency: 'moderate' },
-    { voice: 'birds-robin-chirp', level: 50, frequency: 'low' },
+    { voice: 'birds-blackbird-song', level: 60, frequency: 'moderate' },
+    { voice: 'birds-robin-song', level: 50, frequency: 'low' },
   ],
 };
 

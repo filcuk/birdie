@@ -27,6 +27,17 @@ describe('catalogue', () => {
     }
   });
 
+  it('credits every recording, with CC0 or CC BY licences only', () => {
+    for (const s of SOUNDS) {
+      if (s.type !== 'call' || !s.files.length) continue;
+      expect(s.credits.length, s.id).toBeGreaterThan(0);
+      for (const c of s.credits) {
+        expect(c.licence, s.id).toMatch(/^CC(0| BY) /);
+        expect(c.source, s.id).toMatch(/^https:\/\//);
+      }
+    }
+  });
+
   it('default mix uses playable voices', () => {
     const playable = new Set(SOUNDS.map((s) => s.id));
     for (const c of DEFAULT_MIX.channels) expect(playable.has(c.voice), c.voice).toBe(true);

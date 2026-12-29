@@ -55,10 +55,23 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (frogs, bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
 - `src/data/catalogue.ts`: categories and every voice the user can add
 - `src/data/sounds.ts`: engine definitions for playable voices: synthesis settings, recording files and credits
+- `src/data/recordings.json`: generated list of bird clips and credits; do not edit by hand
+- `scripts/prepare_clips.py`: cuts approved recordings into clips (see Recordings below)
+- `public/sounds/<voice>/`: generated clips (mono Opus)
 - `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
 - `src/state/player.svelte.ts`: the app-wide player store (engine plus reactive mix state)
 - `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow`, `VoicePicker`
 
+## Recordings
+
+1. Propose recordings with link, author and licence (CC0 or CC BY only); wait for approval.
+2. The user downloads the originals into `input/` (gitignored; Freesound needs a login).
+3. Add a `Source` entry in `scripts/prepare_clips.py` (voice ID, file, mode `song` / `call` / `drum`, author, URL, licence).
+4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes clips, `src/data/recordings.json` and `input/review.html`.
+5. The user listens in `input/review.html`; bad clips go into that source's `exclude` list by start time, then rerun.
+
+`drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between the knocks is mostly dropped.
+
 ## Current state
 
-First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak, and stand-in chirps for five bird species. Still to come: bird recordings, modes (preset channel sets) and credits.
+First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Still to come: modes (preset channel sets) and credits.

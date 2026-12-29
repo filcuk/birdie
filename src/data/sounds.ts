@@ -1,12 +1,13 @@
 // Engine definitions for the voices that can play today. IDs match `VOICES`
-// in catalogue.ts. Beds and frogs are synthesised; birds use recordings once
-// approved, and until then a simple synthesised chirp stands in.
+// in catalogue.ts. Beds and frogs are synthesised. Birds use approved
+// recordings (recordings.json); voices without one get a synthesised chirp.
 
 import type { CallTiming } from '../audio/curves';
 import type { DriftSpec } from '../audio/modulation';
 import type { BedGenerator } from '../synth/beds';
 import type { CallGenerator } from '../synth/calls';
 import type { CategoryId } from './catalogue';
+import recordings from './recordings.json';
 
 export interface Credit {
   author: string;
@@ -40,11 +41,35 @@ export interface CallSound {
 
 export type Sound = BedSound | CallSound;
 
+/** Average gaps between calls (slider at full / just above zero) by kind of bird sound. */
+const BIRD_TIMING: Record<string, CallTiming> = {
+  chirp: { busiestGap: 4, quietestGap: 60 },
+  song: { busiestGap: 6, quietestGap: 90 },
+  drumming: { busiestGap: 10, quietestGap: 120 },
+};
+
+const birdTiming = (id: string) =>
+  BIRD_TIMING[id.split('-').at(-1)!] ?? BIRD_TIMING.chirp;
+
+/** Bird voices with approved recordings, written by `scripts/prepare_clips.py`. */
+const recorded: CallSound[] = Object.entries(recordings as Record<string, { files: string[]; credits: Credit[] }>).map(
+  ([id, r]) => ({
+    id,
+    category: 'birds',
+    type: 'call',
+    timing: birdTiming(id),
+    files: r.files,
+    credits: r.credits,
+    generator: { kind: 'chirp', baseFreq: 3000 },
+  }),
+);
+
+/** Synthesised chirp for bird voices that have no recording yet. */
 const birdStandIn = (id: string, baseFreq: number): CallSound => ({
   id,
   category: 'birds',
   type: 'call',
-  timing: { busiestGap: 4, quietestGap: 60 },
+  timing: BIRD_TIMING.chirp,
   files: [],
   credits: [],
   generator: { kind: 'chirp', baseFreq },
@@ -88,11 +113,9 @@ export const SOUNDS: Sound[] = [
       level: { range: [0.8, 1], seconds: [4, 12] },
     },
   },
-  birdStandIn('birds-blackbird-chirp', 2200),
-  birdStandIn('birds-robin-chirp', 3400),
+  ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),
-  birdStandIn('birds-wren-chirp', 5200),
   {
     id: 'frogs-croak',
     category: 'frogs',
