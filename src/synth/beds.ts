@@ -7,7 +7,7 @@ import { fire } from './fire';
 import type { Material } from './material';
 import { Texture } from './texture';
 import { between, brownNoise, crossfadeLoop, limit, pinkNoise, seededRng, whiteNoise, type Rng } from './util';
-import { brook, cascades, leafRain, lightRain, river, rockWaves, stream, trickle } from './water';
+import { brook, cascades, leafRain, lightRain, river, rockWaves, stream, trickle, waterfall } from './water';
 
 type Make = (n: number, rng: Rng) => Float32Array;
 
@@ -35,7 +35,7 @@ const RECIPES = {
   brook: { seconds: 40, level: -19, build: brook },
   waves: { seconds: 60, level: -20.2, noise: waves },
   'rock-waves': { seconds: 60, level: -20, build: rockWaves },
-  waterfall: { seconds: 30, level: -15.4, noise: () => waterfall },
+  waterfall: { seconds: 60, level: -16, build: waterfall },
   cascades: { seconds: 40, level: -18, build: cascades },
   rain: { seconds: 60, level: -23, build: lightRain },
   'rain-leaves': { seconds: 60, level: -23, build: leafRain },
@@ -147,15 +147,6 @@ function waves(sr: number, rng: Rng): Make {
     for (let i = 0; i < n; i++) body[i] = body[i] * (0.2 + bodyEnv[i]) + hiss[i] * (0.04 + 0.4 * washEnv[i]);
     return body;
   };
-}
-
-/** Falling water: dense, bright and steady. */
-function waterfall(n: number, rng: Rng): Float32Array {
-  const out = pinkNoise(n, rng);
-  const brown = brownNoise(n, rng);
-  const white = whiteNoise(n, rng);
-  for (let i = 0; i < n; i++) out[i] += 0.5 * brown[i] + 0.08 * white[i];
-  return out;
 }
 
 export function bedSamples(generator: BedGenerator, sampleRate: number, seed: number, material: Material = {}): Float32Array[] {

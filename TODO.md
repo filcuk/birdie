@@ -8,7 +8,7 @@ Ideas for after v1. Not scheduled.
 - Recordings for woodpecker call, great tit and chaffinch calls, and frog trill, ticking and shriek.
 - Sounds for the voices marked "coming later" (crickets, cicadas, falling leaves, …).
 - Recordings for human-made city traffic, distant voices, church bells and train passing. A first CC0 search on Freesound found little that is long and clean; candidates to check: [city ambience, distant traffic](https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/) (has station announcements), [distant train passing](https://freesound.org/people/FunWithSound/sounds/593082/) (taken from a video, check its source).
-- Better synthesis: layered gusts; lapping waves and waterfall from single events, like the other water.
+- Better synthesis: layered gusts; lapping waves from single events, like the other water.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.
 - Sleep timer.
 - Better iOS support.

@@ -178,10 +178,11 @@ export function lightRain(t: Texture, material: Material) {
   }
 }
 
-/** One drop on a leaf, then what rolls off it lands lower down. */
+/** One drop on a leaf, then what rolls off it lands lower down. Heavy drops also knock the leaf itself. */
 function leafDrop(t: Texture, drops: Piece, at: number, level: number, pan: number) {
   const { rng } = t;
   t.hit(drops, { at, which: rng(), level, rate: between(rng, 0.8, 1.4), pan });
+  if (level > 0.7) t.hit(drops, { at, which: between(rng, 0.3, 1), level: level * 0.9, rate: between(rng, 0.42, 0.62), pan });
   if (rng() < 0.4) {
     const later = at + between(rng, 0.08, 0.22);
     t.hit(drops, { at: later, which: rng(), level: level * between(rng, 0.25, 0.5), rate: between(rng, 0.6, 0.85), pan: pan + between(rng, -0.15, 0.15) });
@@ -195,7 +196,30 @@ export function leafRain(t: Texture, material: Material) {
   t.weave(piece(material, 'leaf-rain-air'), t.curve((_, b) => 0.6 + 0.3 * density(b)));
   t.weave(piece(material, 'rain-air'), t.curve((_, b) => 0.3 + 0.2 * density(b)));
   const drops = piece(material, 'leaf-drops');
-  for (const at of t.times(14, t.curve((_, b) => 0.35 + 0.65 * density(b)))) {
-    leafDrop(t, drops, at, 0.95 * natural(rng, 0.2, 2), between(rng, -0.85, 0.85));
+  for (const at of t.times(17, t.curve((_, b) => 0.35 + 0.65 * density(b)))) {
+    leafDrop(t, drops, at, 1.25 * natural(rng, 0.2, 1.8), between(rng, -0.85, 0.85));
   }
+}
+
+/**
+ * A waterfall: the steady roar of falling water, with sheets of it slapping into the pool
+ * here and there, the pool churning under them and foam washing up and settling.
+ */
+export function waterfall(t: Texture) {
+  const { rng } = t;
+  const flow = t.wander([1.5, 5]);
+  t.layer({ filter: 'low', hz: 12000, gain: t.curve((_, b) => 0.62 + 0.12 * flow(b)) });
+  t.layer({ noise: 'brown', filter: 'low', hz: 900, gain: t.curve((_, b) => 0.34 + 0.12 * flow(b)) });
+  for (const [hz, pan] of [[320, -0.45], [560, 0.5], [900, 0], [1500, -0.8], [2300, 0.8]]) {
+    const surge = rush(t, hz, 0.42, pan, { q: 0.7, depth: 0.8, gap: [0.25, 1.4] });
+    for (const at of t.times(1.6, surge)) {
+      const size = natural(rng, 0.3, 1.8);
+      const side = pan + between(rng, -0.25, 0.25);
+      slap(t, at, 1.3 * size, hz * between(rng, 0.9, 1.7), side);
+      // Foam thrown up by it, hissing out.
+      if (size > 0.4) t.grain({ at: at + 0.05, level: 0.6 * size, hz: between(rng, 3200, 6000), q: 0.5, attack: between(rng, 0.05, 0.12), decay: between(rng, 0.2, 0.5), pan: side });
+    }
+  }
+  for (const pan of [-0.5, 0.15, 0.6]) babble(t, { pan, hz: [260, 1100], perSecond: 60, level: 0.3, gap: [0.15, 0.8], shape: 1.3, rarity: 1.8 });
+  t.space(0.12, 0.4, 3500);
 }

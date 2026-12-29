@@ -26,7 +26,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/synth
 
-- `beds.ts`: list of beds with loop length and loudness, and the ones that are plain shaped noise (breeze, whistling, lapping waves, waterfall)
+- `beds.ts`: list of beds with loop length and loudness, and the ones that are plain shaped noise (breeze, whistling, lapping waves)
 - `texture.ts`: the stereo loop the other beds are built on: noise layers, bubbles, short bursts, slow curves
 - `water.ts`, `air.ts`, `fire.ts`: running water, shore, rain and cascades; howling and trees; campfire
 - `calls.ts`: dripping, bird stand-in chirps
