@@ -1,7 +1,9 @@
-// Sounds decoded for the viewer, and their spectrograms, kept while they are likely to be used again.
+// Sounds decoded for the viewer, with their spectrograms and the critic's measurements, kept while
+// they are likely to be used again.
 
+import { SR, type Analysis } from './critic';
 import { loudness, mono, summary, type FreqScale, type Spectrogram, type Summary } from './dsp';
-import type { SpectrumRequest } from './spectrum.worker';
+import type { WorkerRequest } from './analysis.worker';
 
 export interface Track {
   url: string;
@@ -55,35 +57,71 @@ export const forgetTracks = () => tracks.clear();
 
 let worker: Worker | null = null;
 let nextId = 0;
-const pending = new Map<number, { resolve: (spec: Spectrogram) => void; reject: (error: Error) => void }>();
-const spectra = new WeakMap<Track, Map<FreqScale, Promise<Spectrogram>>>();
+const pending = new Map<number, { resolve: (result: never) => void; reject: (error: Error) => void }>();
 
-function spectrumWorker(): Worker {
-  if (worker) return worker;
-  worker = new Worker(new URL('./spectrum.worker.ts', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data }: MessageEvent<{ id: number; spec: Spectrogram }>) => {
-    pending.get(data.id)?.resolve(data.spec);
-    pending.delete(data.id);
-  };
-  worker.onerror = () => {
-    for (const { reject } of pending.values()) reject(new Error('The spectrogram could not be worked out'));
-    pending.clear();
-    worker = null;
-  };
-  return worker;
+type Job = WorkerRequest extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
+
+function ask<T>(job: Job): Promise<T> {
+  if (!worker) {
+    worker = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<{ id: number; result: never }>) => {
+      pending.get(data.id)?.resolve(data.result);
+      pending.delete(data.id);
+    };
+    worker.onerror = () => {
+      for (const { reject } of pending.values()) reject(new Error('The worker failed'));
+      pending.clear();
+      worker = null;
+    };
+  }
+  const id = nextId++;
+  const promise = new Promise<T>((resolve, reject) => pending.set(id, { resolve: resolve as (result: never) => void, reject }));
+  worker.postMessage({ id, ...job } as WorkerRequest);
+  return promise;
 }
+
+const spectra = new WeakMap<Track, Map<FreqScale, Promise<Spectrogram>>>();
 
 export function spectrumOf(track: Track, scale: FreqScale): Promise<Spectrogram> {
   const byScale = spectra.get(track) ?? new Map<FreqScale, Promise<Spectrogram>>();
   spectra.set(track, byScale);
   let spec = byScale.get(scale);
   if (!spec) {
-    const id = nextId++;
-    spec = new Promise<Spectrogram>((resolve, reject) => pending.set(id, { resolve, reject }));
+    spec = ask<Spectrogram>({ type: 'spectrum', samples: track.samples, sampleRate: track.sampleRate, scale });
     spec.catch(() => byScale.delete(scale));
     byScale.set(scale, spec);
-    const request: SpectrumRequest = { id, samples: track.samples, sampleRate: track.sampleRate, scale };
-    spectrumWorker().postMessage(request);
   }
   return spec;
+}
+
+/** The sound at the critic's 48 kHz. */
+async function at48k(track: Track): Promise<Float32Array> {
+  if (track.sampleRate === SR) return track.samples;
+  const offline = new OfflineAudioContext(1, Math.ceil(track.duration * SR), SR);
+  const source = new AudioBufferSourceNode(offline, { buffer: track.buffer });
+  source.connect(offline.destination);
+  source.start();
+  return (await offline.startRendering()).getChannelData(0);
+}
+
+const analyses = new WeakMap<Track, Map<string, Promise<Analysis>>>();
+
+/**
+ * The critic's checks and the spikes of a sound, or of a stretch of it, and for the whole sound
+ * its measurements over time. Calls get the quiet air noise the critic puts under them.
+ */
+export function analysisOf(track: Track, call: boolean, stretch: [number, number] | null = null, overTime = true): Promise<Analysis> {
+  const byStretch = analyses.get(track) ?? new Map<string, Promise<Analysis>>();
+  analyses.set(track, byStretch);
+  const key = `${call}|${stretch?.join('-') ?? 'whole'}|${overTime}`;
+  let analysis = byStretch.get(key);
+  if (!analysis) {
+    analysis = at48k(track).then((all) => {
+      const checked = stretch ? all.slice(Math.floor(stretch[0] * SR), Math.ceil(stretch[1] * SR)) : all;
+      return ask<Analysis>({ type: 'analysis', checked, call, samples: stretch || !overTime ? null : track.samples, sampleRate: track.sampleRate });
+    });
+    analysis.catch(() => byStretch.delete(key));
+    byStretch.set(key, analysis);
+  }
+  return analysis;
 }

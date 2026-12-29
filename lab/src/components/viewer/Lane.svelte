@@ -38,6 +38,8 @@
     range,
     band,
     showSpec,
+    spikes,
+    onspike,
     onseek,
     onloop,
     onzoom,
@@ -66,6 +68,10 @@
     range: number;
     band: Band;
     showSpec: boolean;
+    /** When the critic's spikes start, once measured. */
+    spikes: number[] | null;
+    /** Jumps to the next spike after the playhead. */
+    onspike: () => void;
     onseek: (seconds: number) => void;
     onloop: (loop: [number, number]) => void;
     onzoom: (factor: number, anchor: number) => void;
@@ -100,6 +106,11 @@
     {#if many && active}<span class="small listening">Listening</span>{/if}
     {#if track && track.duration < duration - 0.05}<span class="small soft">{formatTime(track.duration, 1)} long</span>{/if}
     {#if many && gain !== 0}<span class="small soft">{gain > 0 ? '+' : ''}{formatDb(gain)} to match</span>{/if}
+    {#if spikes}
+      <span class="small">
+        {spikes.length === 1 ? '1 spike' : `${spikes.length} spikes`}{#if spikes.length}, <button class="small" onclick={onspike}>next</button>{/if}
+      </span>
+    {/if}
     {#if onremove}<button class="small" onclick={onremove}>Remove</button>{/if}
   </div>
 
@@ -122,6 +133,7 @@
       {onpan}
       {cursor}
       {onhover}
+      marks={spikes ?? []}
     >
       <WaveCanvas {track} {span} height={wave} scale={waveScale} />
     </Plot>

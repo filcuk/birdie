@@ -217,4 +217,5 @@ def main():
         a.json.write_text(json.dumps(known, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-main()
+if __name__ == "__main__":
+    main()

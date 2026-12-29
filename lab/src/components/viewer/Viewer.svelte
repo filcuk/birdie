@@ -5,11 +5,25 @@
     label: string;
     /** Colour slot, kept while the sound is shown. */
     slot: number;
+    /** Checked as single calls, with air noise under them. */
+    call: boolean;
+    /** The judge's scores, for a version from a round. */
+    score?: Score;
+  }
+
+  export interface ReferenceSet {
+    /** The kind of real recording the sound is measured against. */
+    kind: string;
+    /** The critic's ranges, when it has measured the kind. */
+    ranges: Partial<Record<CheckName, [number, number]>> | null;
+    files: { file: string; url: string }[];
   }
 </script>
 
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { rangesOf, type Analysis, type CheckName, type Measures } from '../../lib/critic';
+  import type { Score } from '../../lib/model';
   import {
     averageSpectrum,
     BANDS,
@@ -32,17 +46,21 @@
   } from '../../lib/dsp';
   import { deck } from '../../lib/deck.svelte';
   import { colours } from '../../lib/theme.svelte';
-  import { loadTrack, spectrumOf, type Track } from '../../lib/tracks';
+  import { analysisOf, loadTrack, spectrumOf, type Track } from '../../lib/tracks';
+  import Checks from './Checks.svelte';
   import Lane from './Lane.svelte';
   import Overview from './Overview.svelte';
   import SpectrumChart, { type SpectrumLine } from './SpectrumChart.svelte';
+  import TimeAxis from './TimeAxis.svelte';
+  import TimeChart, { type TimeLine } from './TimeChart.svelte';
 
   /**
    * Sounds to look at and listen to closely, stacked on one time line: waveforms, spectrograms,
    * loops, bands and speed, switching between them at the same moment, matched in loudness, and
-   * their average spectra on one chart.
+   * their average spectra on one chart; measured over time, and checked as the critic checks
+   * against real recordings.
    */
-  let { sources, onremove }: { sources: LaneSource[]; onremove?: (key: string) => void } = $props();
+  let { sources, reference = null, onremove }: { sources: LaneSource[]; reference?: ReferenceSet | null; onremove?: (key: string) => void } = $props();
 
   const uid = $props.id();
   const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -61,6 +79,11 @@
   let freqScale = $state<FreqScale>('log');
   let range = $state(80);
   let over = $state<'whole' | 'view' | 'loop'>('whole');
+  let analyses = $state.raw<Record<string, Analysis>>({});
+  let checkOver = $state<'whole' | 'loop'>('whole');
+  let loopChecks = $state.raw<Record<string, Measures>>({});
+  let measured = $state.raw<Record<string, Measures>>({});
+  let measuring = $state<number | null>(null);
 
   $effect(() => {
     for (const { key, url } of sources) {
@@ -86,6 +109,47 @@
       }
     }
   });
+
+  // The critic's measurements of each sound, worked out once it is decoded.
+  $effect(() => {
+    for (const { key, call } of sources) {
+      const t = tracks[key];
+      if (!t || untrack(() => analyses[key])) continue;
+      analysisOf(t, call)
+        .then((a) => (analyses = { ...analyses, [key]: a }))
+        .catch(() => (errors = { ...errors, [key]: 'This sound could not be measured.' }));
+    }
+  });
+
+  // Checking the loop measures that stretch alone.
+  $effect(() => {
+    if (checkOver !== 'loop' || !loop) return;
+    const stretch = loop;
+    for (const { key, call } of sources) {
+      const t = tracks[key];
+      const k = `${key}|${stretch.join('-')}`;
+      if (!t || untrack(() => loopChecks[k])) continue;
+      void analysisOf(t, call, stretch).then((a) => (loopChecks = { ...loopChecks, [k]: a.measures }));
+    }
+  });
+
+  /** Measures every real recording of the kind, one after another. */
+  async function measureReferences() {
+    if (!reference || measuring !== null) return;
+    measuring = 0;
+    for (const { file, url } of reference.files) {
+      if (!measured[file]) {
+        try {
+          const a = await analysisOf(await loadTrack(url), false, null, false);
+          measured = { ...measured, [file]: a.measures };
+        } catch {
+          // A recording that cannot be decoded is left out.
+        }
+      }
+      measuring++;
+    }
+    measuring = null;
+  }
 
   const many = $derived(sources.length > 1);
   const loaded = $derived(sources.filter((s) => tracks[s.key]));
@@ -159,6 +223,17 @@
     const pad = (loop[1] - loop[0]) * 0.05;
     span = within({ start: loop[0] - pad, end: loop[1] + pad }, duration);
   }
+  /** The next spike after the playhead, a moment before it, with a few seconds in view. */
+  function nextSpike(key: string) {
+    const times = analyses[key]?.spikes.times ?? [];
+    const at = times.find((t) => t > position + 0.3) ?? times[0];
+    if (at === undefined) return;
+    const length = Math.min(span.end - span.start, 3);
+    span = within({ start: at - length / 2, end: at + length / 2 }, duration);
+    listen(key);
+    deck.seek(Math.max(0, at - 0.3));
+  }
+
   function jumpTo(key: string, at: number) {
     if (at < span.start || at > span.end) span = within({ start: at - (span.end - span.start) / 2, end: at + (span.end - span.start) / 2 }, duration);
     listen(key);
@@ -183,6 +258,29 @@
   const top = $derived(Math.max(...sources.map((s) => (display(s.key) ? levelTop(display(s.key)!) : -Infinity))));
   const gradient = $derived(`linear-gradient(to right, ${colours().spectrum.join(', ')})`);
   const bands = Object.entries(BANDS) as [Band, (typeof BANDS)[Band]][];
+
+  const timeLines = (pick: (a: Analysis) => Float32Array | undefined): TimeLine[] =>
+    sources.flatMap((s) => {
+      const series = analyses[s.key]?.series;
+      const values = series && pick(analyses[s.key]);
+      return series && values ? [{ key: s.key, label: s.label, colour: colour(s.slot), values, step: series.step }] : [];
+    });
+  const loudnessLines = $derived(timeLines((a) => a.series?.loudness));
+  const floorLines = $derived(timeLines((a) => a.series?.floor));
+  const brightnessLines = $derived(timeLines((a) => a.series?.brightness));
+
+  const refMeasures = $derived(reference ? reference.files.filter((f) => measured[f.file]).map((f) => ({ file: f.file, measures: measured[f.file] })) : []);
+  const ranges = $derived(reference?.ranges ?? (refMeasures.length >= 3 ? rangesOf(refMeasures.map((r) => r.measures)) : null));
+  const checkLanes = $derived(
+    sources.map((s, i) => ({
+      key: s.key,
+      label: s.label,
+      colour: colour(s.slot),
+      number: i + 1,
+      score: s.score,
+      measures: checkOver === 'loop' && loop ? (loopChecks[`${s.key}|${loop.join('-')}`] ?? null) : (analyses[s.key]?.measures ?? null),
+    })),
+  );
 
   const stretch = $derived<[number, number]>(over === 'view' ? [span.start, span.end] : over === 'loop' && loop ? loop : [0, Infinity]);
   const spectra = $derived<SpectrumLine[]>(
@@ -278,9 +376,29 @@
       onzoom={zoomBy}
       onpan={panBy}
       onhover={(t) => (cursor = t)}
+      spikes={analyses[s.key]?.spikes.times ?? null}
+      onspike={() => nextSpike(s.key)}
       onremove={many && onremove ? () => onremove(s.key) : undefined}
     />
   {/each}
+
+  <div class="over-time">
+    <h3 class="part">Over time</h3>
+    {#if many}
+      <ul class="key small">
+        {#each sources as s (s.key)}<li><i class="swatch" style:background={colour(s.slot)}></i>{s.label}</li>{/each}
+        <li class="soft">As recorded, not matched.</li>
+      </ul>
+    {/if}
+    {#if loudnessLines.length}
+      {@render chart('Loudness, 400 ms at a time', loudnessLines, (v, d) => `${formatDb(v, d).replace(' dB', '')} LUFS`, false, -70)}
+      {@render chart('Floor: the quietest 10 % of each second, the bed under the events', floorLines, (v, d) => formatDb(v, d), false, -119)}
+      {@render chart('Brightness: the centre of the spectrum, 100 Hz to 12 kHz, over half a second', brightnessLines, formatHz, true, -Infinity, 5)}
+      <TimeAxis {span} />
+    {:else}
+      <p class="soft">Measuring…</p>
+    {/if}
+  </div>
 
   <div class="bar">
     <fieldset class="seg">
@@ -328,6 +446,28 @@
     <p class="soft">Working out the spectra…</p>
   {/if}
 
+  <h3 class="part">Checks against real recordings</h3>
+  <div class="bar">
+    <label class="pick">
+      <span class="small soft">Check</span>
+      <select bind:value={checkOver}>
+        <option value="whole">the whole sound</option>
+        <option value="loop" disabled={!loop}>the loop</option>
+      </select>
+    </label>
+    {#if checkOver === 'loop' && loop}<span class="small soft">{formatTime(loop[0])} to {formatTime(loop[1])}; checks need a few seconds to mean much.</span>{/if}
+  </div>
+  <Checks
+    lanes={checkLanes}
+    kind={reference?.kind}
+    {ranges}
+    from={reference?.ranges ? 'critic' : ranges ? 'here' : null}
+    references={refMeasures}
+    total={reference?.files.length ?? 0}
+    {measuring}
+    onmeasure={measureReferences}
+  />
+
   <h3 class="part">Levels</h3>
   <div class="scroll">
     <table class="small">
@@ -353,6 +493,27 @@
     Click to jump, drag to loop a stretch, Ctrl + scroll or pinch to zoom, Shift + scroll to move along. Keys: Space plays and pauses, + and − zoom, 0 shows the whole sound, Esc stops looping, the arrows move the playhead. Loudness is in LUFS, as broadcasters measure it.
   </p>
 </section>
+
+{#snippet chart(title: string, lines: TimeLine[], format: (v: number, decimals?: number) => string, log: boolean, floor = -Infinity, smooth = 1)}
+  <TimeChart
+    {title}
+    {lines}
+    {format}
+    {log}
+    {floor}
+    {smooth}
+    {span}
+    {duration}
+    {position}
+    {loop}
+    {cursor}
+    onseek={(t) => deck.seek(t)}
+    onloop={(l) => deck.setLoop(l)}
+    onzoom={zoomBy}
+    onpan={panBy}
+    onhover={(t) => (cursor = t)}
+  />
+{/snippet}
 
 {#snippet row(s: LaneSource, t: Track)}
   <tr>
@@ -386,6 +547,22 @@
   .part {
     font-size: 1rem;
     margin-top: 0.8rem;
+  }
+
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Lined up with the lanes' plots. */
+  .over-time {
+    display: grid;
+    gap: 0.3rem;
+    padding-left: calc(0.6rem + 3px);
   }
 
   fieldset {

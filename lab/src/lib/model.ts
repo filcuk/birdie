@@ -70,6 +70,8 @@ export interface LabData {
   notes: string;
   /** Real recordings on this computer, by kind. */
   references: Record<string, string[]>;
+  /** The critic's 10th to 90th percentile of the real recordings, by kind and check. */
+  ranges: Record<string, Record<string, [number, number]>>;
 }
 
 export const latestRound = (data: LabData) => data.rounds.at(-1)!.n;

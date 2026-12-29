@@ -17,6 +17,16 @@ const json = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')
 
 const audioType = (name) => TYPES[name.slice(name.lastIndexOf('.')).toLowerCase()];
 
+/** The critic's ranges of the real recordings per kind, from its caches beside the folders. */
+function ranges() {
+  if (!existsSync(REFERENCE)) return {};
+  return Object.fromEntries(
+    readdirSync(REFERENCE)
+      .filter((f) => f.endsWith('.critic.json'))
+      .map((f) => [f.slice(0, -'.critic.json'.length), json(join(REFERENCE, f)).ranges ?? {}]),
+  );
+}
+
 /** Real recordings by kind: the files directly in each folder of input/reference. */
 function references() {
   if (!existsSync(REFERENCE)) return {};
@@ -43,6 +53,7 @@ function everything() {
     feedback: json(FEEDBACK),
     notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8'),
     references: references(),
+    ranges: ranges(),
   };
 }
 

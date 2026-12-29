@@ -22,6 +22,7 @@
     onpan,
     cursor = null,
     onhover,
+    marks = [],
     children,
   }: {
     label: string;
@@ -39,6 +40,8 @@
     /** Where the pointer is over any chart in the stack. */
     cursor?: number | null;
     onhover?: (seconds: number | null) => void;
+    /** Moments to point out along the top, such as spikes. */
+    marks?: number[];
     children: Snippet;
   } = $props();
 
@@ -130,6 +133,9 @@
   onkeydown={key}
 >
   {@render children()}
+  {#each marks as t, i (i)}
+    {#if t >= span.start && t <= span.end}<div class="mark" style:left={left(t)}></div>{/if}
+  {/each}
   {#if shown}
     <div class="loop" style:left={left(shown[0])} style:width={`${xOf(span, shown[1], width) - xOf(span, shown[0], width)}px`}></div>
   {/if}
@@ -163,6 +169,17 @@
     bottom: 0;
     background: color-mix(in srgb, var(--text) 10%, transparent);
     border-inline: 1px solid var(--soft);
+    pointer-events: none;
+  }
+
+  .mark {
+    position: absolute;
+    top: 0;
+    width: 0;
+    height: 0;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top: 8px solid var(--warn);
     pointer-events: none;
   }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import FeedbackForm from '../components/FeedbackForm.svelte';
-  import Viewer, { type LaneSource } from '../components/viewer/Viewer.svelte';
+  import Viewer, { type LaneSource, type ReferenceSet } from '../components/viewer/Viewer.svelte';
+  import { CALLS, type CheckName } from '../lib/critic';
   import { lab } from '../lib/lab.svelte';
   import { assignSlots, MAX_SOURCES, roundOf, sourceKey, sourceLabel, sourceUrl, usableSources, versionsOf, type Source } from '../lib/model';
   import { href } from '../lib/route';
@@ -19,7 +20,23 @@
   let slots = new Map<string, number>();
   const lanes = $derived.by<LaneSource[]>(() => {
     slots = assignSlots(slots, keys);
-    return shown.map((s) => ({ key: sourceKey(s), url: sourceUrl(s, id), label: sourceLabel(s), slot: slots.get(sourceKey(s))! }));
+    return shown.map((s) => ({
+      key: sourceKey(s),
+      url: sourceUrl(s, id),
+      label: sourceLabel(s),
+      slot: slots.get(sourceKey(s))!,
+      // Real recordings are measured as they are, as the critic measures them for its ranges.
+      call: 'round' in s && CALLS.has(id),
+      score: 'round' in s ? data.scores[s.round]?.[id] : undefined,
+    }));
+  });
+
+  const reference = $derived.by<ReferenceSet | null>(() => {
+    const kind = sound.reference;
+    if (!kind) return null;
+    const files = (data.references[kind] ?? []).map((file) => ({ file, url: sourceUrl({ kind, file }, id) }));
+    const ranges = (data.ranges[kind] as Partial<Record<CheckName, [number, number]>> | undefined) ?? null;
+    return { kind, ranges, files };
   });
 
   const go = (next: Source[]) => (location.hash = href({ page: 'view', id, sources: next }));
@@ -77,7 +94,7 @@
 {/each}
 
 {#if lanes.length}
-  <Viewer sources={lanes} onremove={remove} />
+  <Viewer sources={lanes} {reference} onremove={remove} />
 {:else}
   <p class="card">None of these can be played on this computer. Rebuild a round's audio with <code>npm run lab:round -- &lt;round&gt;</code>.</p>
 {/if}

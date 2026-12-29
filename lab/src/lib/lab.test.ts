@@ -33,6 +33,7 @@ function lab(): LabData {
     feedback: { 0: { note: '', sounds: { a: { rating: 2, note: 'harsh' } } }, 1: { note: '', sounds: { a: { done: true } } } },
     notes: '',
     references: { stream: ['1.wav', '2.wav'] },
+    ranges: {},
   };
 }
 
