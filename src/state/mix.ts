@@ -39,8 +39,8 @@ export interface GroupState {
   position: number;
   /** Setting per voice ID; missing means off. */
   channels: Record<string, Frequency>;
-  /** Voices switched to follow another sound (see LINKS); missing means none. */
-  follow?: Record<string, true>;
+  /** Whether its voices follow other sounds when they can (see LINKS); missing means they do. */
+  follow?: boolean;
 }
 
 /** A custom mix the user saved under a name. */
@@ -78,7 +78,7 @@ export const isCustom = (mix: MixState) => mix.mode === null && mix.savedId === 
 
 /** Deep copy, safe on Svelte state proxies (which structuredClone rejects). */
 export const cloneGroups = (groups: GroupState[]): GroupState[] =>
-  groups.map((g) => ({ ...g, channels: { ...g.channels }, ...(g.follow && { follow: { ...g.follow } }) }));
+  groups.map((g) => ({ ...g, channels: { ...g.channels } }));
 
 /** The groups of a mode, as a fresh mix (IDs numbered per group). */
 export function modeGroups(mode: Mode): GroupState[] {
@@ -217,15 +217,13 @@ export function setChannel(groups: GroupState[], id: string, voice: string, sett
   return groups.map((g) => (g.id === id ? { ...g, channels: { ...g.channels, [voice]: setting } } : g));
 }
 
-/** Links a voice to the sound it can follow, or lets it go its own way. */
-export function setFollow(groups: GroupState[], id: string, voice: string, on: boolean): GroupState[] {
-  return groups.map((g) => {
-    if (g.id !== id) return g;
-    const { [voice]: _, ...follow } = g.follow ?? {};
-    if (on) follow[voice] = true;
-    return { ...g, follow };
-  });
+/** Lets a group's voices follow the sounds they can, or go their own way. */
+export function setFollow(groups: GroupState[], id: string, follow: boolean): GroupState[] {
+  return groups.map((g) => (g.id === id ? { ...g, follow } : g));
 }
+
+/** Whether a group is set to follow; on unless switched off. */
+export const follows = (group: GroupState) => group.follow ?? true;
 
 export const isOn = (setting: Frequency | undefined) => setting !== undefined && setting !== 'off';
 
@@ -266,6 +264,16 @@ export function findLeader(groups: GroupState[], id: string, voice: string): { k
   return null;
 }
 
+/** Every leader the switched-on voices of a group can follow right now, without repeats. */
+export function groupLeaders(groups: GroupState[], group: GroupState): { key: string; voice: string }[] {
+  const out = new Map<string, { key: string; voice: string }>();
+  for (const [voice, setting] of Object.entries(group.channels)) {
+    const leader = isOn(setting) ? findLeader(groups, group.id, voice) : null;
+    if (leader) out.set(leader.key, leader);
+  }
+  return [...out.values()];
+}
+
 /** Every voice that should be playing, one per group copy and switched-on channel. */
 export function engineVoices(groups: GroupState[]): EngineVoice[] {
   const out: EngineVoice[] = [];
@@ -273,7 +281,7 @@ export function engineVoices(groups: GroupState[]): EngineVoice[] {
     for (const [voice, setting] of Object.entries(g.channels)) {
       if (!isOn(setting)) continue;
       const mix: VoiceMix = { level: g.level, rate: FREQUENCY_RATE[setting], position: g.position };
-      const leader = g.follow?.[voice] ? findLeader(groups, g.id, voice) : null;
+      const leader = follows(g) ? findLeader(groups, g.id, voice) : null;
       if (leader) mix.follow = { key: leader.key, lag: LINKS[voice].lag, level: LINKS[voice].level };
       out.push({ key: voiceKey(g.id, voice), sound: voice, mix });
     }
@@ -349,12 +357,9 @@ function parseGroups(list: unknown): GroupState[] {
     if (!catalogue || !id || groups.some((x) => x.id === id)) continue;
     const channels: Record<string, Frequency> = {};
     const saved = (g.channels ?? {}) as Record<string, unknown>;
-    const follow: Record<string, true> = {};
-    const savedFollow = (g.follow ?? {}) as Record<string, unknown>;
     for (const voice of catalogue.voices) {
       const setting = saved[voice.id];
       if (FREQUENCIES.includes(setting as Frequency)) channels[voice.id] = setting as Frequency;
-      if (LINKS[voice.id] && savedFollow[voice.id] === true) follow[voice.id] = true;
     }
     groups.push({
       id,
@@ -362,7 +367,7 @@ function parseGroups(list: unknown): GroupState[] {
       level: Math.round(clamp(g.level, 0, 100, DEFAULT_LEVEL)),
       position: clamp(g.position, -1, 1, 0),
       channels,
-      ...(Object.keys(follow).length && { follow }),
+      ...(typeof g.follow === 'boolean' && { follow: g.follow }),
     });
   }
   return groups;

@@ -1,7 +1,7 @@
 <script lang="ts">
   // One group in the mix: a single volume, and a row per voice (channel).
   import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
-  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, findLeader, isOn, voiceKey, type GroupState } from '../state/mix';
+  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, follows, groupLeaders, isOn, voiceKey, type GroupState } from '../state/mix';
   import { player } from '../state/player.svelte';
 
   let { group }: { group: GroupState } = $props();
@@ -11,6 +11,7 @@
   const label = $derived(player.labels.get(group.id) ?? catalogue.name);
   const showCategory = $derived(catalogue.name !== category.name);
   const ready = $derived(catalogue.voices.filter((v) => player.canPlay(v.id)));
+  const leaders = $derived(groupLeaders(player.groups, group));
   const later = $derived(catalogue.voices.filter((v) => !player.canPlay(v.id)));
 </script>
 
@@ -39,6 +40,21 @@
     <output>{group.level}</output>
   </label>
 
+  {#if leaders.length}
+    <label class="follow">
+      <input
+        type="checkbox"
+        checked={follows(group)}
+        onchange={(e) => player.setFollow(group.id, e.currentTarget.checked)}
+      />
+      <span>
+        <span class="visually-hidden">{label}: </span>Follow {leaders
+          .map((l) => player.keyLabel(l.key, l.voice))
+          .join(', ')}
+      </span>
+    </label>
+  {/if}
+
   <ul class="channels">
     {#each ready as voice (voice.id)}
       {@render channel(voice.id, voice.name, voice.kind)}
@@ -57,7 +73,6 @@
 </li>
 
 {#snippet channel(id: string, name: string, kind: 'bed' | 'call')}
-  {const leader = $derived(isOn(group.channels[id]) ? findLeader(player.groups, group.id, id) : null)}
   <li
     class={[
       'channel',
@@ -105,16 +120,6 @@
           On
         </button>
       </div>
-    {/if}
-    {#if leader}
-      <label class="follow">
-        <input
-          type="checkbox"
-          checked={group.follow?.[id] ?? false}
-          onchange={(e) => player.setFollow(group.id, id, e.currentTarget.checked)}
-        />
-        <span><span class="visually-hidden">{name}: </span>Follow {player.keyLabel(leader.key, leader.voice)}</span>
-      </label>
     {/if}
   </li>
 {/snippet}
@@ -249,7 +254,6 @@
     grid-template-columns: repeat(2, 3.5rem);
   }
   .follow {
-    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     gap: 0.5rem;

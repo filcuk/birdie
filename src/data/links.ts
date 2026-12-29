@@ -1,5 +1,5 @@
-// Sounds that can react to another one: gusts make the leaves rustle. The user
-// switches a link on per follower; the leader's level then drives the follower.
+// Sounds that can react to another one: gusts make the leaves rustle. The
+// leader's level drives the follower. On by default; the user can switch it off per group.
 
 export interface Link {
   /** Voices it can follow; the first one that is on in the mix leads. */

@@ -266,8 +266,8 @@ export class Player {
     this.change(setChannel(this.groups, id, voice, setting));
   }
 
-  setFollow(id: string, voice: string, on: boolean) {
-    this.change(setFollow(this.groups, id, voice, on));
+  setFollow(id: string, on: boolean) {
+    this.change(setFollow(this.groups, id, on));
   }
 
   /** Whether the current groups are an unsaved custom mix. */

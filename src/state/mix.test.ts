@@ -32,6 +32,7 @@ import {
   setChannel,
   setFollow,
   findLeader,
+  groupLeaders,
   setGroupLevel,
   type GroupState,
   type MixState,
@@ -138,8 +139,8 @@ describe('engine voices', () => {
 });
 
 describe('links', () => {
-  const trees = (): GroupState[] =>
-    setFollow(addGroup([], 'trees', canPlay, () => 0.5), 'trees#1', 'trees-rustling-leaves', true);
+  const trees = (): GroupState[] => addGroup([], 'trees', canPlay, () => 0.5);
+  const unlinked = () => setFollow(withGusts(), 'trees#1', false);
   const withGusts = () => setChannel(addGroup(trees(), 'wind', canPlay), 'wind#1', 'wind-gusts', 'moderate');
   const leaves = (groups: GroupState[]) => engineVoices(groups).find((v) => v.sound === 'trees-rustling-leaves')!;
 
@@ -154,11 +155,13 @@ describe('links', () => {
     }
   });
 
-  it('follow the leader only while linked and the leader is on', () => {
+  it('follow the leader by default, unless switched off or the leader is off', () => {
     expect(leaves(trees()).mix.follow).toBeUndefined();
     expect(leaves(withGusts()).mix.follow).toMatchObject({ key: 'wind#1/wind-gusts' });
     expect(leaves(setChannel(withGusts(), 'wind#1', 'wind-gusts', 'off')).mix.follow).toBeUndefined();
-    expect(leaves(setFollow(withGusts(), 'trees#1', 'trees-rustling-leaves', false)).mix.follow).toBeUndefined();
+    expect(leaves(unlinked()).mix.follow).toBeUndefined();
+    const again = setFollow(unlinked(), 'trees#1', true);
+    expect(leaves(again).mix.follow).toBeDefined();
   });
 
   it('prefer a leader in the same group copy', () => {
@@ -168,18 +171,26 @@ describe('links', () => {
     expect(findLeader(groups, 'water-rain#2', 'water-rain-dripping')?.key).toBe('water-rain#1/water-rain-light-rain');
   });
 
-  it('are stored with the mix, dropping unknown ones', () => {
-    const mix: MixState = { ...DEFAULT_MIX, mode: null, groups: withGusts() };
+  it('list each leader once, for switched-on voices only', () => {
+    let groups = setChannel(withGusts(), 'trees#1', 'trees-creaking-wood', 'low');
+    expect(groupLeaders(groups, groups[0])).toEqual([{ key: 'wind#1/wind-gusts', voice: 'wind-gusts' }]);
+    groups = setChannel(groups, 'trees#1', 'trees-creaking-wood', 'off');
+    groups = setChannel(groups, 'trees#1', 'trees-rustling-leaves', 'off');
+    expect(groupLeaders(groups, groups[0])).toEqual([]);
+  });
+
+  it('are stored with the mix, dropping malformed settings', () => {
+    const mix: MixState = { ...DEFAULT_MIX, mode: null, groups: unlinked() };
     expect(parseMix(serializeMix(mix)).groups).toEqual(mix.groups);
-    const bad = [{ ...trees()[0], follow: { 'trees-falling-leaves': true, 'trees-rustling-leaves': 'yes', nope: true } }];
+    const bad = [{ ...trees()[0], follow: { 'trees-rustling-leaves': true } }];
     expect(parseMix(JSON.stringify({ groups: bad })).groups[0].follow).toBeUndefined();
   });
 
-  it('are copied into saved mixes, not shared', () => {
-    const mix: MixState = { ...DEFAULT_MIX, mode: null, groups: withGusts() };
+  it('are copied into saved mixes', () => {
+    const mix: MixState = { ...DEFAULT_MIX, mode: null, groups: unlinked() };
     const { list } = saveMix(mix, [], 'Windy');
     expect(list[0].groups).toEqual(mix.groups);
-    expect(list[0].groups[0].follow).not.toBe(mix.groups[0].follow);
+    expect(list[0].groups[0].follow).toBe(false);
   });
 });
 

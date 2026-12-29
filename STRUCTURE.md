@@ -47,7 +47,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 ## src/components
 
 - `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with category legend and a pointer/tap readout
-- `GroupCard.svelte`: one group copy: volume, a row per voice and its follow switch
+- `GroupCard.svelte`: one group copy: volume, follow switch and a row per voice
 - `VoicePicker.svelte`: adds groups
 - `ModePicker.svelte`: mode and saved mix chips; save, rename and delete
 - `Credits.svelte`: recordings and synthesised sounds
