@@ -26,7 +26,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 - Keep audio timing logic pure (inject randomness and the clock) so it can be unit tested. Web Audio calls stay in thin wrappers.
 - Calls are queued about 90 seconds ahead on the audio clock, because JavaScript timers are throttled while the screen is locked.
-- Recordings: CC0 or CC BY only. Propose each one with its link and licence and wait for approval before adding it. Never generate or invent icons, images or sounds that stand in for final assets.
+- Recordings: CC0, CC BY or public domain only. Propose each one with its link and licence and wait for approval before adding it. Never generate or invent icons, images or sounds that stand in for final assets.
 - Commit messages follow Conventional Commits.
 
 ## Mix model
@@ -42,7 +42,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 ## Audio design
 
 - Beds are synthesised: a seamless 30 s generated texture through a filter whose frequency and level drift at random. Calls are short clips played at random intervals with small changes in pitch, level and pan.
-- Frogs are synthesised. Birds use approved recordings; until then a synthesised chirp stands in. Start simple and improve the synthesis over time.
+- Calls use approved recordings. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
 - Signal path: voice source → voice gain → category bus (with a level meter for the visualiser) → master gain → fade gain → limiter → output.
 - Output goes through an `<audio>` element by default (`route: 'element'`), since reports suggest a bare Web Audio graph can be suspended on Android with the screen off. `route: 'direct'` stays available as a fallback.
 - Calls and bed drift are queued about 90 seconds ahead on the audio clock. A frequency change cancels that voice's unstarted calls and plans them again. Voices fade in and out when added to or removed from a playing mix.
@@ -55,12 +55,12 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/audio/modulation.ts`: pure drift queue (`DriftQueue`) for bed filter and level
 - `src/audio/engine.ts`: Web Audio graph, voices added and removed live, category level meters, play/pause fades, output route, interruption handling
 - `src/audio/media-session.ts`: lock-screen title and controls
-- `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (frogs, bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
+- `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
 - `src/data/catalogue.ts`: categories, groups and every voice the user can add
 - `src/data/modes.ts`: Forest and Pond
 - `src/data/sounds.ts`: engine definitions for playable voices: synthesis settings, recording files and credits
 - `design/icon.svg`: app icon source (edit this, then `npm run icons`); `design/icon-preview.html` previews concepts at every size
-- `src/data/recordings.json`: generated list of bird clips and credits; do not edit by hand
+- `src/data/recordings.json`: generated list of recorded clips and credits; do not edit by hand
 - `scripts/prepare_clips.py`: cuts approved recordings into clips (see Recordings below)
 - `public/sounds/<voice>/`: generated clips (mono Opus)
 - `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
@@ -71,20 +71,20 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 ## Install and offline
 
 - `public/manifest.webmanifest` and the icons in `public/` are hand-made; `vite-plugin-pwa` is set to `manifest: false` so it does not replace them.
-- `vite-plugin-pwa` generates `sw.js` at build time and precaches the app shell, icons and every clip in `public/sounds/` (about 1.2 MB). Bed and frog sounds are generated in the browser, so they need no files.
+- `vite-plugin-pwa` generates `sw.js` at build time and precaches the app shell, icons and every clip in `public/sounds/` (about 1.5 MB). Bed sounds are generated in the browser, so they need no files.
 - Updates install in the background (`registerType: 'autoUpdate'`) and take over on the next launch, so playback is never interrupted.
 - The service worker only exists in builds (`npm run build` + `npm run preview`), not in `npm run dev`. Install and offline need HTTPS (or localhost).
 
 ## Recordings
 
-1. Propose recordings with link, author and licence (CC0 or CC BY only); wait for approval.
+1. Propose recordings with link, author and licence (CC0, CC BY or public domain only); wait for approval.
 2. The user downloads the originals into `input/` (gitignored; Freesound needs a login).
-3. Add a `Source` entry in `scripts/prepare_clips.py` (voice ID, file, mode `song` / `call` / `drum`, author, URL, licence).
-4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes clips, `src/data/recordings.json` and `input/review.html`.
+3. Add a `Source` entry in `scripts/prepare_clips.py` (voice ID, file, mode, author, URL, licence). Modes set detection and filters: `song`, `call` and `drum`, plus ones tuned for a single recording such as `frog-croak`. To pick ranges by hand, list them in `cuts`.
+4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes clips, `src/data/recordings.json` and `input/review.html`. The review page shows how far each clip stands above the background.
 5. The user listens in `input/review.html`, or flags clips with Report in the app's activity log and pastes the copied report. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
 `drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between the knocks is mostly dropped.
 
 ## Current state
 
-First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Modes, credits and offline support are in. Still to come: docs and deployment.
+First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream; recorded blackbird, robin, great tit and wren song, blackbird, robin and wren calls, frog croak, chirp, squeak and bellow, creaking wood, dripping, grasshopper and bumblebee; synthesised stand-in chirps for great tit and chaffinch calls. Chaffinch song and both woodpecker voices have no sound: their recordings were removed for background noise (see `TODO.md`). Modes, credits and offline support are in. Still to come: docs and deployment.

@@ -152,37 +152,6 @@
       }
     ]
   },
-  "birds-chaffinch-song": {
-    "signature": "b92020dd826d4fa8",
-    "files": [
-      "sounds/birds-chaffinch-song/1.ogg",
-      "sounds/birds-chaffinch-song/2.ogg",
-      "sounds/birds-chaffinch-song/3.ogg",
-      "sounds/birds-chaffinch-song/4.ogg",
-      "sounds/birds-chaffinch-song/5.ogg",
-      "sounds/birds-chaffinch-song/6.ogg",
-      "sounds/birds-chaffinch-song/7.ogg",
-      "sounds/birds-chaffinch-song/8.ogg"
-    ],
-    "starts": [
-      126.74,
-      129.16,
-      138.04,
-      145.8,
-      151.49,
-      155.32,
-      160.07,
-      168.37
-    ],
-    "source": "423701__straget__chaffinch.wav",
-    "credits": [
-      {
-        "author": "straget",
-        "source": "https://freesound.org/people/straget/sounds/423701/",
-        "licence": "CC0 1.0"
-      }
-    ]
-  },
   "birds-wren-song": {
     "signature": "0d95fbdc42ed3687",
     "files": [
@@ -239,28 +208,231 @@
       }
     ]
   },
-  "birds-woodpecker-drumming": {
-    "signature": "06495bb0cddbf24d",
+  "frogs-croak": {
+    "signature": "4414d39c4dd81aa8",
     "files": [
-      "sounds/birds-woodpecker-drumming/1.ogg",
-      "sounds/birds-woodpecker-drumming/2.ogg",
-      "sounds/birds-woodpecker-drumming/3.ogg",
-      "sounds/birds-woodpecker-drumming/4.ogg",
-      "sounds/birds-woodpecker-drumming/5.ogg"
+      "sounds/frogs-croak/1.ogg",
+      "sounds/frogs-croak/2.ogg",
+      "sounds/frogs-croak/3.ogg",
+      "sounds/frogs-croak/4.ogg",
+      "sounds/frogs-croak/5.ogg",
+      "sounds/frogs-croak/6.ogg",
+      "sounds/frogs-croak/7.ogg",
+      "sounds/frogs-croak/8.ogg"
     ],
     "starts": [
-      2.5,
-      8.1,
-      17.52,
-      24.12,
-      30.7
+      0.77,
+      2.09,
+      5.2,
+      11.39,
+      20.63,
+      21.36,
+      29.27,
+      34.29
     ],
-    "source": "428146__naturenotesuk__great-spotted-woodpecker.wav",
+    "source": "532235__shaunhillyard__frog-croaking-uk-common-frog.wav",
     "credits": [
       {
-        "author": "naturenotesuk",
-        "source": "https://freesound.org/people/naturenotesuk/sounds/428146/",
+        "author": "shaunhillyard",
+        "source": "https://freesound.org/people/shaunhillyard/sounds/532235/",
         "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "frogs-chirp": {
+    "signature": "82167fe19672cee4",
+    "files": [
+      "sounds/frogs-chirp/1.ogg",
+      "sounds/frogs-chirp/2.ogg",
+      "sounds/frogs-chirp/3.ogg",
+      "sounds/frogs-chirp/4.ogg",
+      "sounds/frogs-chirp/5.ogg",
+      "sounds/frogs-chirp/6.ogg",
+      "sounds/frogs-chirp/7.ogg",
+      "sounds/frogs-chirp/8.ogg"
+    ],
+    "starts": [
+      6.48,
+      8.43,
+      78.53,
+      80.77,
+      88.29,
+      92.59,
+      94.99,
+      97.11
+    ],
+    "source": "15689__reinsamba__tree-frog.wav",
+    "credits": [
+      {
+        "author": "reinsamba",
+        "source": "https://freesound.org/people/reinsamba/sounds/15689/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "frogs-squeak": {
+    "signature": "b96b332f87805b88",
+    "files": [
+      "sounds/frogs-squeak/1.ogg",
+      "sounds/frogs-squeak/2.ogg",
+      "sounds/frogs-squeak/3.ogg",
+      "sounds/frogs-squeak/4.ogg",
+      "sounds/frogs-squeak/5.ogg",
+      "sounds/frogs-squeak/6.ogg",
+      "sounds/frogs-squeak/7.ogg",
+      "sounds/frogs-squeak/8.ogg"
+    ],
+    "starts": [
+      1.03,
+      1.33,
+      4.21,
+      5.57,
+      6.61,
+      8.17,
+      10.18,
+      13.58
+    ],
+    "source": "157811__chrisfurby__midwife-toad-extract.wav",
+    "credits": [
+      {
+        "author": "chrisfurby",
+        "source": "https://freesound.org/people/chrisfurby/sounds/157811/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "frogs-bellow": {
+    "signature": "b8e1f886b34980c5",
+    "files": [
+      "sounds/frogs-bellow/1.ogg",
+      "sounds/frogs-bellow/2.ogg",
+      "sounds/frogs-bellow/3.ogg",
+      "sounds/frogs-bellow/4.ogg",
+      "sounds/frogs-bellow/5.ogg",
+      "sounds/frogs-bellow/6.ogg",
+      "sounds/frogs-bellow/7.ogg",
+      "sounds/frogs-bellow/8.ogg"
+    ],
+    "starts": [
+      2.65,
+      5.79,
+      10.74,
+      16.22,
+      21.88,
+      27.37,
+      33.09,
+      39.32
+    ],
+    "source": "188723__soloan__bullfrog-concerto.wav",
+    "credits": [
+      {
+        "author": "soloan",
+        "source": "https://freesound.org/people/soloan/sounds/188723/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "trees-creaking-wood": {
+    "signature": "dc8a2d4cfbc3b868",
+    "files": [
+      "sounds/trees-creaking-wood/1.ogg",
+      "sounds/trees-creaking-wood/2.ogg",
+      "sounds/trees-creaking-wood/3.ogg",
+      "sounds/trees-creaking-wood/4.ogg",
+      "sounds/trees-creaking-wood/5.ogg",
+      "sounds/trees-creaking-wood/6.ogg",
+      "sounds/trees-creaking-wood/7.ogg",
+      "sounds/trees-creaking-wood/8.ogg"
+    ],
+    "starts": [
+      12.75,
+      19.08,
+      29.39,
+      51.52,
+      55.05,
+      88.35,
+      144.12,
+      146.66
+    ],
+    "source": "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound-argentina-tierra-del-fuego.wav",
+    "credits": [
+      {
+        "author": "felix.blume",
+        "source": "https://freesound.org/people/felix.blume/sounds/140047/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "water-dripping": {
+    "signature": "7b562c376cf21044",
+    "files": [
+      "sounds/water-dripping/1.ogg",
+      "sounds/water-dripping/2.ogg",
+      "sounds/water-dripping/3.ogg",
+      "sounds/water-dripping/4.ogg",
+      "sounds/water-dripping/5.ogg",
+      "sounds/water-dripping/6.ogg",
+      "sounds/water-dripping/7.ogg",
+      "sounds/water-dripping/8.ogg"
+    ],
+    "starts": [
+      0.3,
+      3.83,
+      4.73,
+      8.9,
+      10.58,
+      13.07,
+      18.28,
+      21.33
+    ],
+    "source": "683779__elements-library__water-dripping.wav",
+    "credits": [
+      {
+        "author": "Elements-Library",
+        "source": "https://freesound.org/people/Elements-Library/sounds/683779/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "insects-grasshopper": {
+    "signature": "3572dea27447c00d",
+    "files": [
+      "sounds/insects-grasshopper/1.ogg",
+      "sounds/insects-grasshopper/2.ogg",
+      "sounds/insects-grasshopper/3.ogg",
+      "sounds/insects-grasshopper/4.ogg"
+    ],
+    "starts": [
+      0.26,
+      0.26,
+      1.03,
+      2.41
+    ],
+    "source": "578702__spicydofu__grasshopper-singing.wav",
+    "credits": [
+      {
+        "author": "SpicyDofu",
+        "source": "https://freesound.org/s/578702/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "insects-bumblebee": {
+    "signature": "ccb3ec703bc110f3",
+    "files": [
+      "sounds/insects-bumblebee/1.ogg",
+      "sounds/insects-bumblebee/2.ogg"
+    ],
+    "starts": [
+      1.0,
+      3.6
+    ],
+    "source": "Bombus_buzz.ogg",
+    "credits": [
+      {
+        "author": "Mysid",
+        "source": "https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg",
+        "licence": "Public domain"
       }
     ]
   }

@@ -41,20 +41,15 @@ describe('beds', () => {
 });
 
 describe('calls', () => {
-  it('makes distinct frog clips within level', () => {
-    const clips = callClips({ kind: 'frog' }, sr, 3);
+  it('makes distinct chirp stand-ins within level', () => {
+    const clips = callClips({ kind: 'chirp', baseFreq: 3000 }, sr, 3);
     expect(clips).toHaveLength(CLIPS_PER_SPECIES);
     expect(new Set(clips.map((c) => c.length)).size).toBeGreaterThan(1);
     for (const c of clips) {
       expect(c.length).toBeGreaterThan(0.1 * sr);
+      expect(peak(c)).toBeGreaterThan(0);
       expect(peak(c)).toBeLessThanOrEqual(0.7 + 1e-6);
     }
-  });
-
-  it('makes chirp stand-ins', () => {
-    const clips = callClips({ kind: 'chirp', baseFreq: 3000 }, sr, 4);
-    expect(clips).toHaveLength(CLIPS_PER_SPECIES);
-    for (const c of clips) expect(peak(c)).toBeGreaterThan(0);
   });
 });
 

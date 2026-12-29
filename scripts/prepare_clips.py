@@ -1,9 +1,10 @@
-"""Cut approved bird recordings into short, levelled clips for the app.
+"""Cut approved recordings into short, levelled clips for the app.
 
 Usage: python -I scripts/prepare_clips.py <input-dir>
 
 For each source below it finds phrases (song), calls, or drumming rolls by
-energy above the noise floor, picks the cleanest few, and writes:
+energy above the noise floor (or takes the ranges listed in `cuts`), picks the
+cleanest few, and writes:
 - public/sounds/<voice>/<n>.ogg  (mono Opus)
 - src/data/recordings.json      (files, source start times and credits per voice, read by sounds.ts)
 - <input-dir>/review.html       (listen to every clip; reject with `exclude`)
@@ -49,6 +50,16 @@ MODES = {
     "call": Mode(1500, 10, 0.08, 0.06, 1.5, 0.05, 0.15, 400),
     # Drumming: broadband knocks. The low-pass keeps the knock and drops most birdsong.
     "drum": Mode(300, 10, 0.12, 0.4, 3.0, 0.04, 0.12, 150, 4000),
+    "frog-croak": Mode(200, 22, 0.25, 0.15, 4.5, 0.05, 0.2, 150, 3000),
+    "tree-frog": Mode(800, 20, 0.1, 0.2, 1.0, 0.04, 0.15, 500, 12000),
+    # The narrow band drops the crickets (10 kHz) and rumble around the toads.
+    "midwife-toad": Mode(1000, 12, 0.05, 0.07, 0.5, 0.04, 0.12, 900, 2000),
+    "bullfrog": Mode(150, 20, 0.15, 0.5, 2.0, 0.08, 0.25, 100, 3500),
+    "creak": Mode(150, 20, 0.6, 0.15, 6.0, 0.08, 0.35, 80, 9000),
+    "drip": Mode(700, 30, 0.12, 0.03, 1.2, 0.02, 0.2, 500),
+    # Used with `cuts`: only the output filters matter.
+    "grasshopper": Mode(1500, 10, 0.1, 0.1, 6.0, 0, 0, 1500),
+    "bumblebee": Mode(150, 10, 0.1, 0.1, 9.0, 0, 0, 120, 9000),
 }
 
 
@@ -64,6 +75,10 @@ class Source:
     max_len: float | None = None
     # Source start times (seconds, as shown in review.html) of clips to drop.
     exclude: list[float] = field(default_factory=list)
+    # Hand-picked (start, end) ranges in seconds, used instead of detection.
+    cuts: list[tuple[float, float]] = field(default_factory=list)
+    fade_in: float = 0.015
+    fade_out: float = 0.06
 
 
 SOURCES = [
@@ -78,14 +93,31 @@ SOURCES = [
            "inchadney", "https://freesound.org/people/inchadney/sounds/165527/"),
     Source("birds-great-tit-song", "346066__pulswelle__great-tit-at-dawn-kohlmeise.wav", "song",
            "pulswelle", "https://freesound.org/people/pulswelle/sounds/346066/"),
-    Source("birds-chaffinch-song", "423701__straget__chaffinch.wav", "song",
-           "straget", "https://freesound.org/people/straget/sounds/423701/"),
     Source("birds-wren-song", "734533__sachajulien__wren-song-close.wav", "song",
            "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/734533/", max_len=7),
     Source("birds-wren-chirp", "836392__newtad1__eurasian-wren-alarm-close.wav", "call",
            "newtad1", "https://freesound.org/people/newtad1/sounds/836392/"),
-    Source("birds-woodpecker-drumming", "428146__naturenotesuk__great-spotted-woodpecker.wav", "drum",
-           "naturenotesuk", "https://freesound.org/people/naturenotesuk/sounds/428146/"),
+    Source("frogs-croak", "532235__shaunhillyard__frog-croaking-uk-common-frog.wav", "frog-croak",
+           "shaunhillyard", "https://freesound.org/people/shaunhillyard/sounds/532235/"),
+    Source("frogs-chirp", "15689__reinsamba__tree-frog.wav", "tree-frog",
+           "reinsamba", "https://freesound.org/people/reinsamba/sounds/15689/", "CC BY 4.0"),
+    Source("frogs-squeak", "157811__chrisfurby__midwife-toad-extract.wav", "midwife-toad",
+           "chrisfurby", "https://freesound.org/people/chrisfurby/sounds/157811/"),
+    Source("frogs-bellow", "188723__soloan__bullfrog-concerto.wav", "bullfrog",
+           "soloan", "https://freesound.org/people/soloan/sounds/188723/", "CC BY 4.0"),
+    Source("trees-creaking-wood",
+           "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound"
+           "-argentina-tierra-del-fuego.wav", "creak",
+           "felix.blume", "https://freesound.org/people/felix.blume/sounds/140047/"),
+    Source("water-dripping", "683779__elements-library__water-dripping.wav", "drip",
+           "Elements-Library", "https://freesound.org/people/Elements-Library/sounds/683779/"),
+    Source("insects-grasshopper", "578702__spicydofu__grasshopper-singing.wav", "grasshopper",
+           "SpicyDofu", "https://freesound.org/s/578702/",
+           # Cut in the silent gaps between notes.
+           cuts=[(0.26, 2.41), (0.26, 4.75), (1.03, 3.45), (2.41, 4.75)], fade_in=0.005, fade_out=0.02),
+    Source("insects-bumblebee", "Bombus_buzz.ogg", "bumblebee",
+           "Mysid", "https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg", "Public domain",
+           cuts=[(1.0, 2.9), (3.6, 9.8)], fade_in=0.35, fade_out=0.35),
 ]
 
 
@@ -191,7 +223,10 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
     db = frames_db(analysis)
     floor = np.percentile(db, 15)
     active = db > floor + mode.threshold_db
-    found = regions(active, mode, src.max_len or mode.max_len)
+    found = (
+        [(int(s * SR / HOP), int(e * SR / HOP)) for s, e in src.cuts]
+        or regions(active, mode, src.max_len or mode.max_len)
+    )
 
     flat = flatness(analysis) if src.mode == "drum" else None
     scored = []
@@ -215,13 +250,18 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
         (max(0, a * HOP - int(mode.pre * SR)), min(len(output), b * HOP + int(mode.post * SR)))
         for _, a, b, _ in chosen
     ]
-    signature = hashlib.sha1(
-        json.dumps({"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}).encode()
-    ).hexdigest()[:16]
+    parts = {"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}
+    if (src.fade_in, src.fade_out) != (0.015, 0.06):
+        parts["fades"] = [src.fade_in, src.fade_out]
+    signature = hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, len(chosen) + 1)]
     starts = [start for *_, start in chosen]
+    # Level above the recording's quiet parts, as heard after the output filters.
+    out_db = frames_db(output)
+    out_floor = np.percentile(out_db, 15)
     review = [
-        {"file": f, "start": start, "length": round((e - s) / SR, 2), "score": round(score, 1)}
+        {"file": f, "start": start, "length": round((e - s) / SR, 2), "score": round(score, 1),
+         "clear": round(float(np.percentile(out_db[s // HOP : e // HOP], 90) - out_floor))}
         for f, (s, e), (score, *_, start) in zip(files, ranges, chosen)
     ]
 
@@ -238,7 +278,7 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
     if voice_dir.exists():
         shutil.rmtree(voice_dir)
     for f, (s, e) in zip(files, ranges):
-        encode(fade(level(output[s:e])), ROOT / "public" / f)
+        encode(fade(level(output[s:e]), src.fade_in, src.fade_out), ROOT / "public" / f)
     return files, review, signature
 
 
@@ -252,7 +292,7 @@ def write_review(input_dir: Path, results: dict[str, list[dict]]) -> None:
             url = (ROOT / "public" / c["file"]).as_uri()
             rows.append(
                 f'<p><audio controls preload="none" src="{url}"></audio> '
-                f'start {c["start"]} s · {c["length"]} s · score {c["score"]}</p>'
+                f'start {c["start"]} s · {c["length"]} s · {c["clear"]} dB above background</p>'
             )
     page = (
         "<!doctype html><meta charset='utf-8'><title>Birdie clip review</title>"
@@ -283,7 +323,8 @@ def main() -> None:
             "credits": [{"author": src.author, "source": src.url, "licence": src.licence}],
         }
         review[src.voice] = clips
-        print(f"{src.voice}: {len(files)} clips")
+        print(f"{src.voice}: {len(files)} clips, dB above background: {[c['clear'] for c in clips]}, "
+              f"lengths: {[c['length'] for c in clips]}")
     OUT_JSON.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     write_review(input_dir, review)
 

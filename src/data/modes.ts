@@ -39,9 +39,7 @@ export const MODES: Mode[] = [
         channels: { 'birds-robin-song': 'moderate', 'birds-robin-chirp': 'low' },
       },
       { group: 'birds-wren', level: 45, position: 0.15, channels: { 'birds-wren-song': 'low' } },
-      { group: 'birds-chaffinch', level: 45, position: -0.2, channels: { 'birds-chaffinch-song': 'low' } },
       { group: 'birds-great-tit', level: 45, position: 0.65, channels: { 'birds-great-tit-song': 'low' } },
-      { group: 'birds-woodpecker', level: 35, position: -0.7, channels: { 'birds-woodpecker-drumming': 'low' } },
     ],
   },
   {
@@ -51,8 +49,8 @@ export const MODES: Mode[] = [
     groups: [
       { group: 'water', level: 45, position: 0, channels: { 'water-rushing-stream': 'moderate' } },
       { group: 'wind', level: 20, position: 0, channels: { 'wind-breeze': 'moderate' } },
-      { group: 'frogs', level: 55, position: -0.3, channels: { 'frogs-croak': 'moderate' } },
-      { group: 'frogs', level: 45, position: 0.5, channels: { 'frogs-croak': 'low' } },
+      { group: 'frogs', level: 55, position: -0.3, channels: { 'frogs-croak': 'moderate', 'frogs-chirp': 'low' } },
+      { group: 'frogs', level: 45, position: 0.5, channels: { 'frogs-croak': 'low', 'frogs-bellow': 'low' } },
       { group: 'birds-wren', level: 40, position: 0.6, channels: { 'birds-wren-song': 'low', 'birds-wren-chirp': 'low' } },
       { group: 'birds-blackbird', level: 40, position: -0.6, channels: { 'birds-blackbird-song': 'low' } },
     ],

@@ -27,7 +27,7 @@
   </header>
 
   <h3>Recordings</h3>
-  <p class="intro">From <a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a>, cut into short clips for Birdie. Thank you to the recordists.</p>
+  <p class="intro">From <a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a> and <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, cut into short clips for Birdie. Thank you to the recordists.</p>
   <ul>
     {#each recorded as s (s.id)}
       {#if s.type === 'call'}

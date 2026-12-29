@@ -46,12 +46,12 @@ describe('catalogue', () => {
     }
   });
 
-  it('credits every recording, with CC0 or CC BY licences only', () => {
+  it('credits every recording, with CC0, CC BY or public domain licences only', () => {
     for (const s of SOUNDS) {
       if (s.type !== 'call' || !s.files.length) continue;
       expect(s.credits.length, s.id).toBeGreaterThan(0);
       for (const c of s.credits) {
-        expect(c.licence, s.id).toMatch(/^CC(0| BY) /);
+        expect(c.licence, s.id).toMatch(/^(CC(0| BY) |Public domain$)/);
         expect(c.source, s.id).toMatch(/^https:\/\//);
       }
     }

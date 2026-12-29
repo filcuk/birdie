@@ -1,12 +1,12 @@
 // Engine definitions for the voices that can play today. IDs match `VOICES`
-// in catalogue.ts. Beds and frogs are synthesised. Birds use approved
-// recordings (recordings.json); voices without one get a synthesised chirp.
+// in catalogue.ts. Beds are synthesised. Calls use approved recordings
+// (recordings.json); some birds without one get a synthesised chirp.
 
 import type { CallTiming } from '../audio/curves';
 import type { DriftSpec } from '../audio/modulation';
 import type { BedGenerator } from '../synth/beds';
 import type { CallGenerator } from '../synth/calls';
-import type { CategoryId } from './catalogue';
+import { VOICES_BY_ID, type CategoryId } from './catalogue';
 import recordings from './recordings.json';
 
 export interface Credit {
@@ -43,17 +43,25 @@ export interface CallSound {
 
 export type Sound = BedSound | CallSound;
 
-/** Average gaps between calls (slider at full / just above zero) by kind of bird sound. */
-const BIRD_TIMING: Record<string, CallTiming> = {
+/** Average gaps between calls (slider at full / just above zero) by kind of sound. */
+const TIMING: Record<string, CallTiming> = {
   chirp: { busiestGap: 4, quietestGap: 60 },
   song: { busiestGap: 6, quietestGap: 90 },
   drumming: { busiestGap: 10, quietestGap: 120 },
+  'frogs-croak': { busiestGap: 5, quietestGap: 60 },
+  'frogs-chirp': { busiestGap: 2.5, quietestGap: 45 },
+  'frogs-squeak': { busiestGap: 1.5, quietestGap: 30 },
+  'frogs-bellow': { busiestGap: 5, quietestGap: 75 },
+  'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
+  'water-dripping': { busiestGap: 1.5, quietestGap: 30 },
+  'insects-grasshopper': { busiestGap: 6, quietestGap: 75 },
+  'insects-bumblebee': { busiestGap: 15, quietestGap: 180 },
 };
 
-const birdTiming = (id: string) =>
-  BIRD_TIMING[id.split('-').at(-1)!] ?? BIRD_TIMING.chirp;
+/** By voice ID first, then by its last word (song, chirp, drumming). */
+const timingFor = (id: string) => TIMING[id] ?? TIMING[id.split('-').at(-1)!] ?? TIMING.chirp;
 
-/** Bird voices with approved recordings, written by `scripts/prepare_clips.py`. */
+/** Voices with approved recordings, written by `scripts/prepare_clips.py`. */
 interface Recording {
   files: string[];
   starts: number[];
@@ -64,9 +72,9 @@ interface Recording {
 const recorded: CallSound[] = Object.entries(recordings as Record<string, Recording>).map(
   ([id, r]) => ({
     id,
-    category: 'birds',
+    category: VOICES_BY_ID.get(id)!.category,
     type: 'call',
-    timing: birdTiming(id),
+    timing: timingFor(id),
     files: r.files,
     credits: r.credits,
     origin: { file: r.source, starts: r.starts },
@@ -79,7 +87,7 @@ const birdStandIn = (id: string, baseFreq: number): CallSound => ({
   id,
   category: 'birds',
   type: 'call',
-  timing: BIRD_TIMING.chirp,
+  timing: TIMING.chirp,
   files: [],
   credits: [],
   generator: { kind: 'chirp', baseFreq },
@@ -126,15 +134,6 @@ export const SOUNDS: Sound[] = [
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),
-  {
-    id: 'frogs-croak',
-    category: 'frogs',
-    type: 'call',
-    timing: { busiestGap: 2, quietestGap: 45 },
-    files: [],
-    credits: [],
-    generator: { kind: 'frog' },
-  },
 ];
 
 export const PLAYABLE = new Set(SOUNDS.map((s) => s.id));
