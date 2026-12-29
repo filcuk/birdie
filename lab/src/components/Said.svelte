@@ -10,7 +10,7 @@
 </script>
 
 {#if entry}
-  <p class="said"><span class="soft">You on round {n}{marks ? ` (${marks})` : ''}: </span>{entry.note ?? ''}</p>
+  <p class="said"><span class="soft">You on round {n}{marks ? ` (${marks})` : ''}:</span> {entry.note ?? ''}</p>
 {/if}
 
 <style>

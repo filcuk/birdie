@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { deck } from './lib/deck.svelte';
   import { lab, load, saver } from './lib/lab.svelte';
   import { href, parseRoute, type Route } from './lib/route';
   import NotesView from './views/NotesView.svelte';
   import RoundView from './views/RoundView.svelte';
   import SoundsView from './views/SoundsView.svelte';
   import SoundView from './views/SoundView.svelte';
+  import ViewerView from './views/ViewerView.svelte';
 
   let hash = $state(location.hash);
 
@@ -23,13 +25,16 @@
     void load();
     const show = () => {
       void saver.flush();
+      // Another version of the sound in the viewer stays where it is on the page.
+      const same = /^#view\/\d+\//.test(hash) && hash.split('/')[2] === location.hash.split('/')[2];
       hash = location.hash;
-      scrollTo(0, 0);
+      if (!same) scrollTo(0, 0);
     };
     const leave = () => void saver.flush();
-    // One sound at a time.
+    // One sound at a time, here or in the viewer.
     const solo = (e: Event) => {
       for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause();
+      deck.pause();
     };
     addEventListener('hashchange', show);
     addEventListener('pagehide', leave);
@@ -63,6 +68,8 @@
       <SoundsView />
     {:else if route.page === 'sound'}
       {#key route.id}<SoundView id={route.id} />{/key}
+    {:else if route.page === 'view'}
+      {#key route.id}<ViewerView n={route.n} id={route.id} />{/key}
     {:else}
       <NotesView />
     {/if}

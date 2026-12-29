@@ -1,0 +1,328 @@
+// Signal maths for the viewer: waveform columns, the spectrogram, listening bands, the visible
+// stretch of time and the axes. Pure, so it can be tested.
+
+export const MIN_DB = -120;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Decibels of an amplitude, where 1 is full scale. */
+export const db = (amplitude: number) => (amplitude > 0 ? Math.max(MIN_DB, 20 * Math.log10(amplitude)) : MIN_DB);
+
+/** One channel, the average of all of them. */
+export function mono(channels: Float32Array[]): Float32Array {
+  if (channels.length === 1) return channels[0];
+  const out = new Float32Array(channels[0].length);
+  for (const channel of channels) for (let i = 0; i < out.length; i++) out[i] += channel[i] / channels.length;
+  return out;
+}
+
+/** Lowest, highest and RMS sample of each of `count` equal slices of samples [from, to): min, max, rms, min, … */
+export function columns(samples: Float32Array, from: number, to: number, count: number): Float32Array {
+  const out = new Float32Array(count * 3);
+  const span = (to - from) / count;
+  for (let c = 0; c < count; c++) {
+    const a = clamp(Math.floor(from + c * span), 0, samples.length);
+    const b = clamp(Math.max(Math.floor(from + (c + 1) * span), a + 1), 0, samples.length);
+    if (a >= b) continue;
+    let lo = Infinity;
+    let hi = -Infinity;
+    let sq = 0;
+    for (let i = a; i < b; i++) {
+      const v = samples[i];
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+      sq += v * v;
+    }
+    out[c * 3] = lo;
+    out[c * 3 + 1] = hi;
+    out[c * 3 + 2] = Math.sqrt(sq / (b - a));
+  }
+  return out;
+}
+
+export interface Summary {
+  seconds: number;
+  peak: number;
+  /** When the peak is. */
+  peakAt: number;
+  rms: number;
+}
+
+export function summary(samples: Float32Array, sampleRate: number): Summary {
+  let peak = 0;
+  let at = 0;
+  let sq = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.abs(samples[i]);
+    if (v > peak) [peak, at] = [v, i];
+    sq += v * v;
+  }
+  return { seconds: samples.length / sampleRate, peak, peakAt: at / sampleRate, rms: Math.sqrt(sq / Math.max(1, samples.length)) };
+}
+
+// Spectrogram
+
+const twiddles = new Map<number, { cos: Float64Array; sin: Float64Array }>();
+
+/** In-place radix-2 FFT; the length must be a power of two. */
+export function fft(re: Float64Array, im: Float64Array) {
+  const n = re.length;
+  let table = twiddles.get(n);
+  if (!table) {
+    table = { cos: new Float64Array(n / 2), sin: new Float64Array(n / 2) };
+    for (let k = 0; k < n / 2; k++) {
+      table.cos[k] = Math.cos((-2 * Math.PI * k) / n);
+      table.sin[k] = Math.sin((-2 * Math.PI * k) / n);
+    }
+    twiddles.set(n, table);
+  }
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1;
+    const step = n / len;
+    for (let i = 0; i < n; i += len) {
+      for (let k = 0; k < half; k++) {
+        const a = i + k;
+        const b = a + half;
+        const wr = table.cos[k * step];
+        const wi = table.sin[k * step];
+        const tr = re[b] * wr - im[b] * wi;
+        const ti = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - tr;
+        im[b] = im[a] - ti;
+        re[a] += tr;
+        im[a] += ti;
+      }
+    }
+  }
+}
+
+export type FreqScale = 'log' | 'linear';
+
+/** How the waveform is drawn: amplitude, or decibels down to -60 so quiet noise shows. */
+export type WaveScale = 'linear' | 'db';
+
+export const SPECTRUM = { size: 4096, rows: 320, fMin: 20, maxFrames: 4000 };
+
+/** The frequency at a height on the spectrogram, 0 at the bottom and 1 at the top. */
+export function frequencyAt(fraction: number, scale: FreqScale, fMin: number, fMax: number) {
+  return scale === 'log' ? fMin * (fMax / fMin) ** fraction : fraction * fMax;
+}
+
+/** Where a frequency sits on the spectrogram, 0 at the bottom and 1 at the top. */
+export function heightOf(frequency: number, scale: FreqScale, fMin: number, fMax: number) {
+  const f = clamp(frequency, scale === 'log' ? fMin : 0, fMax);
+  return scale === 'log' ? Math.log(f / fMin) / Math.log(fMax / fMin) : f / fMax;
+}
+
+export interface Spectrogram {
+  frames: number;
+  rows: number;
+  /** Seconds per frame. */
+  hop: number;
+  scale: FreqScale;
+  fMin: number;
+  fMax: number;
+  /** Level in dB of each row of each frame, frame after frame, the lowest row first. A full-scale sine reads 0 dB. */
+  data: Float32Array;
+  /** The loudest level anywhere. */
+  top: number;
+}
+
+/**
+ * Short-time spectrum with a Hann window. Frame f covers samples [f·hop, (f+1)·hop), centred.
+ * Each row is the mean power of the FFT bins it spans, so noise reads the same height at any row.
+ */
+export function spectrogram(samples: Float32Array, sampleRate: number, scale: FreqScale, options = SPECTRUM): Spectrogram {
+  const { size, rows, fMin, maxFrames } = options;
+  const fMax = sampleRate / 2;
+  const hopSamples = Math.max(size / 4, Math.ceil(samples.length / maxFrames));
+  const frames = Math.max(1, Math.ceil(samples.length / hopSamples));
+  const window = new Float64Array(size);
+  let sum = 0;
+  for (let i = 0; i < size; i++) sum += window[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size);
+  // A sine of amplitude A peaks at A·sum/2 in its bin.
+  const norm = (2 / sum) ** 2;
+  const binHz = sampleRate / size;
+  const edges = Array.from({ length: rows + 1 }, (_, r) => frequencyAt(r / rows, scale, scale === 'log' ? fMin : 0, fMax) / binHz);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  const power = new Float64Array(size / 2 + 1);
+  const data = new Float32Array(frames * rows);
+  let top = MIN_DB;
+  for (let f = 0; f < frames; f++) {
+    const start = f * hopSamples + Math.floor(hopSamples / 2) - size / 2;
+    for (let i = 0; i < size; i++) {
+      const j = start + i;
+      re[i] = j >= 0 && j < samples.length ? samples[j] * window[i] : 0;
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let k = 0; k <= size / 2; k++) power[k] = (re[k] * re[k] + im[k] * im[k]) * norm;
+    for (let r = 0; r < rows; r++) {
+      const lo = edges[r];
+      const hi = edges[r + 1];
+      let p: number;
+      if (hi - lo < 1) {
+        // Narrower than a bin: read between the two nearest.
+        const c = clamp((lo + hi) / 2, 0, size / 2);
+        const k = Math.min(Math.floor(c), size / 2 - 1);
+        p = power[k] + (power[k + 1] - power[k]) * (c - k);
+      } else {
+        const a = Math.round(lo);
+        const b = Math.min(Math.max(Math.round(hi), a + 1), size / 2 + 1);
+        p = 0;
+        for (let k = a; k < b; k++) p += power[k];
+        p /= b - a;
+      }
+      const level = p > 0 ? Math.max(MIN_DB, 10 * Math.log10(p)) : MIN_DB;
+      data[f * rows + r] = level;
+      if (level > top) top = level;
+    }
+  }
+  return { frames, rows, hop: hopSamples / sampleRate, scale, fMin: scale === 'log' ? fMin : 0, fMax, data, top };
+}
+
+/** The level at a time and height on a spectrogram. */
+export function levelAt(spec: Spectrogram, seconds: number, fraction: number) {
+  const f = clamp(Math.floor(seconds / spec.hop), 0, spec.frames - 1);
+  const r = clamp(Math.floor(fraction * spec.rows), 0, spec.rows - 1);
+  return spec.data[f * spec.rows + r];
+}
+
+// Colour
+
+export function rgb(hex: string): [number, number, number] {
+  const v = parseInt(hex.replace('#', ''), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+/** 256 colours, RGBA, through evenly spaced stops: quiet to loud. */
+export function ramp(stops: string[]): Uint8ClampedArray<ArrayBuffer> {
+  const lut = new Uint8ClampedArray(256 * 4);
+  const colours = stops.map(rgb);
+  for (let i = 0; i < 256; i++) {
+    const x = (i / 255) * (colours.length - 1);
+    const k = Math.min(Math.floor(x), colours.length - 2);
+    const t = x - k;
+    for (let c = 0; c < 3; c++) lut[i * 4 + c] = Math.round(colours[k][c] + (colours[k + 1][c] - colours[k][c]) * t);
+    lut[i * 4 + 3] = 255;
+  }
+  return lut;
+}
+
+/** The spectrogram as pixels, one column per frame and the lowest row at the bottom; levels from `floor` to `top` span the ramp. */
+export function paint(spec: Spectrogram, lut: Uint8ClampedArray, floor: number, top: number): Uint8ClampedArray<ArrayBuffer> {
+  const { frames, rows, data } = spec;
+  const pixels = new Uint8ClampedArray(frames * rows * 4);
+  const scale = 255 / Math.max(1, top - floor);
+  for (let f = 0; f < frames; f++) {
+    for (let r = 0; r < rows; r++) {
+      const i = clamp(Math.round((data[f * rows + r] - floor) * scale), 0, 255) * 4;
+      const o = ((rows - 1 - r) * frames + f) * 4;
+      pixels[o] = lut[i];
+      pixels[o + 1] = lut[i + 1];
+      pixels[o + 2] = lut[i + 2];
+      pixels[o + 3] = 255;
+    }
+  }
+  return pixels;
+}
+
+// Listening bands
+
+export type Band = 'all' | 'lows' | 'mids' | 'highs';
+
+/** Lows end where the critic's lows check does. */
+export const BANDS: Record<Band, { label: string; from?: number; to?: number }> = {
+  all: { label: 'Everything' },
+  lows: { label: 'Lows', to: 200 },
+  mids: { label: 'Mids', from: 200, to: 2000 },
+  highs: { label: 'Highs', from: 2000 },
+};
+
+/** Filters that let one band through: two Butterworth stages per edge, 24 dB an octave. */
+export function bandFilters(band: Band): { type: 'highpass' | 'lowpass'; frequency: number; Q: number }[] {
+  const { from, to } = BANDS[band];
+  const stage = (type: 'highpass' | 'lowpass', frequency: number) => [1, 2].map(() => ({ type, frequency, Q: Math.SQRT1_2 }));
+  return [...(from ? stage('highpass', from) : []), ...(to ? stage('lowpass', to) : [])];
+}
+
+// The visible stretch of time
+
+export interface Span {
+  start: number;
+  end: number;
+}
+
+export const MIN_SPAN = 0.02;
+
+/** Moves a span to lie within [0, duration], keeping its length where it can. */
+export function within(span: Span, duration: number): Span {
+  const length = Math.min(span.end - span.start, duration);
+  const start = clamp(span.start, 0, duration - length);
+  return { start, end: start + length };
+}
+
+/** Zooms by a factor (below 1 zooms in), keeping `anchor` at the same place on screen. */
+export function zoom(span: Span, factor: number, anchor: number, duration: number): Span {
+  const length = clamp((span.end - span.start) * factor, Math.min(MIN_SPAN, duration), duration);
+  const ratio = (anchor - span.start) / (span.end - span.start);
+  const start = anchor - ratio * length;
+  return within({ start, end: start + length }, duration);
+}
+
+export const pan = (span: Span, seconds: number, duration: number) => within({ start: span.start + seconds, end: span.end + seconds }, duration);
+
+export const timeAt = (span: Span, x: number, width: number) => span.start + (x / width) * (span.end - span.start);
+
+export const xOf = (span: Span, seconds: number, width: number) => ((seconds - span.start) / (span.end - span.start)) * width;
+
+const STEPS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+
+/** Times to label along a span at least `gap` pixels apart, and how many decimals they need. */
+export function timeTicks(span: Span, width: number, gap = 80): { ticks: number[]; decimals: number } {
+  const length = span.end - span.start;
+  const step = STEPS.find((s) => (s / length) * width >= gap) ?? STEPS.at(-1)!;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(span.start / step - 1e-9) * step; t <= span.end + 1e-9; t += step) ticks.push(Number(t.toFixed(3)));
+  return { ticks, decimals: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+
+const FREQUENCIES = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+
+/** Frequencies to label on the spectrogram, at least `gap` pixels apart. */
+export function frequencyTicks(scale: FreqScale, fMin: number, fMax: number, height: number, gap = 22): number[] {
+  const candidates = scale === 'log' ? FREQUENCIES : Array.from({ length: Math.floor(fMax / 1000) }, (_, i) => (i + 1) * 1000);
+  const out: number[] = [];
+  for (const f of candidates) {
+    if (f < fMin || f > fMax) continue;
+    const y = heightOf(f, scale, fMin, fMax) * height;
+    if (!out.length || y - heightOf(out.at(-1)!, scale, fMin, fMax) * height >= gap) out.push(f);
+  }
+  return out;
+}
+
+export const formatHz = (f: number) => (f >= 1000 ? `${Number((f / 1000).toFixed(f >= 10000 ? 0 : 1))} kHz` : `${Math.round(f)} Hz`);
+
+/** 12.34 s, or 1:05.2 past a minute. */
+export function formatTime(seconds: number, decimals = 2): string {
+  if (seconds < 60) return `${seconds.toFixed(decimals)} s`;
+  const m = Math.floor(seconds / 60);
+  const s = (seconds - m * 60).toFixed(decimals).padStart(decimals ? decimals + 3 : 2, '0');
+  return `${m}:${s}`;
+}
+
+/** −12.3 dB, with a real minus sign. */
+export const formatDb = (level: number, decimals = 1) => (level <= MIN_DB ? 'silent' : `${level.toFixed(decimals).replace('-', '\u2212')} dB`);
+
+/** The top of the spectrogram's colour scale: its loudest level, rounded up to 10 dB. */
+export const levelTop = (spec: Spectrogram) => Math.ceil(spec.top / 10) * 10 || 0;

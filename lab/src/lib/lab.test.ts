@@ -62,6 +62,9 @@ describe('routes', () => {
     expect(parseRoute('#sound/zz', [0], ['a'])).toEqual({ page: 'round', n: 0 });
     expect(href({ page: 'sound', id: 'a' })).toBe('#sound/a');
     expect(href({ page: 'notes' })).toBe('#notes');
+    expect(parseRoute('#view/1/a', [0, 1], ['a'])).toEqual({ page: 'view', n: 1, id: 'a' });
+    expect(parseRoute('#view/5/a', [0, 1], ['a'])).toEqual({ page: 'round', n: 1 });
+    expect(href({ page: 'view', n: 1, id: 'a' })).toBe('#view/1/a');
   });
 });
 

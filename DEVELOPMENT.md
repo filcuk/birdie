@@ -65,6 +65,8 @@ Work on these in rounds: change, render, score, listen. `lab/NOTES.md` has the m
 
 `npm run lab` starts the sound lab at http://localhost:5320, on this computer only: every round with before and after, ratings and notes, and the history of each sound. Feedback is saved to `lab/feedback.json`. Commit it with the round. It is a Svelte app on its own Vite server (`lab/vite.config.mjs`); the page picks up new rounds, scores and audio by itself when agents write them. `LAB_PORT` and `LAB_FEEDBACK` (another file to save to) are for trying it out without touching the real feedback.
 
+Every player links to the viewer (`#view/<round>/<sound>`): waveform (amplitude, or decibels to show quiet noise) and spectrogram (octaves or even frequencies) of any version, an overview to move along, zoom (Ctrl + scroll, pinch or the buttons), click to jump, drag to loop a stretch, listen to the lows (below 200 Hz, as in the critic's `lows`), mids or highs alone, and play at a quarter to twice the speed. Switching version while playing carries on at the same moment, so versions can be heard against each other. The spectrogram is worked out in a worker (`lab/src/lib/spectrum.worker.ts`).
+
 Python setup, once (about 3 GB, plus the model on first use):
 
 ```

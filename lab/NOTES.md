@@ -16,7 +16,7 @@ The listener's ears decide. You cannot hear; the scores only catch obvious failu
 ## A round
 
 1. Read the latest feedback. Look up what was already tried for that sound and what the listener said about it.
-2. Change the sound. Work in `input/synth/<any name>`: render, score, look at the spectrogram, repeat. Commands are in `DEVELOPMENT.md` under Synthesised sounds.
+2. Change the sound. Work in `input/synth/<any name>`: render, score, look at the spectrogram, repeat. Commands are in `DEVELOPMENT.md` under Synthesised sounds. The lab's viewer shows the listener the same: when you name a moment or a band in a change ("the hiss above 2 kHz", "the pop at 12 s"), they can loop it and listen to that band alone.
 3. Add the round to `lab/rounds.json`: the next `n`, `date`, `commit: null`, `title`, `summary`, and under `changes` one plain sentence per sound on what is different to the ear. Fill in the previous round's `commit`.
 4. `npm run lab:round -- <n>` renders all sounds and stores the ones that changed in `input/rounds/<n>/`. It reports changes you did not describe.
 5. `python scripts/judge_sounds.py input/reference input/rounds/<n> --json lab/scores.json` stores the scores, and `python scripts/critic.py input/reference input/rounds --round <n> --json lab/critic.json` the lesson checks.
