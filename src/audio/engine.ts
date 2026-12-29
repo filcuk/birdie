@@ -68,8 +68,6 @@ export const PLAY_FADE_SECONDS = 2;
 export const PAUSE_FADE_SECONDS = 0.8;
 /** Fade for a voice being added to or removed from a playing mix. */
 export const VOICE_FADE_SECONDS = 1;
-/** How quickly the mix ducks out before an auditioned clip. */
-export const AUDITION_FADE_SECONDS = 0.3;
 const REFILL_MS = 5000;
 
 interface Queued {
@@ -145,7 +143,10 @@ export class AudioEngine {
   private inputs: Record<Sound['type'], AudioNode> | null = null;
   /** Last node before the output. */
   private output: AudioNode | null = null;
-  private auditioning: { source: AudioBufferSourceNode; gain: GainNode; done: () => void } | null = null;
+  /** The clip being replayed, and whether the mix should carry on playing after it. */
+  private auditioning: { source: AudioBufferSourceNode; gain: GainNode; resume: boolean; done: () => void } | null = null;
+  /** Plays replayed clips while the mix is paused; its own clock, so the mix's stands still. */
+  private auditionCtx: AudioContext | null = null;
   private element: HTMLAudioElement | null = null;
   private channels = new Map<string, Channel>();
   private loading = new Set<string>();
@@ -255,7 +256,7 @@ export class AudioEngine {
 
   /**
    * Loudest sample just now, left and right, for the peak meter. Measured before
-   * the peak guard, so it goes above 1 when the mix is too loud. Includes auditioned clips.
+   * the peak guard, so it goes above 1 when the mix is too loud. Replayed clips are not included.
    */
   peaks(): [number, number] {
     // A suspended context keeps returning its last samples.
@@ -289,6 +290,11 @@ export class AudioEngine {
   /** Must be called from a user gesture the first time. */
   async play() {
     if (this._state === 'playing' || this._state === 'loading') return;
+    // Playing during a replay ends the replay; it no longer needs to resume the mix itself.
+    if (this.auditioning) {
+      this.auditioning.resume = false;
+      this.stopAudition();
+    }
     const generation = ++this.generation;
     if (!this.ctx) {
       await this.build(generation);
@@ -321,38 +327,44 @@ export class AudioEngine {
   }
 
   /**
-   * Plays one clip on its own: the main mix fades out, the clip plays centred
-   * at its natural pitch, then the mix fades back in (or stays paused if it
-   * was paused). Resolves when the clip has finished or was stopped.
-   * The audio clock keeps running, so main calls due meanwhile are skipped.
+   * Plays one clip on its own, centred and at its natural pitch. The mix pauses
+   * for it (its clock stands still, so the timeline and calls wait) and plays on
+   * afterwards if it was playing; a paused mix stays paused. The clip has its own
+   * small audio context. Resolves when the clip has finished or was stopped.
    */
   async audition(soundId: string, clip: number): Promise<void> {
     const ctx = this.ctx;
     const sound = this.defs.get(soundId);
-    if (!ctx || !sound || !this.fadeGain || !this.output) return;
+    if (!ctx || !sound) return;
+    // Made and woken inside the tap, as browsers require.
+    const out = (this.auditionCtx ??= new AudioContext({ sampleRate: ctx.sampleRate }));
+    const woken = out.resume();
     const buffer = (await this.loadBuffers(ctx, sound))[clip];
     if (!buffer || ctx !== this.ctx) return;
+    // A clip replacing another takes over its promise to resume the mix.
+    const previous = this.auditioning;
+    const carried = previous?.resume ?? false;
+    if (previous) previous.resume = false;
     this.stopAudition();
+    const playing = this._state === 'playing' || this._state === 'loading';
+    const resume = playing || carried;
+    if (playing) void this.pause();
+    await woken;
 
-    if (this._state === 'paused') {
-      await ctx.resume();
-      await this.element?.play();
-    } else if (this._state === 'playing') {
-      this.ramp(this.fadeGain.gain, 0, AUDITION_FADE_SECONDS, true);
-    }
-    const source = ctx.createBufferSource();
+    const source = out.createBufferSource();
     source.buffer = buffer;
-    const gain = ctx.createGain();
+    const gain = out.createGain();
     // Skips the limiter, so add the boost it would have given.
     gain.gain.value = gainForSlider(this.master) * limiterMakeup();
-    source.connect(gain).connect(this.output);
-    const lead = this._state === 'playing' ? AUDITION_FADE_SECONDS : 0.05;
+    source.connect(gain).connect(out.destination);
+    // Starts as the mix finishes fading out.
+    const lead = playing ? PAUSE_FADE_SECONDS * 0.75 : 0.05;
 
     return new Promise((resolve) => {
-      const item = { source, gain, done: resolve };
+      const item = { source, gain, resume, done: resolve };
       this.auditioning = item;
       source.onended = () => this.endAudition(item);
-      source.start(ctx.currentTime + lead);
+      source.start(out.currentTime + lead);
     });
   }
 
@@ -374,9 +386,8 @@ export class AudioEngine {
     this.auditioning = null;
     item.source.disconnect();
     item.gain.disconnect();
-    if (this._state === 'playing' && this.fadeGain) this.ramp(this.fadeGain.gain, 1, PLAY_FADE_SECONDS / 2, true);
-    else if (this._state === 'paused') this.suspendOutput();
     item.done();
+    if (item.resume && this._state === 'paused') void this.play();
   }
 
   toggle() {
@@ -386,6 +397,8 @@ export class AudioEngine {
   /** Tears everything down. The next play() starts from scratch. */
   async close() {
     this.stopAudition();
+    void this.auditionCtx?.close();
+    this.auditionCtx = null;
     this.generation++;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
