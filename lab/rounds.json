@@ -173,6 +173,28 @@
         "water-waterfall-waterfall": "Rushes, slaps and foam land at random on top of the roar."
       },
       "date": "2026-12-29"
+    },
+    {
+      "n": 5,
+      "commit": null,
+      "title": "Calmer and less distinct",
+      "summary": "Thirteen sounds tuned from the round 4 notes: calmer water, fewer things that stand out, a creak with grain instead of a voice, and lulls in the whistling.",
+      "changes": {
+        "trees-creaking-wood": "Knocks 20 to 60 times a second, so their grain is heard inside the tone; hardly any glide or catches, many brief uneven wood pitches instead of a few lasting ones, and much less bass groan.",
+        "trees-swaying-branches": "The high leaf swishes are gone; the leaves only follow as a dull, smooth hush.",
+        "trees-deep-canopy": "No more single swishes; a deep bass roar under the trees, smoother on top.",
+        "trees-rustling-leaves": "Spread over five places with many more, much quieter swishes, so no single rustle stands out.",
+        "wind-whistling": "Twice a minute the wind drops and the whistle dies away for a few seconds.",
+        "water-running-stream": "Smoother and more even: slower, smaller swells, and bubbles that run steadily instead of in bursts.",
+        "water-running-trickle": "About half as many bubbles, slightly lower, over a little more flow.",
+        "water-running-babbling-brook": "Fewer loud bubbles and a little more flow under them, so the trickling does not jump out; as lively as before.",
+        "water-running-river": "Calmer: slow swells, duller and deeper, fewer bright rushes.",
+        "water-waterfall-waterfall": "No sploshing or bubbling; heavier sheets of water swell the deep roar now and then, and spray hisses up softly.",
+        "water-waterfall-cascades": "Much less windy surging and few slaps; the falls pour more steadily and their bubbles come forward.",
+        "water-rain-dripping": "Drops that ring less, and almost none of the short close echo that sounded like a hollow box.",
+        "human-camping-campfire": "The flame burns steadily, with only a slight flutter; the crackling is unchanged."
+      },
+      "date": "2026-12-29"
     }
   ]
 }

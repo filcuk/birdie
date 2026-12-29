@@ -45,6 +45,15 @@ What the listener heard, and what caused it:
 - **Dull rain in the trees**: many short flaps. Slow, soft swishes work.
 - **Same base under different sounds**: stream, river, waves and cascades were all disliked while they shared the trickle. Give each its own make-up.
 - **Too samey**: a steady texture with nothing happening. Add larger events at random.
+- **A cow**: a creak whose knocks fuse into a gliding tone through a few strong pitches (round 4). Real creaks keep the grain of each knock.
+- **Plastic bags in the wind**: high single swishes over moving air. Leaves under boughs work best as a dull, smooth hush.
+- **Distinct rustles**: a few loud swishes at a few places. Many quiet ones from many places blur, as in real leaves.
+- **Wavering flame**: the flame's level and colour moving quickly and deeply. A fire burns steadily; the crackle carries the life.
+- **Raging river, too varied stream**: bright noise surging every second or so. Slow, shallow swells calm it.
+- **Windy**: band noise surging quickly in water sounds like wind, not water.
+- **Sploshing in a waterfall**: slaps and bubbles. A waterfall is mostly roar that swells.
+- **Hollow wooden box**: drops that ring long, and the short echoes of `space()` turned up. Keep `space()` faint on single drops.
+- The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
 - What worked best for rain and dripping: real drops and slivers under a second, arranged at random.
 
 The scoring model liked rain the listener hated, and its favourite creaks are those of rounds 1 and 2 ("plastic tearing", "too spiky"). It scored the leaves lower in round 3, the listener's "massive improvement". Do not optimise for it alone.
@@ -53,11 +62,9 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-**Creaking wood** (round 4: "now sounds like a creature … the concept is there"). In `arrange_creaks`, `scripts/prepare_clips.py`. Keep the bend, the pause and the softer way back. Ideas, not tested:
+**Round 5 is waiting for the listener**: thirteen sounds changed from the round 4 notes (see `rounds.json`). Read their ratings before changing anything.
 
-- Lower the knock rate to between round 3 and round 4, about 20 to 60 a second, so a grain can be heard inside the tone.
-- Much less pitch glide and fewer catches, so there is no melody or voice.
-- Shorter, more uneven ringing in `ring()`, without a few strong fixed pitches, which act like vowels. Less of the bass groan.
-- Compare with `input/reference/treecreak` and `input/reference/creak` using `scripts/plot_sounds.py`.
-
-**Waiting for the listener**: swaying branches and waterfall (new in round 4), deep canopy ("not sure yet"), river (new in round 3), howling (new in round 1), and three sounds that changed slightly by accident in round 3: campfire, waves on rocks and cascades.
+- Creaking wood followed all the round 4 ideas (20 to 60 knocks a second, little glide, many brief uneven wood pitches, little bass). If it now sounds like a ratchet or footsteps, raise the rate a little or even out the knocks; if it still sounds like a voice, lower the glide further.
+- Campfire: the scoring model rates it lower now that the flame is steady (margin +0.08 to +0.01). If the listener misses life in it, add slow, rare flare-ups rather than flutter.
+- Stream and brook were smoothed only partway; the test above sets how far the stream can go.
+- Rain on leaves (rated 4, "excellent improvement") was left alone.

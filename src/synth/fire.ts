@@ -17,17 +17,18 @@ function crack(t: Texture, at: number, level: number, pan: number) {
 }
 
 /**
- * Flames breathe and flap low down, embers sizzle, and the wood crackles in
+ * Flames burn steadily low down, embers sizzle, and the wood crackles in
  * flurries with quiet spells between: single snaps, and splits that run along the grain.
  */
 export function fire(t: Texture) {
   const { rng } = t;
   const heat = t.wander([2, 7]);
-  const flap = t.wander([0.05, 0.22], 1.4);
-  const breath = t.wander([0.3, 1.2]);
-  const flame = t.curve((_, b) => (0.45 + 0.55 * heat(b)) * (0.45 + 0.6 * flap(b) + 0.35 * breath(b)));
-  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 130 + 130 * breath(b)), gain: t.curve((_, b) => 0.42 * flame(b)) });
-  t.layer({ filter: 'band', hz: t.curve((_, b) => 330 + 350 * breath(b)), q: 0.5, gain: t.curve((_, b) => 0.1 * flame(b)) });
+  const flap = t.wander([0.08, 0.3], 1.4);
+  const breath = t.wander([0.8, 2.5]);
+  // A steady burn that only flutters a little; a strong, quick flutter sounds like a wavering flame.
+  const flame = t.curve((_, b) => (0.65 + 0.35 * heat(b)) * (0.8 + 0.12 * flap(b) + 0.15 * breath(b)));
+  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 150 + 50 * breath(b)), gain: t.curve((_, b) => 0.34 * flame(b)) });
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 380 + 120 * breath(b)), q: 0.5, gain: t.curve((_, b) => 0.09 * flame(b)) });
   t.layer({ filter: 'band', hz: 4500, q: 0.4, gain: t.curve((_, b) => 0.007 + 0.012 * heat(b) * breath(b)) });
 
   const busy = t.wander([0.6, 3.5], 2);

@@ -530,5 +530,123 @@
       "spikes": 0.0,
       "want": 0.39
     }
+  },
+  "5": {
+    "human-camping-campfire": {
+      "bad": 0.27,
+      "closest unwanted": "rain",
+      "highest spike": 24.81,
+      "margin": 0.01,
+      "ref": 0.84,
+      "spec": 5.23,
+      "spikes": 0.65,
+      "want": 0.28
+    },
+    "trees-creaking-wood": {
+      "bad": 0.39,
+      "closest unwanted": "a frog croaking",
+      "margin": 0.03,
+      "ref": 0.46,
+      "spec": 5.29,
+      "want": 0.42
+    },
+    "trees-deep-canopy": {
+      "bad": 0.41,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.16,
+      "margin": -0.06,
+      "ref": 0.84,
+      "spec": 6.63,
+      "spikes": 0.0,
+      "want": 0.35
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.4,
+      "closest unwanted": "white noise",
+      "highest spike": 13.95,
+      "margin": -0.14,
+      "ref": 0.97,
+      "spec": 5.94,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "trees-swaying-branches": {
+      "bad": 0.44,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.06,
+      "margin": -0.21,
+      "ref": 0.97,
+      "spec": 4.64,
+      "spikes": 0.0,
+      "want": 0.23
+    },
+    "water-rain-dripping": {
+      "bad": 0.31,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.04,
+      "ref": 0.73,
+      "spec": 6.61,
+      "want": 0.35
+    },
+    "water-running-babbling-brook": {
+      "bad": 0.19,
+      "closest unwanted": "rain",
+      "highest spike": 15.94,
+      "margin": 0.14,
+      "ref": 0.94,
+      "spec": 4.45,
+      "spikes": 0.0,
+      "want": 0.33
+    },
+    "water-running-river": {
+      "bad": 0.38,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.57,
+      "margin": 0.09,
+      "ref": 0.92,
+      "spec": 4.69,
+      "spikes": 0.0,
+      "want": 0.47
+    },
+    "water-running-stream": {
+      "bad": 0.18,
+      "closest unwanted": "rain",
+      "highest spike": 15.51,
+      "margin": 0.13,
+      "ref": 0.89,
+      "spec": 5.2,
+      "spikes": 0.0,
+      "want": 0.31
+    },
+    "water-running-trickle": {
+      "bad": 0.21,
+      "closest unwanted": "rain",
+      "highest spike": 18.62,
+      "margin": -0.01,
+      "ref": 0.79,
+      "spec": 2.93,
+      "spikes": 0.03,
+      "want": 0.2
+    },
+    "water-waterfall-cascades": {
+      "bad": 0.24,
+      "closest unwanted": "white noise",
+      "highest spike": 14.85,
+      "margin": 0.03,
+      "ref": 0.99,
+      "spec": 2.45,
+      "spikes": 0.0,
+      "want": 0.27
+    },
+    "water-waterfall-waterfall": {
+      "bad": 0.39,
+      "closest unwanted": "white noise",
+      "highest spike": 14.73,
+      "margin": 0.05,
+      "ref": 1.0,
+      "spec": 2.55,
+      "spikes": 0.0,
+      "want": 0.44
+    }
   }
 }

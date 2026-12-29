@@ -24,7 +24,7 @@ interface Recipe {
 
 const RECIPES = {
   wind: { seconds: 30, level: -16.3, noise: () => wind },
-  whistle: { seconds: 30, level: -15.6, noise: () => whistle },
+  whistle: { seconds: 60, level: -15.6, noise: whistle },
   howl: { seconds: 60, level: -20, build: howl },
   leaves: { seconds: 40, level: -18, build: leaves },
   canopy: { seconds: 60, level: -18, build: canopy },
@@ -120,12 +120,30 @@ function wind(n: number, rng: Rng): Float32Array {
   return brown;
 }
 
-/** Pink and white mixed, so a narrow filter finds something to ring on at any pitch. */
-function whistle(n: number, rng: Rng): Float32Array {
-  const out = pinkNoise(n, rng);
-  const white = whiteNoise(n, rng);
-  for (let i = 0; i < n; i++) out[i] += 0.15 * white[i];
-  return out;
+/**
+ * Pink and white mixed, so a narrow filter finds something to ring on at any pitch.
+ * Now and then the wind drops and the whistle dies away for a few seconds.
+ */
+function whistle(sr: number, rng: Rng): Make {
+  const seconds = RECIPES.whistle.seconds;
+  // Two lulls of their own length, apart by an uneven stretch; none across the seam.
+  const first = between(rng, 5, 14);
+  const lulls = [first, first + between(rng, 20, 28)].map((start) => ({ start, fade: between(rng, 1.2, 2.5), hold: between(rng, 2, 6), back: between(rng, 2, 3.5) }));
+  const quiet = (t: number) => {
+    let k = 1;
+    for (const { start, fade, hold, back } of lulls) {
+      const x = t - start;
+      const down = x < 0 ? 0 : x < fade ? x / fade : x < fade + hold ? 1 : x < fade + hold + back ? 1 - (x - fade - hold) / back : 0;
+      k = Math.min(k, 1 - 0.9 * down * down * (3 - 2 * down));
+    }
+    return k;
+  };
+  return (n, rng) => {
+    const out = pinkNoise(n, rng);
+    const white = whiteNoise(n, rng);
+    for (let i = 0; i < n; i++) out[i] = (out[i] + 0.15 * white[i]) * quiet((i / sr) % seconds);
+    return out;
+  };
 }
 
 /** Small waves on a lake shore: each one swells, then washes back with a brighter hiss. */

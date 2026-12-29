@@ -69,25 +69,30 @@ function rush(t: Texture, hz: number, level: number, pan: number, { q = 0.5, dep
   return surge;
 }
 
-/** A river: a deep, wide body of water moving steadily, swelling a little here and there, with a dull gurgle under it. */
+/**
+ * A river: a deep, wide body of water moving calmly past, swelling slowly here and there,
+ * with a dull gurgle under it. Bright, quickly changing rushes make it a raging torrent.
+ */
 export function river(t: Texture) {
-  const heave = t.wander([1, 3.5]);
-  t.layer({ filter: 'low', hz: t.curve((_, b) => 2300 + 700 * heave(b)), gain: t.curve((_, b) => 0.36 + 0.06 * heave(b)) });
-  for (const [hz, pan] of [[420, -0.5], [650, 0.5], [1000, -0.1], [1600, 0.75], [2400, -0.8]]) {
-    rush(t, hz, 0.3, pan, { depth: 0.4, gap: [0.5, 2.2] });
+  const heave = t.wander([3, 8]);
+  t.layer({ noise: 'brown', filter: 'low', hz: 500, gain: t.curve((_, b) => 0.14 + 0.03 * heave(b)) });
+  t.layer({ filter: 'low', hz: t.curve((_, b) => 2000 + 400 * heave(b)), gain: t.curve((_, b) => 0.3 + 0.04 * heave(b)) });
+  for (const [hz, pan, level] of [[380, -0.5, 0.3], [600, 0.5, 0.28], [900, -0.1, 0.24], [1400, 0.75, 0.16], [2200, -0.8, 0.1]]) {
+    rush(t, hz, level, pan, { depth: 0.25, gap: [1.5, 4.5] });
   }
-  for (const pan of [-0.5, 0.5]) babble(t, { pan, hz: [320, 1000], perSecond: 60, level: 0.09, gap: [0.3, 1.5], shape: 1, rarity: 2.4, calm: 0.3 });
-  t.space(0.1, 0.3, 3000);
+  for (const pan of [-0.5, 0.5]) babble(t, { pan, hz: [280, 850], perSecond: 45, level: 0.1, gap: [0.8, 3], shape: 1, rarity: 2.8, calm: 0.5 });
+  t.space(0.1, 0.3, 2500);
 }
 
 /** A gentle stream: smooth water slipping past, with a faint murmur of bubbles in it. */
 export function stream(t: Texture) {
   t.layer({ filter: 'band', hz: 900, q: 0.35, gain: 0.04 });
-  rush(t, 550, 0.06, -0.45, { gap: [0.5, 2] });
-  rush(t, 1000, 0.06, 0.5, { gap: [0.5, 2] });
-  rush(t, 2000, 0.045, -0.05, { gap: [0.4, 1.6] });
+  rush(t, 550, 0.06, -0.45, { depth: 0.35, gap: [1.2, 3.5] });
+  rush(t, 1000, 0.06, 0.5, { depth: 0.35, gap: [1.2, 3.5] });
+  rush(t, 2000, 0.045, -0.05, { depth: 0.35, gap: [1, 3] });
+  // Even runs of small, alike bubbles; variety belongs to the brook.
   for (const [lo, hi, pan, level] of [[400, 900, -0.55, 0.062], [600, 1400, 0.35, 0.065], [900, 2300, -0.1, 0.055], [1300, 3200, 0.7, 0.045]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond: 60, level, gap: [0.4, 1.8], shape: 0.8, rarity: 2.6, calm: 0.3 });
+    babble(t, { pan, hz: [lo, hi], perSecond: 55, level, gap: [1, 3], shape: 0.8, rarity: 2.6, calm: 0.45 });
   }
   sparkle(t, 260, 0.025, [1500, 6000]);
   t.space(0.12, 0.3, 2500);
@@ -98,36 +103,40 @@ export function stream(t: Texture) {
  * evenly, close in pitch and strength. Wild changes or bright specks sound like a worn record.
  */
 export function trickle(t: Texture) {
-  rush(t, 1900, 0.045, 0.1, { depth: 0.3, gap: [0.8, 2.5] });
-  for (const [lo, hi, pan, level, perSecond] of [[650, 1500, -0.2, 0.06, 70], [1000, 2800, 0.2, 0.065, 95], [1700, 4200, 0, 0.05, 80]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.5, 2], shape: 1, rarity: 2.2, calm: 0.45 });
+  rush(t, 1900, 0.055, 0.1, { depth: 0.3, gap: [0.8, 2.5] });
+  rush(t, 900, 0.04, -0.1, { depth: 0.3, gap: [1, 3] });
+  // Fewer, slightly lower bubbles: too many quick high ones is too much trickle.
+  for (const [lo, hi, pan, level, perSecond] of [[600, 1400, -0.2, 0.06, 38], [900, 2400, 0.2, 0.062, 48], [1500, 3400, 0, 0.045, 30]]) {
+    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.8, 2.6], shape: 1, rarity: 2.4, calm: 0.5 });
   }
-  sparkle(t, 220, 0.03, [1800, 6000]);
+  sparkle(t, 110, 0.022, [1800, 5500]);
   t.space(0.12, 0.25, 2500);
 }
 
 /** Shallow water chattering over stones: a few small falls, each with its own voice and rhythm. */
 export function brook(t: Texture) {
-  t.layer({ filter: 'band', hz: 1100, q: 0.35, gain: 0.05 });
-  rush(t, 700, 0.055, -0.4);
-  rush(t, 1800, 0.05, 0.5);
-  for (const [lo, hi, pan, level] of [[430, 950, -0.55, 0.1], [600, 1500, 0.35, 0.1], [900, 2300, -0.1, 0.085], [1300, 3300, 0.7, 0.075]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond: 75, level, gap: [0.25, 1.2], shape: 0.9, rarity: 2.2 });
+  t.layer({ filter: 'band', hz: 1100, q: 0.35, gain: 0.06 });
+  rush(t, 700, 0.065, -0.4);
+  rush(t, 1800, 0.055, 0.5);
+  // Lively, but no single bubble jumps out: fewer loud ones, and never quite silent.
+  for (const [lo, hi, pan, level] of [[430, 950, -0.55, 0.088], [600, 1500, 0.35, 0.088], [900, 2300, -0.1, 0.072], [1300, 3000, 0.7, 0.06]]) {
+    babble(t, { pan, hz: [lo, hi], perSecond: 75, level, gap: [0.3, 1.4], shape: 0.9, rarity: 2.6, calm: 0.15 });
   }
-  sparkle(t, 360, 0.04, [1500, 6500]);
+  sparkle(t, 300, 0.028, [1500, 6000]);
   t.space(0.12, 0.3, 3000);
 }
 
 /** Water stepping down over many small falls, each at its own place, pitch and strength, splashing into its own pool. */
 export function cascades(t: Texture) {
   const { rng } = t;
-  t.layer({ filter: 'low', hz: 3500, gain: 0.13 });
-  for (const [hz, pan, level] of [[480, -0.7, 0.26], [750, 0.6, 0.28], [1200, -0.25, 0.25], [1900, 0.85, 0.22], [3000, 0.2, 0.18], [4300, -0.9, 0.13]]) {
-    const surge = rush(t, hz, level, pan, { q: 0.8, depth: 0.65, gap: [0.15, 0.8] });
-    babble(t, { pan, hz: [Math.max(380, hz * 0.5), hz * 1.2], perSecond: 60, level: level * 0.48, gap: [0.1, 0.5], shape: 1.2, rarity: 2 });
-    for (const at of t.times(1.5, surge)) slap(t, at, level * 1.2 * natural(rng, 0.3, 2), hz * between(rng, 0.9, 1.6), pan);
+  t.layer({ filter: 'low', hz: 3000, gain: 0.15 });
+  // Each fall pours steadily; surging noise sounds like wind, and many slaps like sloshing.
+  for (const [hz, pan, level] of [[480, -0.7, 0.22], [750, 0.6, 0.24], [1200, -0.25, 0.2], [1900, 0.85, 0.16], [3000, 0.2, 0.11], [4300, -0.9, 0.07]]) {
+    const surge = rush(t, hz, level, pan, { q: 0.6, depth: 0.25, gap: [0.8, 2.5] });
+    babble(t, { pan, hz: [Math.max(380, hz * 0.5), hz * 1.2], perSecond: 60, level: level * 0.6, gap: [0.2, 0.9], shape: 1.1, rarity: 2.2, calm: 0.3 });
+    for (const at of t.times(0.3, surge)) slap(t, at, level * 0.7 * natural(rng, 0.3, 2), hz * between(rng, 0.9, 1.4), pan);
   }
-  sparkle(t, 300, 0.06, [1800, 7000]);
+  sparkle(t, 260, 0.05, [1800, 6500]);
   t.space(0.12, 0.35, 3500);
 }
 
@@ -202,24 +211,26 @@ export function leafRain(t: Texture, material: Material) {
 }
 
 /**
- * A waterfall: the steady roar of falling water, with sheets of it slapping into the pool
- * here and there, the pool churning under them and foam washing up and settling.
+ * A waterfall: the deep, steady roar of falling water. It never stands still: heavier sheets
+ * come down now and then, swelling the roar for a few seconds, and spray hisses up and
+ * settles. Single slaps and bubbles sound like a pool or a bath, not like falling water.
  */
 export function waterfall(t: Texture) {
-  const { rng } = t;
+  const { rng, seconds } = t;
   const flow = t.wander([1.5, 5]);
-  t.layer({ filter: 'low', hz: 12000, gain: t.curve((_, b) => 0.62 + 0.12 * flow(b)) });
-  t.layer({ noise: 'brown', filter: 'low', hz: 900, gain: t.curve((_, b) => 0.34 + 0.12 * flow(b)) });
+  const sheets: { start: number; rise: number; fall: number; size: number }[] = [];
+  for (let at = between(rng, 0, 3); at < seconds; at += between(rng, 4, 11)) {
+    sheets.push({ start: at, rise: between(rng, 0.6, 1.6), fall: between(rng, 1.5, 4), size: natural(rng, 0.35, 1.5) });
+  }
+  const heavy = t.humps(sheets);
+  t.layer({ filter: 'low', hz: 12000, gain: t.curve((_, b) => 0.6 + 0.1 * flow(b) + 0.12 * heavy(b)) });
+  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 700 + 400 * heavy(b)), gain: t.curve((_, b) => 0.36 + 0.1 * flow(b) + 0.22 * heavy(b)) });
   for (const [hz, pan] of [[320, -0.45], [560, 0.5], [900, 0], [1500, -0.8], [2300, 0.8]]) {
-    const surge = rush(t, hz, 0.42, pan, { q: 0.7, depth: 0.8, gap: [0.25, 1.4] });
-    for (const at of t.times(1.6, surge)) {
-      const size = natural(rng, 0.3, 1.8);
-      const side = pan + between(rng, -0.25, 0.25);
-      slap(t, at, 1.3 * size, hz * between(rng, 0.9, 1.7), side);
-      // Foam thrown up by it, hissing out.
-      if (size > 0.4) t.grain({ at: at + 0.05, level: 0.6 * size, hz: between(rng, 3200, 6000), q: 0.5, attack: between(rng, 0.05, 0.12), decay: between(rng, 0.2, 0.5), pan: side });
+    const own = rush(t, hz, 0.34, pan, { q: 0.6, depth: 0.45, gap: [0.6, 2.2] });
+    // Spray thrown up where it lands, hissing out slowly.
+    for (const at of t.times(0.5, t.curve((_, b) => Math.min(1, 0.3 * own(b) + 0.8 * heavy(b))))) {
+      t.grain({ at, level: 0.3 * natural(rng, 0.4, 2), hz: between(rng, 2500, 5500), q: 0.5, attack: between(rng, 0.25, 0.6), decay: between(rng, 0.4, 0.9), pan: pan + between(rng, -0.25, 0.25) });
     }
   }
-  for (const pan of [-0.5, 0.15, 0.6]) babble(t, { pan, hz: [260, 1100], perSecond: 60, level: 0.3, gap: [0.15, 0.8], shape: 1.3, rarity: 1.8 });
   t.space(0.12, 0.4, 3500);
 }

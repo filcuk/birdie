@@ -69,9 +69,10 @@ describe('beds', () => {
     for (const x of data) [m2, m4] = [m2 + x ** 2, m4 + x ** 4];
     return (m4 * data.length) / m2 ** 2;
   };
-  for (const generator of ['brook', 'trickle', 'stream', 'fire'] as const) {
+  // The stream is meant to be smooth (round 5), so its bubbles stand out less.
+  for (const [generator, least] of [['brook', 4], ['trickle', 4], ['stream', 3.5], ['fire', 4]] as const) {
     it(`${generator}: has events that stand out, not just hiss`, () => {
-      expect(kurtosis(bedSamples(generator, sr, 1, material)[0])).toBeGreaterThan(4);
+      expect(kurtosis(bedSamples(generator, sr, 1, material)[0])).toBeGreaterThan(least);
     });
   }
 

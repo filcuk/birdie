@@ -345,14 +345,15 @@ def soften(x: np.ndarray, hz: float) -> np.ndarray:
 
 
 def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
-    """Lets the wood answer: a handful of its own pitches ring briefly, different for each tree.
-    `bend` raises them all, as wood under strain sounds tighter."""
-    t = np.arange(int(0.08 * SR)) / SR
+    """Lets the wood answer: many of its own pitches ring very briefly and unevenly, different for
+    each tree. A few strong, lasting pitches act like the vowels of a voice. `bend` raises them
+    all, as wood under strain sounds tighter."""
+    t = np.arange(int(0.04 * SR)) / SR
     body = np.zeros(len(t))
-    for hz in (240, 390, 610, 940, 1420, 2150, 3200, 4300):
-        pitch = bend * hz * rng.uniform(0.88, 1.12)
-        fade = 7 / pitch + 0.0015
-        body += rng.uniform(0.5, 1) * (pitch / 600) ** 0.15 / fade * np.exp(-t / fade) * np.sin(2 * np.pi * pitch * t)
+    for hz in np.exp(rng.uniform(np.log(300), np.log(4500), 24)):
+        pitch = bend * hz
+        fade = 3 / pitch + rng.uniform(0.0004, 0.0012)
+        body += rng.uniform(0.2, 1) * (pitch / 600) ** 0.15 / fade * np.exp(-t / fade) * np.sin(2 * np.pi * pitch * t)
     n = len(x) + len(body)
     wet = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(body, n), n)[: len(x)]
     # Even out the knock's own colour first, or its middle drowns the rest.
@@ -361,10 +362,12 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
 
 def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: int) -> list[np.ndarray]:
     """
-    Sways put together from real pieces. Bending wood sticks and slips so evenly and quickly
-    (20 to 200 times a second in real creaks) that the knocks fuse into one groaning tone. It
-    rises as the trunk picks up speed, sinks as it slows and breaks up into a last few knocks;
-    then it mostly groans back, softer and lower. Slower or uneven knocks are heard one by one, like footsteps.
+    Sways put together from real pieces. Bending wood sticks and slips evenly and quickly
+    (20 to 200 times a second in real creaks). At 20 to 60 a second the knocks almost fuse,
+    and the grain of each is still heard inside the tone; faster, with a gliding pitch, it
+    sounds like a throat. It rises a little as the trunk picks up speed, sinks as it slows and
+    breaks up into a last few knocks; then it mostly creaks back, softer and lower. Slower or
+    uneven knocks are heard one by one, like footsteps.
     """
     rng = np.random.default_rng(7)
     # The strongest are the clearest; kept short, so they do not smear the tone.
@@ -380,12 +383,12 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         points = int(seconds * 5) + 2
         drift = np.interp(np.arange(n), np.linspace(0, n, points), rng.uniform(-1, 1, points))
         drift = np.convolve(np.pad(drift, 2400, "edge"), np.ones(4801) / 4801, "valid")
-        speed = np.clip(np.sin(np.pi * u) ** 0.8 * (1 + 0.18 * drift), 0, 1.2)
+        speed = np.clip(np.sin(np.pi * u) ** 0.8 * (1 + 0.12 * drift), 0, 1.1)
         swell = np.sin(np.pi * u) ** 1.3 * (1 + 0.35 * drift)
         rate = low * (high / low) ** speed
-        # Now and then the wood catches and carries on at another pitch.
-        for _ in range(rng.integers(1, 4)):
-            rate[int(rng.uniform(0.2, 0.8) * n) :] *= rng.choice([0.8, 0.88, 1.14, 1.25])
+        # Now and then the wood catches and carries on a little slower or faster.
+        if rng.random() < 0.5:
+            rate[int(rng.uniform(0.25, 0.75) * n) :] *= rng.choice([0.88, 1.12])
         # Coming to rest, the tone breaks up into its last few knocks.
         last = int(rng.uniform(0.84, 0.9) * n)
         rate[last:] *= np.linspace(1, rng.uniform(0.22, 0.35), n - last)
@@ -398,7 +401,8 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
             # The same two knocks take turns, one a little weaker: it gives the tone its grain.
             knock = clear[wood[turn % 2]]
             body[i : i + len(knock)] += knock * swell[i] * (1 if turn % 2 else 0.75) * rng.uniform(0.85, 1)
-            at += SR / rate[i] * rng.normal(1, 0.025)
+            # Slightly uneven, so it stays wood and never becomes a pure note.
+            at += SR / rate[i] * rng.normal(1, 0.06)
             turn += 1
         i = int(start * SR)
         dry = body[:n] / (np.sqrt((body[:n] ** 2).mean()) + 1e-9)
@@ -406,17 +410,17 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         edge = np.diff(dry, prepend=0.0)
         strain = np.clip(speed, 0, 1)
         tight = (1 - strain) * ring(edge, np.random.default_rng(wood[0]), 0.88) + strain * ring(edge, np.random.default_rng(wood[0]), 1.12)
-        out[i : i + n] += gain * (0.2 * dry + 0.8 * tight + 0.12 * swell * groan(groans, n, rng, 2.2 * (high / 140) ** 0.3))
+        out[i : i + n] += gain * (0.3 * dry + 0.7 * tight + 0.05 * swell * groan(groans, n, rng, 2.2 * (high / 140) ** 0.3))
 
     for n in range(count):
         sway, pause = rng.uniform(1.6, 3.2), rng.uniform(0.25, 0.9)
         back = 0 if n % 5 == 4 else sway * rng.uniform(0.7, 1.1)
-        low, high = rng.uniform(55, 80), rng.uniform(115, 200)
+        low, high = rng.uniform(20, 30), rng.uniform(38, 60)
         wood = [int(k) for k in rng.choice(len(clear), 2, replace=False)]
         out = np.zeros(int((sway + pause + back + 0.4) * SR))
         lean(out, 0.02, sway, low, high, wood, 1)
         if back:
-            lean(out, sway + pause, back, low, high * rng.uniform(0.6, 0.8), wood, rng.uniform(0.4, 0.65))
+            lean(out, sway + pause, back, low, max(low * 1.25, high * rng.uniform(0.6, 0.8)), wood, rng.uniform(0.4, 0.65))
         clips.append(soften(out, 7000))
     return clips
 
@@ -424,7 +428,7 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
 def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
     """Like process(), for clips arranged from single knocks."""
     mode = MODES[src.mode]
-    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 8"]).encode()).hexdigest()[:16]
+    signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, "arranged 9"]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)
     clips = arrange_creaks(knocks, find_groans(input_dir / src.file), src.count)

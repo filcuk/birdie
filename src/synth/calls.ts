@@ -32,7 +32,8 @@ function chirp(baseFreq: number, rng: Rng, sr: number): Float32Array {
 
 /**
  * Water off the edge of a roof: a few spots along the eaves, each dripping at its own uneven
- * pace. The drops are real ones; each spot keeps to a few that sound alike.
+ * pace onto soft, wet ground. The drops are real ones; each spot keeps to a few that sound alike.
+ * Drops that ring long, and short close echoes, sound like a hollow wooden box.
  */
 function drips(rng: Rng, sr: number, material: Material): Float32Array {
   const seconds = between(rng, 3, 5.5);
@@ -42,17 +43,19 @@ function drips(rng: Rng, sr: number, material: Material): Float32Array {
   for (let spot = 2 + Math.floor(rng() * 2); spot > 0; spot--) {
     const gap = logBetween(rng, 0.5, 1.7);
     const level = between(rng, 0.4, 1);
-    const kind = between(rng, 0.25, 0.9);
-    const rate = between(rng, 0.75, 1.15);
+    // The drops that ring shortest: a splat, not a knock on wood.
+    const kind = between(rng, 0.15, 0.55);
+    const rate = between(rng, 0.8, 1.1);
     for (let at = between(rng, 0.02, gap); at < seconds; at += gap * between(rng, 0.75, 1.3)) {
       const force = level * between(rng, 0.5, 1);
-      t.hit(drops, { at, which: Math.min(0.999, kind + between(rng, 0, 0.1)), level: force, rate: rate * between(rng, 0.94, 1.06) });
-      for (let i = Math.floor(between(rng, 1, 5)); i > 0; i--) {
-        t.hit(spatter, { at: at + between(rng, 0.04, 0.2), which: rng(), level: force * between(rng, 0.04, 0.16), rate: between(rng, 1, 1.7) });
+      t.hit(drops, { at, which: kind + between(rng, 0, 0.1), level: force, rate: rate * between(rng, 0.94, 1.06) });
+      for (let i = Math.floor(between(rng, 2, 6)); i > 0; i--) {
+        t.hit(spatter, { at: at + between(rng, 0.02, 0.15), which: rng(), level: force * between(rng, 0.05, 0.16), rate: between(rng, 1, 1.6) });
       }
     }
   }
-  t.space(0.1, 0.3, 2800);
+  // Open air: faint and late, with no short, boxy echoes.
+  t.space(0.05, 0.5, 2000);
   return t.left;
 }
 

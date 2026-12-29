@@ -173,10 +173,77 @@
     "note": "",
     "sounds": {
       "trees-creaking-wood": {
-        "note": "now sounds like a creature, that is terrifying! Maybe if you adjust it enough though, the concept is there."
+        "note": "now sounds like a creature, that is terrifying! Maybe if you adjust it enough, it could get to a good place, but by god, closer to a cow now. I do hear the creaks in there, try tuning it"
       },
       "water-rain-rain-on-leaves": {
-        "note": "excellent improvement"
+        "rating": 4,
+        "note": "excellent improvement, has more tapping, depth."
+      },
+      "trees-swaying-branches": {
+        "rating": 3,
+        "note": "It still sounds like plastic bags in the wind. there's this high pitched slapping sound that sounds nothing like branches or leaves swaying."
+      },
+      "water-waterfall-waterfall": {
+        "note": "More depth is good. The sploshing and bubbling though doesn't fit, it's hard to explain why."
+      },
+      "wind-whistling": {
+        "rating": 4,
+        "note": "this sound really is good, but the whistling is non-stop continuous. I think it wouldn't hurt if it sometimes went out for a short while."
+      },
+      "trees-deep-canopy": {
+        "rating": 3,
+        "note": "there are these little swishes and shooshes that don't sound entirely right. as deep canopy, I think it needs some bass."
+      },
+      "water-running-stream": {
+        "rating": 4,
+        "done": false,
+        "note": "I think it's still too varied for a stream. I'd leave the variety for babbling brook and smooth the stream out"
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "done": false,
+        "note": "this may sound silly but there's too much trickle. Or maybe it's trickling too fast."
+      },
+      "water-running-babbling-brook": {
+        "rating": 4,
+        "done": false,
+        "note": "Very close, but the 'trickling' sound is too 'wild' or loud or distinct"
+      },
+      "water-shore-waves-on-rocks": {
+        "done": true
+      },
+      "water-rain-light-rain": {
+        "done": true
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "done": false,
+        "note": "It sounds like the drops are hitting some thin wooden shell instead of the ground"
+      },
+      "water-waterfall-cascades": {
+        "rating": 3,
+        "note": "too much windy sloshing"
+      },
+      "human-camping-campfire": {
+        "rating": 3,
+        "note": "Not bad, but the flame sounds like it's heavily wavering"
+      },
+      "wind-breeze": {
+        "done": true
+      },
+      "wind-gusts": {
+        "done": true
+      },
+      "wind-howling": {
+        "done": true
+      },
+      "trees-rustling-leaves": {
+        "rating": 4,
+        "note": "the rustling sound is still too distinct. it doesn't sound like plastic bags flapping anymore, but real rustling leaves are impossible to tell apart, yet here I can distinctly hear a number of rustlings which stand out"
+      },
+      "water-running-river": {
+        "rating": 4,
+        "note": "This isn't bad, but it sounds like raging river"
       }
     }
   }

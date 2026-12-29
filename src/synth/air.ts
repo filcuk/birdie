@@ -50,39 +50,47 @@ function brush(t: Texture, wind: Curve, perSecond: number, level: number, hz: [n
 /**
  * Leaves close by: a soft, airy rustle that shifts from side to side. The leaves brush
  * past each other rather than tick; sharp little clicks turn it into a plastic bag.
+ * Countless small, alike swishes blur into one sound: a few big ones are heard one by one.
  */
 export function leaves(t: Texture) {
   t.layer({ filter: 'low', hz: 5000, gain: 0.3 });
-  for (const pan of [-0.7, 0, 0.7]) {
-    const wind = t.wander([0.8, 3]);
+  const breeze = t.wander([2, 6]);
+  for (const pan of [-0.8, -0.4, 0, 0.4, 0.8]) {
+    const own = t.wander([1, 3.5]);
+    const wind = t.curve((_, b) => 0.55 * breeze(b) + 0.45 * own(b));
     const shake = t.wander([0.12, 0.45]);
-    const strength = t.curve((_, b) => (0.3 + 0.7 * wind(b)) * (0.8 + 0.4 * shake(b)));
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 1500 + 1400 * wind(b)), q: 0.35, gain: t.curve((_, b) => 0.4 * strength(b)), pan });
-    brush(t, wind, 18, 0.2, [1300, 4200], pan);
+    const strength = t.curve((_, b) => (0.4 + 0.6 * wind(b)) * (0.9 + 0.2 * shake(b)));
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 1600 + 1000 * wind(b)), q: 0.35, gain: t.curve((_, b) => 0.3 * strength(b)), pan });
+    brush(t, wind, 30, 0.09, [1300, 4000], pan);
   }
   t.space(0.15, 0.3, 3000);
 }
 
-/** A whole wood moving: a deep, wide roar that rolls from tree to tree, leaves far off on top. */
+/**
+ * A whole wood moving: a deep, wide roar that rolls from tree to tree, leaves far off on top.
+ * No single swishes: at this distance they blur, and alone they sound out of place.
+ */
 export function canopy(t: Texture) {
   const gust = t.wander([2.5, 7], 1.3);
-  t.layer({ noise: 'brown', filter: 'low', hz: 200, gain: t.curve((_, b) => 0.06 + 0.2 * gust(b)) });
+  // The bass of trunks and big crowns moving, wide and slow.
+  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 140 + 80 * gust(b)), gain: t.curve((_, b) => 0.2 + 0.4 * gust(b)) });
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 90 + 60 * gust(b)), q: 0.7, gain: t.curve((_, b) => 0.25 + 0.45 * gust(b)) });
   for (const [i, pan] of [-0.8, -0.3, 0.3, 0.8].entries()) {
     const own = t.wander([0.8, 3], 1.3);
-    const shake = t.wander([0.2, 0.7]);
+    const shake = t.wander([0.5, 1.5]);
     // The gust reaches each tree a little later.
     const late = t.curve((s) => t.at(gust, s - i * 0.7));
     const wind = t.curve((_, b) => 0.6 * late(b) + 0.4 * own(b));
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 230 + 420 * wind(b)), q: 0.6, gain: t.curve((_, b) => 0.42 * (0.08 + 0.92 * wind(b) ** 1.6) * (0.8 + 0.4 * shake(b))), pan });
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 900 + 1300 * wind(b)), q: 0.5, gain: t.curve((_, b) => 0.17 * (0.06 + 0.94 * wind(b) ** 1.8) * (0.6 + 0.8 * shake(b))), pan });
-    brush(t, wind, 14, 0.12, [700, 2600], pan);
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 230 + 420 * wind(b)), q: 0.6, gain: t.curve((_, b) => 0.42 * (0.08 + 0.92 * wind(b) ** 1.6) * (0.85 + 0.3 * shake(b))), pan });
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 900 + 1000 * wind(b)), q: 0.5, gain: t.curve((_, b) => 0.13 * (0.08 + 0.92 * wind(b) ** 1.8) * (0.85 + 0.3 * shake(b))), pan });
   }
+  t.space(0.12, 0.5, 1500);
 }
 
 /**
  * Boughs of one tree swaying in the same wind. A gust crosses the tree, each bough answers in
  * turn, then rocks on by itself, slower for the big ones and less each time. Mostly the low
- * breath of air through wood; leaves only follow softly. A second tree stands further back.
+ * breath of air through wood; leaves only follow as a dull hush. A second tree stands further back.
  */
 export function branches(t: Texture) {
   const { rng, seconds } = t;
@@ -108,10 +116,9 @@ export function branches(t: Texture) {
     // Air through the wood: deeper for the thick boughs.
     t.layer({ filter: 'band', hz: t.curve((_, b) => depth * (0.7 + 0.9 * move(b))), q: 0.8, gain: t.curve((_, b) => level * 0.42 * move(b) ** 1.6), pan });
     t.layer({ filter: 'band', hz: t.curve((_, b) => depth * (1.8 + 1.7 * move(b))), q: 0.6, gain: t.curve((_, b) => level * 0.3 * move(b) ** 1.7 * (0.8 + 0.4 * shake(b))), pan });
-    // Its leaves trail a little behind.
+    // Its leaves trail a little behind: a dull, smooth hush. Single swishes up high slap like plastic.
     const trail = t.curve((s) => t.at(move, s - 0.25));
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 1700 + 1300 * trail(b)), q: 0.4, gain: t.curve((_, b) => level * 0.34 * trail(b) ** 1.5 * (0.75 + 0.5 * shake(b))), pan });
-    brush(t, t.curve((_, b) => Math.min(1, trail(b))), 14, level * 0.22, [1000, 3600], pan);
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 1000 + 500 * trail(b)), q: 0.4, gain: t.curve((_, b) => level * 0.24 * trail(b) ** 1.5 * (0.9 + 0.2 * shake(b))), pan });
   };
 
   // The tree behind: duller, blurred by distance.
