@@ -66,7 +66,7 @@
 
   const ticks = $derived.by(() => {
     const out: number[] = [];
-    for (let t = Math.ceil(start / 10) * 10; t <= clock + 10; t += 10) out.push(t);
+    for (let t = Math.ceil(start / 10) * 10; t <= clock; t += 10) out.push(t);
     return out;
   });
 
@@ -81,7 +81,10 @@
       frame = requestAnimationFrame(loop);
       const now = player.engine.now();
       if (now !== clock) clock = now;
-      if (following && scroller) scroller.scrollLeft = scroller.scrollWidth;
+      if (following && scroller) {
+        scroller.scrollLeft = scroller.scrollWidth;
+        autoLeft = scroller.scrollLeft;
+      }
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
@@ -95,22 +98,14 @@
     if (moved && scroller && !following) scroller.scrollLeft -= moved * PPS;
   });
 
-  /** Any touch, wheel or press on the timeline stops it following, so it holds still under the finger. */
-  const hold = () => (following = false);
+  /** Where following last put the view; it only ever moves right. */
+  let autoLeft = 0;
 
-  $effect(() => {
-    scroller.addEventListener('pointerdown', hold);
-    scroller.addEventListener('wheel', hold, { passive: true });
-    scroller.addEventListener('keydown', hold);
-    return () => {
-      scroller.removeEventListener('pointerdown', hold);
-      scroller.removeEventListener('wheel', hold);
-      scroller.removeEventListener('keydown', hold);
-    };
-  });
-
+  /** Scrolling back from the playhead (finger, wheel, scrollbar or keys) stops following. Pressing a call does not. */
   function onScroll() {
-    following = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 24;
+    const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2;
+    // Not at the end too: the browser also pulls the view back when the timeline shrinks or widens.
+    if (following && scroller.scrollLeft < autoLeft - 2 && !atEnd) following = false;
   }
 
   /** Puts a moment in the middle of the view and stops following. */
@@ -123,6 +118,7 @@
   function toNow() {
     following = true;
     scroller.scrollLeft = scroller.scrollWidth;
+    autoLeft = scroller.scrollLeft;
   }
 
   // A call picked on the chart is selected and brought into view.
@@ -210,7 +206,14 @@
   <header>
     <h2 id="timeline-title">Timeline</h2>
     <div class="tools">
-      {#if !following}<button class="to-now" onclick={toNow}>Now →</button>{/if}
+      <button
+        class={['to-now', { on: following }]}
+        aria-pressed={following}
+        title={following ? 'Following the playhead' : 'Follow the playhead again'}
+        onclick={toNow}
+      >
+        Now
+      </button>
       <button onclick={() => addNote(clock)} disabled={!hasContent}>+ Note</button>
       <button onclick={() => fileInput.click()}>Load</button>
       <button
@@ -429,9 +432,12 @@
     scrollbar-width: thin;
     overscroll-behavior-x: contain;
   }
+  /* Clipped to its width, so a call still playing never widens the scroll and the view
+     follows smoothly. Clip, not hidden, so the names column stays sticky. */
   .canvas {
     position: relative;
     min-width: 100%;
+    overflow: clip;
   }
   .row {
     display: flex;
@@ -574,7 +580,7 @@
     box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-primary);
     z-index: 1;
   }
-  .tools .to-now {
+  .tools .to-now.on {
     background: var(--accent);
     color: var(--on-accent);
     font-weight: 600;
