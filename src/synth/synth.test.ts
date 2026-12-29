@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DriftQueue } from '../audio/modulation';
 import { LOOKAHEAD_SECONDS } from '../audio/scheduler';
-import { BED_SECONDS, bedSamples, type BedGenerator } from './beds';
+import { BED_GENERATORS, bedSamples, bedSeconds } from './beds';
 import { callClips, CLIPS_PER_SPECIES } from './calls';
 import { crossfadeLoop, seededRng } from './util';
 
@@ -20,15 +20,19 @@ describe('crossfadeLoop', () => {
 });
 
 describe('beds', () => {
-  for (const generator of ['wind', 'leaves', 'water', 'fire'] as BedGenerator[]) {
+  for (const generator of BED_GENERATORS) {
     it(`${generator}: stereo, full length, not silent, not clipping`, () => {
       const channels = bedSamples(generator, sr, 1);
       expect(channels).toHaveLength(2);
       for (const ch of channels) {
-        expect(ch.length).toBe(BED_SECONDS * sr);
+        expect(ch.length).toBe(bedSeconds(generator) * sr);
         expect(ch.every(Number.isFinite)).toBe(true);
         expect(peak(ch)).toBeGreaterThan(0.1);
         expect(peak(ch)).toBeLessThanOrEqual(0.8 + 1e-6);
+        // No jump where the loop restarts: no bigger than the steps inside it.
+        let step = 0;
+        for (let i = 1; i < ch.length; i++) step = Math.max(step, Math.abs(ch[i] - ch[i - 1]));
+        expect(Math.abs(ch[0] - ch[ch.length - 1])).toBeLessThanOrEqual(step);
       }
       // The two channels differ, which gives the bed some width.
       expect(channels[0][1000]).not.toBe(channels[1][1000]);
@@ -36,7 +40,24 @@ describe('beds', () => {
   }
 
   it('is the same for the same seed', () => {
-    expect(bedSamples('water', sr, 5)[0].slice(0, 500)).toEqual(bedSamples('water', sr, 5)[0].slice(0, 500));
+    for (const generator of BED_GENERATORS) {
+      const [a, b] = [bedSamples(generator, sr, 5), bedSamples(generator, sr, 5)];
+      expect(a[0].slice(0, 500)).toEqual(b[0].slice(0, 500));
+    }
+  });
+
+  it('swells both channels of the waves together', () => {
+    const [left, right] = bedSamples('waves', sr, 1).map((ch) =>
+      Array.from({ length: 120 }, (_, i) => {
+        const part = ch.slice((i * sr) / 2, ((i + 1) * sr) / 2);
+        return Math.sqrt(part.reduce((sum, x) => sum + x * x, 0) / part.length);
+      }),
+    );
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const [ml, mr] = [mean(left), mean(right)];
+    const cov = mean(left.map((x, i) => (x - ml) * (right[i] - mr)));
+    const sd = (xs: number[], m: number) => Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
+    expect(cov / (sd(left, ml) * sd(right, mr))).toBeGreaterThan(0.8);
   });
 });
 

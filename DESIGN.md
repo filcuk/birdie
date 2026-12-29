@@ -27,7 +27,8 @@ Decisions to respect when contributing.
 
 ## Audio
 
-- Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random. Campfire is the same, with crackles and pops baked into its texture.
+- Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random. Bubbles, raindrops, crackles and pops are baked into the texture. Lapping waves and swaying branches also have their swells baked in, shared by both ears, so those loops are 60 s long.
+- Bed levels are matched by loudness after the filter, not by peak: whistling and howling wind get extra gain because their narrow filters remove most of the texture.
 - Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
 - Signal path: voice source → voice gain → level meter (for the chart) → limiter (calls) or fixed gain (beds) → master gain → fade gain → peak guard → output.

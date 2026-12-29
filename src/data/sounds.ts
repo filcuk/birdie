@@ -25,6 +25,7 @@ export interface BedSound {
   /** Filter the texture passes through; its frequency drifts within `drift.frequency.range`. */
   filter: BiquadFilterType;
   q: number;
+  /** Level is a plain gain. It goes above 1 where a narrow filter leaves little of the texture. */
   drift: { frequency: DriftSpec; level: DriftSpec };
 }
 
@@ -107,6 +108,44 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
+    id: 'wind-gusts',
+    category: 'wind',
+    type: 'bed',
+    generator: 'wind',
+    // Fast, wide swings, from almost nothing to a full gust.
+    filter: 'bandpass',
+    q: 0.7,
+    drift: {
+      frequency: { range: [180, 1400], seconds: [1.5, 5], log: true },
+      level: { range: [0.07, 1.4], seconds: [1.5, 5] },
+    },
+  },
+  {
+    id: 'wind-whistling',
+    category: 'wind',
+    type: 'bed',
+    generator: 'whistle',
+    // Narrow enough to ring, like wind through a gap.
+    filter: 'bandpass',
+    q: 18,
+    drift: {
+      frequency: { range: [700, 2200], seconds: [2, 7], log: true },
+      level: { range: [0.4, 4], seconds: [2, 6] },
+    },
+  },
+  {
+    id: 'wind-howling',
+    category: 'wind',
+    type: 'bed',
+    generator: 'wind',
+    filter: 'bandpass',
+    q: 8,
+    drift: {
+      frequency: { range: [180, 520], seconds: [3, 9], log: true },
+      level: { range: [0.4, 2], seconds: [3, 8] },
+    },
+  },
+  {
     id: 'trees-rustling-leaves',
     category: 'trees',
     type: 'bed',
@@ -120,6 +159,18 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
+    id: 'trees-swaying-branches',
+    category: 'trees',
+    type: 'bed',
+    generator: 'branches',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [300, 1200], seconds: [4, 10], log: true },
+      level: { range: [0.6, 1], seconds: [4, 10] },
+    },
+  },
+  {
     id: 'water-running-rushing-stream',
     category: 'water',
     type: 'bed',
@@ -129,6 +180,79 @@ export const SOUNDS: Sound[] = [
     drift: {
       frequency: { range: [2500, 6000], seconds: [5, 15], log: true },
       level: { range: [0.8, 1], seconds: [4, 12] },
+    },
+  },
+  {
+    id: 'water-running-trickle',
+    category: 'water',
+    type: 'bed',
+    generator: 'trickle',
+    filter: 'bandpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [1500, 2800], seconds: [5, 14], log: true },
+      level: { range: [0.7, 1], seconds: [4, 12] },
+    },
+  },
+  {
+    id: 'water-running-babbling-brook',
+    category: 'water',
+    type: 'bed',
+    generator: 'brook',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [2500, 5500], seconds: [5, 14], log: true },
+      level: { range: [0.75, 1], seconds: [4, 12] },
+    },
+  },
+  {
+    id: 'water-shore-lapping-waves',
+    category: 'water',
+    type: 'bed',
+    generator: 'waves',
+    // The waves themselves are in the texture.
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [1800, 5000], seconds: [6, 15], log: true },
+      level: { range: [0.7, 1], seconds: [5, 12] },
+    },
+  },
+  {
+    id: 'water-rain-light-rain',
+    category: 'water',
+    type: 'bed',
+    generator: 'rain',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [6000, 12000], seconds: [6, 15], log: true },
+      level: { range: [0.65, 1], seconds: [5, 14] },
+    },
+  },
+  {
+    id: 'water-rain-rain-on-leaves',
+    category: 'water',
+    type: 'bed',
+    generator: 'rain-leaves',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [2000, 4500], seconds: [6, 15], log: true },
+      level: { range: [0.65, 1], seconds: [4, 12] },
+    },
+  },
+  {
+    id: 'water-waterfall-waterfall',
+    category: 'water',
+    type: 'bed',
+    generator: 'waterfall',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [7000, 11000], seconds: [8, 20], log: true },
+      level: { range: [0.9, 1], seconds: [6, 15] },
     },
   },
   {

@@ -26,7 +26,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/synth
 
-- `beds.ts`: wind, leaves, water, campfire (30 s seamless loops)
+- `beds.ts`: textures for wind, trees, water and campfire (seamless loops, 30 or 60 s)
 - `calls.ts`: bird stand-in chirps
 - `util.ts`: noise colours, seeded random, loop crossfade, normalising
 

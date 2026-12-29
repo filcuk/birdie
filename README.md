@@ -1,6 +1,6 @@
 # Birdie
 
-Birdie plays a natural, non-repeating soundscape for indoor cats: wind, leaves, water, birdsong, frogs and a campfire. Pick a mode, press play and lock the phone. The sound keeps going.
+Birdie plays a natural, non-repeating soundscape for indoor cats: wind, trees, water, rain, birdsong, frogs and a campfire. Pick a mode, press play and lock the phone. The sound keeps going.
 
 It runs in the browser and works offline once it has loaded. It is made for Firefox on Android. Chrome also works, and iPhone is best effort.
 
@@ -35,4 +35,4 @@ In Firefox on Android, open the menu and choose **Install** (or **Add to Home sc
 
 ## Credits
 
-The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each one with its author, licence and a link. Wind, leaves, the stream and the campfire are generated in the browser.
+The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each one with its author, licence and a link. Wind, trees, water, rain and the campfire are generated in the browser.
