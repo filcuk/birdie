@@ -132,7 +132,7 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
-    id: 'human-campfire',
+    id: 'human-camping-campfire',
     category: 'human',
     type: 'bed',
     generator: 'fire',

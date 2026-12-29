@@ -13,6 +13,7 @@ import {
   edited,
   parseSaved,
   currentVoice,
+  RENAMED_VOICES,
   renameSaved,
   saveMix,
   updateSaved,
@@ -403,8 +404,17 @@ describe('water split', () => {
     });
   });
 
+  it('splits an old Human-made group the same way', () => {
+    const raw = JSON.stringify({ groups: [{ ...oldWater('human#1', { 'human-campfire': 'moderate' }), group: 'human' }] });
+    expect(parseMix(raw).groups[0]).toMatchObject({
+      id: 'human-camping#1',
+      group: 'human-camping',
+      channels: { 'human-camping-campfire': 'moderate' },
+    });
+  });
+
   it('maps every renamed voice to a catalogued one', () => {
-    for (const old of ['water-rushing-stream', 'water-lake-shore', 'water-dripping', 'water-rain-on-leaves']) {
+    for (const old of Object.keys(RENAMED_VOICES)) {
       expect(VOICES_BY_ID.has(currentVoice(old)), old).toBe(true);
     }
     expect(currentVoice('birds-robin-song')).toBe('birds-robin-song');

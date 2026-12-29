@@ -259,7 +259,7 @@ export function engineVoices(groups: GroupState[]): EngineVoice[] {
 const clamp = (x: unknown, lo: number, hi: number, fallback: number) =>
   typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback;
 
-/** Voices that moved when Water was split into groups (old ID → new ID). */
+/** Voices that moved when Water and Human-made were split into groups (old ID → new ID). */
 export const RENAMED_VOICES: Record<string, string> = {
   'water-rushing-stream': 'water-running-rushing-stream',
   'water-trickle': 'water-running-trickle',
@@ -269,17 +269,25 @@ export const RENAMED_VOICES: Record<string, string> = {
   'water-light-rain': 'water-rain-light-rain',
   'water-rain-on-leaves': 'water-rain-rain-on-leaves',
   'water-dripping': 'water-rain-dripping',
+  'human-campfire': 'human-camping-campfire',
+  'human-city-traffic': 'human-city-city-traffic',
+  'human-church-bells': 'human-city-church-bells',
+  'human-train-passing': 'human-city-train-passing',
+  'human-distant-voices': 'human-crowd-distant-voices',
 };
+
+/** Old single groups that were split, and the group they become when none of their voices had a setting. */
+const SPLIT_GROUPS: Record<string, string> = { water: 'water-running', human: 'human-camping' };
 
 /** New ID for a voice that was renamed, else the ID itself. */
 export const currentVoice = (id: string) => RENAMED_VOICES[id] ?? id;
 
 /**
- * Stored mixes from before the split have one `water` group holding every kind
- * of water. It becomes one group per kind with a setting, keeping its level and
- * position (Running water if none had one).
+ * Stored mixes from before a split have one `water` (or `human`) group holding
+ * every kind. It becomes one group per kind with a setting, keeping its level
+ * and position (the first kind if none had one).
  */
-function splitOldWater(list: Record<string, unknown>[]): Record<string, unknown>[] {
+function splitOldGroups(list: Record<string, unknown>[]): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [];
   const used = new Map<string, number>();
   const nextId = (group: string) => {
@@ -289,7 +297,8 @@ function splitOldWater(list: Record<string, unknown>[]): Record<string, unknown>
     return `${group}#${n}`;
   };
   for (const g of list) {
-    if (g?.group !== 'water') {
+    const fallback = SPLIT_GROUPS[String(g?.group)];
+    if (!fallback) {
       out.push(g);
       continue;
     }
@@ -300,7 +309,7 @@ function splitOldWater(list: Record<string, unknown>[]): Record<string, unknown>
       if (!byGroup.has(group)) byGroup.set(group, {});
       byGroup.get(group)![currentVoice(voice)] = setting;
     }
-    if (!byGroup.size) byGroup.set('water-running', {});
+    if (!byGroup.size) byGroup.set(fallback, {});
     for (const [group, channels] of byGroup) out.push({ ...g, id: nextId(group), group, channels });
   }
   return out;
@@ -309,7 +318,7 @@ function splitOldWater(list: Record<string, unknown>[]): Record<string, unknown>
 function parseGroups(list: unknown): GroupState[] {
   const groups: GroupState[] = [];
   if (!Array.isArray(list)) return groups;
-  for (const g of splitOldWater(list as Record<string, unknown>[])) {
+  for (const g of splitOldGroups(list as Record<string, unknown>[])) {
     const catalogue = typeof g?.group === 'string' ? GROUPS_BY_ID.get(g.group) : undefined;
     const id = typeof g?.id === 'string' ? g.id : '';
     if (!catalogue || !id || groups.some((x) => x.id === id)) continue;

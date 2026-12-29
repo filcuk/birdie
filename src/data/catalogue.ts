@@ -1,5 +1,5 @@
 // Everything the user can add to the mix. The mix is made of *groups* (a bird
-// species, a kind of water, or a whole category such as Wind); each group holds
+// species, a kind of water or human-made sound, or a whole category such as Wind); each group holds
 // *voices* (Robin: Song, Chirp; Wind: Breeze, Gusts, …). A voice can be listed before
 // it can be played; `SOUNDS` in sounds.ts holds the ones the engine can play.
 
@@ -63,9 +63,10 @@ const categoryGroup = (category: CategoryId, name: string, voices: [VoiceKind, s
 const bird = (species: string, voices: [VoiceKind, string][]) =>
   group('birds', species, `birds-${slug(species)}`, voices);
 
-/** A kind of water: Running water, Rain, … (IDs `water-running`, `water-rain`). */
-const water = (name: string, voices: [VoiceKind, string][]) =>
-  group('water', name, `water-${slug(name.split(' ')[0])}`, voices);
+/** A kind of sound within a category: Running water, Rain, City, … (IDs `water-running`, `human-city`). */
+const kind = (category: CategoryId, name: string, voices: [VoiceKind, string][]) =>
+  group(category, name, `${category}-${slug(name.split(' ')[0])}`, voices);
+const water = (name: string, voices: [VoiceKind, string][]) => kind('water', name, voices);
 
 export const GROUPS: Group[] = [
   categoryGroup('wind', 'Wind', [
@@ -132,13 +133,14 @@ export const GROUPS: Group[] = [
     ['call', 'Bumblebee'],
     ['call', 'Grasshopper'],
   ]),
-  categoryGroup('human', 'Human-made', [
-    ['bed', 'Campfire'],
+  // Human-made sounds have little in common either, so each setting is its own group.
+  kind('human', 'Camping', [['bed', 'Campfire']]),
+  kind('human', 'City', [
     ['bed', 'City traffic'],
-    ['call', 'Distant voices'],
     ['call', 'Church bells'],
     ['call', 'Train passing'],
   ]),
+  kind('human', 'Crowd', [['call', 'Distant voices']]),
 ];
 
 export const GROUPS_BY_ID = new Map(GROUPS.map((g) => [g.id, g]));
