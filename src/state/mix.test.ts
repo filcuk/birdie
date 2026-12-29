@@ -277,6 +277,20 @@ describe('links', () => {
     expect(findLeader(groups, 'water-rain#2', 'water-rain-dripping')?.key).toBe('water-rain#1/water-rain-light-rain');
   });
 
+  it('always follow a leader in the same group, which gets no switch', () => {
+    const rain = setChannel(addGroup([], 'water-rain', canPlay), 'water-rain#1', 'water-rain-dripping', 'low');
+    const dripping = (groups: GroupState[]) => engineVoices(groups).find((v) => v.sound === 'water-rain-dripping')!;
+    expect(groupLeaders(rain, rain[0])).toEqual([]);
+    const off = setFollow(rain, 'water-rain#1', false);
+    expect(dripping(off).mix.follow).toMatchObject({ key: 'water-rain#1/water-rain-light-rain' });
+    // Following rain in another group can still be switched off.
+    let two = setChannel(addGroup(off, 'water-rain', canPlay), 'water-rain#1', 'water-rain-light-rain', 'off');
+    expect(groupLeaders(two, two[0])).toEqual([{ key: 'water-rain#2/water-rain-light-rain', voice: 'water-rain-light-rain' }]);
+    expect(dripping(two).mix.follow).toBeUndefined();
+    two = setFollow(two, 'water-rain#1', true);
+    expect(dripping(two).mix.follow).toMatchObject({ key: 'water-rain#2/water-rain-light-rain' });
+  });
+
   it('list each leader once, for switched-on voices only', () => {
     let groups = setChannel(withGusts(), 'trees#1', 'trees-creaking-wood', 'low');
     expect(groupLeaders(groups, groups[0])).toEqual([{ key: 'wind#1/wind-gusts', voice: 'wind-gusts' }]);

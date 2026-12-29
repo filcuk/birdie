@@ -303,12 +303,16 @@ export function findLeader(groups: GroupState[], id: string, voice: string): { k
   return null;
 }
 
-/** Every leader the switched-on voices of a group can follow right now, without repeats. */
+/**
+ * Every leader in another group that the switched-on voices of a group can follow
+ * right now, without repeats. A leader in the same group is always followed, so it
+ * has no switch.
+ */
 export function groupLeaders(groups: GroupState[], group: GroupState): { key: string; voice: string }[] {
   const out = new Map<string, { key: string; voice: string }>();
   for (const [voice, setting] of Object.entries(group.channels)) {
     const leader = isOn(setting) ? findLeader(groups, group.id, voice) : null;
-    if (leader) out.set(leader.key, leader);
+    if (leader && groupOfKey(leader.key) !== group.id) out.set(leader.key, leader);
   }
   return [...out.values()];
 }
@@ -363,7 +367,9 @@ export function engineVoices(groups: GroupState[], solo: readonly string[] = [])
         rate: silent ? 0 : FREQUENCY_RATE[setting],
         position: g.position,
       };
-      const leader = follows(g) ? findLeader(groups, g.id, voice) : null;
+      const found = findLeader(groups, g.id, voice);
+      // Within a group following is implied; the switch only covers other groups.
+      const leader = found && (groupOfKey(found.key) === g.id || follows(g)) ? found : null;
       if (leader) mix.follow = { key: leader.key, lag: LINKS[voice].lag, level: LINKS[voice].level };
       out.push({ key: voiceKey(g.id, voice), sound: voice, mix });
     }
