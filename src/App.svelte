@@ -32,6 +32,7 @@
     </label>
   </section>
   {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
+  {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
 
   <Visualiser />
 
@@ -159,6 +160,11 @@
   .error {
     margin: 0;
     color: #c0392b;
+  }
+  .note {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
   }
   .mix {
     display: grid;

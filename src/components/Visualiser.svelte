@@ -12,9 +12,14 @@
 
   let canvas: HTMLCanvasElement;
 
-  /** Categories that have at least one group in the mix, in fixed order. */
+  /** Categories with sound still inside the window, so removed sounds stay on the chart until they scroll off. */
+  let withData: Set<CategoryId> = $state(new Set());
+
+  /** Categories in the mix or still on the chart, in fixed order. */
   const shown = $derived(
-    CATEGORIES.filter((c) => player.groups.some((g) => GROUPS_BY_ID.get(g.group)?.category === c.id)),
+    CATEGORIES.filter(
+      (c) => withData.has(c.id) || player.groups.some((g) => GROUPS_BY_ID.get(g.group)?.category === c.id),
+    ),
   );
 
   const history = new Map<CategoryId, Float32Array>(CATEGORIES.map((c) => [c.id, new Float32Array(LENGTH)]));
@@ -42,6 +47,8 @@
       canvas.width = Math.round(canvas.clientWidth * dpr);
       canvas.height = Math.round(canvas.clientHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Resizing clears the canvas; redraw so a paused chart stays visible.
+      draw();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
@@ -55,6 +62,8 @@
         history.get(c.id)![head] = value;
       }
       head = (head + 1) % LENGTH;
+      const now = new Set(CATEGORIES.filter((c) => history.get(c.id)!.some((v) => v > 0.001)).map((c) => c.id));
+      if (now.size !== withData.size || [...now].some((id) => !withData.has(id))) withData = now;
     };
 
     const draw = () => {

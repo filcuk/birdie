@@ -4,6 +4,7 @@ import { GROUPS, GROUPS_BY_ID, VOICES, VOICES_BY_ID } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
 import {
   addGroup,
+  autoPauseAction,
   DEFAULT_MIX,
   defaultChannels,
   engineVoices,
@@ -115,6 +116,24 @@ describe('engine voices', () => {
   it('leaves out channels that are off', () => {
     const groups = setChannel(robin(), 'birds-robin#1', 'birds-robin-song', 'off');
     expect(engineVoices(groups)).toEqual([]);
+  });
+});
+
+describe('auto-pause', () => {
+  it('pauses when nothing playable is left while playing or loading', () => {
+    expect(autoPauseAction(false, 'playing', false)).toBe('pause');
+    expect(autoPauseAction(false, 'loading', false)).toBe('pause');
+  });
+
+  it('resumes only after an auto-pause', () => {
+    expect(autoPauseAction(true, 'paused', true)).toBe('resume');
+    expect(autoPauseAction(true, 'paused', false)).toBe(null);
+  });
+
+  it('does nothing when stopped or already in the right state', () => {
+    expect(autoPauseAction(false, 'stopped', false)).toBe(null);
+    expect(autoPauseAction(false, 'paused', true)).toBe(null);
+    expect(autoPauseAction(true, 'playing', false)).toBe(null);
   });
 });
 

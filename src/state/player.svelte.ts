@@ -8,6 +8,7 @@ import { SOUNDS } from '../data/sounds';
 import { makeReport, sameClip, sounding, started, type ClipReport } from './activity';
 import {
   addGroup,
+  autoPauseAction,
   engineVoices,
   groupLabels,
   groupOfKey,
@@ -66,6 +67,8 @@ export class Player {
   reports: ClipReport[] = $state(readReports());
   /** `key:time` of the log entry being replayed, if any. */
   replaying: string | null = $state(null);
+  /** Paused by the app because nothing playable is on; resumes when something is added. */
+  autoPaused = $state(false);
 
   /** "Robin", "Robin 2", … by group ID. */
   readonly labels = $derived(groupLabels(this.groups));
@@ -156,6 +159,8 @@ export class Player {
 
   async toggle() {
     this.error = '';
+    // A manual play or pause takes over from auto-pause.
+    this.autoPaused = false;
     try {
       await this.engine.toggle();
     } catch (e) {
@@ -200,6 +205,20 @@ export class Player {
     const keys = new Set(wanted.map((v) => v.key));
     for (const key of this.engine.keys()) if (!keys.has(key)) this.engine.removeVoice(key);
     for (const v of wanted) this.engine.setVoice(v.key, v.sound, v.mix);
+    this.autoPause(wanted.some((v) => this.engine.canPlay(v.sound)));
+  }
+
+  /** Pauses when the mix has nothing playable switched on, and resumes once it has again. */
+  private autoPause(audible: boolean) {
+    const action = autoPauseAction(audible, this.status, this.autoPaused);
+    if (action === 'pause') {
+      this.autoPaused = true;
+      void this.engine.pause();
+    } else if (action === 'resume') {
+      this.autoPaused = false;
+      // Not inside a tap, but the page already started audio once, so browsers allow resuming.
+      this.engine.play().catch((e) => (this.error = e instanceof Error ? e.message : String(e)));
+    }
   }
 
   private save() {

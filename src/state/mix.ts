@@ -1,7 +1,7 @@
 // Pure mix logic: the groups in the mix, their channel settings, how they map
 // to engine voices, and saving/loading. No Svelte or Web Audio here.
 
-import type { VoiceMix } from '../audio/engine';
+import type { EngineState, VoiceMix } from '../audio/engine';
 import { GROUPS_BY_ID, type Group } from '../data/catalogue';
 
 export const FREQUENCIES = ['off', 'low', 'moderate', 'frequent'] as const;
@@ -182,4 +182,19 @@ export function parseMix(raw: string | null): MixState {
 
 export function serializeMix(mix: MixState): string {
   return JSON.stringify(mix);
+}
+
+/**
+ * What auto-pause should do after the mix changed: pause when nothing playable
+ * is on while playing, resume when something is on again after an auto-pause.
+ * A manual pause (autoPaused false) is never undone.
+ */
+export function autoPauseAction(
+  audible: boolean,
+  status: EngineState,
+  autoPaused: boolean,
+): 'pause' | 'resume' | null {
+  if (!audible && (status === 'playing' || status === 'loading')) return 'pause';
+  if (audible && autoPaused && status === 'paused') return 'resume';
+  return null;
 }
