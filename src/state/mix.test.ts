@@ -562,7 +562,7 @@ describe('water split', () => {
         group: 'water-running',
         level: 30,
         position: 0.2,
-        channels: { 'water-running-rushing-stream': 'moderate', 'water-running-trickle': 'off' },
+        channels: { 'water-running-river': 'moderate', 'water-running-trickle': 'off' },
       },
       { id: 'water-rain#2', group: 'water-rain', level: 30, position: 0.2, channels: { 'water-rain-dripping': 'low' } },
       { id: 'water-rain#1', group: 'water-rain', level: 50, position: 0, channels: {} },
@@ -589,6 +589,12 @@ describe('water split', () => {
       group: 'human-camping',
       channels: { 'human-camping-campfire': 'moderate' },
     });
+  });
+
+  it('turns the first Rushing stream into River in newer mixes too', () => {
+    const group = { id: 'water-running#1', group: 'water-running', level: 45, position: 0 };
+    const raw = JSON.stringify({ groups: [{ ...group, channels: { 'water-running-rushing-stream': 'moderate' } }] });
+    expect(parseMix(raw).groups[0].channels).toEqual({ 'water-running-river': 'moderate' });
   });
 
   it('maps every renamed voice to a catalogued one', () => {

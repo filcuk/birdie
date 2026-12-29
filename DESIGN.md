@@ -29,8 +29,12 @@ Decisions to respect when contributing.
 
 ## Audio
 
-- Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random. Bubbles, raindrops, crackles and pops are baked into the texture. Lapping waves and swaying branches also have their swells baked in, shared by both ears, so those loops are 60 s long.
-- Bed levels are matched by loudness after the filter, not by peak: whistling and howling wind get extra gain because their narrow filters remove most of the texture.
+- Beds are synthesised: a seamless 30 to 60 s texture through a filter whose frequency and level drift at random. Textures with swells or events that stand out get the longer loops.
+- Water, rain, leaves and fire are built from single events (bubbles, drops, leaf ticks, cracks) over a little noise. Noise alone sounds like a radio. Water is heard through its bubbles, which ring at a pitch set by their size; they hardly slide in pitch, as sliding makes them sound electronic. Bubbles come in runs at fixed places, each with its own pitch, rhythm and position.
+- An event reaches both ears, a little later and quieter on the far side. Events wrap around the end of the loop.
+- Textures are set to a loudness, not a peak; peaks above 0.8 are rounded off. Whistling gets extra gain because its narrow filter removes most of the texture.
+- Creaking wood and dripping are synthesised calls. A creak is a series of clicks that crowd together as the trunk moves fastest and spread out again, mostly followed by a softer one as it sways back. Its sound sits above 200 Hz, as phone speakers play nothing lower. Drips land on open ground, without the echo and high plink of a cave.
+- Synthesised sounds are generated in workers, up to three at a time, so the page never freezes.
 - Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
 - Signal path: voice source → voice gain → level meter (for the chart) → limiter (calls) or fixed gain (beds) → master gain → fade gain → peak guard → output.

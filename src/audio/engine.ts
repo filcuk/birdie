@@ -12,8 +12,7 @@
 // their own noise peaks, which makes steady noise sound jittery.
 
 import type { Sound } from '../data/sounds';
-import { bedSamples } from '../synth/beds';
-import { callClips } from '../synth/calls';
+import { renderSamples } from '../synth/render';
 import { hash } from '../synth/util';
 import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
@@ -473,13 +472,8 @@ export class AudioEngine {
     this.timer = setInterval(() => this.refill(), REFILL_MS);
     document.addEventListener('visibilitychange', this.onVisible);
 
-    // One voice at a time, yielding in between: generating beds takes a moment
-    // and the page should stay responsive meanwhile.
-    for (const id of [...this.desired.keys()]) {
-      await new Promise((r) => setTimeout(r));
-      if (this.ctx !== ctx) return;
-      await this.addChannel(id, 0);
-    }
+    // All at once: beds are generated in workers, clips are fetched. One that fails stays silent.
+    await Promise.allSettled([...this.desired.keys()].map((id) => this.addChannel(id, 0)));
     await elementPlaying;
     if (generation !== this.generation || this.ctx !== ctx) return;
 
@@ -755,7 +749,9 @@ export class AudioEngine {
 }
 
 async function loadBuffers(ctx: AudioContext, sound: Sound): Promise<AudioBuffer[]> {
-  if (sound.type === 'bed') return [toBuffer(ctx, bedSamples(sound.generator, ctx.sampleRate, hash(sound.id)))];
+  const { sampleRate } = ctx;
+  const seed = hash(sound.id);
+  if (sound.type === 'bed') return [toBuffer(ctx, await renderSamples({ bed: sound.generator, sampleRate, seed }))];
   if (sound.files.length) {
     return Promise.all(
       sound.files.map(async (file) => {
@@ -765,7 +761,7 @@ async function loadBuffers(ctx: AudioContext, sound: Sound): Promise<AudioBuffer
       }),
     );
   }
-  return callClips(sound.generator, ctx.sampleRate, hash(sound.id)).map((c) => toBuffer(ctx, [c]));
+  return (await renderSamples({ call: sound.generator, sampleRate, seed })).map((c) => toBuffer(ctx, [c]));
 }
 
 function toBuffer(ctx: BaseAudioContext, channels: Float32Array[]): AudioBuffer {

@@ -6,7 +6,7 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 
 ## Using it
 
-1. Open the app and pick a mode: **Forest** (birdsong, breeze and leaves), **Pond** (a stream, frogs and a few birds), **Meadow** (insects and hedge birds), **Rainy day**, **Windy wood** (gusts, leaves and creaking trees) or **Campfire** (a fire, a trickle of water and frogs).
+1. Open the app and pick a mode: **Forest** (birdsong, breeze and leaves), **Pond** (a gentle stream, frogs and a few birds), **Meadow** (insects and hedge birds), **Rainy day**, **Windy wood** (gusts, leaves and creaking trees) or **Campfire** (a fire, a trickle of water and frogs).
 2. Press **Play** and set the volume. These controls stay at the top of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 

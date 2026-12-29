@@ -339,9 +339,13 @@ export function engineVoices(groups: GroupState[], solo: readonly string[] = [])
 const clamp = (x: unknown, lo: number, hi: number, fallback: number) =>
   typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback;
 
-/** Voices that moved when Water and Human-made were split into groups (old ID → new ID). */
+/**
+ * Voices that moved when Water and Human-made were split into groups, or were
+ * renamed since: the first Rushing stream sounded like a river (old ID → new ID).
+ */
 export const RENAMED_VOICES: Record<string, string> = {
-  'water-rushing-stream': 'water-running-rushing-stream',
+  'water-rushing-stream': 'water-running-river',
+  'water-running-rushing-stream': 'water-running-river',
   'water-trickle': 'water-running-trickle',
   'water-babbling-brook': 'water-running-babbling-brook',
   'water-lake-shore': 'water-shore-lapping-waves',
@@ -403,7 +407,9 @@ function parseGroups(list: unknown): GroupState[] {
     const id = typeof g?.id === 'string' ? g.id : '';
     if (!catalogue || !id || groups.some((x) => x.id === id)) continue;
     const channels: Record<string, Frequency> = {};
-    const saved = (g.channels ?? {}) as Record<string, unknown>;
+    const saved = Object.fromEntries(
+      Object.entries((g.channels ?? {}) as Record<string, unknown>).map(([voice, setting]) => [currentVoice(voice), setting]),
+    );
     for (const voice of catalogue.voices) {
       const setting = saved[voice.id];
       if (FREQUENCIES.includes(setting as Frequency)) channels[voice.id] = setting as Frequency;

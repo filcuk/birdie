@@ -7,6 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // (Media Session and install features need a secure context).
 export default defineConfig(({ mode }) => ({
   base: './',
+  worker: { format: 'es' },
   plugins: [
     svelte(),
     VitePWA({

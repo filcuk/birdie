@@ -45,9 +45,9 @@ export const MODES: Mode[] = [
   {
     id: 'pond',
     name: 'Pond',
-    description: 'Running water and frogs, with a few birds nearby.',
+    description: 'A gentle stream and frogs, with a few birds nearby.',
     groups: [
-      { group: 'water-running', level: 45, position: 0, channels: { 'water-running-rushing-stream': 'moderate' } },
+      { group: 'water-running', level: 45, position: 0, channels: { 'water-running-stream': 'moderate' } },
       { group: 'wind', level: 20, position: 0, channels: { 'wind-breeze': 'moderate' } },
       { group: 'frogs', level: 55, position: -0.3, channels: { 'frogs-croak': 'moderate', 'frogs-chirp': 'low' } },
       { group: 'frogs', level: 45, position: 0.5, channels: { 'frogs-croak': 'low', 'frogs-bellow': 'low' } },

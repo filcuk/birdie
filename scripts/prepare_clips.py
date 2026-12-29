@@ -55,8 +55,6 @@ MODES = {
     # The narrow band drops the crickets (10 kHz) and rumble around the toads.
     "midwife-toad": Mode(1000, 12, 0.05, 0.07, 0.5, 0.04, 0.12, 900, 2000),
     "bullfrog": Mode(150, 20, 0.15, 0.5, 2.0, 0.08, 0.25, 100, 3500),
-    "creak": Mode(150, 20, 0.6, 0.15, 6.0, 0.08, 0.35, 80, 9000),
-    "drip": Mode(700, 30, 0.12, 0.03, 1.2, 0.02, 0.2, 500),
     # Used with `cuts`: only the output filters matter.
     "grasshopper": Mode(1500, 10, 0.1, 0.1, 6.0, 0, 0, 1500),
     "bumblebee": Mode(150, 10, 0.1, 0.1, 9.0, 0, 0, 120, 9000),
@@ -105,12 +103,6 @@ SOURCES = [
            "chrisfurby", "https://freesound.org/people/chrisfurby/sounds/157811/"),
     Source("frogs-bellow", "188723__soloan__bullfrog-concerto.wav", "bullfrog",
            "soloan", "https://freesound.org/people/soloan/sounds/188723/", "CC BY 4.0"),
-    Source("trees-creaking-wood",
-           "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound"
-           "-argentina-tierra-del-fuego.wav", "creak",
-           "felix.blume", "https://freesound.org/people/felix.blume/sounds/140047/"),
-    Source("water-rain-dripping", "683779__elements-library__water-dripping.wav", "drip",
-           "Elements-Library", "https://freesound.org/people/Elements-Library/sounds/683779/"),
     Source("insects-grasshopper", "578702__spicydofu__grasshopper-singing.wav", "grasshopper",
            "SpicyDofu", "https://freesound.org/s/578702/",
            # Cut in the silent gaps between notes.

@@ -54,6 +54,16 @@ Edit `design/icon.svg`, check it in `design/icon-preview.html`, then run `npm ru
 
 To make a new voice playable, add its definition to `src/data/sounds.ts` with the same ID as in `src/data/catalogue.ts`.
 
+## Synthesised sounds
+
+Work on these in rounds: change, render, score, listen.
+
+1. `node scripts/render_sounds.mjs input/synth/after brook` writes 40 s of each matching sound as WAV, with the same filter and drift as in the app. Without names it renders all of them; run it for a few names at a time in parallel to save time.
+2. `python scripts/judge_sounds.py input/reference input/synth/before input/synth/after --only brook` compares renders with real recordings and with descriptions, using an audio recognition model (CLAP). `margin` should be above 0 (it sounds more like the wanted thing than like static or a video game) and `ref` close to 1. Add `--plot <dir>` for spectrograms beside a real recording. The start of the script explains every number and lists what it needs.
+3. Listen. The scores catch hiss, clicks and wrong colour; they do not replace ears.
+
+`input/reference/<kind>/` holds real recordings per kind of sound (clips from the FSD50K and ESC-50 research sets). They are only measured: never commit or ship them.
+
 ## Deployment
 
 `.github/workflows/deploy.yml` builds, checks, tests and publishes `dist/` to GitHub Pages. It runs only when started by hand (Actions → Deploy → Run workflow).

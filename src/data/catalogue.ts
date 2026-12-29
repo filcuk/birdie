@@ -77,23 +77,31 @@ export const GROUPS: Group[] = [
   ]),
   categoryGroup('trees', 'Trees', [
     ['bed', 'Rustling leaves'],
+    ['bed', 'Deep canopy'],
     ['bed', 'Swaying branches'],
     ['call', 'Creaking wood'],
     ['call', 'Falling leaves'],
   ]),
   // Water comes in very different kinds, so each is its own group.
   water('Running water', [
-    ['bed', 'Rushing stream'],
+    ['bed', 'Stream'],
+    ['bed', 'River'],
     ['bed', 'Trickle'],
     ['bed', 'Babbling brook'],
   ]),
-  water('Shore', [['bed', 'Lapping waves']]),
+  water('Shore', [
+    ['bed', 'Lapping waves'],
+    ['bed', 'Waves on rocks'],
+  ]),
   water('Rain', [
     ['bed', 'Light rain'],
     ['bed', 'Rain on leaves'],
     ['call', 'Dripping'],
   ]),
-  water('Waterfall', [['bed', 'Waterfall']]),
+  water('Waterfall', [
+    ['bed', 'Waterfall'],
+    ['bed', 'Cascades'],
+  ]),
   bird('Blackbird', [
     ['call', 'Song'],
     ['call', 'Chirp'],

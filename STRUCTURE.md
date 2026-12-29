@@ -26,8 +26,11 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/synth
 
-- `beds.ts`: textures for wind, trees, water and campfire (seamless loops, 30 or 60 s)
-- `calls.ts`: bird stand-in chirps
+- `beds.ts`: list of beds with loop length and loudness, and the ones that are plain shaped noise (breeze, whistling, lapping waves, waterfall)
+- `texture.ts`: the stereo loop the other beds are built on: noise layers, bubbles, short bursts, slow curves
+- `water.ts`, `air.ts`, `fire.ts`: running water, shore, rain and cascades; howling and trees; campfire
+- `calls.ts`: creaking wood, dripping, bird stand-in chirps
+- `samples.ts`, `worker.ts`, `render.ts`: one entry point for all of them, the worker that runs it, and the queue of workers the engine uses
 - `util.ts`: noise colours, seeded random, loop crossfade, normalising
 
 ## src/data
@@ -63,5 +66,6 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `design/icon.svg`: icon source; `design/icon-preview.html` previews it at every size
 - `scripts/icons.mjs`: renders `public/` icons from `design/icon.svg`
 - `scripts/prepare_clips.py`: cuts approved recordings into clips
+- `scripts/render_sounds.mjs`, `scripts/judge_sounds.py`: render synthesised sounds to WAV and score them against real recordings
 - `.github/workflows/deploy.yml`: manual GitHub Pages deploy
 - `TODO.md`: ideas after v1

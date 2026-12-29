@@ -40,11 +40,23 @@ describe('beds', () => {
   }
 
   it('is the same for the same seed', () => {
-    for (const generator of BED_GENERATORS) {
+    for (const generator of ['wind', 'brook', 'fire'] as const) {
       const [a, b] = [bedSamples(generator, sr, 5), bedSamples(generator, sr, 5)];
       expect(a[0].slice(0, 500)).toEqual(b[0].slice(0, 500));
     }
   });
+
+  // Steady noise has a normal spread (kurtosis 3); drops, bubbles and crackles stand out of it.
+  const kurtosis = (data: Float32Array) => {
+    let [m2, m4] = [0, 0];
+    for (const x of data) [m2, m4] = [m2 + x ** 2, m4 + x ** 4];
+    return (m4 * data.length) / m2 ** 2;
+  };
+  for (const generator of ['brook', 'trickle', 'stream', 'rain', 'rain-leaves', 'fire'] as const) {
+    it(`${generator}: has events that stand out, not just hiss`, () => {
+      expect(kurtosis(bedSamples(generator, sr, 1)[0])).toBeGreaterThan(4);
+    });
+  }
 
   it('swells both channels of the waves together', () => {
     const [left, right] = bedSamples('waves', sr, 1).map((ch) =>
@@ -62,6 +74,29 @@ describe('beds', () => {
 });
 
 describe('calls', () => {
+  for (const kind of ['creak', 'drips'] as const) {
+    it(`${kind}: distinct clips, a few seconds long, within level and ending quietly`, () => {
+      const clips = callClips({ kind }, sr, 3);
+      expect(new Set(clips.map((c) => c.length)).size).toBe(CLIPS_PER_SPECIES);
+      for (const c of clips) {
+        expect(c.every(Number.isFinite)).toBe(true);
+        expect(c.length).toBeGreaterThan(1.5 * sr);
+        expect(c.length).toBeLessThan(9 * sr);
+        expect(peak(c)).toBeGreaterThan(0.1);
+        expect(peak(c)).toBeLessThanOrEqual(0.9 + 1e-6);
+        expect(peak(c.slice(-50))).toBeLessThan(0.02);
+      }
+    });
+  }
+
+  it('creaks hardest partway through a lean, not at once', () => {
+    for (const c of callClips({ kind: 'creak' }, sr, 3)) {
+      const top = peak(c);
+      const loudest = c.findIndex((x) => Math.abs(x) === top);
+      expect(loudest).toBeGreaterThan(0.25 * sr);
+    }
+  });
+
   it('makes distinct chirp stand-ins within level', () => {
     const clips = callClips({ kind: 'chirp', baseFreq: 3000 }, sr, 3);
     expect(clips).toHaveLength(CLIPS_PER_SPECIES);

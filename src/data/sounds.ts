@@ -1,6 +1,7 @@
 // Engine definitions for the voices that can play today. IDs match `VOICES`
-// in catalogue.ts. Beds are synthesised. Calls use approved recordings
-// (recordings.json); some birds without one get a synthesised chirp.
+// in catalogue.ts. Beds are synthesised, and so are creaking wood and dripping.
+// Other calls use approved recordings (recordings.json); some birds without one
+// get a synthesised chirp.
 
 import type { CallTiming } from '../audio/curves';
 import type { DriftSpec } from '../audio/modulation';
@@ -54,7 +55,8 @@ const TIMING: Record<string, CallTiming> = {
   'frogs-squeak': { busiestGap: 1.5, quietestGap: 30 },
   'frogs-bellow': { busiestGap: 5, quietestGap: 75 },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
-  'water-rain-dripping': { busiestGap: 1.5, quietestGap: 30 },
+  // Each clip is a few seconds of several spots dripping, so at the top they overlap.
+  'water-rain-dripping': { busiestGap: 3, quietestGap: 30 },
   'insects-grasshopper': { busiestGap: 6, quietestGap: 75 },
   'insects-bumblebee': { busiestGap: 15, quietestGap: 180 },
 };
@@ -83,16 +85,18 @@ const recorded: CallSound[] = Object.entries(recordings as Record<string, Record
   }),
 );
 
-/** Synthesised chirp for bird voices that have no recording yet. */
-const birdStandIn = (id: string, baseFreq: number): CallSound => ({
+const synthesised = (id: string, generator: CallGenerator): CallSound => ({
   id,
-  category: 'birds',
+  category: VOICES_BY_ID.get(id)!.category,
   type: 'call',
-  timing: TIMING.chirp,
+  timing: timingFor(id),
   files: [],
   credits: [],
-  generator: { kind: 'chirp', baseFreq },
+  generator,
 });
+
+/** Synthesised chirp for bird voices that have no recording yet. */
+const birdStandIn = (id: string, baseFreq: number) => synthesised(id, { kind: 'chirp', baseFreq });
 
 export const SOUNDS: Sound[] = [
   {
@@ -137,12 +141,13 @@ export const SOUNDS: Sound[] = [
     id: 'wind-howling',
     category: 'wind',
     type: 'bed',
-    generator: 'wind',
-    filter: 'bandpass',
-    q: 8,
+    generator: 'howl',
+    // The howl moves in the texture; the filter only opens and closes it a little.
+    filter: 'lowpass',
+    q: 0.5,
     drift: {
-      frequency: { range: [180, 520], seconds: [3, 9], log: true },
-      level: { range: [0.4, 2], seconds: [3, 8] },
+      frequency: { range: [2500, 6000], seconds: [5, 12], log: true },
+      level: { range: [0.55, 1], seconds: [4, 10] },
     },
   },
   {
@@ -150,12 +155,23 @@ export const SOUNDS: Sound[] = [
     category: 'trees',
     type: 'bed',
     generator: 'leaves',
-    // Nearly open filter and a gentle swell, close to the first demo.
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [5000, 12000], seconds: [6, 15], log: true },
+      frequency: { range: [6000, 13000], seconds: [6, 15], log: true },
       level: { range: [0.55, 1], seconds: [3, 9] },
+    },
+  },
+  {
+    id: 'trees-deep-canopy',
+    category: 'trees',
+    type: 'bed',
+    generator: 'canopy',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [2500, 7000], seconds: [5, 13], log: true },
+      level: { range: [0.55, 1], seconds: [4, 10] },
     },
   },
   {
@@ -166,20 +182,32 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [300, 1200], seconds: [4, 10], log: true },
-      level: { range: [0.6, 1], seconds: [4, 10] },
+      frequency: { range: [5000, 11000], seconds: [4, 10], log: true },
+      level: { range: [0.65, 1], seconds: [4, 10] },
     },
   },
   {
-    id: 'water-running-rushing-stream',
+    id: 'water-running-river',
     category: 'water',
     type: 'bed',
-    generator: 'water',
+    generator: 'river',
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [2500, 6000], seconds: [5, 15], log: true },
+      frequency: { range: [6500, 13000], seconds: [5, 15], log: true },
       level: { range: [0.8, 1], seconds: [4, 12] },
+    },
+  },
+  {
+    id: 'water-running-stream',
+    category: 'water',
+    type: 'bed',
+    generator: 'stream',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [7000, 14000], seconds: [5, 14], log: true },
+      level: { range: [0.75, 1], seconds: [4, 12] },
     },
   },
   {
@@ -187,11 +215,11 @@ export const SOUNDS: Sound[] = [
     category: 'water',
     type: 'bed',
     generator: 'trickle',
-    filter: 'bandpass',
+    filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [1500, 2800], seconds: [5, 14], log: true },
-      level: { range: [0.7, 1], seconds: [4, 12] },
+      frequency: { range: [8000, 15000], seconds: [5, 14], log: true },
+      level: { range: [0.75, 1], seconds: [4, 12] },
     },
   },
   {
@@ -202,7 +230,7 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [2500, 5500], seconds: [5, 14], log: true },
+      frequency: { range: [8000, 15000], seconds: [5, 14], log: true },
       level: { range: [0.75, 1], seconds: [4, 12] },
     },
   },
@@ -220,6 +248,18 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
+    id: 'water-shore-waves-on-rocks',
+    category: 'water',
+    type: 'bed',
+    generator: 'rock-waves',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [5000, 11000], seconds: [6, 15], log: true },
+      level: { range: [0.75, 1], seconds: [5, 12] },
+    },
+  },
+  {
     id: 'water-rain-light-rain',
     category: 'water',
     type: 'bed',
@@ -227,7 +267,7 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [6000, 12000], seconds: [6, 15], log: true },
+      frequency: { range: [8000, 15000], seconds: [6, 15], log: true },
       level: { range: [0.65, 1], seconds: [5, 14] },
     },
   },
@@ -239,7 +279,7 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [2000, 4500], seconds: [6, 15], log: true },
+      frequency: { range: [8000, 15000], seconds: [6, 15], log: true },
       level: { range: [0.65, 1], seconds: [4, 12] },
     },
   },
@@ -256,6 +296,18 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
+    id: 'water-waterfall-cascades',
+    category: 'water',
+    type: 'bed',
+    generator: 'cascades',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [8000, 14000], seconds: [6, 16], log: true },
+      level: { range: [0.85, 1], seconds: [5, 14] },
+    },
+  },
+  {
     id: 'human-camping-campfire',
     category: 'human',
     type: 'bed',
@@ -264,10 +316,12 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [3500, 10000], seconds: [4, 12], log: true },
-      level: { range: [0.6, 1], seconds: [3, 10] },
+      frequency: { range: [6000, 14000], seconds: [4, 12], log: true },
+      level: { range: [0.7, 1], seconds: [3, 10] },
     },
   },
+  synthesised('trees-creaking-wood', { kind: 'creak' }),
+  synthesised('water-rain-dripping', { kind: 'drips' }),
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),

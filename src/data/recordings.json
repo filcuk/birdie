@@ -332,68 +332,6 @@
       }
     ]
   },
-  "trees-creaking-wood": {
-    "signature": "dc8a2d4cfbc3b868",
-    "files": [
-      "sounds/trees-creaking-wood/1.ogg",
-      "sounds/trees-creaking-wood/2.ogg",
-      "sounds/trees-creaking-wood/3.ogg",
-      "sounds/trees-creaking-wood/4.ogg",
-      "sounds/trees-creaking-wood/5.ogg",
-      "sounds/trees-creaking-wood/6.ogg",
-      "sounds/trees-creaking-wood/7.ogg",
-      "sounds/trees-creaking-wood/8.ogg"
-    ],
-    "starts": [
-      12.75,
-      19.08,
-      29.39,
-      51.52,
-      55.05,
-      88.35,
-      144.12,
-      146.66
-    ],
-    "source": "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound-argentina-tierra-del-fuego.wav",
-    "credits": [
-      {
-        "author": "felix.blume",
-        "source": "https://freesound.org/people/felix.blume/sounds/140047/",
-        "licence": "CC0 1.0"
-      }
-    ]
-  },
-  "water-rain-dripping": {
-    "signature": "7b562c376cf21044",
-    "files": [
-      "sounds/water-rain-dripping/1.ogg",
-      "sounds/water-rain-dripping/2.ogg",
-      "sounds/water-rain-dripping/3.ogg",
-      "sounds/water-rain-dripping/4.ogg",
-      "sounds/water-rain-dripping/5.ogg",
-      "sounds/water-rain-dripping/6.ogg",
-      "sounds/water-rain-dripping/7.ogg",
-      "sounds/water-rain-dripping/8.ogg"
-    ],
-    "starts": [
-      0.3,
-      3.83,
-      4.73,
-      8.9,
-      10.58,
-      13.07,
-      18.28,
-      21.33
-    ],
-    "source": "683779__elements-library__water-dripping.wav",
-    "credits": [
-      {
-        "author": "Elements-Library",
-        "source": "https://freesound.org/people/Elements-Library/sounds/683779/",
-        "licence": "CC0 1.0"
-      }
-    ]
-  },
   "insects-grasshopper": {
     "signature": "3572dea27447c00d",
     "files": [
