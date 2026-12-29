@@ -50,7 +50,7 @@ Edit `design/icon.svg`, check it in `design/icon-preview.html`, then run `npm ru
 4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes `public/sounds/<voice>/`, `src/data/recordings.json` and `input/review.html`, which shows how far each clip stands above the background.
 5. Listen in `input/review.html`, or flag clips with Report in the app's activity log. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
-`drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between knocks is mostly dropped. Voices whose sources and settings have not changed are skipped.
+`drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between knocks is mostly dropped. Voices whose sources and settings have not changed are skipped. When every original is present, clip folders of voices no longer listed (removed or renamed) are deleted.
 
 To make a new voice playable, add its definition to `src/data/sounds.ts` with the same ID as in `src/data/catalogue.ts`.
 

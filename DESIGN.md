@@ -12,7 +12,7 @@ Decisions to respect when contributing.
 
 ## Mix model
 
-- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Chirp); every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects.
+- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Chirp), and so is each kind of water (Running water, Shore, Rain, Waterfall), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects.
 - A voice is a `bed` (continuous) or a `call` (comes and goes).
 - The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"). Each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
 - `engineVoices()` turns the mix into engine voices keyed `<group copy>/<voice>`; the player syncs the engine to that list after every change.
@@ -23,6 +23,7 @@ Decisions to respect when contributing.
 - The app starts in Forest. The lock-screen title shows the mode or saved mix name.
 - When nothing playable is switched on, playback pauses itself and resumes when a sound is switched on again. The chart keeps what it showed.
 - The current mix, its source, the unsaved mix put aside and master volume persist in `localStorage` (`birdie.mix.v2`). Saved mixes have their own key (`birdie.saved.v1`), so a broken current mix never takes them with it. Clip reports persist in `birdie.reports`.
+- Stored mixes from before the water split are migrated on load: the old single Water group becomes one group per kind of water with a setting (`RENAMED_VOICES` in `src/state/mix.ts`).
 
 ## Audio
 

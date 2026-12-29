@@ -363,17 +363,17 @@
       }
     ]
   },
-  "water-dripping": {
+  "water-rain-dripping": {
     "signature": "7b562c376cf21044",
     "files": [
-      "sounds/water-dripping/1.ogg",
-      "sounds/water-dripping/2.ogg",
-      "sounds/water-dripping/3.ogg",
-      "sounds/water-dripping/4.ogg",
-      "sounds/water-dripping/5.ogg",
-      "sounds/water-dripping/6.ogg",
-      "sounds/water-dripping/7.ogg",
-      "sounds/water-dripping/8.ogg"
+      "sounds/water-rain-dripping/1.ogg",
+      "sounds/water-rain-dripping/2.ogg",
+      "sounds/water-rain-dripping/3.ogg",
+      "sounds/water-rain-dripping/4.ogg",
+      "sounds/water-rain-dripping/5.ogg",
+      "sounds/water-rain-dripping/6.ogg",
+      "sounds/water-rain-dripping/7.ogg",
+      "sounds/water-rain-dripping/8.ogg"
     ],
     "starts": [
       0.3,

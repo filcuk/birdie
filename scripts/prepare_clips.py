@@ -109,7 +109,7 @@ SOURCES = [
            "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound"
            "-argentina-tierra-del-fuego.wav", "creak",
            "felix.blume", "https://freesound.org/people/felix.blume/sounds/140047/"),
-    Source("water-dripping", "683779__elements-library__water-dripping.wav", "drip",
+    Source("water-rain-dripping", "683779__elements-library__water-dripping.wav", "drip",
            "Elements-Library", "https://freesound.org/people/Elements-Library/sounds/683779/"),
     Source("insects-grasshopper", "578702__spicydofu__grasshopper-singing.wav", "grasshopper",
            "SpicyDofu", "https://freesound.org/s/578702/",
@@ -326,6 +326,13 @@ def main() -> None:
         print(f"{src.voice}: {len(files)} clips, dB above background: {[c['clear'] for c in clips]}, "
               f"lengths: {[c['length'] for c in clips]}")
     OUT_JSON.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    # Clip folders of voices no longer listed (removed or renamed) would only bloat the build.
+    # Only when every source was found, so a missing original never deletes its clips.
+    listed = {src.voice for src in SOURCES}
+    for voice_dir in OUT_AUDIO.iterdir() if listed <= manifest.keys() else []:
+        if voice_dir.is_dir() and voice_dir.name not in manifest:
+            print(f"remove stale {voice_dir.name}")
+            shutil.rmtree(voice_dir)
     write_review(input_dir, review)
 
 

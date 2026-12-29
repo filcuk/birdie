@@ -10,6 +10,7 @@ import { SOUNDS } from '../data/sounds';
 import { eventAt, eventId, makeReport, sameClip, sounding, started, type ClipReport } from './activity';
 import {
   addGroup,
+  currentVoice,
   applyMode,
   applySaved,
   autoPauseAction,
@@ -68,7 +69,7 @@ function writeStorage(key: string, value: string) {
 function readReports(): ClipReport[] {
   try {
     const data = JSON.parse(readStorage(REPORTS_KEY) ?? '[]');
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data) ? data.map((r: ClipReport) => ({ ...r, voice: currentVoice(r.voice) })) : [];
   } catch {
     return [];
   }

@@ -1,6 +1,6 @@
 // Everything the user can add to the mix. The mix is made of *groups* (a bird
-// species, or a whole category such as Wind); each group holds *voices*
-// (Robin: Song, Chirp; Wind: Breeze, Gusts, …). A voice can be listed before
+// species, a kind of water, or a whole category such as Wind); each group holds
+// *voices* (Robin: Song, Chirp; Wind: Breeze, Gusts, …). A voice can be listed before
 // it can be played; `SOUNDS` in sounds.ts holds the ones the engine can play.
 
 export type CategoryId = 'wind' | 'trees' | 'water' | 'birds' | 'frogs' | 'insects';
@@ -62,6 +62,10 @@ const categoryGroup = (category: CategoryId, name: string, voices: [VoiceKind, s
 const bird = (species: string, voices: [VoiceKind, string][]) =>
   group('birds', species, `birds-${slug(species)}`, voices);
 
+/** A kind of water: Running water, Rain, … (IDs `water-running`, `water-rain`). */
+const water = (name: string, voices: [VoiceKind, string][]) =>
+  group('water', name, `water-${slug(name.split(' ')[0])}`, voices);
+
 export const GROUPS: Group[] = [
   categoryGroup('wind', 'Wind', [
     ['bed', 'Breeze'],
@@ -75,16 +79,19 @@ export const GROUPS: Group[] = [
     ['call', 'Creaking wood'],
     ['call', 'Falling leaves'],
   ]),
-  categoryGroup('water', 'Water', [
+  // Water comes in very different kinds, so each is its own group.
+  water('Running water', [
     ['bed', 'Rushing stream'],
     ['bed', 'Trickle'],
     ['bed', 'Babbling brook'],
-    ['bed', 'Lake shore'],
-    ['bed', 'Waterfall'],
+  ]),
+  water('Shore', [['bed', 'Lapping waves']]),
+  water('Rain', [
     ['bed', 'Light rain'],
     ['bed', 'Rain on leaves'],
     ['call', 'Dripping'],
   ]),
+  water('Waterfall', [['bed', 'Waterfall']]),
   bird('Blackbird', [
     ['call', 'Song'],
     ['call', 'Chirp'],

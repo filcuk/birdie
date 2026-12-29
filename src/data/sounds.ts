@@ -53,7 +53,7 @@ const TIMING: Record<string, CallTiming> = {
   'frogs-squeak': { busiestGap: 1.5, quietestGap: 30 },
   'frogs-bellow': { busiestGap: 5, quietestGap: 75 },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
-  'water-dripping': { busiestGap: 1.5, quietestGap: 30 },
+  'water-rain-dripping': { busiestGap: 1.5, quietestGap: 30 },
   'insects-grasshopper': { busiestGap: 6, quietestGap: 75 },
   'insects-bumblebee': { busiestGap: 15, quietestGap: 180 },
 };
@@ -120,7 +120,7 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
-    id: 'water-rushing-stream',
+    id: 'water-running-rushing-stream',
     category: 'water',
     type: 'bed',
     generator: 'water',

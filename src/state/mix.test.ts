@@ -12,6 +12,7 @@ import {
   deleteSaved,
   edited,
   parseSaved,
+  currentVoice,
   renameSaved,
   saveMix,
   updateSaved,
@@ -355,5 +356,57 @@ describe('chart channels', () => {
     expect(bandAt([0.5, 0, 0.3], 0.6)).toBe(2);
     expect(bandAt([0.5, 0, 0.3], 0.9)).toBe(-1);
     expect(bandAt([0, 0.4], 0)).toBe(1);
+  });
+});
+
+describe('water split', () => {
+  const oldWater = (id: string, channels: Record<string, string>, extra = {}) => ({
+    id,
+    group: 'water',
+    level: 30,
+    position: 0.2,
+    channels,
+    ...extra,
+  });
+
+  it('turns an old Water group into one group per kind of water', () => {
+    const raw = JSON.stringify({
+      groups: [
+        oldWater('water#1', { 'water-rushing-stream': 'moderate', 'water-dripping': 'low', 'water-trickle': 'off' }),
+        { id: 'water-rain#1', group: 'water-rain', level: 50, position: 0, channels: {} },
+      ],
+    });
+    const { groups } = parseMix(raw);
+    expect(groups).toEqual([
+      {
+        id: 'water-running#1',
+        group: 'water-running',
+        level: 30,
+        position: 0.2,
+        channels: { 'water-running-rushing-stream': 'moderate', 'water-running-trickle': 'off' },
+      },
+      { id: 'water-rain#2', group: 'water-rain', level: 30, position: 0.2, channels: { 'water-rain-dripping': 'low' } },
+      { id: 'water-rain#1', group: 'water-rain', level: 50, position: 0, channels: {} },
+    ]);
+  });
+
+  it('keeps an old Water group with nothing set as Running water', () => {
+    const { groups } = parseMix(JSON.stringify({ groups: [oldWater('water#1', {})] }));
+    expect(groups.map((g) => g.group)).toEqual(['water-running']);
+  });
+
+  it('also applies to saved mixes', () => {
+    const raw = JSON.stringify([{ id: 'mix-1', name: 'Pond', groups: [oldWater('water#1', { 'water-lake-shore': 'moderate' })] }]);
+    expect(parseSaved(raw)[0].groups[0]).toMatchObject({
+      group: 'water-shore',
+      channels: { 'water-shore-lapping-waves': 'moderate' },
+    });
+  });
+
+  it('maps every renamed voice to a catalogued one', () => {
+    for (const old of ['water-rushing-stream', 'water-lake-shore', 'water-dripping', 'water-rain-on-leaves']) {
+      expect(VOICES_BY_ID.has(currentVoice(old)), old).toBe(true);
+    }
+    expect(currentVoice('birds-robin-song')).toBe('birds-robin-song');
   });
 });
