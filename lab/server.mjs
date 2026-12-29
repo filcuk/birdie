@@ -1,14 +1,14 @@
-// Serves the sound lab on this computer only and saves the listener's feedback.
-// Usage: npm run lab
+// The sound lab's local server, as a Vite plugin: lab data, saving the listener's feedback and
+// the audio of every round. Reachable from this computer only.
 import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LAB = dirname(fileURLToPath(import.meta.url));
-const AUDIO = join(LAB, '..', 'input', 'rounds');
+const AUDIO = resolve(LAB, '..', 'input', 'rounds');
 const FEEDBACK = process.env.LAB_FEEDBACK ?? join(LAB, 'feedback.json');
-const PORT = Number(process.env.LAB_PORT ?? 5320);
+/** Files the agent writes; the page reloads its data when they change. Feedback is the page's own. */
+const WATCHED = ['rounds.json', 'scores.json', 'critic.json', 'NOTES.md'].map((f) => resolve(LAB, f));
 
 const json = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 
@@ -18,7 +18,15 @@ function everything() {
     const dir = join(AUDIO, String(n));
     return [n, existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.ogg')).map((f) => f.slice(0, -4)) : []];
   }));
-  return { sounds, rounds, audio, scores: json(join(LAB, 'scores.json')), critic: json(join(LAB, 'critic.json')), feedback: json(FEEDBACK), notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8') };
+  return {
+    sounds,
+    rounds,
+    audio,
+    scores: json(join(LAB, 'scores.json')),
+    critic: json(join(LAB, 'critic.json')),
+    feedback: json(FEEDBACK),
+    notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8'),
+  };
 }
 
 /** Saves one entry: the note on a round, or the rating, note and done mark of one sound in it. */
@@ -59,14 +67,19 @@ function sendAudio(req, res, file) {
   createReadStream(file, { start, end }).pipe(res);
 }
 
-createServer(async (req, res) => {
+/** Other websites open in the browser must not reach the lab, even through a renamed host. */
+function local(req) {
+  const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+  const origin = req.headers.origin;
+  return ['localhost', '127.0.0.1'].includes(host) && (!origin || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+}
+
+async function handle(req, res) {
   const send = (status, type, body) => res.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' }).end(body);
   try {
-    // Other websites open in the browser must not reach this.
-    if (![`localhost:${PORT}`, `127.0.0.1:${PORT}`].includes(req.headers.host)) return send(403, 'text/plain', 'Forbidden');
+    if (!local(req)) return send(403, 'text/plain', 'Forbidden');
     const { pathname } = new URL(req.url, 'http://localhost');
-    const audio = /^\/audio\/(\d+)\/([a-z-]+)\.ogg$/.exec(pathname);
-    if (req.method === 'POST' && pathname === '/feedback') {
+    if (req.method === 'POST' && pathname === '/api/feedback') {
       if (req.headers['content-type'] !== 'application/json') return send(415, 'text/plain', 'JSON only');
       let body = '';
       for await (const chunk of req.setEncoding('utf8')) {
@@ -77,12 +90,31 @@ createServer(async (req, res) => {
       return send(200, 'application/json', '{}');
     }
     if (req.method !== 'GET') return send(405, 'text/plain', 'Not allowed');
-    if (pathname === '/') return send(200, 'text/html', readFileSync(join(LAB, 'index.html')));
-    if (pathname === '/data') return send(200, 'application/json', JSON.stringify(everything()));
+    if (pathname === '/api/data') return send(200, 'application/json', JSON.stringify(everything()));
+    const audio = /^\/api\/audio\/(\d+)\/([a-z-]+)\.ogg$/.exec(pathname);
     const file = audio && join(AUDIO, audio[1], `${audio[2]}.ogg`);
     if (file && existsSync(file)) return sendAudio(req, res, file);
     send(404, 'text/plain', 'Not found');
   } catch (error) {
     send(400, 'text/plain', String(error.message));
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Sound lab: http://localhost:${PORT}`));
+}
+
+export function labApi() {
+  return {
+    name: 'birdie-lab-api',
+    configureServer(server) {
+      server.watcher.add([...WATCHED, AUDIO]);
+      let timer;
+      const changed = (file) => {
+        const path = resolve(file);
+        if (!WATCHED.includes(path) && !path.startsWith(AUDIO)) return;
+        // A round writes many files at once: tell the page once they are done.
+        clearTimeout(timer);
+        timer = setTimeout(() => server.ws.send({ type: 'custom', event: 'lab:data' }), 400);
+      };
+      for (const event of ['add', 'change', 'unlink']) server.watcher.on(event, changed);
+      server.middlewares.use((req, res, next) => (req.url?.startsWith('/api/') ? handle(req, res) : next()));
+    },
+  };
+}

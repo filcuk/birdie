@@ -75,7 +75,8 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `scripts/render_sounds.mjs`, `scripts/judge_sounds.py`: render synthesised sounds to WAV and score them against real recordings
 - `scripts/critic.py`: the agent's own critic, checking renders against the lessons in `lab/NOTES.md`
 - `scripts/plot_sounds.py`: spectrograms above each other; `scripts/requirements-sound.txt`: packages for both Python sound tools
-- `lab/index.html`, `lab/serve.mjs`: the portal for listening and rating, and its local server
+- `lab/index.html`, `lab/src/`: the lab portal for listening and rating, a Svelte app (`lib/` holds its data model, saving and routes; `views/` its pages; `components/` the parts they share)
+- `lab/vite.config.mjs`, `lab/server.mjs`: the lab's Vite setup and local server (data, saving feedback, round audio; tells the page when agents write new data)
 - `lab/round.mjs`: renders a round and finds which sounds changed
 - `lab/rounds.json`, `lab/feedback.json`, `lab/scores.json`, `lab/critic.json`: what changed (with the agent's own rating), what the listener said, the scores, the critic's checks
 - `lab/NOTES.md`: method, lessons and next steps for agents

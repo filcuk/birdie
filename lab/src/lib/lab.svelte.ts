@@ -1,0 +1,45 @@
+// The lab's shared state: its data, kept up to date while agents write to it, and the saver.
+
+import type { LabData, SoundFeedback } from './model';
+import { roundFeedback } from './model';
+import { postFeedback, Saver } from './saver';
+
+export const lab = $state<{ data: LabData | null; error: string; status: string }>({ data: null, error: '', status: '' });
+
+export const saver = new Saver(postFeedback, (text) => (lab.status = text));
+
+async function fetchData(): Promise<LabData> {
+  const res = await fetch('/api/data');
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function load() {
+  try {
+    lab.data = await fetchData();
+  } catch {
+    lab.error = 'The lab is not running. Start it with "npm run lab" in the project folder, then open http://localhost:5320.';
+  }
+}
+
+/** Agents wrote new rounds, scores or audio. The listener's own feedback on this page stays as it is. */
+export async function reload() {
+  if (!lab.data) return load();
+  const fresh = await fetchData();
+  lab.data = { ...fresh, feedback: lab.data.feedback };
+}
+
+/** Changes the listener's feedback on one sound and saves it. */
+export function changeSound(n: number, id: string, part: Partial<SoundFeedback>) {
+  const sounds = roundFeedback(lab.data!, n).sounds;
+  const next = { ...sounds[id], ...part };
+  for (const key of Object.keys(part) as (keyof SoundFeedback)[]) if (part[key] === undefined) delete next[key];
+  sounds[id] = next;
+  saver.save(`${n}/${id}`, () => ({ round: n, sound: id, ...sounds[id] }));
+}
+
+export function changeRoundNote(n: number, note: string) {
+  const entry = roundFeedback(lab.data!, n);
+  entry.note = note;
+  saver.save(String(n), () => ({ round: n, note: entry.note }));
+}

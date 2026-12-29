@@ -63,7 +63,7 @@ To make a new voice playable, add its definition to `src/data/sounds.ts` with th
 
 Work on these in rounds: change, render, score, listen. `lab/NOTES.md` has the method and lessons.
 
-`npm run lab` opens the sound lab at http://localhost:5320, on this computer only: every round with before and after, ratings and notes, and the history of each sound. Feedback is saved to `lab/feedback.json`. Commit it with the round.
+`npm run lab` starts the sound lab at http://localhost:5320, on this computer only: every round with before and after, ratings and notes, and the history of each sound. Feedback is saved to `lab/feedback.json`. Commit it with the round. It is a Svelte app on its own Vite server (`lab/vite.config.mjs`); the page picks up new rounds, scores and audio by itself when agents write them. `LAB_PORT` and `LAB_FEEDBACK` (another file to save to) are for trying it out without touching the real feedback.
 
 Python setup, once (about 3 GB, plus the model on first use):
 

@@ -26,6 +26,6 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'phone' ? [basicSsl()] : []),
   ],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'lab/src/**/*.test.ts'],
   },
 }));

@@ -1,0 +1,111 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { lab, load, saver } from './lib/lab.svelte';
+  import { href, parseRoute, type Route } from './lib/route';
+  import NotesView from './views/NotesView.svelte';
+  import RoundView from './views/RoundView.svelte';
+  import SoundsView from './views/SoundsView.svelte';
+  import SoundView from './views/SoundView.svelte';
+
+  let hash = $state(location.hash);
+
+  const route = $derived<Route | null>(
+    lab.data
+      ? parseRoute(
+          hash,
+          lab.data.rounds.map((r) => r.n),
+          Object.keys(lab.data.sounds),
+        )
+      : null,
+  );
+
+  onMount(() => {
+    void load();
+    const show = () => {
+      void saver.flush();
+      hash = location.hash;
+      scrollTo(0, 0);
+    };
+    const leave = () => void saver.flush();
+    // One sound at a time.
+    const solo = (e: Event) => {
+      for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause();
+    };
+    addEventListener('hashchange', show);
+    addEventListener('pagehide', leave);
+    document.addEventListener('play', solo, true);
+    return () => {
+      removeEventListener('hashchange', show);
+      removeEventListener('pagehide', leave);
+      document.removeEventListener('play', solo, true);
+    };
+  });
+</script>
+
+<h1>Birdie sound lab</h1>
+
+{#if lab.error}
+  <p>{lab.error}</p>
+{:else if lab.data && route}
+  <nav aria-label="Rounds">
+    {#each lab.data.rounds as r (r.n)}
+      <a href={href({ page: 'round', n: r.n })} aria-current={route.page === 'round' && route.n === r.n ? 'page' : undefined}>
+        {r.n === 0 ? 'Start' : `Round ${r.n}`}
+      </a>
+    {/each}
+    <a href="#sounds" aria-current={route.page === 'sounds' || route.page === 'sound' ? 'page' : undefined}>All sounds</a>
+    <a href="#notes" aria-current={route.page === 'notes' ? 'page' : undefined}>Lessons</a>
+  </nav>
+  <main>
+    {#if route.page === 'round'}
+      {#key route.n}<RoundView n={route.n} />{/key}
+    {:else if route.page === 'sounds'}
+      <SoundsView />
+    {:else if route.page === 'sound'}
+      {#key route.id}<SoundView id={route.id} />{/key}
+    {:else}
+      <NotesView />
+    {/if}
+  </main>
+{:else}
+  <p class="soft">Loading…</p>
+{/if}
+
+<div class="status" role="status">{lab.status}</div>
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  nav a {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+    background: var(--card);
+  }
+
+  nav a[aria-current] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .status {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+  }
+
+  .status:empty {
+    display: none;
+  }
+</style>
