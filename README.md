@@ -1,2 +1,38 @@
-# birdie
+# Birdie
 
+Birdie plays a natural, non-repeating soundscape for indoor cats: wind, leaves, water, birdsong and frogs. Pick a mode, press play and lock the phone. The sound keeps going.
+
+It runs in the browser and works offline once it has loaded. It is made for Firefox on Android. Chrome also works, and iPhone is best effort.
+
+## Using it
+
+1. Open the app and pick a mode: **Forest** (birdsong, breeze and leaves) or **Pond** (a stream, frogs and a few birds).
+2. Press **Play** and set the volume.
+3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
+
+To change the mix:
+
+- Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume.
+- Each row in a card is one voice. Calls (a robin's song, a frog's croak) can be off, low, moderate or frequent. Continuous sounds (breeze, a stream) are off or on.
+- **+ Add a sound** adds a group. You can add the same group more than once, for example a second robin from a different direction.
+- Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back.
+- **Save mix** keeps the current mix under a name; it then appears next to Forest and Pond. After changing a saved mix, **Save changes** updates it and **Save as new** keeps both. A saved mix can be renamed or deleted while it is selected.
+
+Your mixes, the latest unsaved mix and the volume are kept on the device.
+
+The chart shows what has been playing over the last 30 seconds, one colour per kind of sound. The **Activity log** lists recent calls. You can replay a call or report a clip that sounds wrong; **Copy report** copies the list so you can send it on.
+
+## Install
+
+In Firefox on Android, open the menu and choose **Install** (or **Add to Home screen**). In Chrome the option is **Install app**. The app then starts from the home screen and works without a connection. Updates download in the background and apply the next time you open it.
+
+## Troubleshooting
+
+- **The sound stops when the screen locks.** Check that battery saving or "background restrictions" for the browser are off in Android's settings. Starting playback from the installed app can also help.
+- **No sound at all.** Check the phone's media volume and the Volume slider. If the app says *Paused: no sounds switched on*, switch on a voice or pick a mode.
+- **Some voices say "coming later".** These sounds are not made yet and stay silent.
+- **A clip sounds noisy or wrong.** Press **Report** next to it in the Activity log, then copy the report and send it.
+
+## Credits
+
+The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each one with its author, licence and a link. Wind, leaves and the stream are generated in the browser.

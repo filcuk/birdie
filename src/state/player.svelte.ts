@@ -11,9 +11,16 @@ import { makeReport, sameClip, sounding, started, type ClipReport } from './acti
 import {
   addGroup,
   applyMode,
+  applySaved,
   autoPauseAction,
+  deleteSaved,
   edited,
+  isCustom,
+  parseSaved,
+  renameSaved,
   restoreCustom,
+  saveMix,
+  updateSaved,
   engineVoices,
   groupLabels,
   groupOfKey,
@@ -23,14 +30,18 @@ import {
   setChannel,
   setGroupLevel,
   type Frequency,
+  type Draft,
   type GroupState,
   type MixState,
+  type SavedMix,
 } from './mix';
 import { MODES_BY_ID } from '../data/modes';
 
 // v2: groups. The older per-voice format is ignored and the default mix loads instead.
 const STORAGE_KEY = 'birdie.mix.v2';
 const REPORTS_KEY = 'birdie.reports';
+// Saved mixes live under their own key, so a broken current mix never takes them with it.
+const SAVED_KEY = 'birdie.saved.v1';
 const LOG_LENGTH = 30;
 const TICK_MS = 100;
 const SOUNDS_BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
@@ -64,10 +75,16 @@ export class Player {
   status: EngineState = $state('stopped');
   master = $state(80);
   groups: GroupState[] = $state([]);
-  /** Current mode ID, or null for a custom mix. */
+  /** Current mode ID, if the groups are an unchanged mode. */
   mode: string | null = $state(null);
-  /** Custom mix replaced by a mode, if any; the Custom chip brings it back. */
-  custom: GroupState[] | null = $state(null);
+  /** Current saved mix ID, if the groups are an unchanged saved mix. */
+  savedId: string | null = $state(null);
+  /** For an unsaved custom mix: the saved mix it was edited from. */
+  base: string | null = $state(null);
+  /** Unsaved custom mix put aside by choosing a mode or saved mix; the Custom chip brings it back. */
+  custom: Draft | null = $state(null);
+  /** The user's saved mixes, in the order they were saved. */
+  savedMixes: SavedMix[] = $state([]);
   error = $state('');
   /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
   active: Set<string> = $state(new Set());
@@ -87,10 +104,13 @@ export class Player {
   readonly engine: AudioEngine;
 
   constructor() {
-    const saved = parseMix(readStorage(STORAGE_KEY));
+    this.savedMixes = parseSaved(readStorage(SAVED_KEY));
+    const saved = parseMix(readStorage(STORAGE_KEY), this.savedMixes);
     this.master = saved.master;
     this.groups = saved.groups;
     this.mode = saved.mode;
+    this.savedId = saved.savedId;
+    this.base = saved.base;
     this.custom = saved.custom;
     this.engine = new AudioEngine(SOUNDS, {
       title: 'Birdie',
@@ -215,23 +235,72 @@ export class Player {
     this.change(setChannel(this.groups, id, voice, setting));
   }
 
-  /** Replaces the mix with a mode; a custom mix it replaces is kept for restoreCustom(). */
+  /** Whether the current groups are an unsaved custom mix. */
+  get isCustom() {
+    return isCustom(this.state());
+  }
+
+  savedMix(id: string | null) {
+    return id ? this.savedMixes.find((m) => m.id === id) : undefined;
+  }
+
+  /** Replaces the mix with a mode; an unsaved custom mix it replaces is kept for restoreCustom(). */
   applyMode(id: string) {
     this.set(applyMode(this.state(), id));
   }
 
-  /** Brings back the custom mix a mode replaced. */
+  /** Replaces the mix with a saved mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
+  applySaved(id: string) {
+    const saved = this.savedMix(id);
+    if (saved) this.set(applySaved(this.state(), saved));
+  }
+
+  /** Brings back the unsaved custom mix that was put aside. */
   restoreCustom() {
     this.set(restoreCustom(this.state()));
   }
 
-  /** Lock-screen title: the mode name, or "Custom mix". */
+  /** Saves the current groups as a new named mix. */
+  saveMix(name: string) {
+    this.setSaved(saveMix(this.state(), this.savedMixes, name));
+  }
+
+  /** Saves the changes back to the saved mix the current custom mix came from. */
+  updateSaved() {
+    this.setSaved(updateSaved(this.state(), this.savedMixes));
+  }
+
+  renameSaved(id: string, name: string) {
+    this.setSaved({ mix: this.state(), list: renameSaved(this.savedMixes, id, name) });
+  }
+
+  deleteSaved(id: string) {
+    this.setSaved(deleteSaved(this.state(), this.savedMixes, id));
+  }
+
+  private setSaved({ mix, list }: { mix: MixState; list: SavedMix[] }) {
+    this.savedMixes = list;
+    writeStorage(SAVED_KEY, JSON.stringify(list));
+    this.set(mix);
+    // A rename changes the title without changing the selection.
+    this.engine.setTitle(this.title());
+  }
+
+  /** Lock-screen title: the mode or saved mix name, or "Custom mix". */
   private title() {
-    return `Birdie · ${this.mode ? (MODES_BY_ID.get(this.mode)?.name ?? 'Custom mix') : 'Custom mix'}`;
+    const name = this.mode ? MODES_BY_ID.get(this.mode)?.name : this.savedMix(this.savedId)?.name;
+    return `Birdie · ${name ?? 'Custom mix'}`;
   }
 
   private state(): MixState {
-    return { master: this.master, groups: this.groups, mode: this.mode, custom: this.custom };
+    return {
+      master: this.master,
+      groups: this.groups,
+      mode: this.mode,
+      savedId: this.savedId,
+      base: this.base,
+      custom: this.custom,
+    };
   }
 
   /** Any edit to groups makes the mix custom. */
@@ -240,11 +309,13 @@ export class Player {
   }
 
   private set(mix: MixState) {
-    const titleChanged = mix.mode !== this.mode;
+    const title = this.title();
     this.groups = mix.groups;
     this.mode = mix.mode;
+    this.savedId = mix.savedId;
+    this.base = mix.base;
     this.custom = mix.custom;
-    if (titleChanged) this.engine.setTitle(this.title());
+    if (this.title() !== title) this.engine.setTitle(this.title());
     this.sync();
     this.save();
   }

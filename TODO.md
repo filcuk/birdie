@@ -7,6 +7,7 @@ Ideas for after v1. Not scheduled.
 - More bird species.
 - Chaffinch song and woodpecker drumming: find cleaner recordings, or a way to clean up the removed ones ([chaffinch](https://freesound.org/people/straget/sounds/423701/), [woodpecker](https://freesound.org/people/naturenotesuk/sounds/428146/)).
 - Recordings for woodpecker call, great tit and chaffinch calls, and frog trill, ticking and shriek.
+- Sounds for the voices marked "coming later" (gusts, rain, crickets, …).
 - Better synthesis: richer wind (gust layers, whistle), splashes for water.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.
 - Sleep timer.
