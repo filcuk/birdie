@@ -36,7 +36,7 @@
             {#if count(g.id)}
               <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
             {:else if !playable(g)}
-              <em>Not yet</em>
+              <em class="later">Not yet</em>
             {/if}
           </button>
         {/each}
@@ -90,44 +90,55 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 1rem;
-    margin: 1rem 0 0.5rem;
+    font-size: 0.95rem;
+    margin: 0.75rem 0 0.4rem;
   }
   .swatch {
     width: 0.8rem;
     height: 0.8rem;
     border-radius: 0.2rem;
   }
+  /* Tiles in a grid: two across on a phone, more on wider screens. */
   .groups {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
     gap: 0.4rem;
   }
   .group {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0 0.5rem;
-    min-height: 3rem;
-    padding: 0.5rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.65rem;
     border: 1px solid var(--border);
-    border-radius: 0.75rem;
+    border-radius: 0.6rem;
     background: var(--surface-2);
     color: var(--text-primary);
     text-align: left;
   }
   .group span {
     font-weight: 600;
+    font-size: 0.95rem;
   }
   small {
-    grid-column: 1;
-    font-size: 0.8rem;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.3;
     color: var(--text-secondary);
   }
   em {
-    grid-column: 2;
-    grid-row: 1 / 3;
     font-style: normal;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  em.later {
+    font-weight: 500;
     color: var(--text-secondary);
   }
 </style>
