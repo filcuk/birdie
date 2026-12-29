@@ -6,8 +6,8 @@
   import { player } from '../state/player.svelte';
   import GroupCard from './GroupCard.svelte';
 
-  /** Distance from the screen edge where dragging scrolls the page, and pixels per frame. */
-  const EDGE = 70;
+  /** Distance from the screen edge where dragging scrolls the page (clear of the pinned controls), and pixels per frame. */
+  const EDGE = 110;
   const SCROLL_SPEED = 7;
 
   interface Drag {

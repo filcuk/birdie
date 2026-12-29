@@ -7,7 +7,7 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 ## Using it
 
 1. Open the app and pick a mode: **Forest** (birdsong, breeze and leaves) or **Pond** (a stream, frogs and a few birds).
-2. Press **Play** and set the volume.
+2. Press **Play** and set the volume. These controls stay at the top of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 
 To change the mix:

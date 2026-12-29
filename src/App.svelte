@@ -13,15 +13,6 @@
   let showCredits = $state(false);
 </script>
 
-{#if player.solo.length}
-  <div class="solo" role="status">
-    <span class="solo-names">
-      Only {player.solo.map((key) => player.keyLabel(key, voiceOfKey(key))).join(', ')}
-    </span>
-    <button onclick={() => player.clearSolo()}>Play all</button>
-  </div>
-{/if}
-
 <main>
   <header>
     <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
@@ -30,7 +21,8 @@
 
   <ModePicker />
 
-  <section class="transport">
+  <!-- Stays at the top while the page scrolls. -->
+  <section class="transport" aria-label="Playback">
     <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
       <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
       <span>{player.toggleLabel}</span>
@@ -46,6 +38,14 @@
       />
     </label>
     <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
+    {#if player.solo.length}
+      <div class="solo" role="status">
+        <span class="solo-names">
+          Only {player.solo.map((key) => player.keyLabel(key, voiceOfKey(key))).join(', ')}
+        </span>
+        <button onclick={() => player.clearSolo()}>Play all</button>
+      </div>
+    {/if}
   </section>
   {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
   {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
@@ -103,6 +103,10 @@
       --cat-human: #e24d8b;
     }
   }
+  /* Keeps whatever is scrolled to clear of the pinned controls. */
+  :global(html) {
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top));
+  }
   :global(body) {
     margin: 0;
     font-family: system-ui, sans-serif;
@@ -129,7 +133,9 @@
     max-width: 36rem;
     margin: 0 auto;
     padding: 0.5rem 1rem 3rem;
-    display: grid;
+    /* Not a grid: a sticky grid item cannot leave its own row. */
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
   }
   header {
@@ -157,17 +163,33 @@
     display: block;
   }
   .transport {
+    position: sticky;
+    top: 0;
+    /* Above the cards, the chart's readout and a card being dragged. */
+    z-index: 3;
+    margin: -0.5rem -1rem;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
+    background: var(--surface-1);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.75rem;
   }
+  /* What scrolls underneath fades out; at the top of the page there is nothing to see. */
+  .transport::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.5rem;
+    background: linear-gradient(var(--surface-1), transparent);
+    pointer-events: none;
+  }
   .play {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    min-height: 3.5rem;
-    padding: 0 1.5rem;
+    min-height: 3rem;
+    padding: 0 1.4rem;
     border: none;
     border-radius: 1.75rem;
     background: var(--accent);
@@ -177,27 +199,26 @@
   }
   .master {
     display: grid;
-    gap: 0.1rem;
     font-size: 0.8rem;
+    line-height: 1.2;
     color: var(--text-secondary);
   }
   .master input {
     width: 100%;
-    height: 2.75rem;
+    height: 2rem;
+    margin: 0;
     accent-color: var(--accent);
   }
   .master.muted input {
     opacity: 0.5;
   }
-  /* Laid over the page, so nothing moves under the finger while picking several. */
+  /* Hangs below the pinned controls, laid over the page so nothing moves under the
+     finger while picking several. */
   .solo {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 3;
-    box-sizing: border-box;
-    max-width: 36rem;
-    margin: 0 auto;
-    padding: calc(0.4rem + env(safe-area-inset-top)) 1rem 0.4rem;
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 1;
+    padding: 0.35rem 1rem;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -248,8 +269,7 @@
   }
   /* Tablets and desktops: room for several columns of cards. */
   @media (min-width: 48rem) {
-    main,
-    .solo {
+    main {
       max-width: 72rem;
     }
   }
