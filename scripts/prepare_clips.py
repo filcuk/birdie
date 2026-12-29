@@ -13,12 +13,13 @@ Needs ffmpeg on PATH and numpy.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -67,7 +68,8 @@ class Source:
 
 SOURCES = [
     Source("birds-blackbird-song", "811988__richwise__blackbird-isolated.wav", "song",
-           "richwise", "https://freesound.org/people/richwise/sounds/811988/"),
+           "richwise", "https://freesound.org/people/richwise/sounds/811988/",
+           exclude=[45.06]),
     Source("birds-blackbird-chirp", "751139__claraluzia__blackbird-alarm-calls.wav", "call",
            "claraluzia", "https://freesound.org/people/claraluzia/sounds/751139/"),
     Source("birds-robin-song", "725331__sachajulien__robin-song-good-quality-forest-south-of-france.wav", "song",
@@ -154,8 +156,10 @@ def regions(active: np.ndarray, mode: Mode, max_len: float) -> list[tuple[int, i
 def encode(samples: np.ndarray, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
+        # bitexact and a fixed stream serial make the same clip encode to the same bytes.
         ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
-         "-c:a", "libopus", "-b:a", "64k", str(path)],
+         "-c:a", "libopus", "-b:a", "64k", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+         "-serial_offset", "1", str(path)],
         input=samples.astype(np.float32).tobytes(), check=True,
     )
 
@@ -177,7 +181,8 @@ def fade(clip: np.ndarray, fade_in: float = 0.015, fade_out: float = 0.06) -> np
     return clip
 
 
-def process(src: Source, input_dir: Path) -> tuple[list[str], list[dict]]:
+def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
+    """Picks clips; re-encodes only when they differ from the previous run (`previous` manifest entry)."""
     mode = MODES[src.mode]
     path = input_dir / src.file
     analysis = decode(path, mode.analysis_highpass, mode.output_lowpass)
@@ -206,19 +211,35 @@ def process(src: Source, input_dir: Path) -> tuple[list[str], list[dict]]:
         scored.append((score, a, b, start))
 
     chosen = sorted(sorted(scored, reverse=True)[: src.count], key=lambda s: s[1])
+    ranges = [
+        (max(0, a * HOP - int(mode.pre * SR)), min(len(output), b * HOP + int(mode.post * SR)))
+        for _, a, b, _ in chosen
+    ]
+    signature = hashlib.sha1(
+        json.dumps({"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}).encode()
+    ).hexdigest()[:16]
+    files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, len(chosen) + 1)]
+    starts = [start for *_, start in chosen]
+    review = [
+        {"file": f, "start": start, "length": round((e - s) / SR, 2), "score": round(score, 1)}
+        for f, (s, e), (score, *_, start) in zip(files, ranges, chosen)
+    ]
+
+    files_exist = all((ROOT / "public" / f).exists() for f in files)
+    unchanged = previous is not None and files_exist and previous.get("files") == files and (
+        previous.get("signature") == signature
+        # Older manifests had no signature: same clip starts means the same clips.
+        or ("signature" not in previous and previous.get("starts") == starts)
+    )
+    if unchanged:
+        return files, review, signature
+
     voice_dir = OUT_AUDIO / src.voice
     if voice_dir.exists():
         shutil.rmtree(voice_dir)
-    files, review = [], []
-    for n, (score, a, b, start) in enumerate(chosen, 1):
-        s = max(0, a * HOP - int(mode.pre * SR))
-        e = min(len(output), b * HOP + int(mode.post * SR))
-        clip = fade(level(output[s:e]))
-        rel = f"sounds/{src.voice}/{n}.ogg"
-        encode(clip, ROOT / "public" / rel)
-        files.append(rel)
-        review.append({"file": rel, "start": start, "length": round((e - s) / SR, 2), "score": round(score, 1)})
-    return files, review
+    for f, (s, e) in zip(files, ranges):
+        encode(fade(level(output[s:e])), ROOT / "public" / f)
+    return files, review, signature
 
 
 def write_review(input_dir: Path, results: dict[str, list[dict]]) -> None:
@@ -246,13 +267,15 @@ def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     input_dir = Path(sys.argv[1]).resolve()
+    previous = json.loads(OUT_JSON.read_text(encoding="utf-8")) if OUT_JSON.exists() else {}
     manifest, review = {}, {}
     for src in SOURCES:
         if not (input_dir / src.file).exists():
             print(f"skip {src.voice}: {src.file} not found")
             continue
-        files, clips = process(src, input_dir)
+        files, clips, signature = process(src, input_dir, previous.get(src.voice))
         manifest[src.voice] = {
+            "signature": signature,
             "files": files,
             # Start of each clip in the source, so reports map onto `exclude`.
             "starts": [c["start"] for c in clips],

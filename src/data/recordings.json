@@ -1,5 +1,6 @@
 {
   "birds-blackbird-song": {
+    "signature": "de1023777349ce17",
     "files": [
       "sounds/birds-blackbird-song/1.ogg",
       "sounds/birds-blackbird-song/2.ogg",
@@ -7,8 +8,7 @@
       "sounds/birds-blackbird-song/4.ogg",
       "sounds/birds-blackbird-song/5.ogg",
       "sounds/birds-blackbird-song/6.ogg",
-      "sounds/birds-blackbird-song/7.ogg",
-      "sounds/birds-blackbird-song/8.ogg"
+      "sounds/birds-blackbird-song/7.ogg"
     ],
     "starts": [
       4.69,
@@ -16,7 +16,6 @@
       27.31,
       33.18,
       40.62,
-      45.06,
       46.83,
       55.64
     ],
@@ -30,6 +29,7 @@
     ]
   },
   "birds-blackbird-chirp": {
+    "signature": "39ddc550583520a1",
     "files": [
       "sounds/birds-blackbird-chirp/1.ogg",
       "sounds/birds-blackbird-chirp/2.ogg",
@@ -60,6 +60,7 @@
     ]
   },
   "birds-robin-song": {
+    "signature": "25489433edd38dbc",
     "files": [
       "sounds/birds-robin-song/1.ogg",
       "sounds/birds-robin-song/2.ogg",
@@ -90,6 +91,7 @@
     ]
   },
   "birds-robin-chirp": {
+    "signature": "5cb320a6bf1ca53e",
     "files": [
       "sounds/birds-robin-chirp/1.ogg",
       "sounds/birds-robin-chirp/2.ogg",
@@ -120,6 +122,7 @@
     ]
   },
   "birds-great-tit-song": {
+    "signature": "fcbe93252040d78d",
     "files": [
       "sounds/birds-great-tit-song/1.ogg",
       "sounds/birds-great-tit-song/2.ogg",
@@ -150,6 +153,7 @@
     ]
   },
   "birds-chaffinch-song": {
+    "signature": "b92020dd826d4fa8",
     "files": [
       "sounds/birds-chaffinch-song/1.ogg",
       "sounds/birds-chaffinch-song/2.ogg",
@@ -180,6 +184,7 @@
     ]
   },
   "birds-wren-song": {
+    "signature": "0d95fbdc42ed3687",
     "files": [
       "sounds/birds-wren-song/1.ogg",
       "sounds/birds-wren-song/2.ogg",
@@ -204,6 +209,7 @@
     ]
   },
   "birds-wren-chirp": {
+    "signature": "d9ecabfa8ea2efae",
     "files": [
       "sounds/birds-wren-chirp/1.ogg",
       "sounds/birds-wren-chirp/2.ogg",
@@ -234,6 +240,7 @@
     ]
   },
   "birds-woodpecker-drumming": {
+    "signature": "06495bb0cddbf24d",
     "files": [
       "sounds/birds-woodpecker-drumming/1.ogg",
       "sounds/birds-woodpecker-drumming/2.ogg",
