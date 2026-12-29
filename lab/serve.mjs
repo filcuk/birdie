@@ -18,7 +18,7 @@ function everything() {
     const dir = join(AUDIO, String(n));
     return [n, existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.ogg')).map((f) => f.slice(0, -4)) : []];
   }));
-  return { sounds, rounds, audio, scores: json(join(LAB, 'scores.json')), feedback: json(FEEDBACK), notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8') };
+  return { sounds, rounds, audio, scores: json(join(LAB, 'scores.json')), critic: json(join(LAB, 'critic.json')), feedback: json(FEEDBACK), notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8') };
 }
 
 /** Saves one entry: the note on a round, or the rating, note and done mark of one sound in it. */

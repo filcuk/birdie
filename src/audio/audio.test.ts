@@ -208,3 +208,56 @@ describe('CallQueue', () => {
     expect(run(q, 300, 5, 10)).toEqual([]);
   });
 });
+
+describe('CallQueue patterns', () => {
+  const song = { busiestGap: 6, quietestGap: 90, pattern: 'bouts' as const };
+  const calls = { busiestGap: 4, quietestGap: 60, pattern: 'runs' as const };
+  const lengths = [2, 2.6, 3.1, 1.8];
+
+  it('keeps to the slider average in bouts and runs', () => {
+    for (const t of [song, calls]) {
+      for (const value of [20, 60, 100]) {
+        const q = new CallQueue(4, t, seededRng(11), undefined, lengths.map((s) => s / 3));
+        q.reset(value, 0);
+        let count = 0;
+        const seconds = 400_000;
+        for (let now = 0; now < seconds; now += 5) count += q.refill(now).length;
+        expect(Math.abs(seconds / count / meanGapForSlider(value, t) - 1)).toBeLessThan(0.08);
+      }
+    }
+  });
+
+  it('sings from one perch at a time, never over its own last song, with rests between bouts', () => {
+    const q = new CallQueue(4, song, seededRng(12), undefined, lengths);
+    q.reset(80, 0);
+    const all = run(q, 3600);
+    const pairs = all.slice(1).map((c, i) => [all[i], c] as const);
+    const close = pairs.filter(([a, b]) => Math.abs(a.pan - b.pan) < 0.1).length;
+    // Scattered calls land within 0.1 of each other about 6 % of the time.
+    expect(close / pairs.length).toBeGreaterThan(0.4);
+    for (const [a, b] of pairs) {
+      if (Math.abs(a.pan - b.pan) < 0.1) expect(b.time - a.time).toBeGreaterThanOrEqual(lengths[a.clip] / a.rate - 1e-9);
+    }
+    const mean = meanGapForSlider(80, song);
+    expect(pairs.some(([a, b]) => b.time - a.time > 2 * mean)).toBe(true);
+    // Calls between the rests come quicker than the average.
+    expect(pairs.filter(([a, b]) => b.time - a.time < mean).length).toBeGreaterThan(pairs.length / 2);
+  });
+
+  it('lets a neighbour answer from elsewhere now and then', () => {
+    const q = new CallQueue(4, song, seededRng(13), undefined, lengths);
+    q.reset(100, 0);
+    const all = run(q, 3600);
+    // A to B to A: two perches taking turns.
+    const turns = all.slice(2).filter((c, i) => Math.abs(c.pan - all[i].pan) < 0.1 && Math.abs(c.pan - all[i + 1].pan) >= 0.5);
+    expect(turns.length).toBeGreaterThan(5);
+  });
+
+  it('repeats a call within a run more often than by chance', () => {
+    const q = new CallQueue(4, calls, seededRng(14), undefined, [0.4, 0.5, 0.3, 0.6]);
+    q.reset(100, 0);
+    const all = run(q, 3600);
+    const same = all.slice(1).filter((c, i) => c.clip === all[i].clip).length;
+    expect(same / (all.length - 1)).toBeGreaterThan(0.3);
+  });
+});

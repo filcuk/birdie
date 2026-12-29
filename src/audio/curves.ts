@@ -10,11 +10,19 @@ export function gainForSlider(value: number): number {
   return v * v;
 }
 
+/**
+ * How calls are spread over time. `scattered`: each on its own. `bouts`: a bird sings a run of
+ * songs from one perch, then rests, and a neighbour sometimes answers. `runs`: a few calls in
+ * quick succession from one place, then a pause, as alarm calls and frogs do.
+ */
+export type CallPattern = 'scattered' | 'bouts' | 'runs';
+
 export interface CallTiming {
   /** Average seconds between calls with the slider at 100. */
   busiestGap: number;
   /** Average seconds between calls with the slider just above 0. */
   quietestGap: number;
+  pattern?: CallPattern;
 }
 
 /**

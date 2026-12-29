@@ -18,26 +18,27 @@ function crack(t: Texture, at: number, level: number, pan: number) {
 }
 
 /**
- * Flames burn steadily low down, embers sizzle, and the wood crackles in
- * flurries with quiet spells between: single snaps, and splits that run along the grain.
+ * Flames lick the wood, embers sizzle, and the wood crackles in flurries with quiet spells
+ * between: single snaps, and splits that run along the grain. A steady low roar under it all
+ * sounds like gas; a whole bed wavering sounds like a flame in a draught. The life is in the licks.
  */
 export function fire(t: Texture) {
   const { rng } = t;
   const heat = t.wander([2, 7]);
-  const flap = t.wander([0.08, 0.3], 1.4);
   const breath = t.wander([0.8, 2.5]);
-  // A steady burn that only flutters a little; a strong, quick flutter sounds like a wavering flame.
-  const flame = t.curve((_, b) => (0.65 + 0.35 * heat(b)) * (0.8 + 0.12 * flap(b) + 0.15 * breath(b)));
-  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 150 + 50 * breath(b)), gain: t.curve((_, b) => 0.34 * flame(b)) });
-  t.layer({ filter: 'band', hz: t.curve((_, b) => 380 + 120 * breath(b)), q: 0.5, gain: t.curve((_, b) => 0.09 * flame(b)) });
-  t.layer({ filter: 'band', hz: 4500, q: 0.4, gain: t.curve((_, b) => 0.007 + 0.012 * heat(b) * breath(b)) });
+  // A faint, warm bed only.
+  t.layer({ noise: 'brown', filter: 'low', hz: 160, gain: t.curve((_, b) => 0.1 * (0.7 + 0.3 * heat(b))) });
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 420 + 100 * breath(b)), q: 0.5, gain: t.curve((_, b) => 0.045 * (0.7 + 0.3 * heat(b))) });
+  t.layer({ filter: 'band', hz: 4500, q: 0.4, gain: t.curve((_, b) => 0.006 + 0.01 * heat(b) * breath(b)) });
+  // Tongues of flame, each a quick flutter of soft puffs, here and there around the fire.
+  for (const at of t.times(2.2, t.curve((_, b) => 0.3 + 0.7 * heat(b)))) lick(t, at, natural(rng, 0.3, 1.6), between(rng, -0.6, 0.6));
 
   const busy = t.wander([0.6, 3.5], 2);
   // Embers ticking all the time, very small.
-  for (const at of t.times(45, t.curve((_, b) => 0.25 + 0.75 * busy(b)))) crack(t, at, 0.035 * natural(rng, 0.2, 1.6), between(rng, -0.5, 0.5));
-  for (const at of t.times(12, t.curve((_, b) => 0.08 + 0.92 * busy(b)))) crack(t, at, natural(rng, 0.05, 1.15), between(rng, -0.55, 0.55));
+  for (const at of t.times(70, t.curve((_, b) => 0.25 + 0.75 * busy(b)))) crack(t, at, 0.035 * natural(rng, 0.2, 1.6), between(rng, -0.5, 0.5));
+  for (const at of t.times(24, t.curve((_, b) => 0.08 + 0.92 * busy(b)))) crack(t, at, natural(rng, 0.04, 1.5), between(rng, -0.55, 0.55));
   // A split running along a log: snaps that come faster, then stop.
-  for (const start of t.times(0.55)) {
+  for (const start of t.times(0.9)) {
     const pan = between(rng, -0.5, 0.5);
     const level = natural(rng, 0.1, 1.4);
     let gap = between(rng, 0.03, 0.09);
@@ -49,10 +50,23 @@ export function fire(t: Texture) {
     }
   }
   // Damp wood bursting: a loud pop or bang, a deep thump under it, and sparks after. Rare.
-  for (const at of t.times(0.07)) pop(t, at, natural(rng, 0.5, 1.2), between(rng, -0.5, 0.5));
+  for (const at of t.times(0.02)) pop(t, at, natural(rng, 0.4, 1.2), between(rng, -0.5, 0.5));
   // Steam escaping from damp wood, now and then, never twice alike.
   for (const at of t.times(0.035)) {
     t.grain({ at, level: between(rng, 0.012, 0.04), hz: logBetween(rng, 2500, 8000), q: between(rng, 0.4, 1.2), attack: between(rng, 0.08, 0.5), decay: between(rng, 0.1, 0.9), pan: between(rng, -0.4, 0.4) });
+  }
+}
+
+/** A tongue of flame licking up: soft puffs 7 to 14 times a second that swell and fade, drifting in colour. */
+function lick(t: Texture, at: number, size: number, pan: number) {
+  const { rng } = t;
+  const puffs = 3 + Math.floor(rng() * 6);
+  const rate = between(rng, 7, 14);
+  let hz = logBetween(rng, 280, 800);
+  for (let i = 0; i < puffs; i++) {
+    const shape = Math.sin((Math.PI * (i + 0.5)) / puffs);
+    t.grain({ at: at + (i + between(rng, -0.2, 0.2)) / rate, level: 0.3 * size * shape * between(rng, 0.6, 1), hz, q: 0.6, attack: between(rng, 0.012, 0.03), decay: between(rng, 0.035, 0.07), pan: pan + between(rng, -0.08, 0.08) });
+    hz *= between(rng, 0.9, 1.15);
   }
 }
 

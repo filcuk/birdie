@@ -61,13 +61,13 @@ export function creditsFor(sound: Sound): Credit[] {
 
 /** Average gaps between calls (slider at full / just above zero) by kind of sound. */
 const TIMING: Record<string, CallTiming> = {
-  chirp: { busiestGap: 4, quietestGap: 60 },
-  song: { busiestGap: 6, quietestGap: 90 },
+  chirp: { busiestGap: 4, quietestGap: 60, pattern: 'runs' },
+  song: { busiestGap: 6, quietestGap: 90, pattern: 'bouts' },
   drumming: { busiestGap: 10, quietestGap: 120 },
-  'frogs-croak': { busiestGap: 5, quietestGap: 60 },
-  'frogs-chirp': { busiestGap: 2.5, quietestGap: 45 },
-  'frogs-squeak': { busiestGap: 1.5, quietestGap: 30 },
-  'frogs-bellow': { busiestGap: 5, quietestGap: 75 },
+  'frogs-croak': { busiestGap: 5, quietestGap: 60, pattern: 'runs' },
+  'frogs-chirp': { busiestGap: 2.5, quietestGap: 45, pattern: 'runs' },
+  'frogs-squeak': { busiestGap: 1.5, quietestGap: 30, pattern: 'runs' },
+  'frogs-bellow': { busiestGap: 5, quietestGap: 75, pattern: 'runs' },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
   // Each clip is a few seconds of several spots dripping, so at the top they overlap.
   'water-rain-dripping': { busiestGap: 3, quietestGap: 30 },

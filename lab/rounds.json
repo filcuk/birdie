@@ -198,7 +198,7 @@
     },
     {
       "n": 6,
-      "commit": null,
+      "commit": "0343b38",
       "title": "Deeper groan, flat drops, popping fire",
       "summary": "Seven sounds tuned from the round 5 notes; the rest left alone.",
       "changes": {
@@ -211,6 +211,53 @@
         "human-camping-campfire": "Crisper, brighter cracks; a loud pop or bang about every 15 seconds with sparks after it; steam much rarer and never twice alike."
       },
       "date": "2026-12-29"
+    },
+    {
+      "n": 7,
+      "commit": null,
+      "date": "2026-12-29",
+      "title": "Pressure, licks and a quieter trickle",
+      "summary": "First round the agent ran alone, from the round 6 notes. Four sounds changed.",
+      "changes": {
+        "trees-creaking-wood": "Rebuilt around the wind pressing on the trunk: the pressure builds and comes in a few pushes, the trunk groans deep under it with the real tree's bass and a low wind rumble, then a short, lighter, higher creak as the gust lets go.",
+        "water-running-trickle": "Most of the flowing noise under it is gone, leaving a thin film; the bubbles run more evenly and keep their pitch.",
+        "water-rain-dripping": "Clips are no longer pushed into the limiter, which dipped right on each splash and made it sound clipped.",
+        "human-camping-campfire": "The low gas-like roar is mostly gone; flames lick the wood in quick soft flutters here and there; much more crackling with fewer big cracks; pops about one a minute."
+      },
+      "self": {
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "The low end is now in the range of real creaking-tree recordings (it was 8 dB short), the pressure comes in pushes and the release is short and light. Risk: the model hears a frog or snoring about as much as a creaking tree, so the deep part may still sound like a throat."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Its noise floor sits between round 2 (perfect) and round 6 (too much river). Brightness is steadier than round 2 but a little less steady than round 6."
+        },
+        "water-rain-dripping": {
+          "rating": 4,
+          "note": "Fixes a fault I measured: every clip hit the limiter, which dipped 1 to 4 dB on average right on the splash. The drops themselves are the round 6 ones."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Best model score yet (+0.17 against +0.16). Much more crackle, flame licks instead of the low roar, pops about once a minute. Risk: 2.3 hits a second may be too busy or ticky, and the licks are my guess at licking."
+        }
+      }
+    },
+    {
+      "n": 8,
+      "commit": null,
+      "date": "2026-12-29",
+      "title": "Leaves that sizzle",
+      "summary": "Agent round. Only rustling leaves changed, on the agent's own critique: the scoring model had always heard it as closer to white noise than to leaves.",
+      "changes": {
+        "trees-rustling-leaves": "The air under the leaves now swells with the breeze instead of hissing steadily; countless tiny, soft leaf touches add the fine sizzle of real foliage; brighter as the wind picks up, and a little low depth under the crown."
+      },
+      "self": {
+        "trees-rustling-leaves": {
+          "rating": 4,
+          "note": "The model hears leaves rather than white noise more often (margin -0.14 to -0.05), and every check is within real recordings. Risk: the fine sizzle could read as rain or static; it stays below the level where the model started hearing static."
+        }
+      }
     }
   ]
 }

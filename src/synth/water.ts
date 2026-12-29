@@ -20,6 +20,8 @@ interface Spot {
   rarity?: number;
   /** From 0 (stops and starts) to 1 (runs evenly). */
   calm?: number;
+  /** How much of its range the pitch wanders over, 0 to 1; less keeps its brightness steady. */
+  drift?: number;
 }
 
 /** One place where water tumbles: its bubbles come in runs, and the pitch wanders within each run. */
@@ -30,8 +32,9 @@ function babble(t: Texture, spot: Spot) {
   const busy = t.curve((_, b) => calm + (1 - calm) * mood(b));
   const pitch = t.wander([spot.gap[0] * 0.6, spot.gap[1] * 0.8]);
   const [lo, hi] = spot.hz;
+  const drift = spot.drift ?? 1;
   for (const at of t.times(spot.perSecond, busy)) {
-    const centre = lo * (hi / lo) ** t.at(pitch, at);
+    const centre = lo * (hi / lo) ** ((1 - drift) / 2 + drift * t.at(pitch, at));
     const hz = Math.min(hi * 1.3, Math.max(lo * 0.8, centre * 2 ** between(rng, -0.45, 0.45)));
     t.tone({
       at,
@@ -108,12 +111,11 @@ export function stream(t: Texture) {
  * evenly, close in pitch and strength. Wild changes or bright specks sound like a worn record.
  */
 export function trickle(t: Texture) {
-  // As in the stream, the flow keeps its colour.
-  rush(t, 1800, 0.05, 0.1, { depth: 0.2, gap: [1.5, 4], sweep: 0.12, flicker: 0.12 });
-  rush(t, 900, 0.045, -0.1, { depth: 0.2, gap: [1.5, 4], sweep: 0.12, flicker: 0.12 });
+  // Only a thin film of flow: wide noise under a trickle makes it a river.
+  rush(t, 1800, 0.034, 0.1, { q: 0.9, depth: 0.2, gap: [1.5, 4], sweep: 0.12, flicker: 0.12 });
   // Fewer, slightly lower bubbles: too many quick high ones is too much trickle.
   for (const [lo, hi, pan, level, perSecond] of [[600, 1400, -0.2, 0.06, 38], [900, 2400, 0.2, 0.062, 48], [1500, 3400, 0, 0.045, 30]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [1.2, 3.5], shape: 1, rarity: 2.4, calm: 0.62 });
+    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [1.5, 4], shape: 1, rarity: 2.6, calm: 0.72, drift: 0.4 });
   }
   sparkle(t, 110, 0.022, [1800, 5500]);
   t.space(0.12, 0.25, 2500);

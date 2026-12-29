@@ -609,7 +609,7 @@ export class AudioEngine {
       ch.bed = src;
       ch.extra = [filter, swell];
     } else {
-      ch.queue = new CallQueue(buffers.length, sound.timing, this.rng);
+      ch.queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
       ch.queue.reset(mix.rate, now);
     }
     this.channels.set(key, ch);

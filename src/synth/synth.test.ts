@@ -101,7 +101,8 @@ describe('calls', () => {
         expect(c.length).toBeGreaterThan(1.5 * sr);
         expect(c.length).toBeLessThan(9 * sr);
         expect(peak(c)).toBeGreaterThan(0.1);
-        expect(peak(c)).toBeLessThanOrEqual(0.9 + 1e-6);
+        // Below the limiter: turning drops down sounds clipped.
+        expect(peak(c)).toBeLessThanOrEqual(0.85 + 1e-6);
         expect(peak(c.slice(-50))).toBeLessThan(0.02);
       }
     });

@@ -19,9 +19,20 @@ The listener's ears decide. You cannot hear; the scores only catch obvious failu
 2. Change the sound. Work in `input/synth/<any name>`: render, score, look at the spectrogram, repeat. Commands are in `DEVELOPMENT.md` under Synthesised sounds.
 3. Add the round to `lab/rounds.json`: the next `n`, `date`, `commit: null`, `title`, `summary`, and under `changes` one plain sentence per sound on what is different to the ear. Fill in the previous round's `commit`.
 4. `npm run lab:round -- <n>` renders all sounds and stores the ones that changed in `input/rounds/<n>/`. It reports changes you did not describe.
-5. `python scripts/judge_sounds.py input/reference input/rounds/<n> --json lab/scores.json` stores the scores.
-6. Run `npm run check`, `npm test` and `npm run build`. Update `DESIGN.md` if the approach changed, and the lessons below if you learned something.
-7. Ask the listener to run `npm run lab`, listen and rate. Stop there; do not start another round without their feedback.
+5. `python scripts/judge_sounds.py input/reference input/rounds/<n> --json lab/scores.json` stores the scores, and `python scripts/critic.py input/reference input/rounds --round <n> --json lab/critic.json` the lesson checks.
+6. Rate your own change under `self` in the round (`rating` 1 to 5 and a `note` with what you expect and the risk), so the listener can see how well you judge. Run `npm run check`, `npm test` and `npm run build`. Update `DESIGN.md` if the approach changed, and the lessons below if you learned something.
+7. Ask the listener to run `npm run lab`, listen and rate. Stop there; do not start another round without their feedback, unless they ask you to run rounds on your own (as for rounds 7 and 8).
+
+## Judging without ears
+
+The judge (CLAP) and the critic are instruments, not ears. The critic's checks, as a whole, hardly predict the ratings (`--calibrate`: correlation -0.24 over 29 rated versions), because real recordings vary a lot. What works is to turn the listener's note into one measurement, find the version they liked, and steer the measurement towards it:
+
+- "Oscillating, too bright" (stream): `wobble` fell from 0.29 to 0.17 as the rating rose to 5.
+- "Too much river white noise" (trickle): `hiss` was 0.10 in round 2 ("perfect") and 0.16 in round 6.
+- "Missing deep, rumbling lows" (creak): real creaking trees have almost all their energy below 200 Hz (`lows` -3 to 0 dB); round 6 had -11 dB.
+- "Clipping on the splash" (dripping): every clip was being turned down by the limiter, 1 to 4 dB on average.
+
+Check that the measurement moves, that the judge's margin does not drop and that nothing else fails, and say what is still a guess.
 
 The current round can be rendered again with the same number until the listener has rated it. After that, start a new one.
 
@@ -30,6 +41,7 @@ The current round can be rendered again with the same number until the listener 
 - `rounds.json`: rounds and what changed. Written by agents.
 - `feedback.json`: ratings (1 bad to 5 perfect), notes and `done` marks. Written by the portal. Ratings start with round 5; earlier notes come from chat, and their `done` marks were read out of the wording.
 - `scores.json`: written by `judge_sounds.py`.
+- `critic.json`: the lesson checks per round, written by `scripts/critic.py`. The portal shows failed checks and the agent's own rating beside each change.
 - `input/rounds/`, `input/reference/`, `input/venv/`: audio, real recordings and Python setup. Gitignored, so only on the listener's computer. Old rounds can be rendered again from the commits in `rounds.json`.
 
 ## Lessons
@@ -58,6 +70,10 @@ What the listener heard, and what caused it:
 - **Hollow wood in the drips**: the gutter recording rings near 570 Hz in most drops. `cut_hits(..., ring_hz=570)` leaves those out.
 - **Oscillating, too bright stream**: rushes whose filter follows their swell. `rush(..., { sweep, flicker })` keeps the colour.
 - **Dull fire**: cracks below about 2 kHz and a closing low-pass. Crisp edges and rare big pops give it life; steam must be rare and varied.
+- **Snoring**: what the judge hears in a deep creak whose low end is only the periodic bass. A noise rumble from the wind under it reads as a tree again.
+- **Gas**: a steady low roar under a fire. Flames lick: short flutters of soft puffs at 7 to 14 a second.
+- **White noise in the leaves**: a steady layer of air under them. Let it swell with the breeze, and add countless tiny soft touches; louder than that and the judge hears radio static.
+- **Clipping on drops**: clips levelled so loud that the limiter dips at every hit. Level clips by their peak when they are that sharp.
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
 - What worked best for rain and dripping: real drops and slivers under a second, arranged at random.
 
@@ -67,8 +83,9 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-**Round 6 is waiting for the listener**: creaking wood, swaying branches, whistling, stream, trickle, dripping and campfire changed (see `rounds.json`). Read their ratings before changing anything.
+**Rounds 7 and 8 were run by the agent alone** (the listener asked for it), with its own ratings under `self` in `rounds.json`. Round 7: creaking wood, trickle, dripping, campfire, from the round 6 notes. Round 8: rustling leaves, from the agent's own critique. Read the listener's ratings of both before changing anything, and compare them with the agent's.
 
-- Creaking wood is the weakest (rated 2 in round 5). If the slowed groan is still wrong, try a slower speed (3x), or longer sways with the pitch rising through them; keep the knocks fairly even.
-- Rustling leaves (rated 4, "I don't know what would need to change") was left alone. If asked again, try a slower, wider breeze or a little of the canopy's low roar under it.
-- Dripping now has only 30 flat drops to choose from. If it starts to sound repetitive, find another approved roof recording.
+- Creaking wood (agent: 3) is still the weakest. If the deep part sounds like a throat or snoring, give more of the low end to the wind rumble and less to the periodic bass; if the press still sounds too smooth, make the pushes stronger.
+- Campfire (agent: 4): if it is too busy or ticky, thin the 24 cracks a second; if the licks do not sound like flames, try longer, lower puffs.
+- Rustling leaves (agent: 4): the new sizzle is the risk. If it sounds like rain or static, lower `contacts` in `air.ts`.
+- Birdsong now comes in bouts with answers (`src/audio/scheduler.ts`). Listen in the app, not the lab: whether bouts are too long or too short, and whether answers come too often.

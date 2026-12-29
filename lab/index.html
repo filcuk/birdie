@@ -77,7 +77,7 @@
     main.append(el('p', {}, 'The lab is not running. Start it with "npm run lab" in the project folder, then open http://localhost:5320.'));
     throw new Error('No data');
   }
-  const { sounds, rounds, audio, scores, feedback, notes } = data;
+  const { sounds, rounds, audio, scores, critic = {}, feedback, notes } = data;
   const latest = rounds.at(-1).n;
   const ids = Object.keys(sounds);
 
@@ -161,6 +161,15 @@
     return el('p', { className: 'small soft' }, `Round ${n} scores: ${parts.join(' · ')}`);
   }
 
+  /** What the agent made of its own change: its rating, and the lesson checks that failed (scripts/critic.py). */
+  function selfLine(n, id) {
+    const own = rounds.find((r) => r.n === n)?.self?.[id];
+    const failed = Object.entries(critic[n]?.[id]?.checks ?? {}).filter(([, c]) => c.state !== 'ok').map(([name, c]) => `${name} ${c.state}`);
+    if (!own && !failed.length) return null;
+    const parts = [own && `${own.rating} ${RATINGS[own.rating] ?? ''}: ${own.note}`, failed.length && `checks off: ${failed.join(', ')}`].filter(Boolean);
+    return el('p', { className: 'small soft' }, `Agent's own view of round ${n}: ${parts.join(' · ')}`);
+  }
+
   /** The round of the latest finished mark up to round n, if it still stands for the version playing then. */
   function finished(n, id) {
     const marked = rounds.findLast((r) => r.n <= n && entryOf(r.n, id)?.done !== undefined);
@@ -190,7 +199,8 @@
         changed && before !== undefined ? player(before, id, `Before (round ${before})`) : null,
         player(now, id, changed ? `Now (round ${n})` : `Unchanged since round ${now}`)),
       form(n, id),
-      changed || n === 0 ? scoreLine(n, id) : null);
+      changed || n === 0 ? scoreLine(n, id) : null,
+      changed ? selfLine(n, id) : null);
   }
 
   function showRound(n) {

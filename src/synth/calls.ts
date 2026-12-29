@@ -59,14 +59,20 @@ function drips(rng: Rng, sr: number, material: Material): Float32Array {
   return t.left;
 }
 
-/** Sets the loudness (RMS, dB) over the parts that sound, then turns down the peaks. */
+/**
+ * Sets the loudness (RMS, dB) over the parts that sound, but never so loud that the peaks need
+ * turning down: on sharp drops the limiter dips right where the splash follows, which sounds clipped.
+ */
 function setLevel(clip: Float32Array, level: number): Float32Array {
   const top = clip.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
   let [sum, count] = [0, 0];
   for (const x of clip) if (Math.abs(x) > top * 0.01) [sum, count] = [sum + x * x, count + 1];
-  const k = count ? 10 ** (level / 20) / Math.sqrt(sum / count) : 1;
+  const k = count ? Math.min(10 ** (level / 20) / Math.sqrt(sum / count), PEAK / top) : 1;
   return limit([clip.map((x) => x * k)], 0.9)[0];
 }
+
+/** Highest peak of a levelled clip, below where the limiter starts. */
+const PEAK = 0.85;
 
 export function callClips(generator: CallGenerator, sampleRate: number, seed: number, material: Material = {}): Float32Array[] {
   return Array.from({ length: CLIPS_PER_SPECIES }, (_, clip) => {

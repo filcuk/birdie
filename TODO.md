@@ -10,5 +10,6 @@ Ideas for after v1. Not scheduled.
 - Recordings for human-made city traffic, distant voices, church bells and train passing. A first CC0 search on Freesound found little that is long and clean; candidates to check: [city ambience, distant traffic](https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/) (has station announcements), [distant train passing](https://freesound.org/people/FunWithSound/sounds/593082/) (taken from a video, check its source).
 - Better synthesis: layered gusts; lapping waves from single events, like the other water.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.
+- Sets across species: a shared conductor for all call voices, for moments such as a hush when a hawk passes (everything stops, an alarm call or two, then the birds come back one by one) or a dawn-chorus swell. Bouts and answers within one species are in.
 - Sleep timer.
 - Better iOS support.
