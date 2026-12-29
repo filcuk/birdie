@@ -50,7 +50,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `MuteButton.svelte`: mute switch beside the master and group volumes
 - `PeakMeter.svelte`: peak meter for the whole mix, shown beside the chart
 - `GroupList.svelte`: the group cards, and the Rearrange mode with drag and drop
-- `GroupCard.svelte`: one group copy: volume, follow switch and a row per voice (press its name to isolate it)
+- `GroupCard.svelte`: one group copy: volume, follow switch and a module per voice (press its name to isolate it)
 - `VoicePicker.svelte`: adds groups
 - `ModePicker.svelte`: mode and saved mix chips; save, rename and delete
 - `Credits.svelte`: recordings and synthesised sounds

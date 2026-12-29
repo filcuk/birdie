@@ -1,5 +1,6 @@
 <script lang="ts">
-  // One group in the mix: a single volume, and a row per voice (channel).
+  // One group in the mix: a single volume, and a module per voice (channel). Modules
+  // slot into a grid like devices in a rack: beds are one unit high, calls two.
   import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
   import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type GroupState } from '../state/mix';
   import MuteButton from './MuteButton.svelte';
@@ -13,12 +14,18 @@
   const showCategory = $derived(catalogue.name !== category.name);
   const ready = $derived(catalogue.voices.filter((v) => player.canPlay(v.id)));
   const leaders = $derived(groupLeaders(player.groups, group));
-  const later = $derived(catalogue.voices.filter((v) => !player.canPlay(v.id)));
+  const later = $derived(catalogue.voices.filter((v) => !player.canPlay(v.id)).map((v) => v.name));
+
+  /** Row height of the grid the cards sit in (GroupList), and the gap below a card, in pixels. */
+  const UNIT = 4;
+  const GAP = 8;
+  let height = $state(0);
 </script>
 
 <li
   class={['group', { active: player.isGroupActive(group.id) }]}
-  style="--cat: var(--cat-{catalogue.category})"
+  style="--cat: var(--cat-{catalogue.category}); grid-row: span {Math.ceil((height + GAP) / UNIT)}"
+  bind:offsetHeight={height}
 >
   <div class="head">
     <span class="swatch" aria-hidden="true"></span>
@@ -41,57 +48,47 @@
     <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
 
-  {#if leaders.length}
-    <label class="follow">
-      <input
-        type="checkbox"
-        checked={follows(group)}
-        onchange={(e) => player.setFollow(group.id, e.currentTarget.checked)}
-      />
-      <span>
-        <span class="visually-hidden">{label}: </span>Follow {leaders
-          .map((l) => player.keyLabel(l.key, l.voice))
-          .join(', ')}
-      </span>
-    </label>
-  {/if}
-
-  <ul class="channels">
+  <ul class="rack">
     {#each ready as voice (voice.id)}
-      {@render channel(voice.id, voice.name, voice.kind)}
+      {@render module(voice.id, voice.name, voice.kind)}
     {/each}
+    {#if leaders.length}
+      <li>
+        <label class="follow">
+          <input
+            type="checkbox"
+            checked={follows(group)}
+            onchange={(e) => player.setFollow(group.id, e.currentTarget.checked)}
+          />
+          <span>
+            <span class="visually-hidden">{label}: </span>Follow {leaders
+              .map((l) => player.keyLabel(l.key, l.voice))
+              .join(', ')}
+          </span>
+        </label>
+      </li>
+    {/if}
+    {#if later.length}
+      <li class="later">Coming later: {later.join(', ')}</li>
+    {/if}
   </ul>
-  {#if later.length}
-    <details class="later">
-      <summary>{later.length} more coming later</summary>
-      <ul class="channels">
-        {#each later as voice (voice.id)}
-          {@render channel(voice.id, voice.name, voice.kind)}
-        {/each}
-      </ul>
-    </details>
-  {/if}
 </li>
 
-{#snippet channel(id: string, name: string, kind: 'bed' | 'call')}
+{#snippet module(id: string, name: string, kind: 'bed' | 'call')}
   {const key = $derived(voiceKey(group.id, id))}
   {const soloed = $derived(player.solo.includes(key))}
+  {const on = $derived(isOn(group.channels[id]))}
   <li
     class={[
-      'channel',
-      {
-        silent: !player.canPlay(id),
-        on: isOn(group.channels[id]),
-        sounding: player.active.has(key),
-        soloed,
-        hushed: player.solo.length > 0 && !soloed,
-      },
+      'module',
+      kind,
+      { on, sounding: player.active.has(key), soloed, hushed: player.solo.length > 0 && !soloed },
     ]}
   >
     <!-- Pressing the name plays only this voice, plus any others picked the same way. -->
     <button
       class="channel-name"
-      disabled={!player.canPlay(id) || !isOn(group.channels[id])}
+      disabled={!on}
       aria-pressed={soloed}
       aria-label="Play only {label} {name}"
       title="Play only this"
@@ -99,8 +96,6 @@
     >
       <span class="dot" aria-hidden="true"></span>
       {name}
-      {#if !player.canPlay(id)}<small>not yet</small>{/if}
-      {#if soloed}<small class="only">Only</small>{/if}
     </button>
     {#if kind === 'call'}
       <div class="segments" role="radiogroup" aria-label="How often: {label} {name}">
@@ -117,24 +112,15 @@
         {/each}
       </div>
     {:else}
-      <div class="segments" role="radiogroup" aria-label="{label} {name}">
-        <button
-          role="radio"
-          aria-checked={!isOn(group.channels[id])}
-          class={{ active: !isOn(group.channels[id]) }}
-          onclick={() => player.setChannel(group.id, id, 'off')}
-        >
-          Off
-        </button>
-        <button
-          role="radio"
-          aria-checked={isOn(group.channels[id])}
-          class={{ active: isOn(group.channels[id]) }}
-          onclick={() => player.setChannel(group.id, id, BED_ON)}
-        >
-          On
-        </button>
-      </div>
+      <button
+        class={['switch', { active: on }]}
+        role="switch"
+        aria-checked={on}
+        aria-label="{label} {name}"
+        onclick={() => player.setChannel(group.id, id, on ? 'off' : BED_ON)}
+      >
+        {on ? 'On' : 'Off'}
+      </button>
     {/if}
   </li>
 {/snippet}
@@ -143,12 +129,13 @@
   .group {
     /* Height of every control in the card: small, but still easy to hit with a finger. */
     --control: 2.1rem;
+    align-self: start;
     list-style: none;
-    padding: 0.35rem 0.5rem;
+    padding: 0.35rem 0.5rem 0.5rem;
     border-radius: 0.6rem;
     background: var(--surface-2);
     display: grid;
-    gap: 0.2rem;
+    gap: 0.35rem;
     box-shadow: inset 0 0 0 2px transparent;
     transition: box-shadow 0.25s ease-out;
   }
@@ -231,27 +218,85 @@
       display: none;
     }
   }
-  .channels {
+  .rack {
+    list-style: none;
     display: grid;
-    gap: 0.2rem;
+    grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
+    grid-auto-rows: minmax(var(--control), auto);
+    /* Small modules move up into gaps left beside tall ones. */
+    grid-auto-flow: dense;
+    gap: 0.25rem;
     margin: 0;
     padding: 0;
   }
-  .channel {
-    list-style: none;
+  .rack > li {
+    min-width: 0;
+  }
+  .module {
+    display: grid;
+    gap: 1px;
+    border-radius: 0.4rem;
+    overflow: hidden;
+    background: var(--surface-1);
+  }
+  .module.bed {
+    grid-template-columns: minmax(0, 1fr) 2.6rem;
+  }
+  .module.call {
+    grid-row: span 2;
+    grid-template-rows: 1fr 1fr;
+  }
+  .module button {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: var(--surface-3);
+    color: var(--text-primary);
+    font-size: 0.8rem;
+  }
+  .module button.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  /* Off is picked but not lit, so blue always means something is on. */
+  .module:not(.on) .segments button.active {
+    background: color-mix(in srgb, var(--text-primary) 22%, var(--surface-3));
+    color: var(--text-primary);
+  }
+  .segments {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+  }
+  .module .channel-name {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.4rem;
+    padding: 0 0.4rem;
+    background: transparent;
+    font-size: 0.85rem;
+    line-height: 1.1;
+    text-align: left;
   }
-  .later summary {
-    padding: 0.2rem 0;
-    font-size: 0.75rem;
+  .channel-name:disabled {
+    cursor: default;
+  }
+  .module:not(.on) .channel-name {
     color: var(--text-secondary);
-    cursor: pointer;
   }
-  .channel.silent .channel-name {
-    opacity: 0.6;
+  .module .channel-name:enabled:hover {
+    background: var(--surface-3);
+  }
+  /* Inverted rather than blue, so it does not run into the blue buttons. */
+  .module.soloed .channel-name,
+  .module.soloed .channel-name:enabled:hover {
+    background: var(--text-primary);
+    color: var(--surface-1);
+    font-weight: 600;
+  }
+  .module.hushed .channel-name {
+    opacity: 0.7;
   }
   .dot {
     flex: none;
@@ -261,85 +306,37 @@
     background: var(--surface-3);
     transition: background 0.25s ease-out;
   }
-  .channel.on .dot {
+  .on .dot {
     background: color-mix(in srgb, var(--cat) 45%, var(--surface-3));
   }
-  .channel.sounding .dot {
+  .sounding .dot {
     background: var(--cat);
     box-shadow: 0 0 0.4rem var(--cat);
     transition-duration: 0.05s;
-  }
-  .channel-name {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    min-height: var(--control);
-    margin-left: -0.35rem;
-    padding: 0 0.5rem 0 0.35rem;
-    border: none;
-    border-radius: 0.4rem;
-    background: transparent;
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    line-height: 1.1;
-    text-align: left;
-  }
-  .channel-name:disabled {
-    cursor: default;
-  }
-  .channel-name:enabled:hover {
-    background: var(--surface-3);
-  }
-  .channel.soloed .channel-name {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-  }
-  .channel.soloed small {
-    color: inherit;
-  }
-  .channel.hushed .channel-name {
-    opacity: 0.5;
-  }
-  small {
-    font-size: 0.7rem;
-    color: var(--text-secondary);
-  }
-  .segments {
-    flex: none;
-    display: flex;
-    gap: 1px;
-    border-radius: 0.4rem;
-    overflow: hidden;
-  }
-  .segments button {
-    width: 2.6rem;
-    height: var(--control);
-    padding: 0;
-    border: none;
-    background: var(--surface-3);
-    color: var(--text-primary);
-    font-size: 0.8rem;
-  }
-  .segments button.active {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
   }
   .follow {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     min-height: var(--control);
-    font-size: 0.8rem;
+    padding: 0 0.3rem;
+    font-size: 0.75rem;
+    line-height: 1.1;
     color: var(--text-secondary);
   }
   .follow input {
+    flex: none;
     width: 1rem;
     height: 1rem;
     margin: 0;
     accent-color: var(--accent);
+  }
+  .later {
+    align-self: center;
+    padding: 0 0.3rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    color: var(--text-secondary);
   }
   @media (prefers-reduced-motion: reduce) {
     .group,

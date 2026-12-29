@@ -13,7 +13,7 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything.
-- Each row in a card is one voice. Calls (a robin's song, a frog's croak) can be off, low, mid or high, which sets how often they come. Continuous sounds (breeze, a stream) are off or on.
+- Each tile in a card is one voice, with its buttons. Calls (a robin's song, a frog's croak) can be off, low, mid or high, which sets how often they come. Continuous sounds (breeze, a stream) are off or on.
 - Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** at the top to hear everything again.
 - Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Untick **Follow …** on a card to let its sounds go their own way.
 - **Rearrange** lets you drag the cards into another order by their handles. Press **Done** when finished.
@@ -33,7 +33,7 @@ In Firefox on Android, open the menu and choose **Install** (or **Add to Home sc
 
 - **The sound stops when the screen locks.** Check that battery saving or "background restrictions" for the browser are off in Android's settings. Starting playback from the installed app can also help.
 - **No sound at all.** Check the phone's media volume and the Volume slider. If the app says *Paused: no sounds switched on*, switch on a voice or pick a mode.
-- **Some voices say "coming later".** These sounds are not made yet and stay silent.
+- **Some voices are listed as "Coming later".** These sounds are not made yet and stay silent.
 - **A clip sounds noisy or wrong.** Press **Report** next to it in the Activity log, then copy the report and send it.
 
 ## Credits

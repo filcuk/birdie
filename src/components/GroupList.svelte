@@ -133,7 +133,7 @@
     {/each}
   </ul>
 {:else}
-  <ul class="groups">
+  <ul class="groups cards">
     {#each player.groups as group (group.id)}
       <GroupCard {group} />
     {/each}
@@ -172,7 +172,15 @@
     margin: 0;
     padding: 0;
   }
+  /* As many columns as fit. Rows are tiny and each card spans as many as it is tall
+     (see GroupCard), so a card slides up under the one above instead of lining up. */
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+    grid-auto-rows: 4px;
+    gap: 0 0.5rem;
+  }
   .rows {
+    max-width: 36rem;
     gap: 0.35rem;
   }
   .row {

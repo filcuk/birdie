@@ -246,4 +246,11 @@
     color: var(--text-primary);
     font-size: 1rem;
   }
+  /* Tablets and desktops: room for several columns of cards. */
+  @media (min-width: 48rem) {
+    main,
+    .solo {
+      max-width: 72rem;
+    }
+  }
 </style>
