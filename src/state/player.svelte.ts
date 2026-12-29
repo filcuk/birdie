@@ -10,7 +10,10 @@ import { SOUNDS } from '../data/sounds';
 import { makeReport, sameClip, sounding, started, type ClipReport } from './activity';
 import {
   addGroup,
+  applyMode,
   autoPauseAction,
+  edited,
+  restoreCustom,
   engineVoices,
   groupLabels,
   groupOfKey,
@@ -21,7 +24,9 @@ import {
   setGroupLevel,
   type Frequency,
   type GroupState,
+  type MixState,
 } from './mix';
+import { MODES_BY_ID } from '../data/modes';
 
 // v2: groups. The older per-voice format is ignored and the default mix loads instead.
 const STORAGE_KEY = 'birdie.mix.v2';
@@ -59,6 +64,10 @@ export class Player {
   status: EngineState = $state('stopped');
   master = $state(80);
   groups: GroupState[] = $state([]);
+  /** Current mode ID, or null for a custom mix. */
+  mode: string | null = $state(null);
+  /** Custom mix replaced by a mode, if any; the Custom chip brings it back. */
+  custom: GroupState[] | null = $state(null);
   error = $state('');
   /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
   active: Set<string> = $state(new Set());
@@ -81,11 +90,14 @@ export class Player {
     const saved = parseMix(readStorage(STORAGE_KEY));
     this.master = saved.master;
     this.groups = saved.groups;
+    this.mode = saved.mode;
+    this.custom = saved.custom;
     this.engine = new AudioEngine(SOUNDS, {
       title: 'Birdie',
       onStateChange: (s) => (this.status = s),
     });
     this.engine.setMaster(this.master);
+    this.engine.setTitle(this.title());
     this.sync();
     if (typeof window !== 'undefined') this.timer = setInterval(() => this.tick(), TICK_MS);
   }
@@ -203,8 +215,36 @@ export class Player {
     this.change(setChannel(this.groups, id, voice, setting));
   }
 
+  /** Replaces the mix with a mode; a custom mix it replaces is kept for restoreCustom(). */
+  applyMode(id: string) {
+    this.set(applyMode(this.state(), id));
+  }
+
+  /** Brings back the custom mix a mode replaced. */
+  restoreCustom() {
+    this.set(restoreCustom(this.state()));
+  }
+
+  /** Lock-screen title: the mode name, or "Custom mix". */
+  private title() {
+    return `Birdie · ${this.mode ? (MODES_BY_ID.get(this.mode)?.name ?? 'Custom mix') : 'Custom mix'}`;
+  }
+
+  private state(): MixState {
+    return { master: this.master, groups: this.groups, mode: this.mode, custom: this.custom };
+  }
+
+  /** Any edit to groups makes the mix custom. */
   private change(groups: GroupState[]) {
-    this.groups = groups;
+    this.set(edited(this.state(), groups));
+  }
+
+  private set(mix: MixState) {
+    const titleChanged = mix.mode !== this.mode;
+    this.groups = mix.groups;
+    this.mode = mix.mode;
+    this.custom = mix.custom;
+    if (titleChanged) this.engine.setTitle(this.title());
     this.sync();
     this.save();
   }
@@ -232,7 +272,7 @@ export class Player {
   }
 
   private save() {
-    writeStorage(STORAGE_KEY, serializeMix({ master: this.master, groups: this.groups }));
+    writeStorage(STORAGE_KEY, serializeMix(this.state()));
   }
 }
 

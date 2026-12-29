@@ -3,6 +3,7 @@
 
 import type { EngineState, VoiceMix } from '../audio/engine';
 import { GROUPS_BY_ID, type Group } from '../data/catalogue';
+import { MODES_BY_ID, type Mode } from '../data/modes';
 
 export const FREQUENCIES = ['off', 'low', 'moderate', 'frequent'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -42,24 +43,48 @@ export interface GroupState {
 export interface MixState {
   master: number;
   groups: GroupState[];
+  /** Mode the groups came from, or null once edited (a custom mix). */
+  mode: string | null;
+  /** The custom mix that was replaced by choosing a mode, so it can be brought back. */
+  custom: GroupState[] | null;
 }
 
 export const DEFAULT_LEVEL = 60;
 
+/** The groups of a mode, as a fresh mix (IDs numbered per group). */
+export function modeGroups(mode: Mode): GroupState[] {
+  const counts = new Map<string, number>();
+  return mode.groups.map((g) => {
+    const n = (counts.get(g.group) ?? 0) + 1;
+    counts.set(g.group, n);
+    return { id: `${g.group}#${n}`, group: g.group, level: g.level, position: g.position, channels: { ...g.channels } };
+  });
+}
+
+/** Switches to a mode. Leaving a custom mix keeps it in `custom` so it can be restored. */
+export function applyMode(mix: MixState, modeId: string): MixState {
+  const mode = MODES_BY_ID.get(modeId);
+  if (!mode) return mix;
+  const custom = mix.mode === null ? mix.groups : mix.custom;
+  return { ...mix, groups: modeGroups(mode), mode: mode.id, custom };
+}
+
+/** Brings back the custom mix replaced by a mode. */
+export function restoreCustom(mix: MixState): MixState {
+  if (!mix.custom) return mix;
+  return { ...mix, groups: mix.custom, mode: null, custom: null };
+}
+
+/** After any edit the mix is custom; an older stashed custom mix is dropped. */
+export function edited(mix: MixState, groups: GroupState[]): MixState {
+  return { ...mix, groups, mode: null, custom: null };
+}
+
 export const DEFAULT_MIX: MixState = {
   master: 80,
-  groups: [
-    { id: 'wind#1', group: 'wind', level: 40, position: 0, channels: { 'wind-breeze': BED_ON } },
-    { id: 'trees#1', group: 'trees', level: 30, position: 0, channels: { 'trees-rustling-leaves': BED_ON } },
-    {
-      id: 'birds-blackbird#1',
-      group: 'birds-blackbird',
-      level: 60,
-      position: -0.4,
-      channels: { 'birds-blackbird-song': 'moderate' },
-    },
-    { id: 'birds-robin#1', group: 'birds-robin', level: 50, position: 0.45, channels: { 'birds-robin-song': 'low' } },
-  ],
+  groups: modeGroups(MODES_BY_ID.get('forest')!),
+  mode: 'forest',
+  custom: null,
 };
 
 /** New groups start with their first playable voice on, or their first voice if none can play yet. */
@@ -149,32 +174,43 @@ export function engineVoices(groups: GroupState[]): EngineVoice[] {
 const clamp = (x: unknown, lo: number, hi: number, fallback: number) =>
   typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback;
 
+function parseGroups(list: unknown): GroupState[] {
+  const groups: GroupState[] = [];
+  if (!Array.isArray(list)) return groups;
+  for (const g of list as Record<string, unknown>[]) {
+    const catalogue = typeof g?.group === 'string' ? GROUPS_BY_ID.get(g.group) : undefined;
+    const id = typeof g?.id === 'string' ? g.id : '';
+    if (!catalogue || !id || groups.some((x) => x.id === id)) continue;
+    const channels: Record<string, Frequency> = {};
+    const saved = (g.channels ?? {}) as Record<string, unknown>;
+    for (const voice of catalogue.voices) {
+      const setting = saved[voice.id];
+      if (FREQUENCIES.includes(setting as Frequency)) channels[voice.id] = setting as Frequency;
+    }
+    groups.push({
+      id,
+      group: catalogue.id,
+      level: Math.round(clamp(g.level, 0, 100, DEFAULT_LEVEL)),
+      position: clamp(g.position, -1, 1, 0),
+      channels,
+    });
+  }
+  return groups;
+}
+
 /** Reads a saved mix, dropping anything unknown or malformed. Falls back to the default mix. */
 export function parseMix(raw: string | null): MixState {
   if (!raw) return structuredClone(DEFAULT_MIX);
   try {
-    const data = JSON.parse(raw) as { master?: unknown; groups?: unknown };
+    const data = JSON.parse(raw) as { master?: unknown; groups?: unknown; mode?: unknown; custom?: unknown };
     if (!Array.isArray(data.groups)) return structuredClone(DEFAULT_MIX);
-    const groups: GroupState[] = [];
-    for (const g of data.groups as Record<string, unknown>[]) {
-      const catalogue = typeof g?.group === 'string' ? GROUPS_BY_ID.get(g.group) : undefined;
-      const id = typeof g?.id === 'string' ? g.id : '';
-      if (!catalogue || !id || groups.some((x) => x.id === id)) continue;
-      const channels: Record<string, Frequency> = {};
-      const saved = (g.channels ?? {}) as Record<string, unknown>;
-      for (const voice of catalogue.voices) {
-        const setting = saved[voice.id];
-        if (FREQUENCIES.includes(setting as Frequency)) channels[voice.id] = setting as Frequency;
-      }
-      groups.push({
-        id,
-        group: catalogue.id,
-        level: Math.round(clamp(g.level, 0, 100, DEFAULT_LEVEL)),
-        position: clamp(g.position, -1, 1, 0),
-        channels,
-      });
-    }
-    return { master: Math.round(clamp(data.master, 0, 100, DEFAULT_MIX.master)), groups };
+    const mode = typeof data.mode === 'string' && MODES_BY_ID.has(data.mode) ? data.mode : null;
+    return {
+      master: Math.round(clamp(data.master, 0, 100, DEFAULT_MIX.master)),
+      groups: parseGroups(data.groups),
+      mode,
+      custom: Array.isArray(data.custom) ? parseGroups(data.custom) : null,
+    };
   } catch {
     return structuredClone(DEFAULT_MIX);
   }

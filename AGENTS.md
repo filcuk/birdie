@@ -35,7 +35,8 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"); each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
 - `engineVoices()` in `src/state/mix.ts` turns the mix into engine voices keyed `<group copy>/<voice>`; the player store syncs the engine to that list after every change.
 - A voice is playable when `src/data/sounds.ts` has an engine definition with the same ID. Voices that cannot play yet are folded under "coming later" in the group card and stay silent.
-- The mix and master volume persist in `localStorage` (`birdie.mix.v2`; the older per-voice format is ignored).
+- Modes (`src/data/modes.ts`: Forest, Pond) are ready-made mixes. Choosing one replaces the groups; any edit makes the mix custom (`mode: null`). Leaving a custom mix for a mode stashes it in `custom`, and the Custom chip restores it. The app starts in Forest. The lock-screen title shows the mode.
+- The mix, mode, stashed custom mix and master volume persist in `localStorage` (`birdie.mix.v2`; the older per-voice format is ignored).
 - Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, light and dark. They were checked as a set with the dataviz palette validator; wind is a slate gray by request, which the validator's chroma check flags. Every colour is shown next to a text label, so no meaning depends on colour alone.
 
 ## Audio design
@@ -55,7 +56,8 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/audio/engine.ts`: Web Audio graph, voices added and removed live, category level meters, play/pause fades, output route, interruption handling
 - `src/audio/media-session.ts`: lock-screen title and controls
 - `src/synth/`: pure sample generation: `beds.ts` (wind, leaves, water), `calls.ts` (frogs, bird stand-ins), `util.ts` (noise, seeded random, loop crossfade)
-- `src/data/catalogue.ts`: categories and every voice the user can add
+- `src/data/catalogue.ts`: categories, groups and every voice the user can add
+- `src/data/modes.ts`: Forest and Pond
 - `src/data/sounds.ts`: engine definitions for playable voices: synthesis settings, recording files and credits
 - `design/icon.svg`: app icon source (edit this, then `npm run icons`); `design/icon-preview.html` previews concepts at every size
 - `src/data/recordings.json`: generated list of bird clips and credits; do not edit by hand
@@ -64,7 +66,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
 - `src/state/player.svelte.ts`: the app-wide player store (engine plus reactive mix state)
 - `src/state/activity.ts`: pure helpers for what is sounding, the recent-calls log and clip reports
-- `src/components/`: `Visualiser` (live stacked area per category with legend), `GroupCard` (one volume, a row per voice; the card lights up in its category colour while any voice sounds, and each voice's dot while it sounds), `VoicePicker` (adds groups), `ActivityLog` (recent calls with Replay and Report buttons, copyable report list)
+- `src/components/`: `Visualiser` (live stacked area per category with legend), `GroupCard` (one volume, a row per voice; the card lights up in its category colour while any voice sounds, and each voice's dot while it sounds), `VoicePicker` (adds groups), `ModePicker` (mode chips), `Credits` (recordings with author, link and licence; synthesised sounds), `ActivityLog` (recent calls with Replay and Report buttons, copyable report list)
 
 ## Recordings
 
@@ -78,4 +80,4 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 ## Current state
 
-First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Still to come: modes (preset channel sets) and credits.
+First pass of the interface: play/pause, master volume, live visualiser, voice channels and the add-a-sound picker. Playable today: breeze, rustling leaves, rushing stream, frog croak; recorded blackbird, robin, great tit, chaffinch and wren song, blackbird, robin and wren calls, and woodpecker drumming; synthesised stand-in chirps for great tit and chaffinch calls. Woodpecker call has no sound yet. Modes and credits are in. Still to come: offline caching and deployment.

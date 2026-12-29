@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { displayLevel, smooth } from '../components/visualiser';
 import { GROUPS, GROUPS_BY_ID, VOICES, VOICES_BY_ID } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
+import { MODES } from '../data/modes';
 import {
   addGroup,
+  applyMode,
   autoPauseAction,
+  edited,
+  modeGroups,
+  restoreCustom,
   DEFAULT_MIX,
   defaultChannels,
   engineVoices,
@@ -119,6 +124,54 @@ describe('engine voices', () => {
   });
 });
 
+describe('modes', () => {
+  it('only use known groups, their own voices, and playable ones', () => {
+    for (const mode of MODES) {
+      for (const g of mode.groups) {
+        const catalogue = GROUPS_BY_ID.get(g.group);
+        expect(catalogue, `${mode.id}: ${g.group}`).toBeDefined();
+        for (const voice of Object.keys(g.channels)) {
+          expect(catalogue!.voices.some((v) => v.id === voice), voice).toBe(true);
+          expect(canPlay(voice), voice).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('number repeated groups', () => {
+    const pond = MODES.find((m) => m.id === 'pond')!;
+    expect(modeGroups(pond).filter((g) => g.group === 'frogs').map((g) => g.id)).toEqual(['frogs#1', 'frogs#2']);
+  });
+
+  it('start the app in Forest', () => {
+    expect(DEFAULT_MIX.mode).toBe('forest');
+  });
+
+  it('keep a replaced custom mix and bring it back', () => {
+    const custom = addGroup([], 'birds-robin', canPlay);
+    const mine = edited(DEFAULT_MIX, custom);
+    expect(mine.mode).toBe(null);
+    const pond = applyMode(mine, 'pond');
+    expect(pond.mode).toBe('pond');
+    expect(pond.custom).toEqual(custom);
+    // Switching between modes keeps the same custom mix.
+    const forest = applyMode(pond, 'forest');
+    expect(forest.custom).toEqual(custom);
+    const back = restoreCustom(forest);
+    expect(back).toMatchObject({ groups: custom, mode: null, custom: null });
+  });
+
+  it('drop the stashed custom mix once the mode is edited', () => {
+    const pond = applyMode(edited(DEFAULT_MIX, []), 'pond');
+    const changed = edited(pond, removeGroup(pond.groups, 'frogs#2'));
+    expect(changed).toMatchObject({ mode: null, custom: null });
+  });
+
+  it('ignore unknown modes', () => {
+    expect(applyMode(DEFAULT_MIX, 'nope')).toBe(DEFAULT_MIX);
+  });
+});
+
 describe('auto-pause', () => {
   it('pauses when nothing playable is left while playing or loading', () => {
     expect(autoPauseAction(false, 'playing', false)).toBe('pause');
@@ -139,7 +192,7 @@ describe('auto-pause', () => {
 
 describe('saved mix', () => {
   it('round-trips', () => {
-    const mix = { master: 55, groups: robinMix() };
+    const mix = { master: 55, groups: robinMix(), mode: null, custom: robinMix() };
     expect(parseMix(serializeMix(mix))).toEqual(mix);
   });
 
@@ -171,6 +224,8 @@ describe('saved mix', () => {
     expect(parseMix(raw)).toEqual({
       master: 100,
       groups: [{ id: 'wind#1', group: 'wind', level: 0, position: 1, channels: { 'wind-breeze': 'moderate' } }],
+      mode: null,
+      custom: null,
     });
   });
 

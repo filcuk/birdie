@@ -1,11 +1,14 @@
 <script lang="ts">
   import ActivityLog from './components/ActivityLog.svelte';
+  import Credits from './components/Credits.svelte';
   import GroupCard from './components/GroupCard.svelte';
+  import ModePicker from './components/ModePicker.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
   import { player } from './state/player.svelte';
 
   let picking = $state(false);
+  let showCredits = $state(false);
 
   const buttonLabel = $derived(player.status === 'loading' ? 'Loading…' : player.playing ? 'Pause' : 'Play');
 </script>
@@ -13,7 +16,10 @@
 <main>
   <header>
     <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
+    <button class="credits" onclick={() => (showCredits = true)}>Credits</button>
   </header>
+
+  <ModePicker />
 
   <section class="transport">
     <button class="play" onclick={() => player.toggle()} aria-label={buttonLabel}>
@@ -48,6 +54,7 @@
   <ActivityLog />
 
   <VoicePicker bind:open={picking} />
+  <Credits bind:open={showCredits} />
 </main>
 
 <style>
@@ -116,6 +123,20 @@
     padding: 0.5rem 1rem 3rem;
     display: grid;
     gap: 1rem;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .credits {
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: none;
+    border-radius: 1.4rem;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
   }
   h1 {
     margin: 0.5rem 0 0;
