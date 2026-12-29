@@ -2,7 +2,7 @@
   // Live stacked-area view of what is playing: one band per category, in the
   // fixed category order and colours, over the last HISTORY_SECONDS.
   import { onMount } from 'svelte';
-  import { CATEGORIES, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
+  import { CATEGORIES, GROUPS_BY_ID, type CategoryId } from '../data/catalogue';
   import { player } from '../state/player.svelte';
   import { displayLevel, smooth } from './visualiser';
 
@@ -12,9 +12,9 @@
 
   let canvas: HTMLCanvasElement;
 
-  /** Categories that have at least one voice in the mix, in fixed order. */
+  /** Categories that have at least one group in the mix, in fixed order. */
   const shown = $derived(
-    CATEGORIES.filter((c) => player.channels.some((ch) => VOICES_BY_ID.get(ch.voice)?.category === c.id)),
+    CATEGORIES.filter((c) => player.groups.some((g) => GROUPS_BY_ID.get(g.group)?.category === c.id)),
   );
 
   const history = new Map<CategoryId, Float32Array>(CATEGORIES.map((c) => [c.id, new Float32Array(LENGTH)]));

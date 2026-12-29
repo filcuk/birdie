@@ -1,6 +1,6 @@
 <script lang="ts">
   import ActivityLog from './components/ActivityLog.svelte';
-  import ChannelRow from './components/ChannelRow.svelte';
+  import GroupCard from './components/GroupCard.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
   import { player } from './state/player.svelte';
@@ -36,9 +36,9 @@
   <Visualiser />
 
   <section class="mix">
-    <ul class="channels">
-      {#each player.channels as channel (channel.voice)}
-        <ChannelRow {channel} />
+    <ul class="groups">
+      {#each player.groups as group (group.id)}
+        <GroupCard {group} />
       {/each}
     </ul>
     <button class="add" onclick={() => (picking = true)}>+ Add a sound</button>
@@ -164,7 +164,7 @@
     display: grid;
     gap: 0.75rem;
   }
-  .channels {
+  .groups {
     display: grid;
     gap: 0.6rem;
     margin: 0;

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Catalogue of voices to add, grouped by category (and by species for birds).
-  import { CATEGORIES, VOICES, type Voice } from '../data/catalogue';
+  // Catalogue of groups to add, by category. A group can be added more than once.
+  import { CATEGORIES, GROUPS, type Group } from '../data/catalogue';
   import { player } from '../state/player.svelte';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -11,16 +11,12 @@
     if (!open && dialog.open) dialog.close();
   });
 
-  const added = $derived(new Set(player.channels.map((c) => c.voice)));
+  const count = (id: string) => player.groups.filter((g) => g.group === id).length;
+  const playable = (g: Group) => g.voices.some((v) => player.canPlay(v.id));
 
-  /** Voices of one category, split into sub-groups (species) where they have one. */
-  function groups(category: string): [string, Voice[]][] {
-    const out = new Map<string, Voice[]>();
-    for (const v of VOICES.filter((v) => v.category === category)) {
-      const key = v.group ?? '';
-      out.set(key, [...(out.get(key) ?? []), v]);
-    }
-    return [...out];
+  function add(id: string) {
+    player.add(id);
+    open = false;
   }
 </script>
 
@@ -32,23 +28,19 @@
   {#each CATEGORIES as c (c.id)}
     <section>
       <h3><span class="swatch" style="background: var(--cat-{c.id})" aria-hidden="true"></span>{c.name}</h3>
-      {#each groups(c.id) as [group, voices] (group)}
-        <div class="group">
-          {#if group}<h4>{group}</h4>{/if}
-          <div class="voices">
-            {#each voices as v (v.id)}
-              <button class="voice" disabled={added.has(v.id)} onclick={() => player.add(v.id)}>
-                <span>{v.name}</span>
-                {#if added.has(v.id)}
-                  <small>Added</small>
-                {:else if !player.canPlay(v.id)}
-                  <small>Not yet</small>
-                {/if}
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/each}
+      <div class="groups">
+        {#each GROUPS.filter((g) => g.category === c.id) as g (g.id)}
+          <button class="group" onclick={() => add(g.id)}>
+            <span>{g.name}</span>
+            <small>{g.voices.map((v) => v.name).join(', ')}</small>
+            {#if count(g.id)}
+              <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
+            {:else if !playable(g)}
+              <em>Not yet</em>
+            {/if}
+          </button>
+        {/each}
+      </div>
     </section>
   {/each}
 </dialog>
@@ -101,38 +93,40 @@
     font-size: 1rem;
     margin: 1rem 0 0.5rem;
   }
-  h4 {
-    margin: 0.5rem 0 0.3rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
   .swatch {
     width: 0.8rem;
     height: 0.8rem;
     border-radius: 0.2rem;
   }
-  .voices {
-    display: flex;
-    flex-wrap: wrap;
+  .groups {
+    display: grid;
     gap: 0.4rem;
   }
-  .voice {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    min-height: 2.75rem;
-    padding: 0 0.9rem;
+  .group {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 0.5rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.9rem;
     border: 1px solid var(--border);
-    border-radius: 1.4rem;
+    border-radius: 0.75rem;
     background: var(--surface-2);
     color: var(--text-primary);
-    font-size: 0.95rem;
+    text-align: left;
   }
-  .voice:disabled {
-    opacity: 0.5;
+  .group span {
+    font-weight: 600;
   }
   small {
+    grid-column: 1;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  em {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    font-style: normal;
     font-size: 0.75rem;
     color: var(--text-secondary);
   }

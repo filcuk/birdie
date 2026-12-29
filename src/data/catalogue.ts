@@ -1,6 +1,7 @@
-// Everything the user can add to the mix, grouped by category. A voice can be
-// listed before it can be synthesised or recorded; `SOUNDS` in sounds.ts holds
-// the ones the engine can actually play.
+// Everything the user can add to the mix. The mix is made of *groups* (a bird
+// species, or a whole category such as Wind); each group holds *voices*
+// (Robin: Song, Chirp; Wind: Breeze, Gusts, …). A voice can be listed before
+// it can be played; `SOUNDS` in sounds.ts holds the ones the engine can play.
 
 export type CategoryId = 'wind' | 'trees' | 'water' | 'birds' | 'frogs' | 'insects';
 
@@ -19,68 +20,114 @@ export const CATEGORIES: Category[] = [
   { id: 'insects', name: 'Insects' },
 ];
 
-/** `bed` plays continuously (level only); `call` comes and goes (level and frequency). */
+/** `bed` plays continuously (on or off); `call` comes and goes (off, low, moderate, frequent). */
 export type VoiceKind = 'bed' | 'call';
 
 export interface Voice {
   id: string;
   category: CategoryId;
-  /** Optional sub-group, for example the bird species. */
-  group?: string;
+  group: string;
   name: string;
   kind: VoiceKind;
 }
 
-const v = (category: CategoryId, kind: VoiceKind, name: string, group?: string): Voice => {
-  const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const id = [category, group && slug(group), slug(name)].filter(Boolean).join('-');
-  return { id, category, kind, name, group };
-};
+export interface Group {
+  id: string;
+  category: CategoryId;
+  name: string;
+  voices: Voice[];
+}
 
-const bird = (species: string, ...voices: [VoiceKind, string][]) =>
-  voices.map(([kind, name]) => v('birds', kind, name, species));
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-export const VOICES: Voice[] = [
-  v('wind', 'bed', 'Breeze'),
-  v('wind', 'bed', 'Gusts'),
-  v('wind', 'bed', 'Whistling'),
-  v('wind', 'bed', 'Howling'),
+function group(category: CategoryId, name: string, id: string, voices: [VoiceKind, string][]): Group {
+  return {
+    id,
+    category,
+    name,
+    voices: voices.map(([kind, voice]) => ({
+      id: `${id}-${slug(voice)}`,
+      category,
+      group: id,
+      name: voice,
+      kind,
+    })),
+  };
+}
 
-  v('trees', 'bed', 'Rustling leaves'),
-  v('trees', 'bed', 'Swaying branches'),
-  v('trees', 'call', 'Creaking wood'),
-  v('trees', 'call', 'Falling leaves'),
+/** A whole category as one group, for example Wind. */
+const categoryGroup = (category: CategoryId, name: string, voices: [VoiceKind, string][]) =>
+  group(category, name, category, voices);
 
-  v('water', 'bed', 'Rushing stream'),
-  v('water', 'bed', 'Trickle'),
-  v('water', 'bed', 'Babbling brook'),
-  v('water', 'bed', 'Lake shore'),
-  v('water', 'bed', 'Waterfall'),
-  v('water', 'bed', 'Light rain'),
-  v('water', 'bed', 'Rain on leaves'),
-  v('water', 'call', 'Dripping'),
+const bird = (species: string, voices: [VoiceKind, string][]) =>
+  group('birds', species, `birds-${slug(species)}`, voices);
 
-  ...bird('Blackbird', ['call', 'Chirp'], ['call', 'Song']),
-  ...bird('Robin', ['call', 'Chirp'], ['call', 'Song']),
-  ...bird('Great tit', ['call', 'Chirp'], ['call', 'Song']),
-  ...bird('Chaffinch', ['call', 'Chirp'], ['call', 'Song']),
-  ...bird('Wren', ['call', 'Chirp'], ['call', 'Song']),
-  ...bird('Woodpecker', ['call', 'Call'], ['call', 'Drumming']),
-
-  v('frogs', 'call', 'Croak'),
-  v('frogs', 'call', 'Chirp'),
-  v('frogs', 'call', 'Trill'),
-  v('frogs', 'call', 'Bellow'),
-  v('frogs', 'call', 'Squeak'),
-  v('frogs', 'call', 'Ticking'),
-  v('frogs', 'call', 'Shriek'),
-
-  v('insects', 'bed', 'Crickets'),
-  v('insects', 'bed', 'Cicadas'),
-  v('insects', 'call', 'Bumblebee'),
-  v('insects', 'call', 'Grasshopper'),
+export const GROUPS: Group[] = [
+  categoryGroup('wind', 'Wind', [
+    ['bed', 'Breeze'],
+    ['bed', 'Gusts'],
+    ['bed', 'Whistling'],
+    ['bed', 'Howling'],
+  ]),
+  categoryGroup('trees', 'Trees', [
+    ['bed', 'Rustling leaves'],
+    ['bed', 'Swaying branches'],
+    ['call', 'Creaking wood'],
+    ['call', 'Falling leaves'],
+  ]),
+  categoryGroup('water', 'Water', [
+    ['bed', 'Rushing stream'],
+    ['bed', 'Trickle'],
+    ['bed', 'Babbling brook'],
+    ['bed', 'Lake shore'],
+    ['bed', 'Waterfall'],
+    ['bed', 'Light rain'],
+    ['bed', 'Rain on leaves'],
+    ['call', 'Dripping'],
+  ]),
+  bird('Blackbird', [
+    ['call', 'Song'],
+    ['call', 'Chirp'],
+  ]),
+  bird('Robin', [
+    ['call', 'Song'],
+    ['call', 'Chirp'],
+  ]),
+  bird('Great tit', [
+    ['call', 'Song'],
+    ['call', 'Chirp'],
+  ]),
+  bird('Chaffinch', [
+    ['call', 'Song'],
+    ['call', 'Chirp'],
+  ]),
+  bird('Wren', [
+    ['call', 'Song'],
+    ['call', 'Chirp'],
+  ]),
+  bird('Woodpecker', [
+    ['call', 'Drumming'],
+    ['call', 'Call'],
+  ]),
+  categoryGroup('frogs', 'Frogs', [
+    ['call', 'Croak'],
+    ['call', 'Chirp'],
+    ['call', 'Trill'],
+    ['call', 'Bellow'],
+    ['call', 'Squeak'],
+    ['call', 'Ticking'],
+    ['call', 'Shriek'],
+  ]),
+  categoryGroup('insects', 'Insects', [
+    ['bed', 'Crickets'],
+    ['bed', 'Cicadas'],
+    ['call', 'Bumblebee'],
+    ['call', 'Grasshopper'],
+  ]),
 ];
 
-export const VOICES_BY_ID = new Map(VOICES.map((voice) => [voice.id, voice]));
+export const GROUPS_BY_ID = new Map(GROUPS.map((g) => [g.id, g]));
+export const VOICES: Voice[] = GROUPS.flatMap((g) => g.voices);
+export const VOICES_BY_ID = new Map(VOICES.map((v) => [v.id, v]));
 
-export const voiceLabel = (voice: Voice) => (voice.group ? `${voice.group} · ${voice.name}` : voice.name);
+export const voiceLabel = (voice: Voice) => `${GROUPS_BY_ID.get(voice.group)!.name} · ${voice.name}`;

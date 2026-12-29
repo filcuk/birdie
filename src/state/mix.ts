@@ -1,8 +1,8 @@
-// Pure mix logic: the list of voice channels, how their controls map to the
-// engine, and saving/loading. No Svelte or Web Audio here.
+// Pure mix logic: the groups in the mix, their channel settings, how they map
+// to engine voices, and saving/loading. No Svelte or Web Audio here.
 
 import type { VoiceMix } from '../audio/engine';
-import { VOICES_BY_ID } from '../data/catalogue';
+import { GROUPS_BY_ID, type Group } from '../data/catalogue';
 
 export const FREQUENCIES = ['off', 'low', 'moderate', 'frequent'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -22,71 +22,159 @@ export const FREQUENCY_RATE: Record<Frequency, number> = {
   frequent: 100,
 };
 
-export interface ChannelState {
-  voice: string;
-  /** 0–100. */
+/** Setting a bed to "on" stores this; any value other than "off" means on. */
+export const BED_ON: Frequency = 'moderate';
+
+/** One group in the mix. The same catalogue group can appear several times. */
+export interface GroupState {
+  /** Unique within the mix, for example `birds-robin#2`. */
+  id: string;
+  /** Catalogue group ID. */
+  group: string;
+  /** 0–100, one volume for the whole group. */
   level: number;
-  /** Only used by call voices. */
-  frequency: Frequency;
+  /** Where its calls come from, -1 (left) to 1 (right). */
+  position: number;
+  /** Setting per voice ID; missing means off. */
+  channels: Record<string, Frequency>;
 }
 
 export interface MixState {
   master: number;
-  channels: ChannelState[];
+  groups: GroupState[];
 }
 
 export const DEFAULT_LEVEL = 60;
 
 export const DEFAULT_MIX: MixState = {
   master: 80,
-  channels: [
-    { voice: 'wind-breeze', level: 40, frequency: 'moderate' },
-    { voice: 'trees-rustling-leaves', level: 30, frequency: 'moderate' },
-    { voice: 'birds-blackbird-song', level: 60, frequency: 'moderate' },
-    { voice: 'birds-robin-song', level: 50, frequency: 'low' },
+  groups: [
+    { id: 'wind#1', group: 'wind', level: 40, position: 0, channels: { 'wind-breeze': BED_ON } },
+    { id: 'trees#1', group: 'trees', level: 30, position: 0, channels: { 'trees-rustling-leaves': BED_ON } },
+    {
+      id: 'birds-blackbird#1',
+      group: 'birds-blackbird',
+      level: 60,
+      position: -0.4,
+      channels: { 'birds-blackbird-song': 'moderate' },
+    },
+    { id: 'birds-robin#1', group: 'birds-robin', level: 50, position: 0.45, channels: { 'birds-robin-song': 'low' } },
   ],
 };
 
-export function toVoiceMix(ch: ChannelState): VoiceMix {
-  return { level: ch.level, rate: FREQUENCY_RATE[ch.frequency] };
+/** New groups start with their first playable voice on, or their first voice if none can play yet. */
+export function defaultChannels(group: Group, playable: (voice: string) => boolean): Record<string, Frequency> {
+  const first = group.voices.find((v) => playable(v.id)) ?? group.voices[0];
+  return first ? { [first.id]: 'moderate' } : {};
 }
 
-/** Adds a voice once; adding one that is already there changes nothing. */
-export function addChannel(channels: ChannelState[], voice: string): ChannelState[] {
-  if (!VOICES_BY_ID.has(voice) || channels.some((c) => c.voice === voice)) return channels;
-  return [...channels, { voice, level: DEFAULT_LEVEL, frequency: 'moderate' }];
+/** Adds a new copy of a catalogue group, placed somewhere between left and right. */
+export function addGroup(
+  groups: GroupState[],
+  groupId: string,
+  playable: (voice: string) => boolean,
+  rng: () => number = Math.random,
+): GroupState[] {
+  const group = GROUPS_BY_ID.get(groupId);
+  if (!group) return groups;
+  const used = groups
+    .filter((g) => g.group === groupId)
+    .map((g) => Number(g.id.split('#')[1]) || 0);
+  const n = Math.max(0, ...used) + 1;
+  return [
+    ...groups,
+    {
+      id: `${groupId}#${n}`,
+      group: groupId,
+      level: DEFAULT_LEVEL,
+      position: Math.round((rng() * 1.4 - 0.7) * 100) / 100,
+      channels: defaultChannels(group, playable),
+    },
+  ];
 }
 
-export function removeChannel(channels: ChannelState[], voice: string): ChannelState[] {
-  return channels.filter((c) => c.voice !== voice);
+export function removeGroup(groups: GroupState[], id: string): GroupState[] {
+  return groups.filter((g) => g.id !== id);
 }
 
-export function updateChannel(
-  channels: ChannelState[],
-  voice: string,
-  change: Partial<Omit<ChannelState, 'voice'>>,
-): ChannelState[] {
-  return channels.map((c) => (c.voice === voice ? { ...c, ...change } : c));
+export function setGroupLevel(groups: GroupState[], id: string, level: number): GroupState[] {
+  return groups.map((g) => (g.id === id ? { ...g, level } : g));
 }
 
-const clamp = (x: unknown, fallback: number) =>
-  typeof x === 'number' && Number.isFinite(x) ? Math.min(100, Math.max(0, Math.round(x))) : fallback;
+export function setChannel(groups: GroupState[], id: string, voice: string, setting: Frequency): GroupState[] {
+  return groups.map((g) => (g.id === id ? { ...g, channels: { ...g.channels, [voice]: setting } } : g));
+}
+
+export const isOn = (setting: Frequency | undefined) => setting !== undefined && setting !== 'off';
+
+/** Display names: "Robin", then "Robin 2", "Robin 3" for further copies, in mix order. */
+export function groupLabels(groups: GroupState[]): Map<string, string> {
+  const seen = new Map<string, number>();
+  const out = new Map<string, string>();
+  for (const g of groups) {
+    const n = (seen.get(g.group) ?? 0) + 1;
+    seen.set(g.group, n);
+    const name = GROUPS_BY_ID.get(g.group)?.name ?? g.group;
+    out.set(g.id, n === 1 ? name : `${name} ${n}`);
+  }
+  return out;
+}
+
+export interface EngineVoice {
+  /** Unique per group copy and voice, for example `birds-robin#2/birds-robin-song`. */
+  key: string;
+  sound: string;
+  mix: VoiceMix;
+}
+
+export const voiceKey = (groupId: string, voice: string) => `${groupId}/${voice}`;
+export const groupOfKey = (key: string) => key.split('/')[0];
+
+/** Every voice that should be playing, one per group copy and switched-on channel. */
+export function engineVoices(groups: GroupState[]): EngineVoice[] {
+  const out: EngineVoice[] = [];
+  for (const g of groups) {
+    for (const [voice, setting] of Object.entries(g.channels)) {
+      if (!isOn(setting)) continue;
+      out.push({
+        key: voiceKey(g.id, voice),
+        sound: voice,
+        mix: { level: g.level, rate: FREQUENCY_RATE[setting], position: g.position },
+      });
+    }
+  }
+  return out;
+}
+
+const clamp = (x: unknown, lo: number, hi: number, fallback: number) =>
+  typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback;
 
 /** Reads a saved mix, dropping anything unknown or malformed. Falls back to the default mix. */
 export function parseMix(raw: string | null): MixState {
   if (!raw) return structuredClone(DEFAULT_MIX);
   try {
-    const data = JSON.parse(raw) as { master?: unknown; channels?: unknown };
-    const channels: ChannelState[] = [];
-    if (Array.isArray(data.channels)) {
-      for (const c of data.channels as Record<string, unknown>[]) {
-        const voice = typeof c?.voice === 'string' ? c.voice : '';
-        if (!VOICES_BY_ID.has(voice) || channels.some((x) => x.voice === voice)) continue;
-        const frequency = FREQUENCIES.includes(c.frequency as Frequency) ? (c.frequency as Frequency) : 'moderate';
-        channels.push({ voice, level: clamp(c.level, DEFAULT_LEVEL), frequency });
+    const data = JSON.parse(raw) as { master?: unknown; groups?: unknown };
+    if (!Array.isArray(data.groups)) return structuredClone(DEFAULT_MIX);
+    const groups: GroupState[] = [];
+    for (const g of data.groups as Record<string, unknown>[]) {
+      const catalogue = typeof g?.group === 'string' ? GROUPS_BY_ID.get(g.group) : undefined;
+      const id = typeof g?.id === 'string' ? g.id : '';
+      if (!catalogue || !id || groups.some((x) => x.id === id)) continue;
+      const channels: Record<string, Frequency> = {};
+      const saved = (g.channels ?? {}) as Record<string, unknown>;
+      for (const voice of catalogue.voices) {
+        const setting = saved[voice.id];
+        if (FREQUENCIES.includes(setting as Frequency)) channels[voice.id] = setting as Frequency;
       }
+      groups.push({
+        id,
+        group: catalogue.id,
+        level: Math.round(clamp(g.level, 0, 100, DEFAULT_LEVEL)),
+        position: clamp(g.position, -1, 1, 0),
+        channels,
+      });
     }
-    return { master: clamp(data.master, DEFAULT_MIX.master), channels };
+    return { master: Math.round(clamp(data.master, 0, 100, DEFAULT_MIX.master)), groups };
   } catch {
     return structuredClone(DEFAULT_MIX);
   }

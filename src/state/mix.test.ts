@@ -1,21 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { displayLevel, smooth } from '../components/visualiser';
-import { VOICES, VOICES_BY_ID } from '../data/catalogue';
+import { GROUPS, GROUPS_BY_ID, VOICES, VOICES_BY_ID } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
 import {
-  addChannel,
+  addGroup,
   DEFAULT_MIX,
+  defaultChannels,
+  engineVoices,
   FREQUENCY_RATE,
+  groupLabels,
+  groupOfKey,
   parseMix,
-  removeChannel,
+  removeGroup,
   serializeMix,
-  toVoiceMix,
-  updateChannel,
+  setChannel,
+  setGroupLevel,
+  type GroupState,
 } from './mix';
 
+const playable = new Set(SOUNDS.map((s) => s.id));
+const canPlay = (id: string) => playable.has(id);
+
 describe('catalogue', () => {
-  it('has unique voice IDs', () => {
+  it('has unique group and voice IDs', () => {
+    expect(new Set(GROUPS.map((g) => g.id)).size).toBe(GROUPS.length);
     expect(new Set(VOICES.map((v) => v.id)).size).toBe(VOICES.length);
+  });
+
+  it('keeps every voice in its group category', () => {
+    for (const v of VOICES) expect(GROUPS_BY_ID.get(v.group)!.category).toBe(v.category);
   });
 
   it('only defines engine sounds for catalogued voices of the same category and kind', () => {
@@ -38,67 +51,114 @@ describe('catalogue', () => {
     }
   });
 
-  it('default mix uses playable voices', () => {
-    const playable = new Set(SOUNDS.map((s) => s.id));
-    for (const c of DEFAULT_MIX.channels) expect(playable.has(c.voice), c.voice).toBe(true);
+  it('default mix uses known groups and playable voices', () => {
+    for (const g of DEFAULT_MIX.groups) {
+      expect(GROUPS_BY_ID.has(g.group), g.group).toBe(true);
+      for (const voice of Object.keys(g.channels)) expect(canPlay(voice), voice).toBe(true);
+    }
   });
 });
 
-describe('channels', () => {
-  it('adds a voice once', () => {
-    const a = addChannel([], 'wind-breeze');
-    expect(a).toHaveLength(1);
-    expect(addChannel(a, 'wind-breeze')).toBe(a);
+describe('groups', () => {
+  it('adds copies of the same group with distinct IDs and positions in range', () => {
+    let groups: GroupState[] = [];
+    groups = addGroup(groups, 'birds-robin', canPlay, () => 0);
+    groups = addGroup(groups, 'birds-robin', canPlay, () => 1);
+    expect(groups.map((g) => g.id)).toEqual(['birds-robin#1', 'birds-robin#2']);
+    expect(groups[0].position).toBe(-0.7);
+    expect(groups[1].position).toBe(0.7);
   });
 
-  it('ignores unknown voices', () => {
-    expect(addChannel([], 'nope')).toEqual([]);
+  it('does not reuse an ID after a copy is removed', () => {
+    let groups = addGroup(addGroup([], 'wind', canPlay), 'wind', canPlay);
+    groups = removeGroup(groups, 'wind#1');
+    groups = addGroup(groups, 'wind', canPlay);
+    expect(groups.map((g) => g.id)).toEqual(['wind#2', 'wind#3']);
   });
 
-  it('updates and removes by voice', () => {
-    let list = addChannel(addChannel([], 'wind-breeze'), 'frogs-croak');
-    list = updateChannel(list, 'frogs-croak', { level: 10, frequency: 'frequent' });
-    expect(list[1]).toEqual({ voice: 'frogs-croak', level: 10, frequency: 'frequent' });
-    expect(removeChannel(list, 'wind-breeze').map((c) => c.voice)).toEqual(['frogs-croak']);
+  it('ignores unknown groups', () => {
+    expect(addGroup([], 'nope', canPlay)).toEqual([]);
   });
 
-  it('maps frequency to engine rate, off meaning no calls', () => {
-    expect(toVoiceMix({ voice: 'x', level: 40, frequency: 'off' })).toEqual({ level: 40, rate: 0 });
-    expect(FREQUENCY_RATE.low).toBeLessThan(FREQUENCY_RATE.moderate);
-    expect(FREQUENCY_RATE.moderate).toBeLessThan(FREQUENCY_RATE.frequent);
+  it('starts new groups with their first playable voice on', () => {
+    expect(defaultChannels(GROUPS_BY_ID.get('birds-robin')!, canPlay)).toEqual({ 'birds-robin-song': 'moderate' });
+    expect(defaultChannels(GROUPS_BY_ID.get('wind')!, canPlay)).toEqual({ 'wind-breeze': 'moderate' });
+  });
+
+  it('labels copies Robin, Robin 2, …', () => {
+    const groups = addGroup(addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay), 'birds-robin', canPlay);
+    expect([...groupLabels(groups).values()]).toEqual(['Robin', 'Wind', 'Robin 2']);
+  });
+});
+
+describe('engine voices', () => {
+  const robin = (): GroupState[] => addGroup([], 'birds-robin', canPlay, () => 0.5);
+
+  it('gives each copy and switched-on channel its own key, with the group level and position', () => {
+    let groups = addGroup(robin(), 'birds-robin', canPlay, () => 0.5);
+    groups = setChannel(groups, 'birds-robin#2', 'birds-robin-chirp', 'frequent');
+    groups = setGroupLevel(groups, 'birds-robin#2', 20);
+    const voices = engineVoices(groups);
+    expect(voices.map((v) => v.key)).toEqual([
+      'birds-robin#1/birds-robin-song',
+      'birds-robin#2/birds-robin-song',
+      'birds-robin#2/birds-robin-chirp',
+    ]);
+    expect(voices[2]).toEqual({
+      key: 'birds-robin#2/birds-robin-chirp',
+      sound: 'birds-robin-chirp',
+      mix: { level: 20, rate: FREQUENCY_RATE.frequent, position: 0 },
+    });
+    expect(groupOfKey(voices[2].key)).toBe('birds-robin#2');
+  });
+
+  it('leaves out channels that are off', () => {
+    const groups = setChannel(robin(), 'birds-robin#1', 'birds-robin-song', 'off');
+    expect(engineVoices(groups)).toEqual([]);
   });
 });
 
 describe('saved mix', () => {
   it('round-trips', () => {
-    const mix = { master: 55, channels: [{ voice: 'frogs-croak', level: 20, frequency: 'low' as const }] };
+    const mix = { master: 55, groups: robinMix() };
     expect(parseMix(serializeMix(mix))).toEqual(mix);
   });
 
-  it('falls back to the default for missing or broken data', () => {
+  function robinMix(): GroupState[] {
+    return [{ id: 'birds-robin#1', group: 'birds-robin', level: 20, position: 0.3, channels: { 'birds-robin-song': 'low' } }];
+  }
+
+  it('falls back to the default for missing, broken or old-format data', () => {
     expect(parseMix(null)).toEqual(DEFAULT_MIX);
     expect(parseMix('{not json')).toEqual(DEFAULT_MIX);
+    expect(parseMix(JSON.stringify({ master: 50, channels: [] }))).toEqual(DEFAULT_MIX);
   });
 
-  it('drops unknown voices and duplicates and clamps values', () => {
+  it('drops unknown groups, voices, settings and duplicate IDs, and clamps values', () => {
     const raw = JSON.stringify({
       master: 400,
-      channels: [
-        { voice: 'gone', level: 50, frequency: 'low' },
-        { voice: 'wind-breeze', level: -5, frequency: 'sometimes' },
-        { voice: 'wind-breeze', level: 70, frequency: 'low' },
+      groups: [
+        { id: 'x#1', group: 'gone', level: 50, channels: {} },
+        {
+          id: 'wind#1',
+          group: 'wind',
+          level: -5,
+          position: 9,
+          channels: { 'wind-breeze': 'moderate', 'wind-gusts': 'sometimes', 'birds-robin-song': 'low' },
+        },
+        { id: 'wind#1', group: 'wind', level: 70, channels: {} },
       ],
     });
     expect(parseMix(raw)).toEqual({
       master: 100,
-      channels: [{ voice: 'wind-breeze', level: 0, frequency: 'moderate' }],
+      groups: [{ id: 'wind#1', group: 'wind', level: 0, position: 1, channels: { 'wind-breeze': 'moderate' } }],
     });
   });
 
   it('does not share the default object', () => {
     const a = parseMix(null);
-    a.channels.pop();
-    expect(parseMix(null).channels).toHaveLength(DEFAULT_MIX.channels.length);
+    a.groups.pop();
+    expect(parseMix(null).groups).toHaveLength(DEFAULT_MIX.groups.length);
   });
 });
 

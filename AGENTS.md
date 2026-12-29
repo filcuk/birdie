@@ -31,10 +31,11 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 ## Mix model
 
-- The mix is a list of *voice channels* the user adds from a catalogue (`src/data/catalogue.ts`), grouped by category: wind, trees, water, birds, frogs, insects. Each voice is either a `bed` (continuous) or a `call` (comes and goes).
-- The catalogue lists voices before they can be played. A voice is playable when `src/data/sounds.ts` has an engine definition with the same ID; otherwise it can be added but shows "Not available yet" and stays silent.
-- Every channel has a level slider (0–100). Call channels also have a frequency: off, low, moderate, frequent (engine rate 0/30/65/100).
-- The mix and master volume persist in `localStorage` (`birdie.mix`).
+- The catalogue (`src/data/catalogue.ts`) holds *groups*, each with *voices* (channels). Each bird species is a group (Robin: Song, Chirp); every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects. A voice is a `bed` (continuous) or a `call` (comes and goes).
+- The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"); each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
+- `engineVoices()` in `src/state/mix.ts` turns the mix into engine voices keyed `<group copy>/<voice>`; the player store syncs the engine to that list after every change.
+- A voice is playable when `src/data/sounds.ts` has an engine definition with the same ID. Voices that cannot play yet are folded under "coming later" in the group card and stay silent.
+- The mix and master volume persist in `localStorage` (`birdie.mix.v2`; the older per-voice format is ignored).
 - Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, light and dark. They were checked as a set with the dataviz palette validator; wind is a slate gray by request, which the validator's chroma check flags. Every colour is shown next to a text label, so no meaning depends on colour alone.
 
 ## Audio design
@@ -63,7 +64,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - `src/state/mix.ts`: pure channel list logic, frequency mapping, saving and loading
 - `src/state/player.svelte.ts`: the app-wide player store (engine plus reactive mix state)
 - `src/state/activity.ts`: pure helpers for what is sounding, the recent-calls log and clip reports
-- `src/components/`: `Visualiser` (live stacked area per category with legend), `ChannelRow` (lights up in its category colour while sounding), `VoicePicker`, `ActivityLog` (recent calls with Replay and Report buttons, copyable report list)
+- `src/components/`: `Visualiser` (live stacked area per category with legend), `GroupCard` (one volume, a row per voice; the card lights up in its category colour while any voice sounds, and each voice's dot while it sounds), `VoicePicker` (adds groups), `ActivityLog` (recent calls with Replay and Report buttons, copyable report list)
 
 ## Recordings
 

@@ -19,11 +19,19 @@ import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
 export type OutputRoute = 'element' | 'direct';
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
 
-/** Both 0–100. `rate` (how often calls occur) is ignored for beds. */
+/** `level` and `rate` are 0–100; `rate` (how often calls occur) is ignored for beds. */
 export interface VoiceMix {
   level: number;
   rate: number;
+  /**
+   * Where calls come from, -1 (left) to 1 (right); each call varies a little around it.
+   * Without it, every call lands somewhere random.
+   */
+  position?: number;
 }
+
+/** How far a single call can stray from its voice's position. */
+const POSITION_SPREAD = 0.25;
 
 export interface EngineOptions {
   route?: OutputRoute;
@@ -51,7 +59,10 @@ interface Queued {
 
 /** A call the engine has scheduled, for the activity log and card highlights. */
 export interface CallEvent {
-  voice: string;
+  /** Key the voice was added under (see setVoice). */
+  key: string;
+  /** Sound definition ID. */
+  sound: string;
   clip: number;
   /** Start on the audio clock, seconds. */
   time: number;
@@ -62,10 +73,12 @@ export interface CallEvent {
 const HISTORY_SECONDS = 600;
 
 interface Channel {
+  key: string;
   sound: Sound;
   gain: GainNode;
   buffers: AudioBuffer[];
   rate: number;
+  position?: number;
   bed?: AudioBufferSourceNode;
   extra: AudioNode[];
   drifts: { param: AudioParam; queue: DriftQueue; exponential: boolean }[];
@@ -87,7 +100,7 @@ export class AudioEngine {
   private readonly defs: Map<string, Sound>;
 
   /** What the mix should contain, whether or not the audio graph exists yet. */
-  private desired = new Map<string, VoiceMix>();
+  private desired = new Map<string, { sound: string; mix: VoiceMix }>();
   private master = 80;
   private _state: EngineState = 'stopped';
 
@@ -120,34 +133,44 @@ export class AudioEngine {
     return this._state;
   }
 
-  /** Whether the engine can play this voice. */
-  canPlay(id: string) {
-    return this.defs.has(id);
+  /** Whether the engine can play this sound. */
+  canPlay(sound: string) {
+    return this.defs.has(sound);
   }
 
-  /** Adds a voice to the mix or updates its level and rate. Unknown voices are ignored. */
-  setVoice(id: string, mix: VoiceMix, fadeSeconds = SLIDER_RAMP_SECONDS) {
-    if (!this.defs.has(id)) return;
-    const isNew = !this.desired.has(id);
-    this.desired.set(id, { ...mix });
-    const ch = this.channels.get(id);
+  /** Keys of the voices currently in the mix. */
+  keys(): string[] {
+    return [...this.desired.keys()];
+  }
+
+  /**
+   * Adds a voice to the mix or updates it. `key` identifies this voice in the mix,
+   * so the same sound can play several times (two robins) under different keys.
+   * Unknown sounds are ignored.
+   */
+  setVoice(key: string, sound: string, mix: VoiceMix, fadeSeconds = SLIDER_RAMP_SECONDS) {
+    if (!this.defs.has(sound)) return;
+    const isNew = !this.desired.has(key);
+    this.desired.set(key, { sound, mix: { ...mix } });
+    const ch = this.channels.get(key);
     if (ch) {
       this.ramp(ch.gain.gain, gainForSlider(mix.level), fadeSeconds);
+      ch.position = mix.position;
       if (ch.queue && ch.rate !== mix.rate) {
         ch.rate = mix.rate;
         this.requeue(ch);
       }
     } else if (isNew && this.ctx && this._state !== 'loading') {
-      void this.addChannel(id, VOICE_FADE_SECONDS);
+      void this.addChannel(key, VOICE_FADE_SECONDS);
     }
   }
 
   /** Fades a voice out and removes it from the mix. */
-  removeVoice(id: string) {
-    this.desired.delete(id);
-    const ch = this.channels.get(id);
+  removeVoice(key: string) {
+    this.desired.delete(key);
+    const ch = this.channels.get(key);
     if (!ch || !this.ctx) return;
-    this.channels.delete(id);
+    this.channels.delete(key);
     const now = this.ctx.currentTime;
     this.ramp(ch.gain.gain, 0, VOICE_FADE_SECONDS / 2, true);
     this.cancelQueued(ch, now);
@@ -198,9 +221,9 @@ export class AudioEngine {
   }
 
   /** Whether a bed voice is sounding: playing, in the mix, level above 0. */
-  isBedActive(id: string): boolean {
-    const ch = this.channels.get(id);
-    return this._state === 'playing' && !!ch?.bed && (this.desired.get(id)?.level ?? 0) > 0;
+  isBedActive(key: string): boolean {
+    const ch = this.channels.get(key);
+    return this._state === 'playing' && !!ch?.bed && (this.desired.get(key)?.mix.level ?? 0) > 0;
   }
 
   /** Must be called from a user gesture the first time. */
@@ -243,9 +266,9 @@ export class AudioEngine {
    * was paused). Resolves when the clip has finished or was stopped.
    * The audio clock keeps running, so main calls due meanwhile are skipped.
    */
-  async audition(voice: string, clip: number): Promise<void> {
+  async audition(soundId: string, clip: number): Promise<void> {
     const ctx = this.ctx;
-    const sound = this.defs.get(voice);
+    const sound = this.defs.get(soundId);
     if (!ctx || !sound || !this.fadeGain || !this.limiter) return;
     const buffer = (await this.loadBuffers(ctx, sound))[clip];
     if (!buffer || ctx !== this.ctx) return;
@@ -413,19 +436,20 @@ export class AudioEngine {
   }
 
   /** Builds a voice's nodes and starts it, fading in over `fadeSeconds`. */
-  private async addChannel(id: string, fadeSeconds: number) {
+  private async addChannel(key: string, fadeSeconds: number) {
     const ctx = this.ctx;
-    const sound = this.defs.get(id);
-    if (!ctx || !sound || this.channels.has(id) || this.loading.has(id)) return;
-    this.loading.add(id);
+    const wanted = this.desired.get(key);
+    const sound = wanted && this.defs.get(wanted.sound);
+    if (!ctx || !sound || this.channels.has(key) || this.loading.has(key)) return;
+    this.loading.add(key);
     let buffers: AudioBuffer[];
     try {
       buffers = await this.loadBuffers(ctx, sound);
     } finally {
-      this.loading.delete(id);
+      this.loading.delete(key);
     }
-    const mix = this.desired.get(id);
-    if (ctx !== this.ctx || !mix || this.channels.has(id)) return;
+    const mix = this.desired.get(key)?.mix;
+    if (ctx !== this.ctx || !mix || this.channels.has(key)) return;
 
     const now = ctx.currentTime;
     const gain = ctx.createGain();
@@ -436,7 +460,17 @@ export class AudioEngine {
     } else {
       gain.gain.value = gainForSlider(mix.level);
     }
-    const ch: Channel = { sound, gain, buffers, rate: mix.rate, extra: [], drifts: [], queued: new Set() };
+    const ch: Channel = {
+      key,
+      sound,
+      gain,
+      buffers,
+      rate: mix.rate,
+      position: mix.position,
+      extra: [],
+      drifts: [],
+      queued: new Set(),
+    };
 
     if (sound.type === 'bed') {
       const src = ctx.createBufferSource();
@@ -460,7 +494,7 @@ export class AudioEngine {
       ch.queue = new CallQueue(buffers.length, sound.timing, this.rng);
       ch.queue.reset(mix.rate, now);
     }
-    this.channels.set(id, ch);
+    this.channels.set(key, ch);
     if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
 
@@ -499,10 +533,12 @@ export class AudioEngine {
     const gain = ctx.createGain();
     gain.gain.value = call.gain;
     const pan = ctx.createStereoPanner();
-    pan.pan.value = call.pan;
+    pan.pan.value =
+      ch.position === undefined ? call.pan : Math.max(-1, Math.min(1, ch.position + call.pan * POSITION_SPREAD));
     source.connect(gain).connect(pan).connect(ch.gain);
     const event: CallEvent = {
-      voice: ch.sound.id,
+      key: ch.key,
+      sound: ch.sound.id,
       clip: call.clip,
       time: call.time,
       duration: source.buffer.duration / call.rate,

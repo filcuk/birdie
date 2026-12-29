@@ -3,12 +3,12 @@
 import type { CallEvent } from '../audio/engine';
 import type { Sound } from '../data/sounds';
 
-/** Voices with a call sounding at `now`. */
+/** Keys of voices with a call sounding at `now`. */
 export function sounding(events: readonly CallEvent[], now: number): Set<string> {
   const out = new Set<string>();
   for (const e of events) {
     if (e.time > now) break;
-    if (now < e.time + e.duration) out.add(e.voice);
+    if (now < e.time + e.duration) out.add(e.key);
   }
   return out;
 }
@@ -23,6 +23,7 @@ export function started(events: readonly CallEvent[], now: number, limit: number
 }
 
 export interface ClipReport {
+  /** Sound (voice) ID; the same clip reported from two robins is one report. */
   voice: string;
   /** 1-based, matching the file name. */
   clip: number;
@@ -36,10 +37,10 @@ export interface ClipReport {
 export function makeReport(sound: Sound | undefined, event: CallEvent, reportedAt: number): ClipReport {
   const clip = event.clip + 1;
   if (!sound || sound.type !== 'call' || !sound.files.length) {
-    return { voice: event.voice, clip, file: '(synthesised)', reportedAt };
+    return { voice: event.sound, clip, file: '(synthesised)', reportedAt };
   }
   return {
-    voice: event.voice,
+    voice: event.sound,
     clip,
     file: sound.files[event.clip] ?? '?',
     source: sound.origin?.file,

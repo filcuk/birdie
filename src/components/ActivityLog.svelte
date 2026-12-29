@@ -6,6 +6,7 @@
 
   let copied = $state(false);
 
+  /** Label for a reported clip, which belongs to a sound rather than a group copy. */
   const label = (id: string) => {
     const voice = VOICES_BY_ID.get(id);
     return voice ? voiceLabel(voice) : id;
@@ -55,26 +56,26 @@
 
   {#if player.log.length}
     <ol class="log">
-      {#each player.log as e (`${e.voice}:${e.time}`)}
+      {#each player.log as e (`${e.key}:${e.time}`)}
         <li>
-          <span class="swatch" style="background: var(--cat-{category(e.voice)})" aria-hidden="true"></span>
+          <span class="swatch" style="background: var(--cat-{category(e.sound)})" aria-hidden="true"></span>
           <span class="what">
-            {label(e.voice)}
+            {player.eventLabel(e)}
             <small>clip {e.clip + 1}</small>
           </span>
           <time>{ago(e.time)}</time>
           <button
-            class={['flag', { on: player.replaying === `${e.voice}:${e.time}` }]}
-            aria-pressed={player.replaying === `${e.voice}:${e.time}`}
-            aria-label="Replay {label(e.voice)} clip {e.clip + 1}"
+            class={['flag', { on: player.replaying === `${e.key}:${e.time}` }]}
+            aria-pressed={player.replaying === `${e.key}:${e.time}`}
+            aria-label="Replay {player.eventLabel(e)} clip {e.clip + 1}"
             onclick={() => player.replay(e)}
           >
-            {player.replaying === `${e.voice}:${e.time}` ? 'Stop' : 'Replay'}
+            {player.replaying === `${e.key}:${e.time}` ? 'Stop' : 'Replay'}
           </button>
           <button
             class={['flag', { on: player.isReported(e) }]}
             aria-pressed={player.isReported(e)}
-            aria-label="Report {label(e.voice)} clip {e.clip + 1}"
+            aria-label="Report {player.eventLabel(e)} clip {e.clip + 1}"
             onclick={() => player.toggleReport(e)}
           >
             {player.isReported(e) ? 'Reported' : 'Report'}

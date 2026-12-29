@@ -3,20 +3,25 @@
 // component is re-created (for example by hot reload during development).
 
 import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
+import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
 import { SOUNDS } from '../data/sounds';
 import { makeReport, sameClip, sounding, started, type ClipReport } from './activity';
 import {
-  addChannel,
+  addGroup,
+  engineVoices,
+  groupLabels,
+  groupOfKey,
   parseMix,
-  removeChannel,
+  removeGroup,
   serializeMix,
-  toVoiceMix,
-  updateChannel,
-  type ChannelState,
+  setChannel,
+  setGroupLevel,
   type Frequency,
+  type GroupState,
 } from './mix';
 
-const STORAGE_KEY = 'birdie.mix';
+// v2: groups. The older per-voice format is ignored and the default mix loads instead.
+const STORAGE_KEY = 'birdie.mix.v2';
 const REPORTS_KEY = 'birdie.reports';
 const LOG_LENGTH = 30;
 const TICK_MS = 100;
@@ -50,30 +55,33 @@ function readReports(): ClipReport[] {
 export class Player {
   status: EngineState = $state('stopped');
   master = $state(80);
-  channels: ChannelState[] = $state([]);
+  groups: GroupState[] = $state([]);
   error = $state('');
-  /** Voices sounding right now: beds that are on, and calls mid-clip. */
+  /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
   active: Set<string> = $state(new Set());
   /** Recent calls, newest first. */
   log: CallEvent[] = $state([]);
   /** Audio clock time of the last tick, for "seconds ago" in the log. */
   now = $state(0);
   reports: ClipReport[] = $state(readReports());
-  /** Key (`voice:time`) of the log entry being replayed, if any. */
+  /** `key:time` of the log entry being replayed, if any. */
   replaying: string | null = $state(null);
+
+  /** "Robin", "Robin 2", … by group ID. */
+  readonly labels = $derived(groupLabels(this.groups));
 
   readonly engine: AudioEngine;
 
   constructor() {
     const saved = parseMix(readStorage(STORAGE_KEY));
     this.master = saved.master;
-    this.channels = saved.channels;
+    this.groups = saved.groups;
     this.engine = new AudioEngine(SOUNDS, {
       title: 'Birdie',
       onStateChange: (s) => (this.status = s),
     });
     this.engine.setMaster(this.master);
-    for (const ch of this.channels) this.engine.setVoice(ch.voice, toVoiceMix(ch));
+    this.sync();
     if (typeof window !== 'undefined') setInterval(() => this.tick(), TICK_MS);
   }
 
@@ -83,7 +91,7 @@ export class Player {
     const now = this.engine.now();
     const calls = this.engine.calls();
     const active = sounding(calls, now);
-    for (const ch of this.channels) if (this.engine.isBedActive(ch.voice)) active.add(ch.voice);
+    for (const key of this.engine.keys()) if (this.engine.isBedActive(key)) active.add(key);
     if (active.size !== this.active.size || [...active].some((v) => !this.active.has(v))) this.active = active;
     const log = started(calls, now, LOG_LENGTH);
     if (log[0] !== this.log[0] || log.length !== this.log.length) this.log = log;
@@ -91,28 +99,42 @@ export class Player {
     if (this.status === 'playing' && Math.floor(now) !== Math.floor(this.now)) this.now = now;
   }
 
+  /** Whether any voice of this group is sounding. */
+  isGroupActive(groupId: string) {
+    for (const key of this.active) if (groupOfKey(key) === groupId) return true;
+    return false;
+  }
+
+  /** Label for a log entry: "Robin 2 · Song". */
+  eventLabel(event: CallEvent) {
+    const group = this.labels.get(groupOfKey(event.key));
+    const voice = VOICES_BY_ID.get(event.sound);
+    if (!voice) return event.sound;
+    return group ? `${group} · ${voice.name}` : voiceLabel(voice);
+  }
+
   /** Replays a logged call on its own, ducking the main mix; a second tap stops it. */
   async replay(event: CallEvent) {
-    const key = `${event.voice}:${event.time}`;
-    if (this.replaying === key) {
+    const id = `${event.key}:${event.time}`;
+    if (this.replaying === id) {
       this.engine.stopAudition();
       return;
     }
-    this.replaying = key;
+    this.replaying = id;
     try {
-      await this.engine.audition(event.voice, event.clip);
+      await this.engine.audition(event.sound, event.clip);
     } finally {
-      if (this.replaying === key) this.replaying = null;
+      if (this.replaying === id) this.replaying = null;
     }
   }
 
   isReported(event: CallEvent) {
-    return this.reports.some((r) => sameClip(r, { voice: event.voice, clip: event.clip + 1 }));
+    return this.reports.some((r) => sameClip(r, { voice: event.sound, clip: event.clip + 1 }));
   }
 
   /** Flags a clip as needing attention, or unflags it. */
   toggleReport(event: CallEvent) {
-    const report = makeReport(SOUNDS_BY_ID.get(event.voice), event, Date.now());
+    const report = makeReport(SOUNDS_BY_ID.get(event.sound), event, Date.now());
     this.reports = this.reports.some((r) => sameClip(r, report))
       ? this.reports.filter((r) => !sameClip(r, report))
       : [...this.reports, report];
@@ -149,36 +171,39 @@ export class Player {
     this.save();
   }
 
-  add(voice: string) {
-    this.channels = addChannel(this.channels, voice);
-    const ch = this.channels.find((c) => c.voice === voice);
-    if (ch) this.engine.setVoice(voice, toVoiceMix(ch));
+  /** Adds a new copy of a catalogue group. */
+  add(groupId: string) {
+    this.change(addGroup(this.groups, groupId, (v) => this.canPlay(v)));
+  }
+
+  remove(id: string) {
+    this.change(removeGroup(this.groups, id));
+  }
+
+  setLevel(id: string, level: number) {
+    this.change(setGroupLevel(this.groups, id, level));
+  }
+
+  setChannel(id: string, voice: string, setting: Frequency) {
+    this.change(setChannel(this.groups, id, voice, setting));
+  }
+
+  private change(groups: GroupState[]) {
+    this.groups = groups;
+    this.sync();
     this.save();
   }
 
-  remove(voice: string) {
-    this.channels = removeChannel(this.channels, voice);
-    this.engine.removeVoice(voice);
-    this.save();
-  }
-
-  setLevel(voice: string, level: number) {
-    this.update(voice, { level });
-  }
-
-  setFrequency(voice: string, frequency: Frequency) {
-    this.update(voice, { frequency });
-  }
-
-  private update(voice: string, change: Partial<Omit<ChannelState, 'voice'>>) {
-    this.channels = updateChannel(this.channels, voice, change);
-    const ch = this.channels.find((c) => c.voice === voice);
-    if (ch) this.engine.setVoice(voice, toVoiceMix(ch));
-    this.save();
+  /** Makes the engine's voices match the mix: removes what is gone, adds or updates the rest. */
+  private sync() {
+    const wanted = engineVoices(this.groups);
+    const keys = new Set(wanted.map((v) => v.key));
+    for (const key of this.engine.keys()) if (!keys.has(key)) this.engine.removeVoice(key);
+    for (const v of wanted) this.engine.setVoice(v.key, v.sound, v.mix);
   }
 
   private save() {
-    writeStorage(STORAGE_KEY, serializeMix({ master: this.master, channels: this.channels }));
+    writeStorage(STORAGE_KEY, serializeMix({ master: this.master, groups: this.groups }));
   }
 }
 
