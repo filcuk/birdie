@@ -3,7 +3,7 @@
 // *voices* (Robin: Song, Chirp; Wind: Breeze, Gusts, …). A voice can be listed before
 // it can be played; `SOUNDS` in sounds.ts holds the ones the engine can play.
 
-export type CategoryId = 'wind' | 'trees' | 'water' | 'birds' | 'frogs' | 'insects';
+export type CategoryId = 'wind' | 'trees' | 'water' | 'birds' | 'frogs' | 'insects' | 'human';
 
 export interface Category {
   id: CategoryId;
@@ -18,6 +18,7 @@ export const CATEGORIES: Category[] = [
   { id: 'birds', name: 'Birds' },
   { id: 'frogs', name: 'Frogs' },
   { id: 'insects', name: 'Insects' },
+  { id: 'human', name: 'Human-made' },
 ];
 
 /** `bed` plays continuously (on or off); `call` comes and goes (off, low, moderate, frequent). */
@@ -130,6 +131,13 @@ export const GROUPS: Group[] = [
     ['bed', 'Cicadas'],
     ['call', 'Bumblebee'],
     ['call', 'Grasshopper'],
+  ]),
+  categoryGroup('human', 'Human-made', [
+    ['bed', 'Campfire'],
+    ['bed', 'City traffic'],
+    ['call', 'Distant voices'],
+    ['call', 'Church bells'],
+    ['call', 'Train passing'],
   ]),
 ];
 

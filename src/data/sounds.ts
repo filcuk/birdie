@@ -131,6 +131,19 @@ export const SOUNDS: Sound[] = [
       level: { range: [0.8, 1], seconds: [4, 12] },
     },
   },
+  {
+    id: 'human-campfire',
+    category: 'human',
+    type: 'bed',
+    generator: 'fire',
+    // The filter mostly breathes: a fire flaring up gets brighter and louder.
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [3500, 10000], seconds: [4, 12], log: true },
+      level: { range: [0.6, 1], seconds: [3, 10] },
+    },
+  },
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),

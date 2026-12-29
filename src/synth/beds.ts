@@ -3,7 +3,7 @@
 
 import { between, brownNoise, crossfadeLoop, pinkNoise, seededRng, type Rng } from './util';
 
-export type BedGenerator = 'wind' | 'leaves' | 'water';
+export type BedGenerator = 'wind' | 'leaves' | 'water' | 'fire';
 
 export const BED_SECONDS = 30;
 const FADE_SECONDS = 1;
@@ -69,6 +69,53 @@ function water(sr: number) {
   };
 }
 
+/**
+ * Campfire: a soft low roar with crackles on top. Crackles come in little
+ * clusters (a log splitting), mostly tiny with the odd loud one, plus a few
+ * deeper pops from sap. Each channel gets its own, so they land around the fire.
+ */
+function fire(sr: number) {
+  return (n: number, rng: Rng): Float32Array => {
+    const out = brownNoise(n, rng);
+    // Quiet, dark roar under the crackles.
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      lp += 0.05 * (out[i] - lp);
+      out[i] = 0.12 * lp;
+    }
+    const burst = (at: number, amp: number, decaySeconds: number) => {
+      const len = Math.min(Math.floor(decaySeconds * 6 * sr), n - at);
+      const k = Math.exp(-1 / (decaySeconds * sr));
+      let env = amp;
+      for (let i = 0; i < len; i++, env *= k) out[at + i] += env * (rng() * 2 - 1);
+    };
+    const seconds = n / sr;
+    // Clusters of crackles.
+    for (let c = Math.floor(seconds * 5); c > 0; c--) {
+      const start = Math.floor(rng() * n);
+      const count = 1 + Math.floor(rng() ** 2 * 6);
+      const loud = 0.05 + rng() ** 4 * 0.6;
+      for (let k = 0; k < count; k++) {
+        const at = start + Math.floor(rng() * 0.04 * sr);
+        if (at < n) burst(at, loud * between(rng, 0.3, 1), between(rng, 0.0004, 0.002));
+      }
+    }
+    // Deeper pops: a short low thump under a crack.
+    for (let p = Math.floor(seconds * 0.4); p > 0; p--) {
+      const at = Math.floor(rng() * n);
+      const amp = between(rng, 0.2, 0.5);
+      const f = between(rng, 150, 400);
+      const len = Math.min(Math.floor(0.03 * sr), n - at);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        out[at + i] += amp * 0.6 * Math.exp(-t / 0.006) * Math.sin(2 * Math.PI * f * t);
+      }
+      burst(at, amp, between(rng, 0.002, 0.005));
+    }
+    return out;
+  };
+}
+
 export function bedSamples(generator: BedGenerator, sampleRate: number, seed: number): Float32Array[] {
   const rng = seededRng(seed);
   switch (generator) {
@@ -78,5 +125,7 @@ export function bedSamples(generator: BedGenerator, sampleRate: number, seed: nu
       return loop(sampleRate, rng, leaves);
     case 'water':
       return loop(sampleRate, rng, water(sampleRate));
+    case 'fire':
+      return loop(sampleRate, rng, fire(sampleRate));
   }
 }

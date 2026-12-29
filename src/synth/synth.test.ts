@@ -20,7 +20,7 @@ describe('crossfadeLoop', () => {
 });
 
 describe('beds', () => {
-  for (const generator of ['wind', 'leaves', 'water'] as BedGenerator[]) {
+  for (const generator of ['wind', 'leaves', 'water', 'fire'] as BedGenerator[]) {
     it(`${generator}: stereo, full length, not silent, not clipping`, () => {
       const channels = bedSamples(generator, sr, 1);
       expect(channels).toHaveLength(2);

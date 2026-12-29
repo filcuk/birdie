@@ -73,6 +73,7 @@
     --cat-birds: #f47230;
     --cat-frogs: #6a4ce2;
     --cat-insects: #f2a600;
+    --cat-human: #ee7fac;
   }
   @media (prefers-color-scheme: dark) {
     :global(:root) {
@@ -91,6 +92,7 @@
       --cat-birds: #e76624;
       --cat-frogs: #9887ef;
       --cat-insects: #d28e05;
+      --cat-human: #e24d8b;
     }
   }
   :global(body) {

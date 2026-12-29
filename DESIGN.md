@@ -12,7 +12,7 @@ Decisions to respect when contributing.
 
 ## Mix model
 
-- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Chirp), and so is each kind of water (Running water, Shore, Rain, Waterfall), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects.
+- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Chirp), and so is each kind of water (Running water, Shore, Rain, Waterfall), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects, human-made.
 - A voice is a `bed` (continuous) or a `call` (comes and goes).
 - The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"). Each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
 - `engineVoices()` turns the mix into engine voices keyed `<group copy>/<voice>`; the player syncs the engine to that list after every change.
@@ -27,7 +27,7 @@ Decisions to respect when contributing.
 
 ## Audio
 
-- Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random.
+- Beds are synthesised: a seamless 30 s texture through a filter whose frequency and level drift at random. Campfire is the same, with crackles and pops baked into its texture.
 - Calls are short clips played at random intervals with small random changes in pitch, level and pan around the group's position.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
 - Signal path: voice source → voice gain → level meter (for the chart) → limiter (calls) or fixed gain (beds) → master gain → fade gain → peak guard → output.
@@ -51,7 +51,7 @@ Decisions to respect when contributing.
 
 ## Visual
 
-- Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, with separate light and dark values. They were checked as a set with a palette validator for colour-vision deficiency; wind is a slate gray by request, which the validator's chroma check flags.
+- Category colours are CSS variables (`--cat-<id>`) in `src/App.svelte`, with separate light and dark values. They were checked as a set with a palette validator for colour-vision deficiency; wind is a slate gray by request, which the validator's chroma check flags. Human-made is magenta (`#ee7fac` light, `#e24d8b` dark), added last; it passes every adjacent-pair check in both modes against the chart surface (`--surface-2`).
 - The chart draws one band per channel, in shades of its category colour (`SHADES` in `src/components/visualiser.ts`: four steps, reused if a category has more channels). A channel keeps its shade while it is on the chart. Pointing at or tapping the chart names the channel there and everything else sounding at that moment. Tapping or clicking a call also highlights it in the activity log for a few seconds, scrolling the log list but not the page.
 - The activity log is always open and has its own play/pause, so a call can be caught without scrolling up. It keeps the last 60 calls, enough to cover the chart's window.
 - Every colour appears next to a text label, so no meaning depends on colour alone.
