@@ -53,7 +53,8 @@ Edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html
 2. Download the originals into `input/sources/<kind>/` (gitignored; Freesound needs a login). See `input/` below.
 3. Add a `Source` entry in `scripts/prepare_clips.py`: voice ID, file, mode, author, URL, licence. Modes set detection and filters: `song`, `call` and `drum`, plus ones tuned for a single recording such as `frog-croak`. To pick ranges by hand, list them in `cuts`.
 4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes `public/sounds/<voice>/`, `src/data/recordings.json` and `input/review.html`, which shows how far each clip stands above the background.
-5. Listen in `input/review.html` or on the lab's Clips page (`#clips`, which measures each clip's background and counts reports from `input/compositions/`), or flag clips with Report on the app's timeline. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
+5. The script prints every phrase it drops for being longer than `max_len`; raise `max_len` for that source if whole songs are dropped.
+6. Listen in `input/review.html` or on the lab's Clips page (`#clips`, which measures each clip's background and counts reports from `input/compositions/`), or flag clips with Report on the app's timeline. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
 The script finds each original by its file name anywhere under `input/sources/` or `input/packs/`, so files can move between folders without changing `Source.file`. A missing or duplicated name stops it before it writes anything.
 

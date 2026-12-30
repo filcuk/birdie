@@ -23,6 +23,22 @@ export interface CallTiming {
   /** Average seconds between calls with the slider just above 0. */
   quietestGap: number;
   pattern?: CallPattern;
+  /**
+   * How a bird uses its clips in `bouts`. `varied` (default): a different song each time, as
+   * blackbird and robin sing. `repeats`: one song type over and over, then another, as the great tit does.
+   */
+  repertoire?: 'varied' | 'repeats';
+  /** With `repeats`: how many songs of one type, at least and at most, before the next. */
+  runSongs?: [number, number];
+  /** Seconds of silence after a song within a bout, at least and at most; without it, a share of the mean gap. */
+  songPause?: [number, number];
+  /**
+   * How far a bird's own pitch and speed sit from the clip, as a fraction (0.015 is ±1.5 %).
+   * Defaults to 0.05 for `bouts` and `runs` and 0.06 for scattered calls.
+   */
+  pitchSpread?: number;
+  /** Whether a neighbour sometimes answers in a bout of songs (default true). */
+  answers?: boolean;
 }
 
 /**

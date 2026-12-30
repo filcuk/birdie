@@ -95,7 +95,10 @@ SOURCES = [
     Source("birds-blackbird-chirp", "751139__claraluzia__blackbird-alarm-calls.wav", "call",
            "claraluzia", "https://freesound.org/people/claraluzia/sounds/751139/"),
     Source("birds-robin-song", "725331__sachajulien__robin-song-good-quality-forest-south-of-france.wav", "song",
-           "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/725331/"),
+           "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/725331/",
+           # Whole songs of up to about 6 s; 4.5 s dropped four of them. The 8 s stretch at 59 s dips at 6.8 s,
+           # so it is probably a song with the start of the next.
+           max_len=6.5),
     Source("birds-robin-chirp", "165527__inchadney__robin-alarm-call.wav", "call",
            "inchadney", "https://freesound.org/people/inchadney/sounds/165527/"),
     Source("birds-great-tit-song", "346066__pulswelle__great-tit-at-dawn-kohlmeise.wav", "song",
@@ -103,6 +106,7 @@ SOURCES = [
     Source("birds-wren-song", "734533__sachajulien__wren-song-close.wav", "song",
            "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/734533/",
            # Whole songs last about 8 s. A shorter limit drops them all and leaves scraps of a distant bird.
+           # The 15 s stretch at 101 s dips in its middle: two songs run together. The 10.5 s one is left out too.
            max_len=9),
     Source("birds-wren-chirp", "836392__newtad1__eurasian-wren-alarm-close.wav", "call",
            "newtad1", "https://freesound.org/people/newtad1/sounds/836392/"),
@@ -243,10 +247,16 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
     db = frames_db(analysis)
     floor = np.percentile(db, 15)
     active = db > floor + mode.threshold_db
-    found = (
-        [(int(s * SR / HOP), int(e * SR / HOP)) for s, e in src.cuts]
-        or regions(active, mode, src.max_len or mode.max_len)
-    )
+    if src.cuts:
+        found = [(int(s * SR / HOP), int(e * SR / HOP)) for s, e in src.cuts]
+    else:
+        limit = src.max_len or mode.max_len
+        found = regions(active, mode, 1e6)
+        # Never silently: a limit too short drops whole songs and leaves scraps (the wren in round 9).
+        for a, b in found:
+            if (b - a) * HOP / SR > limit:
+                print(f"{src.voice}: dropped {(b - a) * HOP / SR:.2f} s phrase at {a * HOP / SR:.2f} s (max_len {limit})")
+        found = [(a, b) for a, b in found if (b - a) * HOP / SR <= limit + 1e-9]
 
     flat = flatness(analysis) if src.mode == "drum" else None
     scored = []

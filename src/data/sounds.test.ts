@@ -28,3 +28,20 @@ describe('credits by author', () => {
     expect(shown.sort()).toEqual(all.sort());
   });
 });
+
+describe('voice IDs', () => {
+  it('stay the same when a voice is renamed, so saved mixes and sessions find them', async () => {
+    const { VOICES } = await import('./catalogue');
+    const birds = VOICES.filter((v) => v.category === 'birds');
+    expect(birds.map((v) => v.id)).toEqual([
+      'birds-blackbird-song', 'birds-blackbird-chirp',
+      'birds-robin-song', 'birds-robin-chirp',
+      'birds-great-tit-song', 'birds-great-tit-chirp',
+      'birds-chaffinch-song', 'birds-chaffinch-chirp',
+      'birds-wren-song', 'birds-wren-chirp',
+      'birds-woodpecker-drumming', 'birds-woodpecker-call',
+    ]);
+    expect(birds.some((v) => v.name === 'Chirp')).toBe(false);
+    expect(new Set(VOICES.map((v) => v.id)).size).toBe(VOICES.length);
+  });
+});

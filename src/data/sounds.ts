@@ -87,9 +87,35 @@ export function creditsByAuthor(sounds: readonly Sound[]): AuthorCredits[] {
   return [...out.values()];
 }
 
-/** Average gaps between calls (slider at full / just above zero) by kind of sound. */
+/** A bird's own pitch and speed stay within ±1.5 % of its recording, so it still sounds like its species. */
+const BIRD_PITCH = 0.015;
+
+/**
+ * Birdsong as the species sings it. Song lengths and pauses are the 10th to 90th percentiles measured
+ * in each source recording (phrases found as in `scripts/prepare_clips.py`). `busiestGap` lets a bird
+ * at the top of the slider sing about two thirds of the time: 1.5 times its song and pause.
+ */
+const song = (busiestGap: number, songPause: [number, number], more: Partial<CallTiming> = {}): CallTiming => ({
+  busiestGap, quietestGap: 90, pattern: 'bouts', songPause, pitchSpread: BIRD_PITCH, ...more,
+});
+
+/** Average gaps between calls (slider at full / just above zero), by voice ID or by kind of sound. */
 const TIMING: Record<string, CallTiming> = {
-  chirp: { busiestGap: 4, quietestGap: 60, pattern: 'runs' },
+  // Bird calls (alarm calls and stand-ins): runs of a few.
+  chirp: { busiestGap: 4, quietestGap: 60, pattern: 'runs', pitchSpread: BIRD_PITCH },
+  // Songs 1.4–3.3 s, pauses 1.1–8.0 s (freesound 811988); Sussex Wildlife Trust gives verses of about 3 s and
+  // pauses of 3–5 s. Each song differs from the last (Todt's work, summarised in bioRxiv 10.1101/505206).
+  'birds-blackbird-song': song(10, [1.1, 8]),
+  // Songs 0.7–5.6 s (median 3.2), pauses 0.6–2.8 s (freesound 725331); phrases vary from one to the next.
+  'birds-robin-song': song(7, [0.6, 2.8]),
+  // Songs 1.3–2.5 s, pauses 1.9–6.1 s (freesound 346066), where neighbouring songs match far more often than
+  // distant ones. One song type is sung for 30 s to 10 min before the next (Krebs 1976, Behav. Ecol.
+  // Sociobiol. 1: 215–227): at about 5.7 s a song, 5 to 105 songs.
+  'birds-great-tit-song': song(8.5, [1.9, 6.1], { repertoire: 'repeats', runSongs: [5, 105] }),
+  // Whole songs of about 8 s, pauses 1.1–5.1 s (freesound 734533). Its songs do not repeat in that recording;
+  // the repeats Kroodsma (1980) found are in the North American winter wren, another species today.
+  'birds-wren-song': song(16, [1.1, 5.1]),
+  // Only a fallback: every bird song needs figures of its own (a test checks).
   song: { busiestGap: 6, quietestGap: 90, pattern: 'bouts' },
   drumming: { busiestGap: 10, quietestGap: 120 },
   'frogs-croak': { busiestGap: 5, quietestGap: 60, pattern: 'runs' },

@@ -279,3 +279,75 @@ describe('CallQueue patterns', () => {
     expect(same / (all.length - 1)).toBeGreaterThan(0.3);
   });
 });
+
+describe('birds that sing like their species', () => {
+  const base = { busiestGap: 8, quietestGap: 90, pattern: 'bouts' as const, songPause: [2, 5] as [number, number], pitchSpread: 0.015 };
+  const lengths = [1.7, 1.8, 1.6, 2, 1.9, 1.7];
+  /** Songs by the same bird: calls whose pan is close to the one before. */
+  const sameBird = (all: ReturnType<typeof run>) => all.slice(1).map((c, i) => [all[i], c] as const).filter(([a, b]) => Math.abs(a.pan - b.pan) < 0.1);
+
+  it('keeps one song type for a run when the species repeats, and changes every song when it does not', () => {
+    const repeats = new CallQueue(6, { ...base, repertoire: 'repeats', runSongs: [5, 40] }, seededRng(21), undefined, lengths);
+    const varied = new CallQueue(6, base, seededRng(21), undefined, lengths);
+    for (const q of [repeats, varied]) q.reset(100, 0);
+    const same = (q: CallQueue) => {
+      const pairs = sameBird(run(q, 7200));
+      return pairs.filter(([a, b]) => a.clip === b.clip).length / pairs.length;
+    };
+    expect(same(repeats)).toBeGreaterThan(0.75);
+    expect(same(varied)).toBe(0);
+  });
+
+  it('sings runs of the length given', () => {
+    const q = new CallQueue(6, { ...base, repertoire: 'repeats', runSongs: [5, 40], answers: false }, seededRng(22), undefined, lengths);
+    q.reset(100, 0);
+    const clips = run(q, 36_000).map((c) => c.clip);
+    const runs: number[] = [];
+    for (const [i, c] of clips.entries()) {
+      if (i > 0 && c === clips[i - 1]) runs[runs.length - 1]++;
+      else runs.push(1);
+    }
+    // The first and last runs are cut by the start and end; another bird may break one up.
+    const inner = runs.slice(1, -1);
+    expect(Math.max(...inner)).toBeLessThanOrEqual(40);
+    expect(inner.filter((n) => n >= 5).length / inner.length).toBeGreaterThan(0.6);
+  });
+
+  it('pauses between songs as long as the species does, whatever the slider', () => {
+    for (const value of [30, 100]) {
+      const q = new CallQueue(6, { ...base, answers: false }, seededRng(23), undefined, lengths);
+      q.reset(value, 0);
+      const pauses = sameBird(run(q, 36_000))
+        .map(([a, b]) => b.time - a.time - lengths[a.clip] / a.rate)
+        .filter((p) => p < 5 + 1e-9);
+      expect(pauses.length).toBeGreaterThan(50);
+      for (const p of pauses) expect(p).toBeGreaterThanOrEqual(2 - 1e-9);
+    }
+  });
+
+  it('lets no neighbour answer when the species does not', () => {
+    const q = new CallQueue(6, { ...base, answers: false }, seededRng(24), undefined, lengths);
+    q.reset(100, 0);
+    const all = run(q, 3600);
+    const turns = all.slice(2).filter((c, i) => Math.abs(c.pan - all[i].pan) < 0.1 && Math.abs(c.pan - all[i + 1].pan) >= 0.5);
+    expect(turns).toHaveLength(0);
+  });
+
+  it('keeps every bird within 1.5 % of its recording, and a little more with the change between songs', () => {
+    for (const s of SOUNDS.filter((s) => s.category === 'birds' && s.type === 'call')) {
+      if (s.type !== 'call') continue;
+      expect(s.timing.pitchSpread, s.id).toBe(0.015);
+      const q = new CallQueue(Math.max(1, s.files.length), s.timing, seededRng(25), undefined, s.files.map(() => 2));
+      q.reset(100, 0);
+      for (const c of run(q, 3600)) expect(Math.abs(c.rate - 1), s.id).toBeLessThan(0.015 * 1.1 + 1e-6);
+    }
+  });
+
+  it('gives every bird song timing of its own species', () => {
+    const songs = SOUNDS.filter((s) => s.category === 'birds' && s.id.endsWith('-song'));
+    expect(songs.length).toBeGreaterThan(3);
+    for (const s of songs) if (s.type === 'call') expect(s.timing.songPause, s.id).toBeDefined();
+    const greatTit = SOUNDS.find((s) => s.id === 'birds-great-tit-song');
+    expect(greatTit?.type === 'call' && greatTit.timing.repertoire).toBe('repeats');
+  });
+});

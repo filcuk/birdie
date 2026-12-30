@@ -12,7 +12,7 @@ Decisions to respect when contributing.
 
 ## Mix model
 
-- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Chirp), and so is each kind of water (Running water, Shore, Rain, Waterfall) and of human-made sound (Camping, City, Crowd), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects, human-made.
+- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Alarm call), and so is each kind of water (Running water, Shore, Rain, Waterfall) and of human-made sound (Camping, City, Crowd), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects, human-made.
 - A voice is a `bed` (continuous) or a `call` (comes and goes).
 - The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"). Each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
 - `engineVoices()` turns the mix into engine voices keyed `<group copy>/<voice>`; the player syncs the engine to that list after every change.
@@ -43,7 +43,7 @@ Decisions to respect when contributing.
 - The waterfall is a deep, steady roar. Heavier sheets of water swell it now and then and spray hisses up softly, so it never stands still; slaps and bubbles sound like a pool, not falling water.
 - Dripping: each spot along the roof keeps to a few drops that sound alike, at its own uneven pace. Drops land on open ground, without the echo and high plink of a cave; drops that ring long and short close echoes sound like a hollow box. Drops that also ring the gutter (near 570 Hz) are left out of the material. Clips are levelled no louder than their peaks allow: a limiter dipping on each sharp drop sounds like clipping on the splash.
 - Synthesised sounds are generated in workers, up to three at a time, so the page never freezes.
-- Calls are short clips with small random changes in pitch, level and pan around the group's position. How they spread over time depends on the voice (`pattern` in `src/data/sounds.ts`, planned in `src/audio/scheduler.ts`). Birdsong comes in bouts: one bird on one perch sings a run of songs, each starting after the last one ended, then rests; often the same bird sings again, and sometimes a neighbour on another perch answers, song for song, more often when the slider is high. Bird calls and frogs come in runs of a few, mostly the same call repeated. Other voices (creaking wood, dripping, insects) are scattered one by one. Each bout's rest makes up its share of time, so the slider keeps its average rate. A bird that jumped to a new place for every song sounded like many birds taking turns at random.
+- Calls are short clips with small random changes in pitch, level and pan around the group's position (pitch within ±1.5 % for birds, see Faithful birds). How they spread over time depends on the voice (`pattern` in `src/data/sounds.ts`, planned in `src/audio/scheduler.ts`). Birdsong comes in bouts: one bird on one perch sings a run of songs, each starting after the last one ended and a pause of its species' length, then rests; often the same bird sings again, and sometimes a neighbour on another perch answers, song for song, more often when the slider is high. Bird calls and frogs come in runs of a few, mostly the same call repeated. Other voices (creaking wood, dripping, insects) are scattered one by one. Each bout's rest makes up its share of time, so the slider keeps its average rate. A bird that jumped to a new place for every song sounded like many birds taking turns at random.
 - Calls use approved recordings, played directly. Great tit and chaffinch calls have none yet, so a synthesised chirp stands in.
 - Signal path: voice source → voice gain → level meter (for the chart) → limiter (calls) or fixed gain (beds) → master gain → fade gain → peak guard → output.
 - Beds skip the limiter, because it turned them down on every loud call and on their own noise peaks, which made them jitter. The peak guard only rounds off peaks above 0.8 when everything adds up.
@@ -67,6 +67,17 @@ Decisions to respect when contributing.
 - CC0, CC BY or public domain only. Each recording is proposed with its link, author and licence, and added only after approval. Credits are shown in the app, gathered by author (`creditsByAuthor` in `src/data/sounds.ts`) and set side by side like film credits; every recording keeps its link and licence.
 - Clips are cut automatically from the originals (`scripts/prepare_clips.py`): mono Opus, levelled to about -20 dBFS RMS, up to 8 per voice. Clip output is deterministic, so rerunning the script leaves unchanged voices alone.
 - Never generate or invent icons, images or sounds that stand in for final assets.
+
+### Faithful birds
+
+An educated birdwatcher should recognise every bird naturally, in its sounds and in how it sings.
+
+- Real recordings of a named species only. No new synthesised, pitched or stitched bird sounds: the great tit and chaffinch stand-in chirps stay only until real calls replace them. Clips are whole phrases: `max_len` is set per species so whole songs fit, and `prepare_clips.py` prints every phrase it drops for its length.
+- The identification comes from the source. A name or tag with "?" or "maybe", a file with several species, or a name that does not fit the place it was recorded leaves the clip out.
+- Each bird song has its own timing in `TIMING` (`src/data/sounds.ts`), with the source of every figure beside it: the pause after a song (`songPause`, measured in the recording, independent of the slider), whether it repeats one song type (`repertoire: 'repeats'`, with `runSongs`) or changes every song, and whether neighbours answer (`answers`). The great tit sings one type for a run of 5 to 105 songs (Krebs 1976) and its recording shows the same; blackbird, robin and wren change every song. The wren's recording shows no repeats; the repeats in the literature are the North American winter wren's.
+- A bird's own pitch and speed stay within ±1.5 % of the recording (`pitchSpread`), with a tenth of that between songs; more makes it sound like another species or a toy. Frogs, creaks and accents keep the wider 5 to 6 %.
+- Voice names say what they are (Alarm call, Call), but their IDs never change (`birds-robin-chirp`), so saved mixes, exported mixes and recorded sessions keep working.
+- Species in a ready-made mode share a region and habitat. If a bird stops sounding right, it is removed until a better source is found.
 
 ## Visual
 

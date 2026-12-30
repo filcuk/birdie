@@ -58,7 +58,13 @@ interface Singer {
   pan: number;
   gain: number;
   rate: number;
+  /** With a `repeats` repertoire: the song type it is on, and how many more of it it sings. */
+  clip: number;
+  runLeft: number;
 }
+
+/** Songs of one type before the next, when a `repeats` timing gives no figures. */
+const RUN_SONGS: [number, number] = [4, 12];
 
 /** Songs or calls that belong together, from one bird or two answering each other. */
 interface Bout {
@@ -114,6 +120,11 @@ export class CallQueue {
     return this.timing.pattern ?? 'scattered';
   }
 
+  /** How far a bird's pitch sits from the clip. */
+  private get spread() {
+    return this.timing.pitchSpread ?? (this.pattern === 'scattered' ? 0.06 : 0.05);
+  }
+
   /**
    * Changes the slider value and drops anything planned after `now`. A higher
    * `density` plans more calls, to make up for the ones a gate will drop.
@@ -155,7 +166,7 @@ export class CallQueue {
         clip,
         gain: between(this.rng, 0.6, 1),
         pan: between(this.rng, -0.8, 0.8),
-        rate: between(this.rng, 0.94, 1.06),
+        rate: between(this.rng, 1 - this.spread, 1 + this.spread),
       });
       this.lastClip = clip;
     }
@@ -166,7 +177,19 @@ export class CallQueue {
     let pan = between(this.rng, -0.8, 0.8);
     // A neighbour answering sits elsewhere.
     if (awayFrom !== undefined && Math.abs(pan - awayFrom) < 0.6) pan = awayFrom > 0 ? between(this.rng, -0.8, awayFrom - 0.6) : between(this.rng, awayFrom + 0.6, 0.8);
-    return { pan, gain: between(this.rng, 0.6, 1), rate: between(this.rng, 0.95, 1.05) };
+    return { pan, gain: between(this.rng, 0.6, 1), rate: between(this.rng, 1 - this.spread, 1 + this.spread), clip: -1, runLeft: 0 };
+  }
+
+  /** The song type a bird that repeats is on; after a run of them it changes to another. */
+  private repeatedSong(singer: Singer): number {
+    if (singer.runLeft <= 0) {
+      const [lo, hi] = this.timing.runSongs ?? RUN_SONGS;
+      singer.clip = pickClip(this.clipCount, singer.clip, this.rng);
+      // Short runs are more common than long ones.
+      singer.runLeft = Math.round(lo * (hi / lo) ** this.rng());
+    }
+    singer.runLeft--;
+    return singer.clip;
   }
 
   private startBout(): Bout {
@@ -178,7 +201,7 @@ export class CallQueue {
     const first = this.lastSinger && this.rng() < 0.55 ? this.lastSinger : this.newSinger();
     const singers = [first];
     // Counter-singing: a neighbour answers, more often when there are many birds about.
-    if (songs && size >= 3 && this.rng() < 0.12 + 0.3 * busy) singers.push(this.newSinger(first.pan));
+    if (songs && this.timing.answers !== false && size >= 3 && this.rng() < 0.12 + 0.3 * busy) singers.push(this.newSinger(first.pan));
     this.lastSinger = first;
     return { singers, left: size, used: 0, count: 0, clip: pickClip(this.clipCount, this.lastClip, this.rng) };
   }
@@ -189,23 +212,28 @@ export class CallQueue {
     const mean = meanGapForSlider(this.value, this.timing) / this.density;
     const songs = this.pattern === 'bouts';
     const singer = bout.singers[bout.count % bout.singers.length];
-    // Songs vary; a run of calls mostly repeats the same one.
-    if (bout.count > 0 && (songs || this.rng() < 0.35)) bout.clip = pickClip(this.clipCount, bout.clip, this.rng);
+    // Songs vary, unless the species repeats one type for a while; a run of calls mostly repeats the same one.
+    if (songs && this.timing.repertoire === 'repeats') bout.clip = this.repeatedSong(singer);
+    else if (bout.count > 0 && (songs || this.rng() < 0.35)) bout.clip = pickClip(this.clipCount, bout.clip, this.rng);
     const clip = bout.clip;
+    const jitter = this.spread / 10;
     const call: ScheduledCall = {
       time: t,
       clip,
       gain: singer.gain * between(this.rng, 0.9, 1),
       pan: Math.max(-0.8, Math.min(0.8, singer.pan + between(this.rng, -0.04, 0.04))),
-      rate: singer.rate * between(this.rng, 0.995, 1.005),
+      rate: singer.rate * between(this.rng, 1 - jitter, 1 + jitter),
     };
     this.lastClip = clip;
     bout.count++;
     bout.left--;
     if (bout.left > 0) {
       const length = (this.clipSeconds[clip] ?? DEFAULT_CLIP_SECONDS) / call.rate;
-      // A pause after each song or call; an answer comes a little sooner.
-      const pause = songs ? Math.min(6, Math.max(0.8, mean * between(this.rng, 0.15, 0.35))) : Math.min(1.5, Math.max(0.15, mean * between(this.rng, 0.04, 0.12)));
+      // A pause after each song or call, at the species' own pace when known; an answer comes a little sooner.
+      const sp = this.timing.songPause;
+      const pause = songs
+        ? sp ? between(this.rng, ...sp) : Math.min(6, Math.max(0.8, mean * between(this.rng, 0.15, 0.35)))
+        : Math.min(1.5, Math.max(0.15, mean * between(this.rng, 0.04, 0.12)));
       const step = length + pause * (bout.singers.length > 1 ? 0.6 : 1);
       bout.used += step;
       this.nextTime = t + step;

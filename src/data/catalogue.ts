@@ -1,6 +1,6 @@
 // Everything the user can add to the mix. The mix is made of *groups* (a bird
 // species, a kind of water or human-made sound, or a whole category such as Wind); each group holds
-// *voices* (Robin: Song, Chirp; Wind: Breeze, Gusts, …). A voice can be listed before
+// *voices* (Robin: Song, Alarm call; Wind: Breeze, Gusts, …). A voice can be listed before
 // it can be played; `SOUNDS` in sounds.ts holds the ones the engine can play.
 
 export type CategoryId = 'wind' | 'trees' | 'water' | 'birds' | 'frogs' | 'insects' | 'human';
@@ -41,13 +41,19 @@ export interface Group {
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-function group(category: CategoryId, name: string, id: string, voices: [VoiceKind, string][]): Group {
+/**
+ * Kind and name of a voice. Its ID is the group's ID and the name as a slug, unless a third item
+ * fixes the last part: renamed voices keep their ID, so saved mixes and recorded sessions still find them.
+ */
+type VoiceSpec = [VoiceKind, string] | [VoiceKind, string, string];
+
+function group(category: CategoryId, name: string, id: string, voices: VoiceSpec[]): Group {
   return {
     id,
     category,
     name,
-    voices: voices.map(([kind, voice]) => ({
-      id: `${id}-${slug(voice)}`,
+    voices: voices.map(([kind, voice, fixed]) => ({
+      id: `${id}-${fixed ?? slug(voice)}`,
       category,
       group: id,
       name: voice,
@@ -57,16 +63,16 @@ function group(category: CategoryId, name: string, id: string, voices: [VoiceKin
 }
 
 /** A whole category as one group, for example Wind. */
-const categoryGroup = (category: CategoryId, name: string, voices: [VoiceKind, string][]) =>
+const categoryGroup = (category: CategoryId, name: string, voices: VoiceSpec[]) =>
   group(category, name, category, voices);
 
-const bird = (species: string, voices: [VoiceKind, string][]) =>
+const bird = (species: string, voices: VoiceSpec[]) =>
   group('birds', species, `birds-${slug(species)}`, voices);
 
 /** A kind of sound within a category: Running water, Rain, City, … (IDs `water-running`, `human-city`). */
-const kind = (category: CategoryId, name: string, voices: [VoiceKind, string][]) =>
+const kind = (category: CategoryId, name: string, voices: VoiceSpec[]) =>
   group(category, name, `${category}-${slug(name.split(' ')[0])}`, voices);
-const water = (name: string, voices: [VoiceKind, string][]) => kind('water', name, voices);
+const water = (name: string, voices: VoiceSpec[]) => kind('water', name, voices);
 
 export const GROUPS: Group[] = [
   categoryGroup('wind', 'Wind', [
@@ -104,23 +110,23 @@ export const GROUPS: Group[] = [
   ]),
   bird('Blackbird', [
     ['call', 'Song'],
-    ['call', 'Chirp'],
+    ['call', 'Alarm call', 'chirp'],
   ]),
   bird('Robin', [
     ['call', 'Song'],
-    ['call', 'Chirp'],
+    ['call', 'Alarm call', 'chirp'],
   ]),
   bird('Great tit', [
     ['call', 'Song'],
-    ['call', 'Chirp'],
+    ['call', 'Call', 'chirp'],
   ]),
   bird('Chaffinch', [
     ['call', 'Song'],
-    ['call', 'Chirp'],
+    ['call', 'Call', 'chirp'],
   ]),
   bird('Wren', [
     ['call', 'Song'],
-    ['call', 'Chirp'],
+    ['call', 'Alarm call', 'chirp'],
   ]),
   bird('Woodpecker', [
     ['call', 'Drumming'],
