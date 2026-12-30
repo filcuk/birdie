@@ -18,7 +18,7 @@
   import { player } from '../state/player.svelte';
   import { displayLevel } from './visualiser';
 
-  /** `height` is bound by GroupList, so Rearrange can keep each card's shape. */
+  /** `height` is bound by GroupList, so Manage can keep each card's shape. */
   let { group, height = $bindable() }: { group: GroupState; height?: number } = $props();
 
   /** How long the settings stay open when left alone, and after one is picked. */
@@ -125,7 +125,6 @@
       onchange={(value) => player.setLevel(group.id, value)}
     />
     <MuteButton muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
-    <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
 
   <ul class="rack" bind:this={rack}>
@@ -260,7 +259,7 @@
   /* Fixed columns, so the sliders line up from card to card. */
   .head {
     display: grid;
-    grid-template-columns: 0.4rem 6.25rem minmax(0, 1fr) auto auto;
+    grid-template-columns: 0.4rem 6.25rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem;
   }
@@ -328,18 +327,6 @@
   .name {
     font-size: 0.95rem;
     font-weight: 600;
-  }
-  .remove {
-    width: 2rem;
-    height: var(--control);
-    margin-left: -0.25rem;
-    padding: 0;
-    border: none;
-    border-radius: 0.4rem;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 1.3rem;
-    line-height: 1;
   }
   .rack {
     list-style: none;

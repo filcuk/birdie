@@ -837,7 +837,7 @@
     flex: none;
     gap: 0.5rem;
   }
-  /* Same shape as Rearrange (GroupList). */
+  /* Same shape as Manage (GroupList). */
   .tools button {
     min-height: 2.25rem;
     padding: 0 0.75rem;

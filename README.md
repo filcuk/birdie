@@ -20,7 +20,7 @@ To change the mix:
 - Birds sing the way real ones do: a bird sings a few songs from one spot, then rests, and now and then a neighbour answers from elsewhere. Calls and frogs come a few at a time.
 - Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Within one card they always follow; when the lead is in another card (leaves following the Wind card's gusts), switch off **Follow …** to let them go their own way.
 - **Sort** puts the cards in the order of the **+ Add a sound** list.
-- **Rearrange** hides what is inside the cards so you can drag them into another order by their handles, across columns too. Press **Done** when finished.
+- **Manage** hides what is inside the cards so you can drag them into another order by their handles, across columns too, or remove one with **×**. Press **Done** when finished.
 - **+ Add a sound** opens the list of groups. Press as many as you like, the same one more than once too (for example a second robin from a different direction), then **Done**.
 - Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back. **+ New**, at the end of the row, starts an empty mix.
 - The selected Custom or saved mix shows a pen ✎. Press it again to save it under a name, save the changes back to the mix it came from, or rename or delete a saved mix. Swipe the row sideways to see every mix.

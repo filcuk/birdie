@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The groups in the mix, below a bar to add, sort and rearrange them. "Rearrange" swaps each card for a tile of the same size
-  // and place with only its name, so the layout does not jump and the tiles can be
-  // dragged in any direction, across columns too.
+  // The groups in the mix, below a bar to add, sort and manage them. "Manage" swaps each card for a tile of the same size
+  // and place with only its name, a remove button and a handle, so the layout does not
+  // jump and the tiles can be dragged in any direction, across columns too.
   import { tick } from 'svelte';
   import { flip } from 'svelte/animate';
   import { GROUPS_BY_ID } from '../data/catalogue';
@@ -37,14 +37,19 @@
     last: string | null;
   }
 
-  let rearranging = $state(false);
+  let managing = $state(false);
   let drag: Drag | null = $state(null);
   let list: HTMLUListElement | undefined = $state();
   /** Card heights, kept from the cards so the tiles match them. */
   const heights: Record<string, number> = $state({});
   const tiles: Record<string, HTMLElement> = {};
 
-  const canRearrange = $derived(player.groups.length > 1);
+  const canManage = $derived(player.groups.length > 0);
+  const canDrag = $derived(player.groups.length > 1);
+  /** Removing the last group leaves Manage. */
+  $effect(() => {
+    if (!canManage) managing = false;
+  });
   const shown = $derived.by((): GroupState[] => {
     if (!drag) return player.groups;
     const byId = new Map(player.groups.map((g) => [g.id, g]));
@@ -57,7 +62,8 @@
   function start(e: PointerEvent & { currentTarget: HTMLElement }, id: string) {
     // A finger must use the handle, so the rest of the tile still scrolls the page.
     const onHandle = (e.target as Element).closest('.handle');
-    if (drag || !list || e.button !== 0 || (e.pointerType !== 'mouse' && !onHandle)) return;
+    if ((e.target as Element).closest('.remove')) return;
+    if (drag || !canDrag || !list || e.button !== 0 || (e.pointerType !== 'mouse' && !onHandle)) return;
     const tile = e.currentTarget;
     tile.setPointerCapture(e.pointerId);
     const r = list.getBoundingClientRect();
@@ -141,29 +147,29 @@
 </script>
 
 <div class="bar">
-  {#if rearranging && canRearrange}
-    {const hint = 'Drag the cards by their handles to change the order.'}
+  {#if managing && canManage}
+    {const hint = $derived(canDrag ? 'Drag the cards by their handles to change the order, or × to remove one.' : 'Press × to remove the card.')}
     <span title={hint}>{hint}</span>
   {:else}
     <button class="add" onclick={onadd}>+ Add a sound</button>
-    {#if canRearrange}
+    {#if canDrag}
       <button title="Put the cards in the order of the Add a sound list" disabled={player.isSorted} onclick={() => player.sort()}>
         Sort
       </button>
     {/if}
   {/if}
-  {#if canRearrange}
-    <button aria-pressed={rearranging} onclick={() => (rearranging = !rearranging)}>
-      {rearranging ? 'Done' : 'Rearrange'}
+  {#if canManage}
+    <button aria-pressed={managing} onclick={() => (managing = !managing)}>
+      {managing ? 'Done' : 'Manage'}
     </button>
   {/if}
 </div>
 
-{#if rearranging && canRearrange}
+{#if managing && canManage}
   <ul class={['groups', 'cards', { dragging: drag }]} bind:this={list}>
     {#each shown as group, i (group.id)}
       <li
-        class={['tile', { held: drag?.id === group.id }]}
+        class={['tile', { held: drag?.id === group.id, fixed: !canDrag }]}
         style:--cat="var(--cat-{GROUPS_BY_ID.get(group.group)?.category})"
         style:height={heights[group.id] ? `${heights[group.id]}px` : null}
         style:grid-row="span {rowSpan(heights[group.id] ?? 0)}"
@@ -177,13 +183,16 @@
       >
         <span class="swatch" aria-hidden="true"></span>
         <span class="name" title={labelOf(group)}>{labelOf(group)}</span>
-        <button
-          class="handle"
-          aria-label="Move {labelOf(group)}, {i + 1} of {shown.length}. Use the arrow keys."
-          onkeydown={(e) => key(e, group.id, i)}
-        >
-          ≡
-        </button>
+        <button class="remove" title="Remove" aria-label="Remove {labelOf(group)}" onclick={() => player.remove(group.id)}>×</button>
+        {#if canDrag}
+          <button
+            class="handle"
+            aria-label="Move {labelOf(group)}, {i + 1} of {shown.length}. Use the arrow keys."
+            onkeydown={(e) => key(e, group.id, i)}
+          >
+            ≡
+          </button>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -270,6 +279,9 @@
       box-shadow: inset 0 0 0 1px var(--text-secondary);
     }
   }
+  .tile.fixed {
+    cursor: default;
+  }
   .tile.held {
     z-index: 2;
     background: var(--surface-3);
@@ -291,6 +303,23 @@
     text-overflow: ellipsis;
     font-weight: 600;
     line-height: 1.7rem;
+  }
+  .remove {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.35rem -0.5rem 0 0;
+    padding: 0;
+    border: none;
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .remove:last-child {
+    margin-right: -0.35rem;
   }
   .handle {
     flex: none;
