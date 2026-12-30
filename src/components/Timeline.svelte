@@ -41,8 +41,10 @@
   let selected: string | null = $state(null);
   let editing: number | null = $state(null);
   let copied = $state(false);
+  /** Asking whether to clear the notes too. */
+  let confirming = $state(false);
 
-  const start = $derived(timelineStart(clock, player.notes));
+  const start = $derived(timelineStart(clock, player.notes, player.clearedAt));
   const x = (t: number) => (t - start) * PPS;
   const width = $derived(Math.max(0, x(clock)) + 48);
 
@@ -79,6 +81,7 @@
 
   const selectedCall = $derived(player.calls.find((e) => eventId(e) === selected));
   const editingNote = $derived(player.notes.find((n) => n.id === editing));
+  const writtenNotes = $derived(player.notes.filter((n) => n.text.trim()).length);
   const hasContent = $derived(player.calls.length > 0 || player.beds.length > 0);
 
   // The playhead moves smoothly, and the view follows it.
@@ -143,11 +146,13 @@
     const id = eventId(e);
     selected = selected === id ? null : id;
     editing = null;
+    confirming = false;
   }
 
   async function addNote(time: number) {
     const note = player.addNote(Math.min(clock, Math.max(start, time)));
     selected = null;
+    confirming = false;
     editing = note.id;
     await tick();
     noteInput?.focus();
@@ -160,6 +165,7 @@
 
   async function editNote(id: number) {
     selected = null;
+    confirming = false;
     editing = id;
     await tick();
     noteInput?.focus();
@@ -169,6 +175,23 @@
   function closeNote() {
     if (editingNote && !editingNote.text.trim()) player.removeNote(editingNote.id);
     editing = null;
+  }
+
+  /** Written notes cannot be brought back, so ask before clearing those. */
+  function askClear() {
+    selected = null;
+    closeNote();
+    if (writtenNotes) confirming = true;
+    else clear();
+  }
+
+  function clear() {
+    confirming = false;
+    selected = null;
+    editing = null;
+    player.clearTimeline();
+    following = true;
+    autoLeft = 0;
   }
 
   const callLabel = (e: CallEvent) => `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}`;
@@ -224,6 +247,9 @@
         Follow
       </button>
       <button title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>Note</button>
+      <button title="Clear the timeline and the chart" onclick={askClear} disabled={!hasContent && !player.notes.length}>
+        Clear
+      </button>
       <button onclick={() => fileInput.click()}>Load</button>
       <button
         onclick={download}
@@ -331,7 +357,15 @@
     </div>
   </div>
 
-  {#if editingNote}
+  {#if confirming}
+    <div class="detail" role="group" aria-label="Clear the timeline">
+      <span class="what">Clear the timeline and {writtenNotes === 1 ? 'its note' : `its ${writtenNotes} notes`}?</span>
+      <div class="actions">
+        <button class="primary" onclick={clear}>Clear</button>
+        <button onclick={() => (confirming = false)}>Cancel</button>
+      </div>
+    </div>
+  {:else if editingNote}
     {const note = $derived(editingNote)}
     <div class="detail note-editor">
       <label>
@@ -452,10 +486,12 @@
     }
     .tools {
       flex: 1 0 100%;
+      flex-wrap: wrap;
+      gap: 0.35rem;
     }
     .tools button {
       flex: 1 1 auto;
-      padding: 0 0.5rem;
+      padding: 0 0.4rem;
     }
   }
   .scroller {

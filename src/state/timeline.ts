@@ -46,10 +46,13 @@ export function extendSpans(spans: readonly BedSpan[], heard: Iterable<string>, 
   return out;
 }
 
-/** Start of the timeline: the window, reaching back for older notes, on whole minutes so it rarely moves. */
-export function timelineStart(now: number, notes: readonly Note[]): number {
+/**
+ * Start of the timeline: the window, reaching back for older notes, on whole minutes
+ * so it rarely moves; or the moment it was last cleared, if that is later.
+ */
+export function timelineStart(now: number, notes: readonly Note[], clearedAt = 0): number {
   const earliest = Math.min(Math.max(0, now - WINDOW), ...notes.map((n) => n.time));
-  return Math.max(0, Math.floor(earliest / 60) * 60);
+  return Math.max(clearedAt, Math.floor(earliest / 60) * 60);
 }
 
 /** Playing time as m:ss. */

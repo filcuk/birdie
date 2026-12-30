@@ -51,6 +51,11 @@ describe('timeline start', () => {
     expect(timelineStart(WINDOW + 130, [{ id: 1, time: 45, text: 'x' }])).toBe(0);
   });
 
+  it('starts where it was cleared until the window moves past that', () => {
+    expect(timelineStart(100, [], 75)).toBe(75);
+    expect(timelineStart(WINDOW + 130, [], 75)).toBe(120);
+  });
+
   it('writes playing time as m:ss', () => {
     expect(clockText(0)).toBe('0:00');
     expect(clockText(125.7)).toBe('2:05');

@@ -126,6 +126,10 @@ export class Player {
   /** Notes on the timeline. Kept for this session only, like the calls they are about. */
   notes: Note[] = $state([]);
   private noteId = 0;
+  /** Playing time at which the timeline was last cleared; earlier calls are left out. */
+  clearedAt = $state(0);
+  /** Counts clears, so the chart knows to empty itself too. */
+  clears = $state(0);
   reports: ClipReport[] = $state(readReports());
   /** `key:time` of the call being replayed, if any. */
   replaying: string | null = $state(null);
@@ -176,7 +180,9 @@ export class Player {
     const active = sounding(calls, now);
     for (const key of this.engine.keys()) if (this.engine.isBedActive(key)) active.add(key);
     if (active.size !== this.active.size || [...active].some((v) => !this.active.has(v))) this.active = active;
-    const list = started(calls, now, Infinity);
+    // The clock starts from 0 again when the engine is rebuilt.
+    if (now < this.clearedAt) this.clearedAt = 0;
+    const list = started(calls, now, Infinity).filter((e) => e.time >= this.clearedAt);
     if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
     // Beds are heard only while playing, and the clock stands still while paused.
     if (this.status === 'playing') {
@@ -292,6 +298,16 @@ export class Player {
 
   removeNote(id: number) {
     this.notes = this.notes.filter((n) => n.id !== id);
+  }
+
+  /** Empties the timeline (calls, beds and notes) and the chart. Reports stay; they have their own Clear. */
+  clearTimeline() {
+    this.clearedAt = this.engine.now();
+    this.calls = [];
+    this.beds = [];
+    this.notes = [];
+    this.focused = null;
+    this.clears++;
   }
 
   clearReports() {

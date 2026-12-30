@@ -3,7 +3,7 @@
   // one band per channel, grouped by category in the fixed category order.
   // Channels are shades of their category's colour. Pointing at the chart (or
   // tapping it) names the channel there and everything else sounding then.
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
   import { categoryKeys, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
@@ -40,6 +40,8 @@
 
   let canvas: HTMLCanvasElement;
   let hover: Hover | null = $state(null);
+  /** Empties the chart; set once it is mounted. */
+  let reset = () => {};
 
   /** Categories with sound still inside the window, so removed sounds stay on the chart until they scroll off. */
   let withData: Set<CategoryId> = $state(new Set());
@@ -211,6 +213,11 @@
       pick(yMax);
       draw(yMax);
     };
+    reset = () => {
+      for (const s of series) s.history.fill(0);
+      withData = new Set();
+      refresh();
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
 
@@ -261,6 +268,11 @@
       scheme.removeEventListener('change', onScheme);
       document.removeEventListener('pointerdown', outside);
     };
+  });
+
+  // Clearing the timeline clears the chart too, also while paused.
+  $effect(() => {
+    if (player.clears) untrack(reset);
   });
 </script>
 
