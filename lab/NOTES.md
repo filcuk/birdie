@@ -78,7 +78,11 @@ What the listener heard, and what caused it:
 - **White noise in the leaves**: a steady layer of air under them. Let it swell with the breeze, and add countless tiny soft touches; louder than that and the judge hears radio static.
 - **Clipping on drops**: clips levelled so loud that the limiter dips at every hit. Level clips by their peak when they are that sharp.
 - **Clapping, knocking creak**: knocks with nothing between them. Between knocks the level from 80 to 600 Hz dips about 3 to 4.5 dB in real creaking trees; round 7 dipped 5 to 10.
-- **Snoring, again**: the real tree's bass raised in pitch as the carrier of the creaks. Tones that are not multiples of each other did better with the judge.
+- **Snoring, again**: the real tree's bass raised in pitch as the carrier of the creaks.
+- **A creature whining**: steady tones under the creaks, even inharmonic ones (round 9). The judge gave them its best score. Wood is irregular: uneven, slower creaks, and no pitch in what carries them.
+- **Wind in the fire**: the flame's low noise, swelling every second or two. Quiet and still.
+- **Pops too frequent**: spread evenly. Composed like birdsong they work: a few, then a cascade, then calm.
+- **White noise behind the trickle**: the film of flow, but also too many tiny bubbles, which blur into hiss.
 - **Sizzling leaves** (round 8): the judge preferred them, the listener preferred round 5 "by far". A steady, plain hush is right.
 - **Background noise in a song**: check what `prepare_clips.py` dropped before looking for a new recording. The wren's clean songs were all longer than `max_len`, so only scraps of a distant bird were left.
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
@@ -90,12 +94,11 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Round 9 waits for the listener: creaking wood, campfire, trickle and rustling leaves, with three blind questions. Read the ratings and answers first.
+Round 10 waits for the listener: campfire and its three new accents, trickle and creaking wood, with three blind questions. Read the ratings and answers first.
 
-- Creaking wood (agent: 3): if the groan sounds like a hum or a tone, build it from the real tree instead of `whine`, or make it rougher.
-- Campfire (agent: 4): if it is too busy, thin the sparks (26 a second at most) and keep the back of the fire. The listener also wants a huge exploding pop, at most one every few minutes. The bed repeats every 60 s, so it cannot be in it: the engine would have to place it, like a call. The listener approved that engine change for round 10 (2026-12-30); not built yet.
-- Trickle (agent: 4): if round 2 still wins, compare the flow under the bubbles.
-- Rustling leaves: back to round 5. If they mark it finished, leave it.
-- Dripping (round 7) has no rating yet.
+- Creaking wood (agent: 3) is still the weakest, and synthesis has failed at it four times. If round 10 does too, propose more real creaking recordings to cut from instead of another carrier.
+- Campfire accents (`fireEvent` in `src/synth/fire.ts`; pace in `ACCENTS`): the lab plays them over the fire, close together; their pace can only be judged in the app.
+- If the campfire is too bare, bring flames back as short licks (round 7), not as steady noise.
+- Rustling leaves are back to round 5 and dripping is from round 7; neither has a rating since.
 - Birdsong now comes in bouts with answers (`src/audio/scheduler.ts`). The lab's Sessions page plays a mode out with the app's own scheduler and measures it (gaps, bouts, overlaps, silences); compositions the listener downloads from the app and puts in `input/compositions/` show there too, with their notes and reports. Check a change to timing there before asking the listener to hear it in the app; the calls alone can be heard in the lab, the beds only in the app. Forest at its own settings, run 1: 15 calls a minute, a call sounding 47 % of the time, two at once 11 %, the longest quiet 33 s.
 - Recorded clips: the Clips page measures how far each call stands above its background. Robin song clip 7 (14 dB) and bumblebee clip 2 (18 dB) are the noisiest, against 30 to 45 dB for most. Wren song was too, until its whole songs replaced the scraps (2026-12-30). If the listener hears noise in them, drop them with `exclude` or propose a cleaner recording.

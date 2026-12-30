@@ -382,5 +382,23 @@
         "note": "B is better, but for a trickle there should be little to no sloshing."
       }
     }
+  },
+  "9": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r9-creak-carried": {
+        "choice": "r7",
+        "note": "A sounds too much like a creature whining, rather than material. B is still off, but certainly an improvement.\nAs to why it's off, it's possible the creaks are too quick repeating and too regular. Wood is irregular."
+      },
+      "r9-campfire-depth": {
+        "choice": "r9",
+        "note": "On both A & B, there is what I assume should be flame noise but it just sounds like wind and I think it needs toning down.\nA sounds quite fun, the pops are perhaps too frequent. They can almost be composed like a bird song, where you may get few pops here and there, then a whole cascade because the fire got inside a wood cavity, then it calms again. We could also have much more rare sounds of wood shifting as it burns, logs breaking or falling down into coals, which should coincide with a wave of pops and hisses."
+      },
+      "r9-trickle-slosh": {
+        "choice": "r9",
+        "note": "A is much better, though there's a continuous white noise on the background that wants tuning down"
+      }
+    }
   }
 }

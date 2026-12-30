@@ -4,6 +4,7 @@
 //
 // Signal path: calls: source → per-call gain → per-call pan → voice gain
 //              beds:  source → drifting filter → drifting level → voice gain
+//                     rare events in a bed: as calls, into the bed's voice gain
 //              then:  level meter → limiter (calls) or fixed gain (beds)
 //                     → master gain → fade gain → peak guard → output
 //              The peak meter listens just before the peak guard.
@@ -115,8 +116,19 @@ interface Channel {
   /** The bed this voice is following right now. */
   leader?: Channel;
   queue?: CallQueue;
+  /** Rare events in a bed, each kind planned on its own. */
+  accents: Accent[];
   queued: Set<Queued>;
 }
+
+interface Accent {
+  sound: string;
+  buffers: AudioBuffer[];
+  queue: CallQueue;
+}
+
+/** Accents have no slider; their timing is one fixed average. */
+const ACCENT_RATE = 100;
 
 /** Samples per peak reading (about 45 ms), long enough that no peak falls between two animation frames. */
 const PEAK_SIZE = 2048;
@@ -301,7 +313,7 @@ export class AudioEngine {
     if (!ctx || this.pausedAt === null) return;
     this.gap += ctx.currentTime - this.pausedAt;
     this.pausedAt = null;
-    for (const ch of this.channels.values()) if (ch.queue) this.replan(ch, ctx.currentTime);
+    for (const ch of this.channels.values()) this.replan(ch, ctx.currentTime);
   }
 
   /** Calls scheduled recently or coming up, oldest first. Includes calls queued for the future. */
@@ -583,6 +595,7 @@ export class AudioEngine {
       position: mix.position,
       follow: mix.follow,
       extra: [],
+      accents: [],
       queued: new Set(),
     };
 
@@ -608,6 +621,7 @@ export class AudioEngine {
       src.start(now, this.rng() * src.buffer.duration);
       ch.bed = src;
       ch.extra = [filter, swell];
+      for (const id of sound.accents ?? []) void this.addAccent(ctx, ch, id);
     } else {
       ch.queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
       ch.queue.reset(mix.rate, now);
@@ -617,6 +631,23 @@ export class AudioEngine {
     this.refillChannel(ctx, ch);
     // Voices that were waiting for this one to follow.
     for (const other of this.channels.values()) if (other.follow?.key === key) this.refillChannel(ctx, other);
+  }
+
+  /** Makes a bed's rare events; the bed does not wait for them. */
+  private async addAccent(ctx: AudioContext, ch: Channel, id: string) {
+    const sound = this.defs.get(id);
+    if (sound?.type !== 'call') return;
+    let buffers: AudioBuffer[];
+    try {
+      buffers = await this.loadBuffers(ctx, sound);
+    } catch {
+      return; // The bed plays on without them.
+    }
+    if (ctx !== this.ctx || this.channels.get(ch.key) !== ch) return;
+    const queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
+    queue.reset(ACCENT_RATE, ctx.currentTime);
+    ch.accents.push({ sound: id, buffers, queue });
+    if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
 
   /** The bed a voice should follow, if it is playing. */
@@ -651,6 +682,7 @@ export class AudioEngine {
       const gate = lead && { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) };
       for (const call of ch.queue.refill(now, gate)) this.schedule(ctx, ch, call);
     }
+    for (const a of ch.accents) for (const call of a.queue.refill(now)) this.schedule(ctx, ch, call, a);
   }
 
   private glide(drift: Drift, points: DriftPoint[]) {
@@ -681,12 +713,13 @@ export class AudioEngine {
 
   private replan(ch: Channel, now: number) {
     this.cancelQueued(ch, now + 0.05);
-    ch.queue!.reset(ch.rate, now, ch.leader ? FOLLOW_DENSITY : 1);
+    ch.queue?.reset(ch.rate, now, ch.leader ? FOLLOW_DENSITY : 1);
+    for (const a of ch.accents) a.queue.reset(ACCENT_RATE, now);
   }
 
-  private schedule(ctx: AudioContext, ch: Channel, call: ScheduledCall) {
+  private schedule(ctx: AudioContext, ch: Channel, call: ScheduledCall, from: { sound: string; buffers: AudioBuffer[] } = { sound: ch.sound.id, buffers: ch.buffers }) {
     const source = ctx.createBufferSource();
-    source.buffer = ch.buffers[call.clip];
+    source.buffer = from.buffers[call.clip];
     source.playbackRate.value = call.rate;
     const gain = ctx.createGain();
     gain.gain.value = call.gain;
@@ -696,7 +729,7 @@ export class AudioEngine {
     source.connect(gain).connect(pan).connect(ch.gain);
     const event: CallEvent = {
       key: ch.key,
-      sound: ch.sound.id,
+      sound: from.sound,
       clip: call.clip,
       // Planned while playing, so the gap so far is the one that applies.
       time: call.time - this.gap,

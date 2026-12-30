@@ -87,6 +87,12 @@ class Deck {
     cancelAnimationFrame(this.#frame);
   }
 
+  /** Stops and goes back to the start, of the loop if there is one. */
+  stop() {
+    this.pause();
+    this.position = this.loop?.[0] ?? 0;
+  }
+
   /** Stops and lets go of the track and its loop; with `settings`, back to full speed and every band too. */
   reset(settings = false) {
     this.pause();

@@ -96,6 +96,7 @@
   {:else}
     <div class="bar">
       <button class="tool primary" onclick={toggle} disabled={!ready}>{mine && deck.playing ? 'Pause' : 'Play'}</button>
+      <button class="tool" onclick={() => deck.stop()} disabled={!mine || (!deck.playing && deck.position <= (deck.loop?.[0] ?? 0))} title="Stop and go back to the start">Stop</button>
       <fieldset class="seg">
         <legend class="small soft">Hear</legend>
         {#each options as o (o.key)}

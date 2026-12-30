@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ACCENTS, SOUNDS } from '../data/sounds';
 import { gainForSlider, limiterMakeup, meanGapForSlider, peakGuardCurve, softPeak } from './curves';
 import { CallQueue, LOOKAHEAD_SECONDS, pickClip } from './scheduler';
 import { seededRng } from '../synth/util';
@@ -206,6 +207,23 @@ describe('CallQueue', () => {
     q.refill(0);
     q.reset(0, 10);
     expect(run(q, 300, 5, 10)).toEqual([]);
+  });
+});
+
+describe('accents', () => {
+  it('belong to a bed, and are not voices of their own', () => {
+    const used = SOUNDS.flatMap((s) => (s.type === 'bed' ? (s.accents ?? []) : []));
+    expect([...used].sort()).toEqual(ACCENTS.map((a) => a.id).sort());
+    for (const a of ACCENTS) expect(SOUNDS.some((s) => s.id === a.id)).toBe(false);
+  });
+
+  it('leaves minutes between two bangs in the campfire', () => {
+    const { timing } = ACCENTS.find((a) => a.id === 'human-camping-fire-bang')!;
+    const q = new CallQueue(8, timing, seededRng(15));
+    q.reset(100, 0);
+    const times = run(q, 36_000).map((c) => c.time);
+    expect(times.length).toBeGreaterThan(60);
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThan(150);
   });
 });
 

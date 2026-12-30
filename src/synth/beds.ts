@@ -39,7 +39,7 @@ const RECIPES = {
   cascades: { seconds: 40, level: -18, build: cascades },
   rain: { seconds: 60, level: -23, build: lightRain },
   'rain-leaves': { seconds: 60, level: -23, build: leafRain },
-  fire: { seconds: 60, level: -27, build: fire },
+  fire: { seconds: 60, level: -31, build: fire },
 } satisfies Record<string, Recipe>;
 
 export type BedGenerator = keyof typeof RECIPES;

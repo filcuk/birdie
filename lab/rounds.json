@@ -105,6 +105,21 @@
       "name": "Campfire",
       "group": "Camping",
       "reference": "campfire"
+    },
+    "human-camping-fire-pops": {
+      "name": "Campfire: cascade of pops",
+      "group": "Camping",
+      "reference": "campfire"
+    },
+    "human-camping-fire-logs": {
+      "name": "Campfire: logs shifting",
+      "group": "Camping",
+      "reference": "campfire"
+    },
+    "human-camping-fire-bang": {
+      "name": "Campfire: bang",
+      "group": "Camping",
+      "reference": "campfire"
     }
   },
   "rounds": [
@@ -282,7 +297,7 @@
     },
     {
       "n": 9,
-      "commit": null,
+      "commit": "b164e5a",
       "date": "2026-12-30",
       "title": "A groan to carry the creaks",
       "summary": "Four sounds changed, from the round 7 and 8 notes and answers. Outside the rounds, wren song now uses eight whole, clean songs instead of scraps with background noise; hear them on the Clips page or in the app.",
@@ -308,6 +323,47 @@
         "trees-rustling-leaves": {
           "rating": 5,
           "note": "The same sound as round 5, which you called very good."
+        }
+      }
+    },
+    {
+      "n": 10,
+      "commit": null,
+      "date": "2026-12-30",
+      "title": "Things happen in the fire",
+      "summary": "The campfire gets rare events that the app places at random, so they never come back in step: cascades of pops, logs shifting, and a big bang. Here each plays over the fire, one after another; in the app they are about 40 seconds, 2 to 3 minutes and 6 to 7 minutes apart.",
+      "changes": {
+        "human-camping-campfire": "The flame noise that sounded like wind is much quieter and no longer swells; fewer single pops and cracks, in flurries with real calm between.",
+        "human-camping-fire-pops": "New: the fire gets into a hollow. A few pops, a rush of them, then stragglers.",
+        "human-camping-fire-logs": "New: a burnt log splits, gives way and knocks down into the coals, with a wave of pops and a hiss.",
+        "human-camping-fire-bang": "New: a big pocket of sap goes off, with a thump and a shower of sparks. Never two within two and a half minutes.",
+        "water-running-trickle": "The white noise behind it is much quieter; the bubbles are the same.",
+        "trees-creaking-wood": "The whine is gone. Creaks come about half as fast and unevenly, with hesitations, from five different knocks instead of two, over a rough, unbroken grinding of wood and more of the real tree's bass, without any added tone."
+      },
+      "self": {
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Best model score yet (+0.21), and the flame is 5 to 8 dB quieter. Risk: with so little under it, it may sound thin on its own; its brightness also jumps more than in real recordings, as only the crackle is left."
+        },
+        "human-camping-fire-pops": {
+          "rating": 4,
+          "note": "Built from the cracks and pops you liked. Risk: some may be too dense."
+        },
+        "human-camping-fire-logs": {
+          "rating": 3,
+          "note": "The knocks are made from scratch, with no recording of a falling log to compare with. Risk: footsteps, or knocking on a door."
+        },
+        "human-camping-fire-bang": {
+          "rating": 3,
+          "note": "Risk: a drum or a gunshot instead of wood, or too loud for the cats."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "The quiet moments between bubbles are 3 to 5 dB quieter below 1 kHz and above 4 kHz. Risk: closer to a dripping tap."
+        },
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "The model rates it a little below round 7 (-0.01 against +0.05) and hears radio static in it about as much as a creaking tree. Risk: the grinding may sound like static or wind, and the uneven creaks like footsteps."
         }
       }
     }

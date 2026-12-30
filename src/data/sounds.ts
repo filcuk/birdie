@@ -6,7 +6,7 @@
 import type { CallTiming } from '../audio/curves';
 import type { DriftSpec } from '../audio/modulation';
 import type { BedGenerator } from '../synth/beds';
-import type { CallGenerator } from '../synth/calls';
+import type { AccentKind, CallGenerator } from '../synth/calls';
 import { VOICES_BY_ID, type CategoryId } from './catalogue';
 import { NEEDS, type MaterialName } from '../synth/material';
 import material from './material.json';
@@ -30,6 +30,8 @@ export interface BedSound {
   q: number;
   /** Level is a plain gain. It goes above 1 where a narrow filter leaves little of the texture. */
   drift: { frequency: DriftSpec; level: DriftSpec };
+  /** IDs in `ACCENTS`: rare events the engine drops into the bed, each kind at its own pace. */
+  accents?: string[];
 }
 
 export interface CallSound {
@@ -46,6 +48,9 @@ export interface CallSound {
 }
 
 export type Sound = BedSound | CallSound;
+
+/** A rare event that belongs to a bed. Not a voice: it has no switch and is as loud as its bed. */
+export type AccentSound = CallSound & { name: string };
 
 /** Pieces of recordings that synthesised sounds are arranged from, written by `scripts/prepare_clips.py`. */
 export const MATERIAL: Record<MaterialName, { file: string; slot: number; credits: Credit[] }> = material;
@@ -333,11 +338,35 @@ export const SOUNDS: Sound[] = [
       frequency: { range: [10000, 16000], seconds: [4, 12], log: true },
       level: { range: [0.7, 1], seconds: [3, 10] },
     },
+    accents: ['human-camping-fire-pops', 'human-camping-fire-logs', 'human-camping-fire-bang'],
   },
   synthesised('water-rain-dripping', { kind: 'drips' }),
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),
 ];
+
+/** Average seconds between two of a kind; the real gap is 0.4 to 1.6 times that. */
+const accent = (id: string, name: string, category: CategoryId, kind: AccentKind, gap: number): AccentSound => ({
+  id,
+  name,
+  category,
+  type: 'call',
+  timing: { busiestGap: gap, quietestGap: gap },
+  files: [],
+  credits: [],
+  generator: { kind },
+});
+
+/** Too rare for a loop, where they would come back every minute. */
+export const ACCENTS: AccentSound[] = [
+  accent('human-camping-fire-pops', 'Cascade of pops', 'human', 'fire-pops', 40),
+  accent('human-camping-fire-logs', 'Logs shifting', 'human', 'fire-logs', 150),
+  // Never two within about two and a half minutes.
+  accent('human-camping-fire-bang', 'Bang', 'human', 'fire-bang', 400),
+];
+
+/** Everything the engine needs to know: the voices and the events of beds. */
+export const ENGINE_SOUNDS: Sound[] = [...SOUNDS, ...ACCENTS];
 
 export const PLAYABLE = new Set(SOUNDS.map((s) => s.id));

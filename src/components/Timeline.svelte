@@ -8,6 +8,7 @@
   import { tick, untrack } from 'svelte';
   import type { CallEvent } from '../audio/engine';
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
+  import { ACCENTS } from '../data/sounds';
   import { eventId, reportText } from '../state/activity';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
@@ -26,11 +27,14 @@
     label: string;
     category: string;
     removed: boolean;
-    /** Call voices, one lane each. */
+    /** Call voices, one lane each, and one for the rare events of beds. */
     lanes: string[];
     calls: CallEvent[];
     beds: BedSpan[];
   }
+
+  const ACCENT_LANE = 'accents';
+  const isAccent = (id: string) => ACCENTS.some((a) => a.id === id);
 
   let scroller: HTMLDivElement;
   let fileInput: HTMLInputElement;
@@ -67,10 +71,12 @@
         category: group?.category ?? 'wind',
         removed: !state,
         // A lane only for call voices that are on or still have calls in view.
-        lanes:
-          group?.voices
+        lanes: [
+          ...(group?.voices ?? [])
             .filter((v) => v.kind === 'call' && (isOn(state?.channels[v.id]) || calls.some((e) => e.sound === v.id)))
-            .map((v) => v.id) ?? [],
+            .map((v) => v.id),
+          ...(calls.some((e) => isAccent(e.sound)) ? [ACCENT_LANE] : []),
+        ],
         calls,
         beds: player.beds.filter((s) => s.end >= start && groupOfKey(s.key) === id),
       };
@@ -208,14 +214,14 @@
   }
 
   const callLabel = (e: CallEvent) => `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}`;
-  const lane = (row: Row, e: CallEvent) => Math.max(0, row.lanes.indexOf(e.sound));
+  const lane = (row: Row, e: CallEvent) => Math.max(0, row.lanes.indexOf(isAccent(e.sound) ? ACCENT_LANE : e.sound));
 
   /** Label for a reported clip, which belongs to a sound rather than a group copy. */
   const reportLabel = (id: string) => {
     const voice = VOICES_BY_ID.get(id);
-    return voice ? voiceLabel(voice) : id;
+    return voice ? voiceLabel(voice) : (ACCENTS.find((a) => a.id === id)?.name ?? id);
   };
-  const category = (id: string) => VOICES_BY_ID.get(id)?.category ?? 'wind';
+  const category = (id: string) => (VOICES_BY_ID.get(id) ?? ACCENTS.find((a) => a.id === id))?.category ?? 'wind';
 
   function download() {
     const url = URL.createObjectURL(new Blob([player.composition()], { type: 'application/json' }));

@@ -32,6 +32,10 @@ STATIC = ["white noise", "radio static", "sound effects from an old 8-bit video 
 # sound: (reference kind, wanted description, extra unwanted ones)
 SOUNDS = {
     "human-camping-campfire": ("campfire", "a crackling campfire", ["rain", "a geiger counter clicking"]),
+    # Rare events of the campfire, rendered over it one after another.
+    "human-camping-fire-pops": ("campfire", "a crackling campfire", ["rain", "a geiger counter clicking"]),
+    "human-camping-fire-logs": ("campfire", "logs falling in a fire", ["footsteps", "knocking on a door"]),
+    "human-camping-fire-bang": ("campfire", "a loud pop in a wood fire", ["a gunshot", "a drum"]),
     "trees-rustling-leaves": ("leaves", "wind rustling the leaves of a tree", ["rain", "ocean waves"]),
     "trees-deep-canopy": ("leaves", "strong wind blowing through a forest", ["ocean waves", "traffic"]),
     "trees-swaying-branches": ("leaves", "tree branches swaying in the wind", ["being underwater", "ocean waves"]),

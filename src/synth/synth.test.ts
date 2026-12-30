@@ -109,6 +109,21 @@ describe('calls', () => {
   }
 
 
+  for (const kind of ['fire-pops', 'fire-logs', 'fire-bang'] as const) {
+    it(`${kind}: distinct clips that start at once, fit their length and end quietly`, () => {
+      const clips = callClips({ kind }, sr, 3);
+      expect(new Set(clips.map((c) => c.length)).size).toBeGreaterThan(CLIPS_PER_SPECIES / 2);
+      for (const c of clips) {
+        expect(c.every(Number.isFinite)).toBe(true);
+        expect(c.length).toBeGreaterThan(0.5 * sr);
+        // One that filled its room would have wrapped round into its own start.
+        expect(c.length).toBeLessThan((kind === 'fire-bang' ? 3 : kind === 'fire-logs' ? 7 : 6) * sr);
+        expect(peak(c)).toBeGreaterThan(0.5);
+        expect(peak(c.slice(-20))).toBeLessThan(0.02);
+      }
+    });
+  }
+
   it('makes distinct chirp stand-ins within level', () => {
     const clips = callClips({ kind: 'chirp', baseFreq: 3000 }, sr, 3);
     expect(clips).toHaveLength(CLIPS_PER_SPECIES);

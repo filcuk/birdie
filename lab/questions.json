@@ -82,6 +82,42 @@
         { "key": "r2", "source": "2" }
       ],
       "blind": true
+    },
+    {
+      "id": "r10-creak-wood",
+      "round": 10,
+      "sound": "trees-creaking-wood",
+      "ask": "Which one sounds more like wood giving way, and less like something alive?",
+      "why": "Round 10 makes the creaks slower and uneven, over a rough grinding instead of a tone. If it sounds like wind or footsteps, I will look for more real creaks to build from.",
+      "options": [
+        { "key": "r10", "source": "10" },
+        { "key": "r7", "source": "7" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r10-campfire-flame",
+      "round": 10,
+      "sound": "human-camping-campfire",
+      "ask": "In which fire does the background sound less like wind, and is there still enough of it?",
+      "why": "Round 10 turns the flames down a lot. If it is too bare, I will bring some back as short licks rather than a steady noise.",
+      "options": [
+        { "key": "r10", "source": "10" },
+        { "key": "r9", "source": "9" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r10-trickle-noise",
+      "round": 10,
+      "sound": "water-running-trickle",
+      "ask": "Which trickle has the better background: quiet, but not empty?",
+      "why": "Round 10 takes most of the white noise away. If it sounds like a dripping tap, I went too far.",
+      "options": [
+        { "key": "r10", "source": "10" },
+        { "key": "r9", "source": "9" }
+      ],
+      "blind": true
     }
   ]
 }

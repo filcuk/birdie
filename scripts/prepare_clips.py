@@ -363,31 +363,32 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
     return wet / (np.sqrt((wet**2).mean()) + 1e-9)
 
 
-# Before slowing to half speed: pitch of the whine, and how loud it is beside the knocks.
-WHINE_HZ, CARRIER, KNOCKS = 480, 1.0, 0.8
+# Beside the round 7 creak: pace of the knocks, their unevenness, how loud the grinding under them is, the bass in it,
+# and how much of the grinding is heard through the log.
+PACE, UNEVEN, GRIND, BODY, WOODY = 0.55, 0.45, 0.5, 1.4, 1.0
 
 
-def whine(n: int, rng: np.random.Generator, push: np.ndarray, hz: float) -> np.ndarray:
-    """The wood's own unbroken voice under strain, which the knocks ride on. Its pitches are not
-    multiples of each other, as in a beam and unlike a throat; each wavers on its own, and they
-    barely rise with the pressure."""
-    def waver(rate: float) -> np.ndarray:
-        points = int(n / SR * rate) + 3
-        return np.interp(np.arange(n), np.linspace(0, n, points), rng.uniform(-1, 1, points))
-
-    out = np.zeros(n)
-    for ratio, weight in ((1, 1), (1.47, 0.8), (2.09, 0.6), (2.83, 0.4), (3.9, 0.22)):
-        pitch = hz * ratio * rng.uniform(0.96, 1.04) * (0.96 + 0.08 * push) * (1 + 0.012 * waver(7) + 0.008 * waver(40))
-        out += weight * (0.7 + 0.3 * waver(9)) * np.sin(2 * np.pi * np.cumsum(pitch) / SR + rng.uniform(0, 6.28))
-    return out / np.sqrt((out**2).mean())
+def grind(n: int, clear: list[np.ndarray], rng: np.random.Generator, log: int) -> np.ndarray:
+    """Fibres slipping past each other all along the trunk: more than a thousand tiny real knocks a second, at
+    random, so they blur into one unbroken, rough groan. It has no pitch of its own: any steady tone
+    under a creak, however uneven, sounds like a creature whining."""
+    size = max(len(k) for k in clear)
+    out = np.zeros(n + size)
+    for at in rng.uniform(0, n, int(n / SR * 1500)).astype(int):
+        knock = clear[rng.integers(len(clear))]
+        out[at : at + len(knock)] += knock * rng.pareto(4) * rng.choice([-1, 1])
+    # Heard through the same log as the knocks, or it is only air. Low to middle once slowed.
+    out = ring(np.diff(out[:n], prepend=0.0), np.random.default_rng(log), 0.8) * WOODY + out[:n] / (out[:n].std() + 1e-9) * (1 - WOODY)
+    out = soften(soften(out, 900), 1400)
+    return out / (np.sqrt((out**2).mean()) + 1e-9)
 
 
 def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: int) -> list[np.ndarray]:
     """
     Gusts pressing on a trunk, put together from real pieces and slowed to half speed and pitch.
-    Bending wood sticks and slips evenly and quickly (20 to 200 times a second in real creaks);
-    at 20 to 60 a second the knocks almost fuse and the grain of each is still heard. Faster, with
-    a gliding pitch, it sounds like a throat; slower or uneven, like footsteps. The wind does not
+    Bending wood sticks and slips: quick and even, that is a throat (rounds 4 to 9), so the knocks
+    come slower and unevenly, and ride on an unbroken grinding of fibres; alone, uneven knocks sound
+    like footsteps. The wind does not
     press evenly: the pressure comes in pushes, the trunk groans deep under it with the bass of the
     real tree, and catches now and then. When the gust lets go, a short, lighter creak follows.
     """
@@ -418,15 +419,17 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
 
     def knocks_along(n: int, rate: np.ndarray, swell: np.ndarray, wood: list[int]) -> np.ndarray:
         body = np.zeros(n + size * 2)
-        at, turn = 0.0, 0
+        at, turn, hurry = 0.0, 0, 1.0
         while at < n - size:
             i = int(at)
             if swell[i] > 0.02:
-                # The same two knocks take turns, one a little weaker: it gives the tone its grain.
-                knock = clear[wood[turn % 2]]
-                body[i : i + len(knock)] += knock * swell[i] * (1 if turn % 2 else 0.75) * rng.uniform(0.85, 1)
-            # Slightly uneven, so it stays wood and never becomes a pure note.
-            at += SR / max(rate[i], 4) * rng.normal(1, 0.06)
+                # A handful of knocks from the same log, in no order.
+                knock = clear[wood[rng.integers(len(wood))]]
+                body[i : i + len(knock)] += knock * swell[i] * (1 if turn % 2 else 0.75) * rng.uniform(0.35, 1)
+            # Wood sticks and slips as its grain allows: a few quick ones, a hesitation, never a steady
+            # beat, which is what a throat has.
+            hurry = hurry**0.7 * np.exp(rng.normal(0, UNEVEN))
+            at += SR / max(rate[i] * PACE, 4) * np.clip(hurry, 0.3, 3)
             turn += 1
         return body[:n]
 
@@ -450,13 +453,13 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         bass = groan(groans, n, rng, 1.7 * (high / 100) ** 0.2) * push**1.5
         rumble = soften(soften(rng.standard_normal(n), 70), 70)
         rumble *= push**1.5 / (np.sqrt((rumble**2).mean()) + 1e-9)
-        # What carries the creaks: an unbroken low to middle groan, from the real tree's bass raised
-        # into hearing and the wood's own whine. Without it the knocks stand alone, like clapping.
-        body = groan(groans, n, rng, 4.5)
+        # What carries the creaks: an unbroken groan of the wood itself, rough and without a pitch, over
+        # a little of the real tree's bass raised into hearing. Without it the knocks sound like clapping.
+        body = groan(groans, n, rng, 3)
         body /= np.sqrt((body**2).mean()) + 1e-9
-        carrier = (0.15 * body + 0.9 * whine(n, rng, push, WHINE_HZ * (low / 47))) * np.clip(push, 0, 1.1) ** 0.8
+        carrier = (grind(n, clear, rng, wood[0]) + BODY * body) * np.clip(push, 0, 1.1) ** 0.8
         i = int(start * SR)
-        out[i : i + n] += gain * (KNOCKS * (0.3 * dry + 0.7 * tight) + CARRIER * carrier + depth * (0.3 * bass + 1.4 * rumble))
+        out[i : i + n] += gain * (0.3 * dry + 0.7 * tight + GRIND * carrier + depth * (0.3 * bass + 1.4 * rumble))
 
     # Each gust is put together twice as fast and high, then played at half speed: a big trunk
     # groans deep and slow, its knocks lower and longer, as in a slowed-down creak.
@@ -465,7 +468,7 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         press, pause = rng.uniform(1.4, 2.4), rng.uniform(0.1, 0.35)
         release = 0 if n % 5 == 4 else rng.uniform(0.35, 0.7)
         low, high = rng.uniform(40, 55), rng.uniform(70, 105)
-        wood = [int(k) for k in rng.choice(len(clear), 2, replace=False)]
+        wood = [int(k) for k in rng.choice(len(clear), 5, replace=False)]
         out = np.zeros(int((press + pause + release + 0.4) * SR))
         creak(out, 0.02, pressure(int(press * SR)), low, high, wood, 1, 2.2)
         if release:
@@ -483,8 +486,8 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     """Like process(), for clips arranged from single knocks."""
     mode = MODES[src.mode]
     # The arranging code is part of it, so any change to it writes the clips again.
-    code = "".join(inspect.getsource(f) for f in (arrange_creaks, whine, ring, groan, find_knocks, find_groans, soften))
-    code += str((WHINE_HZ, CARRIER, KNOCKS))
+    code = "".join(inspect.getsource(f) for f in (arrange_creaks, grind, ring, groan, find_knocks, find_groans, soften))
+    code += str((PACE, UNEVEN, GRIND, BODY, WOODY))
     signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, code]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)

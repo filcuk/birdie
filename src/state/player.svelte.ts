@@ -6,7 +6,7 @@
 
 import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
 import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
-import { SOUNDS } from '../data/sounds';
+import { ACCENTS, ENGINE_SOUNDS } from '../data/sounds';
 import {
   eventAt,
   eventId,
@@ -69,7 +69,7 @@ const SAVED_KEY = 'birdie.saved.v1';
 /** How long a call stays highlighted on the timeline after picking it on the chart. */
 const FOCUS_MS = 3000;
 const TICK_MS = 100;
-const SOUNDS_BY_ID = new Map(SOUNDS.map((s) => [s.id, s]));
+const SOUNDS_BY_ID = new Map(ENGINE_SOUNDS.map((s) => [s.id, s]));
 
 function readStorage(key: string): string | null {
   try {
@@ -154,7 +154,7 @@ export class Player {
     this.savedId = saved.savedId;
     this.base = saved.base;
     this.custom = saved.custom;
-    this.engine = new AudioEngine(SOUNDS, {
+    this.engine = new AudioEngine(ENGINE_SOUNDS, {
       title: 'Birdie',
       onStateChange: (s) => (this.status = s),
     });
@@ -209,6 +209,9 @@ export class Player {
   keyLabel(key: string, sound: string) {
     const group = this.labels.get(groupOfKey(key));
     const voice = VOICES_BY_ID.get(sound);
+    // An event in a bed is not a voice of its own.
+    const accent = ACCENTS.find((a) => a.id === sound);
+    if (accent) return group ? `${group} · ${accent.name}` : accent.name;
     if (!voice) return sound;
     return group ? `${group} · ${voice.name}` : voiceLabel(voice);
   }

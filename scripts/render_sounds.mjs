@@ -68,7 +68,7 @@ const server = await createServer({
 });
 try {
   const load = (path) => server.ssrLoadModule(path);
-  const { SOUNDS, MATERIAL, materialFor } = await load('/src/data/sounds.ts');
+  const { SOUNDS, ACCENTS, MATERIAL, materialFor } = await load('/src/data/sounds.ts');
   /** Needs ffmpeg on the PATH. */
   const decode = (file) => {
     const args = ['-v', 'error', '-i', join('public', file), '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'];
@@ -82,7 +82,30 @@ try {
   const { CallQueue } = await load('/src/audio/scheduler.ts');
   mkdirSync(outDir, { recursive: true });
 
-  for (const sound of SOUNDS) {
+  /** Rare events are heard over their bed, one after another, as at their own pace none might come in 40 s. */
+  const bedOf = (id) => SOUNDS.find((s) => s.accents?.includes(id));
+  const playBed = (sound, material, n) => {
+    const texture = bedSamples(sound.generator, SR, hash(sound.id), material);
+    const rng = seededRng(99);
+    const [freq, level] = ['frequency', 'level'].map((key) => {
+      const queue = new DriftQueue(sound.drift[key], rng);
+      queue.start(0);
+      queue.refill(0);
+      return queue;
+    });
+    return texture.map((ch) => {
+      const looped = Float32Array.from({ length: n }, (_, i) => ch[i % ch.length]);
+      const y = biquad(looped, sound.filter, sound.q, (t) => freq.valueAt(t));
+      let g = 0;
+      for (let i = 0; i < n; i++) {
+        if (i % 128 === 0) g = level.valueAt(i / SR);
+        y[i] *= g;
+      }
+      return y;
+    });
+  };
+
+  for (const sound of [...SOUNDS, ...ACCENTS]) {
     if (only.length && !only.some((part) => sound.id.includes(part))) continue;
     const n = SECONDS * SR;
     let out = [new Float32Array(n), new Float32Array(n)];
@@ -92,25 +115,19 @@ try {
     const started = performance.now();
     let took;
     if (sound.type === 'bed') {
-      const texture = bedSamples(sound.generator, SR, hash(sound.id), material);
+      out = playBed(sound, material, n);
       took = performance.now() - started;
-      const rng = seededRng(99);
-      const [freq, level] = ['frequency', 'level'].map((key) => {
-        const queue = new DriftQueue(sound.drift[key], rng);
-        queue.start(0);
-        queue.refill(0);
-        return queue;
-      });
-      out = texture.map((ch) => {
-        const looped = Float32Array.from({ length: n }, (_, i) => ch[i % ch.length]);
-        const y = biquad(looped, sound.filter, sound.q, (t) => freq.valueAt(t));
-        let g = 0;
-        for (let i = 0; i < n; i++) {
-          if (i % 128 === 0) g = level.valueAt(i / SR);
-          y[i] *= g;
-        }
-        return y;
-      });
+    } else if (bedOf(sound.id)) {
+      out = playBed(bedOf(sound.id), {}, n);
+      const clips = callClips(sound.generator, SR, hash(sound.id), material);
+      took = performance.now() - started;
+      let at = SR;
+      for (const clip of clips) {
+        if (at + clip.length > n) break;
+        // As the engine places it in the middle, at the average call's level.
+        for (let i = 0; i < clip.length; i++) for (const ch of out) ch[at + i] += 0.8 * Math.SQRT1_2 * clip[i];
+        at += clip.length + 2 * SR;
+      }
     } else {
       const clips = recorded.length ? recorded : callClips(sound.generator, SR, hash(sound.id), material);
       took = performance.now() - started;

@@ -1,11 +1,32 @@
 // Mono call clips: water dripping off a roof, and simple chirps
 // that stand in for birds until their recordings are added.
 
+import { fireEvent, type FireEvent } from './fire';
 import { piece, type Material } from './material';
 import { logBetween, Texture } from './texture';
 import { between, limit, seededRng, type Rng } from './util';
 
-export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' };
+/** Rare events that a bed drops in (see `ACCENTS` in `src/data/sounds.ts`). */
+export type AccentKind = FireEvent;
+export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: AccentKind };
+
+/** Longest a fire event can last, with its echo, and how loud it peaks: their size is in the
+ * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.  */
+const FIRE = { 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 0.85 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
+
+function fireClip(kind: FireEvent, rng: Rng, sr: number): Float32Array {
+  const { seconds, peak } = FIRE[kind];
+  const t = new Texture(sr, seconds, rng);
+  fireEvent(t, kind);
+  // Ends where the last crackle has died away.
+  const top = t.left.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  let end = t.length;
+  while (end > 1 && Math.abs(t.left[end - 1]) < top * 0.002) end--;
+  const out = t.left.slice(0, end);
+  const fade = Math.min(end, Math.round(0.03 * sr));
+  for (let i = 0; i < end; i++) out[i] *= (peak / top) * Math.min(1, (end - 1 - i) / fade);
+  return out;
+}
 
 export const CLIPS_PER_SPECIES = 8;
 
@@ -82,6 +103,8 @@ export function callClips(generator: CallGenerator, sampleRate: number, seed: nu
         return chirp(generator.baseFreq, rng, sampleRate);
       case 'drips':
         return setLevel(drips(rng, sampleRate, material), -20);
+      default:
+        return fireClip(generator.kind, rng, sampleRate);
     }
   });
 }
