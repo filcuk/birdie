@@ -60,9 +60,9 @@ export interface CandidateChange {
 const VERDICTS: readonly unknown[] = ['keep', 'reject'];
 const CLIP_VERDICTS: readonly unknown[] = [...VERDICTS, 'clean'];
 
-/** The feedback without its `candidates` key: the rounds only, as the rest of the lab reads it. */
+/** The feedback without its `candidates` and `clips` (see clip-notes.ts) keys: the rounds only, as the rest of the lab reads it. */
 export function roundsOnly<T>(all: Record<string, T>): Record<string, T> {
-  const { candidates: _, ...rounds } = all;
+  const { candidates: _, clips: __, ...rounds } = all;
   return rounds;
 }
 

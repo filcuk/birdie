@@ -1,5 +1,6 @@
 // The lab's shared state: its data, kept up to date while agents write to it, and the saver.
 
+import { withNote, type ClipNoteChange } from './clip-notes';
 import type { Answer, LabData, Pin, SoundFeedback } from './model';
 import { roundFeedback } from './model';
 import { postFeedback, Saver } from './saver';
@@ -28,7 +29,7 @@ export async function load() {
 export async function reload() {
   if (!lab.data) return load();
   const fresh = await fetchData();
-  lab.data = { ...fresh, feedback: lab.data.feedback, verdicts: lab.data.verdicts };
+  lab.data = { ...fresh, feedback: lab.data.feedback, verdicts: lab.data.verdicts, clipNotes: lab.data.clipNotes };
 }
 
 /** Applies a change on the page the way the server will, then saves it. */
@@ -48,6 +49,13 @@ export function changeVerdict(voice: string, verdict: ClipVerdict | null, clip?:
 export function changeCandidateNote(voice: string, note: string) {
   lab.data!.verdicts = { ...lab.data!.verdicts, [voice]: { ...lab.data!.verdicts[voice], note } };
   saver.save(`candidate/${voice}/note`, () => ({ candidate: { voice, note: lab.data!.verdicts[voice]?.note ?? '' } }));
+}
+
+/** Reports or notes one of the app's recorded clips; the note is kept as typed, like a candidate's. */
+export function changeClipNote(change: ClipNoteChange) {
+  const { voice, clip } = change;
+  lab.data!.clipNotes = { ...lab.data!.clipNotes, [voice]: withNote(lab.data!.clipNotes[voice] ?? [], change) };
+  saver.save(`clip/${voice}/${clip.source}/${clip.start}/${clip.nth ?? 1}/${clip.signature ?? ''}`, () => ({ clipNote: change }));
 }
 
 /** Changes the listener's feedback on one sound and saves it. */

@@ -39,7 +39,7 @@ function lab(): LabData {
     questions: [],
     compositions: [],
     candidates: {},
-    verdicts: {},
+    verdicts: {}, clipNotes: {},
   };
 }
 

@@ -27,7 +27,7 @@ function lab(): LabData {
     ranges: {},
     compositions: [],
     candidates: {},
-    verdicts: {},
+    verdicts: {}, clipNotes: {},
     questions: [ask(), ask({ id: 'q2', round: 1 }), ask({ id: 'bad', options: [{ key: 'x', source: '7' }] })],
   };
 }

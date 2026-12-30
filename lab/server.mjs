@@ -5,6 +5,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, st
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { applyClipNote } from './src/lib/clip-notes.ts';
 import { applyVerdict, publicListing, roundsOnly } from './src/lib/verdicts.ts';
 
 const LAB = dirname(fileURLToPath(import.meta.url));
@@ -12,6 +13,8 @@ const AUDIO = resolve(LAB, '..', 'input', 'rounds');
 const REFERENCE = resolve(LAB, '..', 'input', 'reference');
 const COMPOSITIONS = process.env.LAB_COMPOSITIONS ?? resolve(LAB, '..', 'input', 'compositions');
 const CLIPS = resolve(LAB, '..', 'public', 'sounds');
+/** The app's recorded clips and where each came from, written by `prepare_clips.py`. */
+const RECORDINGS = resolve(LAB, '..', 'src', 'data', 'recordings.json');
 /** Recordings proposed for the app, cut by `prepare_clips.py --candidates`. */
 const CANDIDATES = process.env.LAB_CANDIDATES ?? resolve(LAB, '..', 'input', 'candidates');
 const TYPES = { '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.mp3': 'audio/mpeg' };
@@ -80,10 +83,11 @@ function everything() {
     audio,
     scores: json(join(LAB, 'scores.json')),
     critic: json(join(LAB, 'critic.json')),
-    // The rounds only; the verdicts on candidates come separately.
+    // The rounds only; the verdicts on candidates and notes on clips come separately.
     feedback: roundsOnly(all),
     candidates: publicListing(candidates()),
     verdicts: all.candidates ?? {},
+    clipNotes: all.clips ?? {},
     notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8'),
     references: references(),
     ranges: ranges(),
@@ -108,9 +112,15 @@ function cleanPin(pin, sounds) {
 
 /**
  * Saves one entry: the note on a round; the rating, note and done mark of one sound in it; one
- * pinned note; or the answer to one of the agent's questions.
+ * pinned note; the answer to one of the agent's questions; the verdict on a candidate; or the
+ * report and note on one of the app's recorded clips.
  */
-function save({ round, sound, rating, done, note, pin, answer, candidate }) {
+function save({ round, sound, rating, done, note, pin, answer, candidate, clipNote }) {
+  if (clipNote !== undefined) {
+    const all = json(FEEDBACK);
+    applyClipNote(all, json(RECORDINGS), clipNote);
+    return write(all);
+  }
   if (candidate !== undefined) {
     const all = json(FEEDBACK);
     applyVerdict(all, candidates(), candidate);

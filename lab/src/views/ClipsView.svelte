@@ -7,17 +7,19 @@
 
 <script lang="ts">
   import { GROUPS_BY_ID, VOICES_BY_ID } from '../../../src/data/catalogue';
+  import recordings from '../../../src/data/recordings.json';
   import { SOUNDS } from '../../../src/data/sounds';
+  import { goneFrom, refsOf, sameClip, type ClipNote, type ClipRef, type Recordings } from '../lib/clip-notes';
   import { background, formatDb, formatTime } from '../lib/dsp';
-  import { changeCandidateNote, changeVerdict, lab } from '../lib/lab.svelte';
+  import { changeCandidateNote, changeClipNote, changeVerdict, lab } from '../lib/lab.svelte';
   import type { ClipVerdict, Verdict } from '../lib/verdicts';
   import { parseComposition } from '../lib/orchestra';
   import { clipBuffer, sessionPlayer } from '../lib/session.svelte';
 
   /**
    * Every recorded clip the app plays, measured for how far the call stands above the
-   * background, with the clips reported from the app's timeline. Noisy ones are the first to
-   * drop or replace.
+   * background, to report or note, with the clips reported from the app's timeline. Noisy ones
+   * are the first to drop or replace.
    */
   const data = $derived(lab.data!);
   const voices = SOUNDS.flatMap((s) => (s.type === 'call' && s.files.length ? [{ id: s.id, files: s.files, origin: s.origin }] : []));
@@ -32,6 +34,7 @@
   let failed = $state(0);
   const total = voices.reduce((n, v) => n + v.files.length, 0);
   let noisyFirst = $state(false);
+  let onlySaid = $state(false);
 
   $effect(() => {
     let stop = false;
@@ -62,8 +65,21 @@
     return out;
   });
 
+  const recorded = recordings as Recordings;
+  const refs = Object.fromEntries(voices.map((v) => [v.id, refsOf(recorded[v.id])]));
+  const notesOn = (voice: string) => data.clipNotes[voice] ?? [];
+  const gone = $derived(Object.keys(data.clipNotes).flatMap((voice) => goneFrom(notesOn(voice), recorded[voice]).map((entry) => ({ voice, entry }))));
+  const said = $derived(Object.values(data.clipNotes).flat());
+  /** Notes being written, by clip: an emptied one stays open. */
+  let writing = $state<Record<string, boolean>>({});
+
+  function say(voice: string, clip: ClipRef, entry: ClipNote | undefined, part: { reported?: boolean; note?: string }) {
+    changeClipNote({ voice, clip, reported: entry?.reported, note: entry?.note, ...part });
+  }
+
   const rowsOf = (v: (typeof voices)[number]) => {
-    const rows = v.files.map((file, i) => ({ file, n: i + 1, start: v.origin?.starts[i], m: measured[file], reported: reports.get(`${v.id}/${i + 1}`) ?? 0 }));
+    const all = v.files.map((file, i) => ({ file, n: i + 1, ref: refs[v.id][i], entry: notesOn(v.id).find((e) => sameClip(e, refs[v.id][i])), start: v.origin?.starts[i], m: measured[file], reported: reports.get(`${v.id}/${i + 1}`) ?? 0 }));
+    const rows = onlySaid ? all.filter((r) => r.entry || writing[r.file]) : all;
     return noisyFirst ? [...rows].sort((a, b) => (a.m?.gap ?? Infinity) - (b.m?.gap ?? Infinity)) : rows;
   };
   const noisy = (m?: Measured) => m !== undefined && m.length >= SHORTEST_SECONDS && m.gap < NOISY_DB;
@@ -154,21 +170,38 @@
       </span>
     {/if}
     <label class="small"><input type="checkbox" bind:checked={noisyFirst} /> Noisiest first</label>
+    <label class="small"><input type="checkbox" bind:checked={onlySaid} /> Only reported or noted ({said.length})</label>
   </div>
   <p class="small soft">
-    {data.compositions.length ? `Reports are counted from the ${data.compositions.length === 1 ? 'composition' :`${data.compositions.length} compositions`} in input/compositions.` : 'Put compositions downloaded from the app in input/compositions to count their reports here.'}
+    Report marks a clip as something wrong; a note alone does not. Both are saved with the rest of your feedback.
+    {data.compositions.length ? `Reports in the app are counted from the ${data.compositions.length === 1 ? 'composition' :`${data.compositions.length} compositions`} in input/compositions.` : 'Put compositions downloaded from the app in input/compositions to count their reports here.'}
     To drop a clip, add its start in the source to that source's <code>exclude</code> list for <code>scripts/prepare_clips.py</code> and run it again.
   </p>
 </section>
 
-{#each voices as v (v.id)}
+{#if gone.length}
+  <section class="card">
+    <h3>On clips no longer in the app</h3>
+    <ul class="small">
+      {#each gone as { voice, entry } (`${entry.source}/${entry.start}/${entry.nth}/${entry.signature}`)}
+        <li>
+          {name(voice)}, {entry.signature ? `clip ${/(\d+)\.ogg$/.exec(entry.file)?.[1]} of an earlier arrangement` : `${entry.start} s into ${entry.source}`}:
+          {[entry.reported && 'reported', entry.note].filter(Boolean).join(', ')}
+          <button onclick={() => changeClipNote({ voice, clip: entry })}>Remove</button>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
+{#each voices.filter((v) => rowsOf(v).length) as v (v.id)}
   <section class="card">
     <h3>{name(v.id)}</h3>
     <p class="small soft">From {v.origin?.file ?? 'unknown'}</p>
     <div class="scroll">
       <table class="small">
         <thead>
-          <tr><th scope="col">Clip</th><th scope="col">Hear</th><th scope="col">Length</th><th scope="col">Call</th><th scope="col">Background</th><th scope="col">Above it</th><th scope="col">Starts in source</th><th scope="col">Reported</th></tr>
+          <tr><th scope="col">Clip</th><th scope="col">Hear</th><th scope="col">Length</th><th scope="col">Call</th><th scope="col">Background</th><th scope="col">Above it</th><th scope="col">Starts in source</th><th scope="col">Reported in the app</th><th scope="col">Yours</th></tr>
         </thead>
         <tbody>
           {#each rowsOf(v) as r (r.file)}
@@ -185,7 +218,30 @@
               </td>
               <td>{r.start === undefined ? '' : `${r.start} s`}</td>
               <td>{r.reported ? `${r.reported}×` : ''}</td>
+              <td class="verdict">
+                <button aria-pressed={Boolean(r.entry?.reported)} aria-label={`Report clip ${r.n} of ${name(v.id)}`} onclick={() => say(v.id, r.ref, r.entry, { reported: !r.entry?.reported })}>
+                  {r.entry?.reported ? 'Reported' : 'Report'}
+                </button>
+                {#if !r.entry?.note && !writing[r.file]}
+                  <button aria-label={`Add a note on clip ${r.n} of ${name(v.id)}`} onclick={() => (writing[r.file] = true)}>Note</button>
+                {/if}
+              </td>
             </tr>
+            {#if r.entry?.note || writing[r.file]}
+              <tr>
+                <td colspan="9" class="said">
+                  <textarea
+                    aria-label={`Note on clip ${r.n} of ${name(v.id)}`}
+                    value={r.entry?.note ?? ''}
+                    placeholder="What you heard: noise, another bird, cut too early…"
+                    {@attach (el) => { if (writing[r.file]) el.focus(); }}
+                    onfocus={() => (writing[r.file] = true)}
+                    onblur={() => (writing[r.file] = false)}
+                    oninput={(e) => say(v.id, r.ref, r.entry, { note: e.currentTarget.value })}
+                  ></textarea>
+                </td>
+              </tr>
+            {/if}
           {/each}
         </tbody>
       </table>
@@ -224,6 +280,10 @@
 
   td button {
     padding: 0;
+  }
+
+  .said textarea {
+    min-height: 3rem;
   }
 
   .candidate.keep {
