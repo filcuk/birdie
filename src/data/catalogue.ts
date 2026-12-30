@@ -135,6 +135,7 @@ export const GROUPS: Group[] = [
     ['call', 'Song'],
     ['call', 'Alarm call', 'chirp'],
   ]),
+  bird('Barn owl', 'Europe', [['call', 'Screech', 'call']]),
   bird('Woodpecker', 'Europe', [
     ['call', 'Drumming'],
     ['call', 'Call'],

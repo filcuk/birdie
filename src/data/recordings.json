@@ -214,6 +214,25 @@
       }
     ]
   },
+  "birds-barn-owl-call": {
+    "signature": "e9be09e59c7ce916",
+    "files": [
+      "sounds/birds-barn-owl-call/1.ogg",
+      "sounds/birds-barn-owl-call/2.ogg"
+    ],
+    "starts": [
+      0.59,
+      9.97
+    ],
+    "source": "Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg",
+    "credits": [
+      {
+        "author": "Victor C. Lewis, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
   "frogs-croak": {
     "signature": "4414d39c4dd81aa8",
     "files": [

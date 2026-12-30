@@ -128,6 +128,9 @@ const TIMING: Record<string, CallTiming> = {
   // Whole songs of about 8 s, pauses 1.1–5.1 s (freesound 734533). Its songs do not repeat in that recording;
   // the repeats Kroodsma (1980) found are in the North American winter wren, another species today.
   'birds-wren-song': song(16, [1.1, 5.1]),
+  // Screeches come one at a time, about every 38 to 50 s, and in courtship only a few seconds apart (Sound
+  // Approach, Common Barn Owl, books.soundapproach.co.uk/?p=4410); 9.4 s apart in its recording (BL W TYTO ALBA R1 C16).
+  'birds-barn-owl-call': { busiestGap: 10, quietestGap: 50, pitchSpread: BIRD_PITCH },
   // Only a fallback: every bird song needs figures of its own (a test checks).
   song: { busiestGap: 6, quietestGap: 90, pattern: 'bouts' },
   drumming: { busiestGap: 10, quietestGap: 120 },

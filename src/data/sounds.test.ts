@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { creditsByAuthor, creditsFor, MAKING, makingOf, makingsOf, SOUNDS, type CallSound, type Credit } from './sounds';
 import { GROUPS } from './catalogue';
+import material from './material.json';
+import { MODES } from './modes';
+import recordings from './recordings.json';
 
 const sound = (id: string, ...credits: Credit[]) => ({ id, type: 'call', files: ['x.ogg'], credits }) as unknown as CallSound;
 const credit = (author: string, source: string, licence = 'CC0 1.0'): Credit => ({ author, source, licence });
@@ -40,6 +43,7 @@ describe('voice IDs', () => {
       'birds-great-tit-song', 'birds-great-tit-chirp',
       'birds-chaffinch-song', 'birds-chaffinch-chirp',
       'birds-wren-song', 'birds-wren-chirp',
+      'birds-barn-owl-call',
       'birds-woodpecker-drumming', 'birds-woodpecker-call',
     ]);
     expect(birds.some((v) => v.name === 'Chirp')).toBe(false);
@@ -70,5 +74,21 @@ describe('how sounds are made', () => {
 describe('bird origins', () => {
   it('gives every bird a place, and nothing else one', () => {
     for (const g of GROUPS) expect(g.origin !== undefined, g.id).toBe(g.category === 'birds');
+  });
+
+  it('keeps the birds of each mode from one place', () => {
+    for (const mode of MODES) {
+      const origins = new Set(mode.groups.map((m) => GROUPS.find((g) => g.id === m.group)?.origin).filter(Boolean));
+      expect(origins.size, mode.id).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('recordings', () => {
+  it('are all CC0, CC BY or public domain', () => {
+    const allowed = /^(CC0 1\.0|CC BY [34]\.0|Public domain)$/;
+    const all = [...Object.values(recordings), ...Object.values(material)].flatMap((r) => (r as { credits: Credit[] }).credits);
+    expect(all.length).toBeGreaterThan(0);
+    for (const c of all) expect(c.licence, c.source).toMatch(allowed);
   });
 });
