@@ -808,7 +808,11 @@
     margin: 0.2rem 0;
     font-size: 0.9rem;
   }
+  /* Chips, side by side as far as they fit. */
   .reports ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -816,9 +820,11 @@
   .reports li {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.2rem 0;
-    font-size: 0.9rem;
+    gap: 0.4rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.5rem;
+    background: var(--surface-1);
+    font-size: 0.85rem;
   }
   .reports li .swatch {
     width: 0.6rem;
