@@ -341,5 +341,46 @@
         "note": "Too many pops, not enough cracking. The flame also feels more like gas, it feels we've toned the variance down in the wrong way. I don't hear the flames licking the wood."
       }
     }
+  },
+  "7": {
+    "note": "",
+    "sounds": {
+      "trees-creaking-wood": {
+        "rating": 3,
+        "note": "Again, there should be a continuous, low to mid-range whine on which the creaks ride. Right now it's mostly a collection of 'knocking' sounds"
+      }
+    }
+  },
+  "8": {
+    "note": "",
+    "sounds": {},
+    "pins": [
+      {
+        "id": "pmy9xtru2192",
+        "sound": "trees-creaking-wood",
+        "source": "7",
+        "at": 26.079456273056184,
+        "end": 31.981839927993757,
+        "note": "This part is much better than others. It is more continuous and has less individual 'clapping'/knocking"
+      }
+    ],
+    "answers": {
+      "r8-leaves-sizzle": {
+        "choice": "r5",
+        "note": "B is better by far, in fact, it's very good"
+      },
+      "r8-campfire-busy": {
+        "choice": "r6",
+        "note": "A is much better. Where it's lacking is depth: it sounds flat. The pops are not varied enough, there are no highs. There should also be a huge exploding pop rarely (say no more than 1 every few minutes)."
+      },
+      "r8-creak-throat": {
+        "choice": "r7",
+        "note": "B is better, but it still has issues. I think the creaks need to be carried on a continuous groan sound. Right now they sound like a sped up throat noise still."
+      },
+      "r8-trickle-film": {
+        "choice": "r2",
+        "note": "B is better, but for a trickle there should be little to no sloshing."
+      }
+    }
   }
 }

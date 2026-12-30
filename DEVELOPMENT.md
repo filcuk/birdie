@@ -18,6 +18,8 @@ npm install
 | `npm run preview` | Serve the build locally |
 | `npm run icons` | Regenerate `public/` icons from `design/icon.svg` |
 | `npm run docker:export` | Build the container image and save it as a `.tar` |
+| `npm run lab` | Sound lab at http://localhost:5320 (see Sound lab) |
+| `npm run lab:round -- <n>` | Render a lab round and keep the sounds that changed |
 
 `check`, `test` and `build` must pass before a change is done.
 
@@ -59,19 +61,56 @@ Edit `design/icon.svg`, check it in `design/icon-preview.html`, then run `npm ru
 
 To make a new voice playable, add its definition to `src/data/sounds.ts` with the same ID as in `src/data/catalogue.ts`.
 
+## Sound lab
+
+The lab is where the listener and agents work on the sounds together: rounds of changes to listen to and rate, analysis of any version beside real recordings, the agent's questions, and how whole modes and recorded clips hold up. `lab/NOTES.md` has the method and lessons for agents.
+
+### Starting it
+
+`npm run lab` serves it at http://localhost:5320, reachable from this computer only. It is a Svelte app on its own Vite server (`lab/vite.config.mjs`, with the local API in `lab/server.mjs`). The page picks up new rounds, scores, questions, audio and compositions by itself when they are written.
+
+Everything you enter (ratings, notes, finished marks, pinned notes, answers) is saved to `lab/feedback.json` as you go. Commit it with the round.
+
+To try it out without touching the real files, set `LAB_PORT`, `LAB_FEEDBACK` (another file to save to) or `LAB_COMPOSITIONS` (another folder of compositions).
+
+### Pages
+
+- **Rounds** (`#round/<n>`): what changed in the round, each changed sound with its player, scores and your feedback form, the agent's questions for the round, and the unchanged sounds below.
+- **All sounds** (`#sounds`): how many sounds are finished, open, waiting for you or retired. A grid of every sound by round shows your rating, finished marks, notes and new versions; hover for what was said and scored, click to open that version in the viewer. Charts show your average rating and the finished sounds over the rounds, and set your ratings against the judge's margin, closeness to real recordings, spectrum distance, spikes or the agent's own rating, with the correlation.
+- **A sound** (`#sound/<id>`): its ratings over the rounds (yours and the agent's) and the judge's scores of each version, with a panel for the round you point at, then its whole history.
+- **Questions** (`#questions`): the agent's questions, from `lab/questions.json`. Listen to each option at the same moment, matched in loudness and looped round the stretch asked about, then choose one, no difference or can't tell, and add a note. Blind questions letter the options in a fixed shuffled order and show which was which once you choose.
+- **Sessions** (`#sessions`): how a whole mode's calls fall in time. A mode is played out without sound by the app's own scheduler (`src/audio/scheduler.ts`, with gusts gating creaks as in the engine) for 10 to 60 minutes; the same run number gives the same result. Compositions downloaded from the app's timeline show the same way: put them in `input/compositions/` or open one from the page. Each has a timeline in five-minute strips with a row per voice, notes and reported clips; the share of time with a call sounding or overlapping and the longest silence; and per voice the calls a minute, gaps and bouts. Play the calls from any moment, each at its group's level and position, or click one to hear it alone. Beds and synthesised calls play only in the app.
+- **Clips** (`#clips`): every recorded clip with its length, how far the call stands above its background (flagged under 20 dB), its start in the source and how often it was reported in the compositions.
+- **Lessons** (`#notes`): `lab/NOTES.md`.
+
+### Viewer
+
+Every player links to the viewer: `#view/<sound>/<sources>`, for example `#view/water-running-trickle/7+6+stream~187293.wav`, optionally followed by a moment or stretch (`/12.5` or `/12.5-15`). It stacks up to four versions and real recordings from `input/reference/` on one time line, with a shared zoom, playhead and pointer line. Each lane has a waveform (amplitude, or decibels to show quiet noise) and a spectrogram (octaves or even frequencies).
+
+- Click to jump, drag to loop a stretch, Ctrl + scroll or pinch to zoom, Shift + scroll or the overview to move along.
+- Keys: Space plays and pauses, 1 to 4 switch between the sounds at the same moment (S goes back), + and − zoom, 0 shows the whole sound, Esc stops looping, the arrows move the playhead.
+- Switching crossfades in 15 ms, matched to the quietest sound's loudness (BS.1770, in LUFS) unless matching is off.
+- Listen to the lows (below 200 Hz, as in the critic's `lows`), mids or highs alone, at a quarter to twice the speed.
+- Pin a note to the playhead or to the loop of the sound you are listening to. It shows as a numbered mark on that waveform, in a list under the lanes that jumps back to it, and in the sound's history.
+
+Below the lanes:
+
+- **Over time:** each sound's loudness, floor (the bed under the events) and brightness on the same time line. Spikes are marked on the waveforms, with a button to jump to the next.
+- **Average spectrum** of each sound (whole, the stretch in view or the loop), with a table by octave band.
+- **Checks against real recordings:** the critic's eight checks for each sound (whole or the loop) beside the real recordings' range, and the judge's scores beside each version. One button measures every real recording of the kind, to see each as a dot, and to get ranges where the critic has none cached.
+- **Levels:** length, loudness, RMS and peak.
+
+The checks are measured in the browser (`lab/src/lib/critic.ts`) the way `scripts/critic.py` measures them; a test holds the port to the Python values and constants, so change both together. Spectrograms and measurements run in a worker (`lab/src/lib/analysis.worker.ts`).
+
+### Files
+
+- Written by agents: `lab/rounds.json` (rounds, what changed, the agent's own ratings), `lab/scores.json` (`scripts/judge_sounds.py`), `lab/critic.json` (`scripts/critic.py`), `lab/questions.json`, `lab/NOTES.md`.
+- Written by the lab: `lab/feedback.json`. Never edit it by hand.
+- On this computer only (gitignored): round audio in `input/rounds/<n>/`, real recordings in `input/reference/<kind>/`, compositions in `input/compositions/` (they name the browser).
+
 ## Synthesised sounds
 
-Work on these in rounds: change, render, score, listen. `lab/NOTES.md` has the method and lessons.
-
-`npm run lab` starts the sound lab at http://localhost:5320, on this computer only: every round with before and after, ratings and notes, and the history of each sound. Feedback is saved to `lab/feedback.json`. Commit it with the round. It is a Svelte app on its own Vite server (`lab/vite.config.mjs`); the page picks up new rounds, scores and audio by itself when agents write them. `LAB_PORT`, `LAB_FEEDBACK` (another file to save to) and `LAB_COMPOSITIONS` (another folder of compositions) are for trying it out without touching the real feedback.
-
-All sounds (`#sounds`) is the dashboard: how many sounds are finished, open, waiting for you or retired; a grid of every sound by round, coloured by your rating, with finished marks, notes and new versions (hover for what was said and scored, click to open that version in the viewer); your average rating and the finished sounds over the rounds; and your ratings set against the judge's margin, closeness to real recordings, spectrum distance, spikes or the agent's own rating, with the correlation. Each sound's page charts the same over the rounds: your ratings and the agent's, then the judge's scores of each version, with a panel saying what happened in the round you point at.
-
-In the viewer, pin a note to the moment at the playhead, or to the loop, of the sound you are listening to: it shows as a numbered mark on that waveform and in the list under the lanes, which jumps back to it, and in the sound's history. An address can open the viewer at a moment or a stretch: `#view/<sound>/<sources>/12.5` or `/12.5-15`. Questions (`#questions`, and at the top of their round) are the agent's: listen to each option at the same moment, matched in loudness and round the stretch asked about, then choose one, no difference or can't tell, and add a note. Blind questions letter the options in a steady shuffled order and show which was which once you choose. Agents write them to `lab/questions.json`.
-
-Sessions (`#sessions`) show how a whole mode's calls fall in time. A mode is played out without sound by the app's own scheduler (`src/audio/scheduler.ts`, with gusts gating creaks as in the engine), for 10 to 60 minutes; each run differs only by chance, and the same run number gives the same result. Compositions downloaded from the app show the same way: put them in `input/compositions/` (the lab watches it) or open one from the page. Each session has a timeline in five-minute strips with a row per voice, its notes and reported clips, the share of time with a call sounding or overlapping, the longest silence, and per voice the calls a minute, gaps and bouts. Play the calls from any moment, each at its group's level and place; beds and synthesised calls play only in the app. Clips (`#clips`) lists every recorded clip with its length, how far the call stands above its background (flagged under 20 dB), its start in the source and how often it was reported.
-
-Every player links to the viewer (`#view/<sound>/<sources>`, for example `#view/water-running-trickle/7+6+stream~187293.wav`). It stacks up to four versions and real recordings from `input/reference/` on one time line, with a shared zoom, playhead and pointer line. Each lane has a waveform (amplitude, or decibels to show quiet noise) and spectrogram (octaves or even frequencies). Click to jump, drag to loop a stretch, Ctrl + scroll or pinch to zoom, and use the overview to move along. Listen to the lows (below 200 Hz, as in the critic's `lows`), mids or highs alone, at a quarter to twice the speed. Keys 1 to 4 switch between the sounds at the same moment with a 15 ms crossfade, turned down to the quietest one's loudness (BS.1770, in LUFS) unless matching is off. Below the lanes are the average spectrum of each sound (whole, the stretch in view or the loop) with a table by octave band, and the levels: length, loudness, RMS and peak. Over time, it charts each sound's loudness, floor (the bed under the events) and brightness on the same time line; spikes are marked on the waveforms, with a button to jump to the next. Below, the critic's eight checks for each sound (the whole, or the loop) sit beside the real recordings' range, and the judge's scores beside each version; one button measures every real recording of the kind, to see each as a dot (and to get ranges where the critic has none cached). The checks are measured in the browser (`lab/src/lib/critic.ts`) the way `scripts/critic.py` measures them; a test holds the port to the Python values and constants, so change both together. Round cards link to before and now side by side. Spectrograms and measurements are worked out in a worker (`lab/src/lib/analysis.worker.ts`).
+Work on these in rounds: change, render, score, listen, in the sound lab. `lab/NOTES.md` has the method and lessons.
 
 Python setup, once (about 3 GB, plus the model on first use):
 
