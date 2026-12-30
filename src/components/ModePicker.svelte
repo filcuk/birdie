@@ -27,22 +27,7 @@
   /** An unsaved mix with something in it is selected. */
   const custom = $derived(player.isCustom && !blank);
 
-  /**
-   * A soft gradient of the categories a mix holds, each centred on its share, for the
-   * chip's background. Mixed into transparent, so the hover film still shows through.
-   */
-  function tint(groups: readonly { group: string }[]): string | undefined {
-    const cats = mixCategories(groups, 3);
-    if (!cats.length) return undefined;
-    let at = 0;
-    const stops = cats.map(({ category, share }) => {
-      const mid = (at + share / 2) * 100;
-      at += share;
-      return `color-mix(in srgb, var(--cat-${category}) var(--strength), transparent) ${mid.toFixed(0)}%`;
-    });
-    return `linear-gradient(in oklab to right, ${stops.length > 1 ? stops.join(', ') : `${stops[0]}, ${stops[0]}`})`;
-  }
-  const modeTints = new Map(MODES.map((m) => [m.id, tint(modeGroups(m))]));
+  const modeShares = new Map(MODES.map((m) => [m.id, mixCategories(modeGroups(m))]));
 
   const description = $derived.by(() => {
     if (player.mode) return MODES.find((m) => m.id === player.mode)?.description;
@@ -132,10 +117,10 @@
         role="radio"
         aria-checked={player.mode === m.id}
         class={{ active: player.mode === m.id }}
-        style:--mix-tint={modeTints.get(m.id)}
         onclick={() => player.applyMode(m.id)}
       >
-        {m.name}
+        <span class="title"><span class="label">{m.name}</span></span>
+        {@render shares(modeShares.get(m.id) ?? [])}
       </button>
     {/each}
     {#each player.savedMixes as m (m.id)}
@@ -144,12 +129,14 @@
         role="radio"
         aria-checked={selected}
         class={{ active: selected }}
-        style:--mix-tint={tint(m.groups)}
         title={selected ? `Rename or delete “${m.name}”` : m.name}
         onclick={() => (selected ? open('edit') : player.applySaved(m.id))}
       >
-        <span class="label">{m.name}</span>
-        {#if selected}<span class="pen" aria-hidden="true">✎</span><span class="visually-hidden">, edit</span>{/if}
+        <span class="title">
+          <span class="label">{m.name}</span>
+          {#if selected}<span class="pen" aria-hidden="true">✎</span><span class="visually-hidden">, edit</span>{/if}
+        </span>
+        {@render shares(mixCategories(selected ? player.groups : m.groups))}
       </button>
     {/each}
     {#if custom || player.custom}
@@ -157,12 +144,14 @@
         role="radio"
         aria-checked={custom}
         class={{ active: custom }}
-        style:--mix-tint={tint(custom ? player.groups : (player.custom?.groups ?? []))}
         title={custom ? 'Save this mix' : undefined}
         onclick={() => (custom ? open('save') : player.restoreCustom())}
       >
-        <span class="label">Custom</span>
-        {#if custom}<span class="pen" aria-hidden="true">✎</span><span class="visually-hidden">, save</span>{/if}
+        <span class="title">
+          <span class="label">Custom</span>
+          {#if custom}<span class="pen" aria-hidden="true">✎</span><span class="visually-hidden">, save</span>{/if}
+        </span>
+        {@render shares(mixCategories(custom ? player.groups : (player.custom?.groups ?? [])))}
       </button>
     {/if}
     <button
@@ -177,6 +166,18 @@
   </div>
   <p>{description}</p>
 </section>
+
+<!-- What the mix is made of, like the language bar of a code repository: a segment per
+     category, as wide as its share. Seen, not read: the chip's name says which mix it is. -->
+{#snippet shares(list: { category: string; share: number }[])}
+  {#if list.length}
+    <span class="shares" aria-hidden="true">
+      {#each list as { category, share } (category)}
+        <span style:flex-grow={share} style:background="var(--cat-{category})"></span>
+      {/each}
+    </span>
+  {/if}
+{/snippet}
 
 <dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (editing = null)} aria-labelledby="mix-dialog-title">
   {#if editing}
@@ -249,8 +250,10 @@
     /* Keeps the hidden text for screen readers inside the row, or it widens the page. */
     position: relative;
     display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 0.25rem;
     min-height: 2.75rem;
     max-width: 14rem;
     padding: 0 1.1rem;
@@ -261,6 +264,13 @@
     font-size: 1rem;
     white-space: nowrap;
   }
+  .title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
   .label {
     min-width: 0;
     overflow: hidden;
@@ -270,23 +280,20 @@
     flex: none;
     font-size: 0.95rem;
   }
-  /* Tinted with the categories in the mix (--mix-tint), on a layer under the text. */
-  .chips button {
-    --strength: 20%;
-    isolation: isolate;
+  /* A thin bar under the name, its segments parted by a hairline gap. */
+  .shares {
+    display: flex;
+    gap: 2px;
+    height: 4px;
+    border-radius: 2px;
+    overflow: hidden;
   }
-  .chips button::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--mix-tint, none);
-    pointer-events: none;
+  .shares span {
+    flex-basis: 0;
+    min-width: 3px;
   }
-  /* Chosen: the same colours, stronger, ringed in the accent. */
+  /* Chosen: ringed in the accent. */
   .chips button.active {
-    --strength: 32%;
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
     font-weight: 600;

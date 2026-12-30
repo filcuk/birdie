@@ -275,14 +275,20 @@ export function sortGroups(groups: GroupState[]): GroupState[] {
 
 /**
  * The categories a mix holds, in the order Add a sound lists them, each with its share of
- * the groups. Only the `limit` largest are kept (ties to the earlier one), so a mix of
- * everything does not turn into a rainbow.
+ * the mix: groups weighted by their volume, so louder insects mean more insect. A mix whose
+ * volumes are all at zero counts each group once. Only the `limit` largest are kept (ties to
+ * the earlier one).
  */
-export function mixCategories(groups: readonly { group: string }[], limit = 4): { category: string; share: number }[] {
+export function mixCategories(
+  groups: readonly { group: string; level?: number }[],
+  limit = Infinity,
+): { category: string; share: number }[] {
   const counts = new Map<string, number>();
+  const silent = groups.every((g) => (g.level ?? 1) <= 0);
   for (const g of groups) {
     const category = GROUPS_BY_ID.get(g.group)?.category;
-    if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
+    const weight = silent ? 1 : Math.max(0, g.level ?? 1);
+    if (category && weight > 0) counts.set(category, (counts.get(category) ?? 0) + weight);
   }
   const order = CATEGORIES.map((c) => c.id).filter((id) => counts.has(id));
   const kept = [...order].sort((a, b) => counts.get(b)! - counts.get(a)!).slice(0, limit);

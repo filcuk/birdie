@@ -204,6 +204,19 @@ describe('mix categories', () => {
     expect(mixCategories(groups, 2).map((c) => c.category)).toEqual(['wind', 'birds']);
     expect(mixCategories([])).toEqual([]);
   });
+
+  it('weighs groups by their volume', () => {
+    const groups = [
+      { group: 'wind', level: 20 },
+      { group: 'insects', level: 60 },
+      { group: 'birds-robin', level: 0 },
+    ];
+    expect(mixCategories(groups)).toEqual([
+      { category: 'wind', share: 0.25 },
+      { category: 'insects', share: 0.75 },
+    ]);
+    expect(mixCategories([{ group: 'wind', level: 0 }])).toEqual([{ category: 'wind', share: 1 }]);
+  });
 });
 
 describe('sorting', () => {
