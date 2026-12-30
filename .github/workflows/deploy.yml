@@ -1,7 +1,9 @@
 name: Deploy
 
-# Runs only when started by hand: Actions → Deploy → Run workflow.
+# Runs when a version tag (v0.2.0) is pushed, or by hand: Actions → Deploy → Run workflow.
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:

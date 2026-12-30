@@ -157,13 +157,27 @@ Run the `python` commands below with `input/venv/Scripts/python.exe`.
 
 ## Deployment
 
-`.github/workflows/deploy.yml` builds, checks, tests and publishes `dist/` to GitHub Pages. It runs only when started by hand (Actions → Deploy → Run workflow).
+The app is published on GitHub Pages at https://filcuk.github.io/birdie/. `.github/workflows/deploy.yml` checks, tests, builds and publishes `dist/` when a version tag is pushed.
 
-One-time setup: in the repository settings, under Pages, set the source to **GitHub Actions**.
+One-time setup, in the repository settings:
+
+1. Under Pages, set the source to **GitHub Actions**.
+2. Under Environments → `github-pages` → Deployment branches and tags, add a tag rule `v*`. Without it only the default branch may deploy, and runs started by a tag are rejected.
+
+To release, on an up-to-date `main` with nothing uncommitted (use `patch` or `major` instead of `minor` as needed):
+
+```sh
+npm version minor -m "chore(release): v%s"
+git push --follow-tags origin main
+```
+
+`npm version` raises the version in `package.json`, commits it and tags the commit. To publish `main` again without a new version, start the workflow by hand: Actions → Deploy → Run workflow.
 
 The build uses relative paths (`base: './'`), so it also works from any other static host: upload the contents of `dist/`. The host must serve HTTPS for install and offline.
 
 ### Docker
+
+The container image is the alternative to GitHub Pages, for hosting the app yourself.
 
 `npm run docker:export` builds `ghcr.io/filcuk/birdie` from the working tree and saves it to a file. The image is tagged `latest` and with the latest git tag, for example `v0.1.0` in `birdie-v0.1.0.tar`. Without a git tag it is only `latest`, in `birdie-latest.tar`.
 

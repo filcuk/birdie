@@ -97,5 +97,5 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `lab/NOTES.md`: method, lessons and next steps for agents
 - `scripts/docker-export.mjs`: builds the container image and saves it as a `.tar`
 - `Dockerfile`, `docker-compose.yml`, `docker/nginx.conf`: container image, how to run it, and its nginx config
-- `.github/workflows/deploy.yml`: manual GitHub Pages deploy
+- `.github/workflows/deploy.yml`: GitHub Pages deploy, on version tags or by hand
 - `TODO.md`: ideas after v1
