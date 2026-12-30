@@ -18,6 +18,11 @@ export interface Place {
   row: number;
 }
 
+/** How many columns at least `min` pixels wide, `gap` apart, fit in `width`; at least one. */
+export function columnsFor(width: number, min: number, gap: number): number {
+  return Math.max(1, Math.floor((width + gap) / (min + gap)));
+}
+
 /** How much taller a column may get to keep a category together, as a share of an average card. */
 const SPLIT_COST = 0.5;
 

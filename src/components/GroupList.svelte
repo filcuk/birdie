@@ -14,11 +14,15 @@
   import type { GroupState } from '../state/mix';
   import { player } from '../state/player.svelte';
   import GroupCard, { rowSpan } from './GroupCard.svelte';
-  import { packColumns, type Place } from './columns';
+  import { columnsFor, packColumns, type Place } from './columns';
   import FollowWires from './FollowWires.svelte';
 
   /** Opens the list of sounds to add. */
   const { onadd }: { onadd: () => void } = $props();
+
+  /** Narrowest a card column gets, and the gap between columns, in rem (as in the CSS). */
+  const COLUMN_REM = 19.5;
+  const GAP_REM = 0.5;
 
   /** Distance from the screen edge where dragging scrolls the page, and pixels per frame. */
   const EDGE = 110;
@@ -65,12 +69,19 @@
   });
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  /** Columns the grid has room for; the CSS decides, and the cards are placed in them. */
+  /**
+   * Columns the list has room for, from its width: cards at least COLUMN_REM wide, GAP_REM apart.
+   * Not read from the grid's tracks, as cards placed in a column the grid no longer has keep
+   * it alive as an implicit track, so the count would never go down.
+   */
   let columns = $state(1);
   $effect(() => {
     const el = list;
     if (!el) return;
-    const measure = () => (columns = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length || 1);
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      columns = columnsFor(el.clientWidth, COLUMN_REM * rem, GAP_REM * rem);
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     measure();
@@ -205,7 +216,7 @@
 </div>
 
 {#if managing && canManage}
-  <ul class={['groups', 'cards', { dragging: drag }]} bind:this={list}>
+  <ul class={['groups', 'cards', { dragging: drag }]} style:--columns={columns} bind:this={list}>
     {#each shown as group, i (group.id)}
       <li
         class={['tile', { held: drag?.id === group.id, fixed: !canDrag }]}
@@ -237,7 +248,7 @@
     {/each}
   </ul>
 {:else}
-  <ul class="groups cards" bind:this={list}>
+  <ul class="groups cards" style:--columns={columns} bind:this={list}>
     {#each player.groups as group (group.id)}
       <GroupCard {group} column={places.get(group.id)?.column} row={area(places.get(group.id), group.id)} bind:height={heights[group.id]} />
     {/each}
@@ -318,11 +329,12 @@
     /* Tiles are placed against it while dragging. */
     position: relative;
   }
-  /* As many columns as fit. Rows are tiny and each card spans as many as it is tall
-     (see GroupCard); `packColumns` puts each card in a column and on a row, reading down
-     each column so neighbours in the list stay together. */
+  /* As many columns as fit (--columns, worked out from the width in the script). Rows are
+     tiny and each card spans as many as it is tall (see GroupCard); `packColumns` puts each
+     card in a column and on a row, reading down each column so neighbours in the list stay
+     together. */
   .cards {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+    grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
     grid-auto-rows: 4px;
     gap: 0 0.5rem;
   }

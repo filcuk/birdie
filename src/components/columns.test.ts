@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packColumns, type Stack } from './columns';
+import { columnsFor, packColumns, type Stack } from './columns';
 
 const card = (category: string, span = 20): Stack => ({ span, category });
 
@@ -36,5 +36,15 @@ describe('packColumns', () => {
   it('uses no more columns than there are cards', () => {
     expect(packColumns([card('a')], 3)).toEqual([{ column: 1, row: 1 }]);
     expect(packColumns([], 3)).toEqual([]);
+  });
+});
+
+describe('columnsFor', () => {
+  it('fits as many columns as the width allows, at least one', () => {
+    expect(columnsFor(320, 312, 8)).toBe(1);
+    expect(columnsFor(632, 312, 8)).toBe(2);
+    expect(columnsFor(631, 312, 8)).toBe(1);
+    expect(columnsFor(1100, 312, 8)).toBe(3);
+    expect(columnsFor(0, 312, 8)).toBe(1);
   });
 });
