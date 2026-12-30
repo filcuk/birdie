@@ -40,6 +40,7 @@ Checks to run on a real device before a release:
 - Drag the playhead back by its handle with a finger: it plays from there, and goes live again where it left off.
 - Load a downloaded timeline, play it and lock the screen shortly before its end: it goes live without a gap.
 - Playback recovers after a phone call or another app takes audio.
+- Pause, scroll to the bottom, press a sound on the timeline, then Done: the playback panel stays.
 - Left/right placement is audible on headphones.
 - In airplane mode the installed app starts and plays.
 

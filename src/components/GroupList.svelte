@@ -24,7 +24,7 @@
   const COLUMN_REM = 19.5;
   const GAP_REM = 0.5;
 
-  /** Distance from the screen edge where dragging scrolls the page, and pixels per frame. */
+  /** Distance from the page's top or bottom edge where dragging scrolls the page, and pixels per frame. */
   const EDGE = 110;
   const SCROLL_SPEED = 7;
 
@@ -167,9 +167,12 @@
 
   function autoScroll() {
     if (!drag) return;
-    const direction = drag.clientY < EDGE ? -1 : drag.clientY > innerHeight - EDGE ? 1 : 0;
+    // The page scrolls in its own element, above the playback panel (App).
+    const page = list?.closest('.page');
+    const box = page?.getBoundingClientRect();
+    const direction = !box ? 0 : drag.clientY < box.top + EDGE ? -1 : drag.clientY > box.bottom - EDGE ? 1 : 0;
     if (direction) {
-      scrollBy(0, direction * SCROLL_SPEED);
+      page?.scrollBy(0, direction * SCROLL_SPEED);
       update();
     }
     requestAnimationFrame(autoScroll);

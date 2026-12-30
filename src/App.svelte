@@ -16,8 +16,8 @@
 
   let picking = $state(false);
   let showCredits = $state(false);
-  /** Height of the playback panel, kept clear at the foot of the page. */
-  let panelHeight = $state(0);
+  /** Width of the page without its scrollbar, so the playback panel lines up with it. */
+  let pageWidth = $state(0);
 
   /** What is playing alone, naming whole categories rather than each of their voices. */
   const soloNames = $derived.by(() => {
@@ -37,60 +37,65 @@
   });
 </script>
 
-<main style:padding-bottom="calc({panelHeight}px + 1.5rem)">
-  <header>
-    <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
-    <button class="credits" onclick={() => (showCredits = true)}>Credits</button>
-  </header>
+<!-- Focused at the start, so Page Down, Space and the arrow keys scroll it as they would the document. -->
+<div class="page" tabindex="-1" bind:clientWidth={pageWidth} {@attach (page) => page.focus({ preventScroll: true })}>
+  <main>
+    <header>
+      <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
+      <button class="credits" onclick={() => (showCredits = true)}>Credits</button>
+    </header>
 
-  <ModePicker />
+    <ModePicker />
 
-  <!-- Fixed to the foot of the screen, within thumb reach. It grows upwards, so
-       nothing on the page moves under the finger while voices are picked. -->
-  <section class="playback" aria-label="Playback" bind:offsetHeight={panelHeight}>
-    <div class="panel">
-      {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
-      {#if player.notice}<p class="note" role="status">{player.notice}</p>{/if}
-      {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
-      {#if player.solo.length}
-        <div class="solo" role="status">
-          <span class="solo-names">
-            Only {soloNames}
-          </span>
-          <button onclick={() => player.clearSolo()}>Play all</button>
-        </div>
-      {/if}
-      <div class="controls">
-        <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
-          {#if player.playing}<Pause fill="currentColor" />{:else}<Play fill="currentColor" />{/if}
-          <span>{player.toggleLabel}</span>
-        </button>
-        <LevelSlider
-          value={player.master}
-          label="Volume"
-          muted={player.muted}
-          bars={2}
-          zones
-          read={() => player.engine.peaks()}
-          onchange={(value) => player.setMaster(value)}
-        />
-        <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
-        <PopOut />
+    <Visualiser />
+
+    <section class="mix">
+      <GroupList onadd={() => (picking = true)} />
+    </section>
+
+    <Timeline />
+
+    <VoicePicker bind:open={picking} />
+    <Credits bind:open={showCredits} />
+  </main>
+</div>
+
+<!-- At the foot of the screen, within thumb reach. It grows upwards, so nothing on the
+     page moves under the finger while voices are picked. A row below the scrolling page
+     rather than fixed over it: Firefox on Android can lose a fixed panel when the page
+     gets shorter while scrolled to its end (bugzilla.mozilla.org/show_bug.cgi?id=1673454). -->
+<section class="playback" aria-label="Playback" style:--page="{pageWidth}px">
+  <div class="panel">
+    {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
+    {#if player.notice}<p class="note" role="status">{player.notice}</p>{/if}
+    {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
+    {#if player.solo.length}
+      <div class="solo" role="status">
+        <span class="solo-names">
+          Only {soloNames}
+        </span>
+        <button onclick={() => player.clearSolo()}>Play all</button>
       </div>
+    {/if}
+    <div class="controls">
+      <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
+        {#if player.playing}<Pause fill="currentColor" />{:else}<Play fill="currentColor" />{/if}
+        <span>{player.toggleLabel}</span>
+      </button>
+      <LevelSlider
+        value={player.master}
+        label="Volume"
+        muted={player.muted}
+        bars={2}
+        zones
+        read={() => player.engine.peaks()}
+        onchange={(value) => player.setMaster(value)}
+      />
+      <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
+      <PopOut />
     </div>
-  </section>
-
-  <Visualiser />
-
-  <section class="mix">
-    <GroupList onadd={() => (picking = true)} />
-  </section>
-
-  <Timeline />
-
-  <VoicePicker bind:open={picking} />
-  <Credits bind:open={showCredits} />
-</main>
+  </div>
+</section>
 
 <style>
   :global(:root) {
@@ -137,9 +142,20 @@
       --cat-human: #e24d8b;
     }
   }
-  /* Keeps whatever is scrolled to clear of the playback panel. */
-  :global(html) {
-    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  /* The screen: the page, which scrolls, and the playback panel below it. */
+  :global(#app) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .page {
+    /* Holds what is placed absolutely in it, so that scrolls along. */
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    outline: none;
   }
   :global(body) {
     margin: 0;
@@ -211,7 +227,7 @@
   main {
     max-width: 36rem;
     margin: 0 auto;
-    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 3rem;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -243,8 +259,10 @@
     display: block;
   }
   .playback {
-    position: fixed;
-    inset: auto 0 0;
+    position: relative;
+    flex: none;
+    /* The width of the page's scrollbar, if it takes any. */
+    padding-right: calc(100% - var(--page));
     /* Above the cards, the chart's readout and a card being dragged. */
     z-index: 3;
     background: var(--surface-1);
