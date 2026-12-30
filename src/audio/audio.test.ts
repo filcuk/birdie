@@ -339,7 +339,8 @@ describe('birds that sing like their species', () => {
       expect(s.timing.pitchSpread, s.id).toBe(0.015);
       const q = new CallQueue(Math.max(1, s.files.length), s.timing, seededRng(25), undefined, s.files.map(() => 2));
       q.reset(100, 0);
-      for (const c of run(q, 3600)) expect(Math.abs(c.rate - 1), s.id).toBeLessThan(0.015 * 1.1 + 1e-6);
+      // The bird's own pitch times the change between songs (a tenth of it).
+      for (const c of run(q, 3600)) expect(Math.abs(c.rate - 1), s.id).toBeLessThan(1.015 * 1.0015 - 1 + 1e-9);
     }
   });
 

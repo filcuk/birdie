@@ -131,6 +131,37 @@ const TIMING: Record<string, CallTiming> = {
   // Screeches come one at a time, about every 38 to 50 s, and in courtship only a few seconds apart (Sound
   // Approach, Common Barn Owl, books.soundapproach.co.uk/?p=4410); 9.4 s apart in its recording (BL W TYTO ALBA R1 C16).
   'birds-barn-owl-call': { busiestGap: 10, quietestGap: 50, pitchSpread: BIRD_PITCH },
+  // Measured the same way in the recordings kept as candidates (sources in scripts/prepare_clips.py), median
+  // song and pause in brackets.
+  // Phrases 0.9–1.9 s (1.2), pauses 0.8–1.7 s (1.4) (BL W1CDR0000636 BD11).
+  'birds-mistle-thrush-song': song(4, [0.8, 1.7]),
+  // Phrases 0.6–2.1 s (1.0), pauses 0.6–5.5 s (1.6) (freesound 117103); each phrase is repeated within itself.
+  'birds-song-thrush-song': song(4, [0.6, 5.5]),
+  // Songs 0.8–1.7 s (1.0), pauses 4.5–8.4 s (7.2) (BL W1CDR0000253 BD17).
+  'birds-black-redstart-song': song(12, [4.5, 8.4]),
+  // Songs 2.7–3.2 s (2.9), pauses 3.3–4.3 s (3.9) (freesound 681378).
+  'birds-chiffchaff-song': song(10, [3.3, 4.3]),
+  // Songs 2.6–7.5 s (5.0), pauses 0.3–4.4 s (1.7) (freesound 580680).
+  'birds-marsh-warbler-song': song(10, [0.3, 4.4]),
+  // Songs 1.0–2.7 s (2.5), pauses 2.9–11.5 s (6.6) (freesound 725328). A chaffinch repeats one song type
+  // before changing; its five clips are all one type (spectra correlate at 0.83–0.92, against about 0.27 between
+  // the great tit's types), so changing clips is the same song sung again.
+  'birds-chaffinch-song': song(14, [2.9, 11.5]),
+  // 'Goo-ko' every 1 to 1.5 s in groups of 10 to 20 (Wikipedia); clips of one or two calls, 0.8–1.8 s (1.1), with
+  // 0.4–2.4 s (0.9) between them (freesound 72699).
+  'birds-cuckoo-call': song(3, [0.4, 2.4]),
+  // Calls 0.5–0.9 s (0.6), 0.7–3.9 s (1.5) apart (BL W PYRRHOCORAX PYRRHOCORAX R1 C17).
+  'birds-chough-call': song(3, [0.7, 3.9]),
+  // Calls 1.3–4.9 s (2.5), 4.8–16.7 s (13.1) apart (freesound 565300).
+  'birds-curlew-call': song(23, [4.8, 16.7]),
+  // Hoots and calls 0.5–1.7 s (0.8), 1.0–13.6 s (1.7) apart, several owls answering (freesound 116663).
+  'birds-tawny-owl-call': song(4, [1, 13.6]),
+  // Songs 2.3–5.4 s (4.3), pauses 0.6–4.0 s (2.1) (BL 022A-WA03044X0023-0007M0).
+  'birds-white-browed-robin-chat-song': song(10, [0.6, 4]),
+  // Calls 0.9–1.0 s, 1.6–2.7 s (1.7) apart (BL 022A-WA03044X0017-0013M0).
+  'birds-red-chested-cuckoo-call': song(4, [1.6, 2.7]),
+  // Duets 0.9–1.1 s (1.0), 2.2–10.1 s (3.9) apart (BL 022A-WA03044X0020-0017M0).
+  'birds-black-headed-gonolek-song': song(7, [2.2, 10.1]),
   // Only a fallback: every bird song needs figures of its own (a test checks).
   song: { busiestGap: 6, quietestGap: 90, pattern: 'bouts' },
   drumming: { busiestGap: 10, quietestGap: 120 },

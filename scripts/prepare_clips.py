@@ -95,6 +95,19 @@ class Source:
     cuts: list[tuple[float, float]] = field(default_factory=list)
     fade_in: float = 0.015
     fade_out: float = 0.06
+    # Clip numbers the listener kept as a candidate (cut as with the defaults above), in place of all of them.
+    keep: list[int] = field(default_factory=list)
+    # Ship the noise-reduced clips (`denoise`), as the listener chose them on the Clips page.
+    clean: bool = False
+
+
+BL = "CC BY 4.0"
+COMMONS = "https://commons.wikimedia.org/wiki/File:"
+
+
+def bl(voice: str, file: str, mode: str, recordist: str, **more) -> Source:
+    """A British Library recording on Wikimedia Commons (CC BY 4.0, permission ticket 2016091410010407)."""
+    return Source(voice, file, mode, f"{recordist}, British Library", COMMONS + file, BL, **more)
 
 
 SOURCES = [
@@ -124,6 +137,47 @@ SOURCES = [
     Source("birds-barn-owl-call", "Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg", "song",
            "Victor C. Lewis, British Library",
            "https://commons.wikimedia.org/wiki/File:Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg", "CC BY 4.0"),
+    # Kept by the listener as candidates (lab/feedback.json, `candidates`), with the clip numbers they kept.
+    # Where two recordings of a species passed, the one with more clips kept is here; the other is bookmarked
+    # in TODO.md. Recording details are on the Clips page and in DESIGN.md.
+    bl("birds-mistle-thrush-song", "Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg", "song",
+       "Richard Ranft", clean=True),
+    # 6 and 7 have another bird over them.
+    bl("birds-black-redstart-song", "Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg", "song",
+       "Julian Burcher", keep=[1, 2, 3, 4, 5, 8], clean=True),
+    bl("birds-chough-call", "Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg", "call",
+       "Victor C. Lewis", clean=True),
+    Source("birds-chiffchaff-song", "681378__naturenotesuk__common-chiffchaff-singing-in-the-rain.wav", "song",
+           "naturenotesuk", "https://freesound.org/people/naturenotesuk/sounds/681378/", "CC BY 4.0",
+           keep=[2, 3, 4, 5, 6], clean=True),
+    # The others have other birds behind them.
+    Source("birds-cuckoo-call", "72699__benboncan__cuckoo.wav", "low-song",
+           "Benboncan", "https://freesound.org/people/Benboncan/sounds/72699/", "CC BY 4.0",
+           keep=[1, 3, 6, 7], clean=True),
+    # Clip 4 is loudest at 175 Hz as recorded (ship engines); cleaned, at 1.6 kHz, with the others (1.75–2.5 kHz).
+    Source("birds-curlew-call", "565300__klankbeeld__curlew-river-scheldenl-751am-210303_0264.wav", "song",
+           "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/565300/", "CC BY 4.0",
+           max_len=7, keep=[1, 2, 4, 5], clean=True),
+    Source("birds-marsh-warbler-song", "580680__klankbeeld__march-warbler-denoise-1149am-210702_0300.wav", "song",
+           "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/580680/", "CC BY 4.0",
+           max_len=9, clean=True),
+    Source("birds-song-thrush-song", "117103__inchadney__song-thrush.wav", "song",
+           "inchadney", "https://freesound.org/people/inchadney/sounds/117103/", "CC BY 4.0",
+           max_len=5.5, clean=True),
+    Source("birds-tawny-owl-call", "116663__benboncan__a-parliament-of-tawny-owls.wav", "low-song",
+           "Benboncan", "https://freesound.org/people/Benboncan/sounds/116663/", "CC BY 4.0", clean=True),
+    # 6 to 8 are the recordist talking.
+    Source("birds-chaffinch-song", "725328__sachajulien__common-chaffinch-fringilla-coelebs-song.wav", "song",
+           "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/725328/",
+           keep=[1, 2, 3, 4, 5], clean=True),
+    # East Africa. Clip 1 rejected; the others kept as recorded.
+    bl("birds-white-browed-robin-chat-song", "White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg",
+       "song", "A.R. Gregory", max_len=6.5, keep=[2, 3, 4, 5, 6]),
+    bl("birds-red-chested-cuckoo-call", "Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg",
+       "song", "A.R. Gregory", clean=True),
+    # A pair's duet, as the species sings.
+    bl("birds-black-headed-gonolek-song", "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg",
+       "song", "A.R. Gregory", clean=True),
     Source("frogs-croak", "532235__shaunhillyard__frog-croaking-uk-common-frog.wav", "frog-croak",
            "shaunhillyard", "https://freesound.org/people/shaunhillyard/sounds/532235/"),
     Source("frogs-chirp", "15689__reinsamba__tree-frog.wav", "tree-frog",
@@ -342,40 +396,25 @@ class Candidate:
     exclude: list[float] = field(default_factory=list)
 
 
-BL = "CC BY 4.0"
-COMMONS = "https://commons.wikimedia.org/wiki/File:"
 # British Library wildlife recordings on Wikimedia Commons, CC BY 4.0 with a permission ticket
 # (2016091410010407), except where `doubts` says otherwise. Most of the library's European birds there are
 # CC BY-SA 4.0, which the recordings policy does not allow.
 CANDIDATES = [
-    Candidate("birds-mistle-thrush-song", "Mistle thrush", "Europe", "Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg", "song",
-              "Richard Ranft", COMMONS + "Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg", BL, "West Sussex, England, 14 February 1993", "W1CDR0000636 BD11", listen="Loud, far-carrying fluted whistles, 'chewee-trewuu … trureetruuruu', repeated three to six times; slower and less varied than its relatives. Its call is a dry 'krrrr' like a football rattle (Wikipedia)."),
-    Candidate("birds-black-redstart-song", "Black redstart", "Europe", "Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg", "song",
-              "Julian Burcher", COMMONS + "Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg", BL, "London, England, 21 June 1996", "W1CDR0000253 BD17", listen="A rattling song and a 'tick' call (Wikipedia; it says no more)."),
     Candidate("birds-turtle-dove-call", "Turtle dove", "Europe", "European_Turtle_Dove_(Streptopelia_turtur)_(W_STREPTOPELIA_TURTUR_R2_C3).ogg", "low-song",
               "Rex Ashby", COMMONS + "European_Turtle_Dove_(Streptopelia_turtur)_(W_STREPTOPELIA_TURTUR_R2_C3).ogg", BL, "Hampshire, England, 13 March 1987", "W STREPTOPELIA TURTUR R2 C3", listen="A deep, vibrating, purring 'turrr, turrr' (Wikipedia).",
               doubts="Recorded in March, before turtle doves usually return from Africa (late April)."),
     Candidate("birds-oystercatcher-call", "Oystercatcher", "Europe", "Eurasian_Oystercatcher_(Haematopus_ostralegus)_(W_HAEMATOPUS_OSTRALEGUS_R4_C7).ogg", "call",
               "William Sinclair", COMMONS + "Eurasian_Oystercatcher_(Haematopus_ostralegus)_(W_HAEMATOPUS_OSTRALEGUS_R4_C7).ogg", BL, "Loch Fleet, Scotland, 4 June 1991", "W HAEMATOPUS OSTRALEGUS R4 C7", listen="A distinctive loud piping (Wikipedia)."),
-    Candidate("birds-chough-call", "Chough", "Europe", "Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg", "call",
-              "Victor C. Lewis", COMMONS + "Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg", BL, "Cardiganshire, Wales, 20 May 1978", "W PYRRHOCORAX PYRRHOCORAX R1 C17", listen="A loud, ringing 'chee-ow', clearer and louder than a jackdaw's (Wikipedia)."),
-    Candidate("birds-white-browed-robin-chat-song", "White-browed robin-chat", "East Africa", "White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg", "song",
-              "A.R. Gregory", COMMONS + "White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg", BL, "Chepareria, Kenya, 30 April 1974", "022A-WA03044X0023-0007M0", listen="Melodious; starts quiet and grows louder, phrases like 'pip-pip-uree' or 'tirrootirree' repeated more than ten times; pairs may duet. Alarm 'takata-kata-kata' (Wikipedia).", max_len=6.5),
     Candidate("birds-common-bulbul-song", "Common bulbul", "East Africa", "Dark-capped_Bulbul_(Pycnonotus_tricolor_layardi)_(022A-WA03044X0003-0013M0).oga", "song",
               "A.R. Gregory", COMMONS + "Dark-capped_Bulbul_(Pycnonotus_tricolor_layardi)_(022A-WA03044X0003-0013M0).oga", BL, "35 km north of Mombasa, Kenya, 1968", "022A-WA03044X0003-0013M0", listen="A loud 'doctor-quick doctor-quick be-quick be-quick' (Wikipedia).",
               doubts="The British Library calls it Garden Bulbul (Pycnonotus barbatus); Commons renamed it Dark-capped Bulbul, P. tricolor layardi, "
                      "a southern African form. Near Mombasa it is P. barbatus, so the original name is kept. Its page has no permission ticket."),
     Candidate("birds-black-cuckoo-call", "Black cuckoo", "East Africa", "Black_Cuckoo_(Cuculus_clamosus)_(022A-WA03044X0014-0013M0).ogg", "low-song",
               "A.R. Gregory", COMMONS + "Black_Cuckoo_(Cuculus_clamosus)_(022A-WA03044X0014-0013M0).ogg", BL, "Mtembur area, Kenya, 3 May 1971", "022A-WA03044X0014-0013M0", listen="Wikipedia gives no description of its voice: judge by ear against other recordings of the species."),
-    Candidate("birds-red-chested-cuckoo-call", "Red-chested cuckoo", "East Africa", "Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg", "song",
-              "A.R. Gregory", COMMONS + "Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg", BL, "Kitale, Kenya, 30 April 1971", "022A-WA03044X0017-0013M0", listen="Named 'piet-my-vrou' in Afrikaans after its call; highly vocal (Wikipedia gives no more)."),
     Candidate("birds-grey-capped-warbler-song", "Grey-capped warbler", "East Africa", "Grey-capped_Warbler_(Eminia_lepida)_(022A-WA03044X0023-0016M0).ogg", "song",
               "A.R. Gregory", COMMONS + "Grey-capped_Warbler_(Eminia_lepida)_(022A-WA03044X0023-0016M0).ogg", BL, "Chepareria, Kenya, 30 April 1974", "022A-WA03044X0023-0016M0", listen="A loud, varied series of trills and whistles lasting 6 to 20 seconds; in duets the female adds a dry trill of up to 7 notes a second (Wikipedia).", max_len=20),
     Candidate("birds-yellow-rumped-tinkerbird-song", "Yellow-rumped tinkerbird", "East Africa", "Yellow-rumped_Tinkerbird_(Pogoniulus_bilineatus)_(022A-WA03044X0025-0010M0).ogg", "song",
               "A.R. Gregory", COMMONS + "Yellow-rumped_Tinkerbird_(Pogoniulus_bilineatus)_(022A-WA03044X0025-0010M0).ogg", BL, "Saiwa Swamp, Kenya, 2 May 1974", "022A-WA03044X0025-0010M0", listen="Wikipedia gives no description of its voice: judge by ear against other recordings of the species."),
-    Candidate("birds-black-headed-gonolek-song", "Black-headed gonolek", "East Africa", "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg", "song",
-              "A.R. Gregory", COMMONS + "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg", BL, "Kongelai, Kenya, 28 April 1974", "022A-WA03044X0020-0017M0", listen="The male gives a loud, clear, bell-like note and the female answers almost at once with a harsh, grating one (Wikipedia).",
-              doubts="A duet of a pair, so two birds in one clip, as the species sings."),
     Candidate("birds-slate-coloured-boubou-song", "Slate-coloured boubou", "East Africa", "Slate-coloured_Boubou_(Laniarius_funebris)_(022A-WA03044X0020-0012M0).ogg", "song",
               "A.R. Gregory", COMMONS + "Slate-coloured_Boubou_(Laniarius_funebris)_(022A-WA03044X0020-0012M0).ogg", BL, "near Kitale, Kenya, 28 April 1974", "022A-WA03044X0020-0012M0", listen="Duets; the male's calls include a noisy 'shhhhh', strong clicks and 'coco-weet' rising at the end; calls differ from region to region (Wikipedia).",
               doubts="A duet of a pair, so two birds in one clip, as the species sings."),
@@ -395,8 +434,6 @@ CANDIDATES = [
     # Freesound, downloaded by the listener. Two ruled out on identification: tawny owl 867131 (named by an app,
     # "believed") and ring-necked dove 58230 (named by another user, other birds in it, South Africa). Skylark
     # 159374 left out: its one song is 27 s unbroken, as the species sings for minutes (Wikipedia).
-    Candidate("birds-chaffinch-song", "Chaffinch", "Europe", "725328__sachajulien__common-chaffinch-fringilla-coelebs-song.wav", "song",
-              "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/725328/", "CC0 1.0", "Paiolive forest, Ardèche, France, 12 April 2017, dawn", "", listen="Males usually sing two or three song types, with regional dialects. Calls include a flight call 'tupe' and an alarm 'chink' (Wikipedia). The song is a short descending rattle ending in a flourish.", doubts="Clips 6 to 8 are loudest at 300 to 420 Hz, far below a chaffinch (3.5 kHz in the others): probably another sound."),
     Candidate("birds-woodpecker-call", "Great spotted woodpecker", "Europe", "459676__karola3206__dendrocopos-major.mp3", "call",
               "Karola3206", "https://freesound.org/people/Karola3206/sounds/459676/", "CC0 1.0", "a park (place and date not given)", "", listen="A sharp 'kik', repeated as a wooden rattling 'krrarraarr' when disturbed (Wikipedia).", doubts="Named only in the title; no place or date. Clips 3 and 4 are loudest at 5.1 kHz, the others at about 2 kHz: possibly another bird.", max_len=3),
     Candidate("birds-great-tit-chirp", "Great tit", "Europe", "384524__urbansoundbcn__mallerenga-carbonera-dm.wav", "ringing-call",
@@ -407,20 +444,12 @@ CANDIDATES = [
               "Karola3206", "https://freesound.org/people/Karola3206/sounds/518487/", "CC0 1.0", "park by a river, Kielce, Poland", "", listen="A rich musical warbling, often ending in a loud high crescendo, in bursts of up to 30 s with a short pause before each; its call a hard 'tac-tac' like stones knocking together (Wikipedia).", doubts="A city park: listen for traffic and people. Clip 2 is loudest at 820 Hz, below the others (about 3.3 kHz): check it.", max_len=6.5),
     Candidate("birds-chiffchaff-song", "Chiffchaff", "Europe", "514251__karola3206__pierwiosnek.wav", "song",
               "Karola3206", "https://freesound.org/people/Karola3206/sounds/514251/", "CC0 1.0", "place and date not given (the recordist is in Kielce, Poland)", "", listen="A repetitive, cheerful 'chiff-chaff'; call 'hweet' (Wikipedia).", doubts="Other birds in the background, one tagged as screaming."),
-    Candidate("birds-chiffchaff-song-2", "Chiffchaff", "Europe", "681378__naturenotesuk__common-chiffchaff-singing-in-the-rain.wav", "song",
-              "naturenotesuk", "https://freesound.org/people/naturenotesuk/sounds/681378/", "CC BY 4.0", "Chigborough Lakes nature reserve, Essex, England", "", listen="A repetitive, cheerful 'chiff-chaff'; call 'hweet' (Wikipedia).", doubts="Rain and other birds behind it."),
-    Candidate("birds-cuckoo-call", "Cuckoo", "Europe", "72699__benboncan__cuckoo.wav", "low-song",
-              "Benboncan", "https://freesound.org/people/Benboncan/sounds/72699/", "CC BY 4.0", "England, spring", "", listen="The male's 'goo-ko' at intervals of 1 to 1.5 s, in groups of 10 to 20 with a rest of a few seconds between groups; the female has a loud bubbling call (Wikipedia).", doubts="Distant."),
     Candidate("birds-cuckoo-call-2", "Cuckoo", "Europe", "352125__ylearkisto__kaki-kukkuu-cuckoo-cuckooing-in-the-forest-some-insects-and-small-birds-in-the-bg-cuculus-canorus.wav", "low-song",
               "YleArkisto", "https://freesound.org/people/YleArkisto/sounds/352125/", "CC BY 4.0", "Kesälahti, Kitee, Finland, 14 June 1992", "", listen="The male's 'goo-ko' at intervals of 1 to 1.5 s, in groups of 10 to 20 with a rest of a few seconds between groups; the female has a loud bubbling call (Wikipedia).", doubts="Small birds and insects behind it."),
     Candidate("birds-tawny-owl-call", "Tawny owl", "Europe", "848240__jacekksiazek__strix-aluco-trzesn-southeastern-poland-15032026.wav", "low-song",
               "jacekksiazek", "https://freesound.org/people/jacekksiazek/sounds/848240/", "CC0 1.0", "Trześń, south-eastern Poland, 15 March 2026", "", listen="The male's quavering 'hoo … ho, ho, hoo-hoo-hoo-hoo'; the female's shrill 'kew-wick'; the familiar double hoot is the two answering each other (Wikipedia)."),
-    Candidate("birds-tawny-owl-call-2", "Tawny owl", "Europe", "116663__benboncan__a-parliament-of-tawny-owls.wav", "low-song",
-              "Benboncan", "https://freesound.org/people/Benboncan/sounds/116663/", "CC BY 4.0", "England, spring 2010, below freezing", "", listen="The male's quavering 'hoo … ho, ho, hoo-hoo-hoo-hoo'; the female's shrill 'kew-wick'; the familiar double hoot is the two answering each other (Wikipedia).", doubts="Male and female together, hooting and screeching: two birds may overlap in a clip."),
     Candidate("birds-curlew-call", "Curlew", "Europe", "72892__benboncan__curlew.wav", "song",
               "Benboncan", "https://freesound.org/people/Benboncan/sounds/72892/", "CC BY 4.0", "England (place and date not given)", "", listen="A loud 'curloo-oo' (Wikipedia).", max_len=7),
-    Candidate("birds-curlew-call-2", "Curlew", "Europe", "565300__klankbeeld__curlew-river-scheldenl-751am-210303_0264.wav", "song",
-              "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/565300/", "CC BY 4.0", "Westerschelde, Zeeland, Netherlands, March 2021", "", listen="A loud 'curloo-oo' (Wikipedia).", doubts="A mallard flies in; ship engines 4 km away all through. Clip 4, the only one well above the background, is loudest at 175 Hz: probably the ship engines or the mallard, not the curlew.", max_len=7),
     Candidate("birds-herring-gull-call", "Herring gull", "Europe", "623933__klankbeeld__gull-at-the-coast-824am-210303_0264.wav", "song",
               "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/623933/", "CC BY 4.0", "Scheldt sea dike, Rilland, Zeeland, Netherlands, 3 March 2021", "", listen="A loud, laughing call; a yelping alarm and a low, barking anxiety call; the territorial long call. Young beg with a repetitive high 'peep' (Wikipedia)."),
     Candidate("birds-herring-gull-call-2", "Herring gull", "Europe", "532092__siriusparsec__lost-seagull.wav", "song",
@@ -429,10 +458,6 @@ CANDIDATES = [
               "reinsamba", "https://freesound.org/people/reinsamba/sounds/151297/", "CC BY 4.0", "forest north of Cologne, Germany, spring", "", listen="A loud, clear run of musical phrases, each repeated two to four times ('filip filip filip codidio codidio quitquiquit'); more than 100 phrases. Call a short sharp 'tsip' (Wikipedia).", max_len=5.5, doubts="Clips are single phrases of 1 to 2.7 s: check that each keeps its repeats."),
     Candidate("birds-song-thrush-song-2", "Song thrush", "Europe", "789753__hamstergraf__ambbird_song-thrush-turdus-philomelos_hamstergraf_none_stereo-samsung-a52s-202406080710-krcskyles.flac", "song",
               "hamstergraf", "https://freesound.org/people/hamstergraf/sounds/789753/", "CC0 1.0", "Krč Forest, Prague, Czech Republic, June 2024", "", listen="A loud, clear run of musical phrases, each repeated two to four times ('filip filip filip codidio codidio quitquiquit'); more than 100 phrases. Call a short sharp 'tsip' (Wikipedia).", doubts="Recorded on a phone.", max_len=5.5),
-    Candidate("birds-song-thrush-song-3", "Song thrush", "Europe", "117103__inchadney__song-thrush.wav", "song",
-              "inchadney", "https://freesound.org/people/inchadney/sounds/117103/", "CC BY 4.0", "forest edge, Perthshire, Scotland, a March evening", "", listen="A loud, clear run of musical phrases, each repeated two to four times ('filip filip filip codidio codidio quitquiquit'); more than 100 phrases. Call a short sharp 'tsip' (Wikipedia).", max_len=5.5, doubts="Clips are single phrases of 1 to 2.9 s: check that each keeps its repeats."),
-    Candidate("birds-marsh-warbler-song", "Marsh warbler", "Europe", "580680__klankbeeld__march-warbler-denoise-1149am-210702_0300.wav", "song",
-              "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/580680/", "CC BY 4.0", "floodplain of the Maas, Hedel, Netherlands, July 2021", "", listen="Highly imitative, with imitations of about 75 other species on average (Wikipedia): many voices in it are its own.", doubts="The recordist already reduced its noise; a tractor in the area.", max_len=9),
     # Removed from the app earlier for background noise (TODO.md); offered again with their cleaned versions.
     Candidate("birds-chaffinch-song-2", "Chaffinch", "Europe", "423701__straget__chaffinch.wav", "song",
               "straget", "https://freesound.org/people/straget/sounds/423701/", "CC0 1.0", "place and date not given", "", listen="Males usually sing two or three song types, with regional dialects. Calls include a flight call 'tupe' and an alarm 'chink' (Wikipedia). The song is a short descending rattle ending in a flourish.",
@@ -500,28 +525,33 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
         scored.append((score, a, b, start))
 
     chosen = sorted(sorted(scored, reverse=True)[: src.count], key=lambda s: s[1])
+    if src.keep:
+        chosen = [chosen[n - 1] for n in src.keep]
     ranges = [
         (max(0, a * HOP - int(mode.pre * SR)), min(len(output), b * HOP + int(mode.post * SR)))
         for _, a, b, _ in chosen
     ]
     parts = {"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}
-    if clean:
+    if clean or src.clean:
         parts["clean"] = inspect.getsource(denoise)
+    if src.clean:
+        parts["played"] = "cleaned"
     if (src.fade_in, src.fade_out) != (0.015, 0.06):
         parts["fades"] = [src.fade_in, src.fade_out]
     signature = hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:16]
     files = [f"{prefix}{src.voice}/{n}.ogg" for n in range(1, len(chosen) + 1)]
     starts = [start for *_, start in chosen]
+    cleaned, band = denoise(output) if clean or src.clean else (None, None)
+    played = cleaned if src.clean else output
     # Level above the recording's quiet parts, as heard after the output filters.
-    out_db = frames_db(output)
+    out_db = frames_db(played)
     out_floor = np.percentile(out_db, 15)
     review = [
         {"file": f, "start": start, "length": round((e - s) / SR, 2), "score": round(score, 1),
          "clear": round(float(np.percentile(out_db[s // HOP : e // HOP], 90) - out_floor))}
         for f, (s, e), (score, *_, start) in zip(files, ranges, chosen)
     ]
-    cleaned, band = denoise(output) if clean else (None, None)
-    if cleaned is not None:
+    if clean:
         clean_db = frames_db(cleaned)
         clean_floor = np.percentile(clean_db, 15)
         for r, (s, e) in zip(review, ranges):
@@ -542,8 +572,8 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
     if voice_dir.exists():
         shutil.rmtree(voice_dir)
     for f, (s, e) in zip(files, ranges):
-        encode(fade(level(output[s:e]), src.fade_in, src.fade_out), out / f)
-        if cleaned is not None:
+        encode(fade(level(played[s:e]), src.fade_in, src.fade_out), out / f)
+        if clean:
             encode(fade(level(cleaned[s:e]), src.fade_in, src.fade_out), out / f.replace(".ogg", "-clean.ogg"))
     return files, review, signature
 
