@@ -9,7 +9,7 @@
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
   import { CATEGORIES } from './data/catalogue';
-  import { soloParts, voiceOfKey } from './state/mix';
+  import { groupOfKey, soloParts, voiceOfKey } from './state/mix';
   import { player } from './state/player.svelte';
 
   let picking = $state(false);
@@ -20,10 +20,17 @@
   /** What is playing alone, naming whole categories rather than each of their voices. */
   const soloNames = $derived.by(() => {
     const { categories, groups, keys } = soloParts(player.groups, player.solo);
+    const byGroup = new Map<string, string[]>();
+    for (const key of keys) byGroup.set(groupOfKey(key), [...(byGroup.get(groupOfKey(key)) ?? []), key]);
     return [
       ...CATEGORIES.filter((c) => categories.includes(c.id)).map((c) => c.name),
       ...groups.map((id) => player.labels.get(id) ?? id),
-      ...keys.map((key) => player.keyLabel(key, voiceOfKey(key))),
+      ...[...byGroup].map(([group, of]) => {
+        const label = player.labels.get(group);
+        // Voices of one group share its name: "Rain · Light rain, Rain on leaves".
+        if (!label || of.length < 2) return of.map((key) => player.keyLabel(key, voiceOfKey(key))).join(', ');
+        return `${label} · ${of.map((key) => player.voiceName(voiceOfKey(key))).join(', ')}`;
+      }),
     ].join(', ');
   });
 </script>

@@ -393,12 +393,15 @@ export class Player {
   /** Label for a voice in the mix: "Robin 2 · Song". */
   keyLabel(key: string, sound: string) {
     const group = this.labels.get(groupOfKey(key));
+    if (group) return `${group} · ${this.voiceName(sound)}`;
     const voice = VOICES_BY_ID.get(sound);
+    return voice ? voiceLabel(voice) : this.voiceName(sound);
+  }
+
+  /** A voice's own name, as after the group in `keyLabel`: "Song". */
+  voiceName(sound: string) {
     // An event in a bed is not a voice of its own.
-    const accent = ACCENTS.find((a) => a.id === sound);
-    if (accent) return group ? `${group} · ${accent.name}` : accent.name;
-    if (!voice) return sound;
-    return group ? `${group} · ${voice.name}` : voiceLabel(voice);
+    return ACCENTS.find((a) => a.id === sound)?.name ?? VOICES_BY_ID.get(sound)?.name ?? sound;
   }
 
   /**
