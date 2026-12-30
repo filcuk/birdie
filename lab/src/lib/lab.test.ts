@@ -50,9 +50,9 @@ describe('lab model', () => {
     const data = lab();
     expect(lastSaid(data, 1, 'a')).toBe(0);
     expect(finished(data, 2, 'a')).toEqual({ stands: true });
-    expect(stateOf(data, 'a')).toEqual({ label: 'Finished', attention: false });
+    expect(stateOf(data, 'a')).toEqual({ kind: 'finished', label: 'Finished', attention: false });
     expect(stateOf(data, 'b').attention).toBe(true);
-    expect(stateOf(data, 'old').label).toBe('Gone');
+    expect(stateOf(data, 'old')).toMatchObject({ kind: 'retired', label: 'Gone' });
   });
 
   it('flags a finished sound that changed afterwards', () => {

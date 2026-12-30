@@ -97,19 +97,23 @@ export function finished(data: LabData, n: number, id: string): { stands: boolea
   return { stands: marked.n >= (versionAt(data, n, id) ?? 0) };
 }
 
-export type SoundState = { label: string; attention: boolean };
+export type SoundState = { kind: 'finished' | 'open' | 'waiting' | 'retired'; label: string; attention: boolean };
 
 /** Where a sound stands now: finished, open, or waiting for the listener. */
 export function stateOf(data: LabData, id: string): SoundState {
   const retired = data.sounds[id].retired;
-  if (retired) return { label: retired, attention: false };
+  if (retired) return { kind: 'retired', label: retired, attention: false };
   const latest = latestRound(data);
   const version = versionAt(data, latest, id) ?? 0;
   const mark = finished(data, latest, id);
-  if (mark) return mark.stands ? { label: 'Finished', attention: false } : { label: `Changed in round ${version}, after you marked it finished`, attention: true };
-  if (data.rounds.some((r) => r.n >= version && entryOf(data, r.n, id))) return { label: 'Open', attention: false };
-  return { label: `No feedback since it changed in round ${version}`, attention: true };
+  if (mark?.stands) return { kind: 'finished', label: 'Finished', attention: false };
+  if (mark) return { kind: 'waiting', label: `Changed in round ${version}, after you marked it finished`, attention: true };
+  if (data.rounds.some((r) => r.n >= version && entryOf(data, r.n, id))) return { kind: 'open', label: 'Open', attention: false };
+  return { kind: 'waiting', label: `No feedback since it changed in round ${version}`, attention: true };
 }
+
+/** The version of a sound playing in round n, if it could be heard then. */
+export const heardIn = (data: LabData, n: number, id: string) => (data.sounds[id].retired && n > 0 ? undefined : versionAt(data, n, id));
 
 /** Sounds that can be heard in round n: changed ones first, then the rest. */
 export function soundsIn(data: LabData, n: number): { changed: string[]; unchanged: string[] } {

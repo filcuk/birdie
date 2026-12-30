@@ -2,6 +2,7 @@
   import Player from '../components/Player.svelte';
   import Said from '../components/Said.svelte';
   import Scores from '../components/Scores.svelte';
+  import SoundTrends from '../components/trends/SoundTrends.svelte';
   import { lab } from '../lib/lab.svelte';
   import { entryOf, hasAudio, stateOf, versionsOf } from '../lib/model';
   import { href } from '../lib/route';
@@ -28,6 +29,11 @@
     </a>{data.sounds[id].reference ? ', and add real recordings there' : ''}
   </p>
 {/if}
+
+<section class="card">
+  <h3>Over the rounds</h3>
+  <SoundTrends {data} {id} />
+</section>
 
 {#each history as { round, present } (round.n)}
   <section class="card">
