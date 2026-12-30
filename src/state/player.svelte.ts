@@ -575,7 +575,7 @@ export class Player {
   }
 
   /** The mode or saved mix name, or "Custom mix". */
-  private get mixName() {
+  get mixName() {
     const name = this.mode ? MODES_BY_ID.get(this.mode)?.name : this.savedMix(this.savedId)?.name;
     return name ?? 'Custom mix';
   }

@@ -5,6 +5,7 @@
   import ModePicker from './components/ModePicker.svelte';
   import Timeline from './components/Timeline.svelte';
   import MuteButton from './components/MuteButton.svelte';
+  import PopOut from './components/PopOut.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
   import { CATEGORIES } from './data/catalogue';
@@ -64,6 +65,7 @@
           onchange={(value) => player.setMaster(value)}
         />
         <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
+        <PopOut />
       </div>
     </div>
   </section>
@@ -237,7 +239,10 @@
   .controls {
     --control: 2.75rem;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    /* Mute, and Pop out where the browser has it. */
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
     align-items: center;
     gap: 0.75rem;
   }
