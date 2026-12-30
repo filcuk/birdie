@@ -183,8 +183,8 @@ async function handle(req, res) {
     const audio = /^\/api\/audio\/(\d+)\/([a-z-]+)\.ogg$/.exec(pathname);
     const file = audio && join(AUDIO, audio[1], `${audio[2]}.ogg`);
     if (file && existsSync(file)) return sendAudio(req, res, file);
-    // The app's recorded clips, as it plays them.
-    const clip = /^\/api\/clip\/([a-z-]+)\/(\d+)\.ogg$/.exec(pathname);
+    // The app's recorded clips and material, as it plays them; its engine asks at the app's own address.
+    const clip = /^\/(?:api\/clip|sounds)\/([a-z-]+)\/([a-z0-9-]+)\.ogg$/.exec(pathname);
     const clipFile = clip && join(CLIPS, clip[1], `${clip[2]}.ogg`);
     if (clipFile && existsSync(clipFile)) return sendAudio(req, res, clipFile);
     // Only names the listing has, so no path can lead out of the folder.
@@ -213,7 +213,7 @@ export function labApi() {
         timer = setTimeout(() => server.ws.send({ type: 'custom', event: 'lab:data' }), 400);
       };
       for (const event of ['add', 'change', 'unlink']) server.watcher.on(event, changed);
-      server.middlewares.use((req, res, next) => (req.url?.startsWith('/api/') ? handle(req, res) : next()));
+      server.middlewares.use((req, res, next) => (/^\/(api|sounds)\//.test(req.url ?? '') ? handle(req, res) : next()));
     },
   };
 }

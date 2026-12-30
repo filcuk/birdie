@@ -1,9 +1,13 @@
-// Plays the calls of a session (a simulated mode or a composition from the app) as they fall in
-// time: the recorded clips, each at its group's level and position. Beds and synthesised calls
-// are left out; the app plays the whole thing.
+// Plays a session. A composition from the app that holds what it takes is played whole and just
+// as it was, by the app's own engine. A simulated mode or an older composition has only its calls
+// played as they fall in time: the recorded clips, each at its group's level and position, without
+// beds and synthesised calls.
 
 import { gainForSlider } from '../../../src/audio/curves';
-import type { Composition } from './orchestra';
+import { AudioEngine, type EngineState } from '../../../src/audio/engine';
+import { ENGINE_SOUNDS } from '../../../src/data/sounds';
+import { toReplay, type Score } from '../../../src/state/timeline';
+import { scoreOf, type Composition } from './orchestra';
 import { deck } from './deck.svelte';
 import { audioContext } from './tracks';
 
@@ -31,12 +35,16 @@ export function clipBuffer(file: string): Promise<AudioBuffer> | null {
 
 /** Seconds of calls scheduled ahead of the playhead. */
 const AHEAD = 4;
+/** How often calls are scheduled and the end is looked for; a timer, as frames stop in a hidden tab. */
+const TICK_MS = 200;
 
 class SessionPlayer {
   playing = $state(false);
   position = $state(0);
   /** The session playing, so pages can tell theirs. */
   session = $state.raw<Composition | null>(null);
+  /** Whether the sounds of a whole session are still being made. */
+  loading = $state(false);
 
   #sources = new Set<AudioBufferSourceNode>();
   #startedAt = 0;
@@ -44,32 +52,86 @@ class SessionPlayer {
   #next = 0;
   #timer: ReturnType<typeof setInterval> | null = null;
   #frame = 0;
+  /** Plays whole sessions; made for the first one. */
+  #engine: AudioEngine | null = null;
+  /** The session the engine has. */
+  #loaded: Composition | null = null;
+  /** Where the engine is about to play from, while it loads or jumps. */
+  #target: number | null = null;
+  /** Bumped on every play and stop, so late async work can tell it is out of date. */
+  #run = 0;
+
+  /** Whether the engine is what is playing. */
+  get #whole() {
+    return this.playing && this.session !== null && this.session === this.#loaded;
+  }
 
   now() {
-    return this.playing ? this.#from + (audioContext().currentTime - this.#startedAt) : this.position;
+    if (!this.playing) return this.position;
+    if (this.#whole) return this.#target ?? this.#engine!.now();
+    return this.#from + (audioContext().currentTime - this.#startedAt);
   }
 
   play(session: Composition, from: number) {
-    this.stop();
+    const score = scoreOf(session);
+    // The engine fades out and in by itself when it jumps within a session.
+    if (!this.#whole || session !== this.session) this.stop();
+    this.#halt();
     deck.reset();
     for (const a of document.querySelectorAll('audio')) a.pause();
+    this.session = session;
+    this.#from = Math.max(0, Math.min(from, session.length));
+    this.position = this.#from;
+    if (score) void this.#playWhole(session, score, this.#from);
+    else this.#playCalls(session);
+    this.#timer = setInterval(() => {
+      if (this.now() >= session.length) this.stop();
+      else if (!score) this.#schedule();
+    }, TICK_MS);
+    const follow = () => {
+      if (!this.playing) return;
+      this.position = Math.min(this.now(), session.length);
+      this.#frame = requestAnimationFrame(follow);
+    };
+    this.#frame = requestAnimationFrame(follow);
+  }
+
+  #playCalls(session: Composition) {
     const ctx = audioContext();
     void ctx.resume();
-    this.session = session;
     this.playing = true;
-    this.#from = Math.max(0, Math.min(from, session.length));
     this.#startedAt = ctx.currentTime + 0.05;
     this.#next = session.calls.findIndex((c) => c.time + c.duration > this.#from);
     if (this.#next < 0) this.#next = session.calls.length;
     this.#schedule();
-    this.#timer = setInterval(() => this.#schedule(), 1000);
-    const follow = () => {
-      if (!this.playing) return;
-      this.position = this.now();
-      if (this.position >= session.length) return this.stop();
-      this.#frame = requestAnimationFrame(follow);
-    };
-    this.#frame = requestAnimationFrame(follow);
+  }
+
+  async #playWhole(session: Composition, score: Score, from: number) {
+    const run = ++this.#run;
+    this.#target = from;
+    const engine = (this.#engine ??= new AudioEngine(ENGINE_SOUNDS, { title: 'Birdie sound lab', onStateChange: (s) => this.#changed(s) }));
+    // Past its end the engine has gone on live and let go of the session.
+    const ready = this.#loaded === session && engine.isReplaying();
+    if (!ready) engine.load(toReplay(score), from);
+    this.#loaded = session;
+    this.playing = true;
+    try {
+      if (ready) await engine.seek(from);
+      if (run === this.#run) await engine.play();
+    } catch {
+      if (run === this.#run) this.stop();
+    }
+    if (run !== this.#run) return;
+    this.#target = null;
+    if (engine.state !== 'playing') this.stop();
+  }
+
+  /** Follows the engine, which media keys and the system can pause too; only the lab starts it. */
+  #changed(state: EngineState) {
+    this.loading = state === 'loading';
+    if (this.#whole) {
+      if (state === 'paused' && this.#target === null) this.stop();
+    } else if (state === 'playing' || state === 'loading') void this.#engine!.pause();
   }
 
   /** One clip on its own, now. */
@@ -88,11 +150,12 @@ class SessionPlayer {
   }
 
   stop() {
-    if (this.playing) this.position = this.now();
+    if (this.playing) this.position = Math.min(this.now(), this.session?.length ?? Infinity);
     this.playing = false;
-    if (this.#timer) clearInterval(this.#timer);
-    this.#timer = null;
-    cancelAnimationFrame(this.#frame);
+    this.#run++;
+    this.#target = null;
+    void this.#engine?.pause();
+    this.#halt();
     for (const s of this.#sources) {
       try {
         s.stop();
@@ -101,6 +164,12 @@ class SessionPlayer {
       }
     }
     this.#sources.clear();
+  }
+
+  #halt() {
+    if (this.#timer) clearInterval(this.#timer);
+    this.#timer = null;
+    cancelAnimationFrame(this.#frame);
   }
 
   #schedule() {

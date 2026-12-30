@@ -5,7 +5,7 @@
   import SessionTimeline from '../components/session/SessionTimeline.svelte';
   import { formatTime } from '../lib/dsp';
   import { lab } from '../lib/lab.svelte';
-  import { analyse, parseComposition, recordedFiles, simulate, type Composition } from '../lib/orchestra';
+  import { analyse, parseComposition, recordedFiles, scoreOf, simulate, type Composition } from '../lib/orchestra';
   import { clipBuffer, sessionPlayer } from '../lib/session.svelte';
 
   /**
@@ -16,7 +16,7 @@
   let choice = $state(`mode:${MODES[0].id}`);
   let minutes = $state(10);
   let seed = $state(1);
-  let local = $state<{ name: string; session: Composition } | null>(null);
+  let local = $state.raw<{ name: string; session: Composition } | null>(null);
   let problem = $state('');
   let clipSeconds = $state.raw<Record<string, number[]>>({});
   let measuring = $state(false);
@@ -46,6 +46,8 @@
     return file ? parseComposition(file.text) : null;
   });
   const orchestra = $derived(session ? analyse(session) : null);
+  /** Whether all of it can be played, or only its calls. */
+  const score = $derived(session && scoreOf(session));
   const mine = $derived(session !== null && sessionPlayer.session === session);
 
   async function open(e: Event & { currentTarget: HTMLInputElement }) {
@@ -63,7 +65,11 @@
   const calls = (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}`;
   const percent = (x: number) => `${Math.round(x * 100)} %`;
   const secs = (x: number) => (x < 10 ? `${x.toFixed(1)} s` : formatTime(x));
-  const toggle = () => (mine && sessionPlayer.playing ? sessionPlayer.stop() : session && sessionPlayer.play(session, mine ? sessionPlayer.position : 0));
+  function toggle() {
+    if (mine && sessionPlayer.playing) return sessionPlayer.stop();
+    // From the start again once it has ended.
+    if (session) sessionPlayer.play(session, mine && sessionPlayer.position < session.length ? sessionPlayer.position : 0);
+  }
   const reported = $derived(session?.reports ?? []);
   const clipNotes = $derived(session?.clipNotes ?? []);
 </script>
@@ -119,12 +125,23 @@
 
   <section class="card">
     <div class="bar">
-      <button class="tool primary" onclick={toggle}>{mine && sessionPlayer.playing ? 'Pause' : 'Play the calls'}</button>
+      <button class="tool primary" onclick={toggle}>{mine && sessionPlayer.playing ? 'Pause' : score ? 'Play' : 'Play the calls'}</button>
       <span class="time">{formatTime(mine ? sessionPlayer.position : 0)} of {formatTime(session.length)}</span>
-      <span class="small soft">Calls only, each at its group's level and place; beds and synthesised calls are left out. Click a call to hear it alone, or anywhere else to play from there.</span>
+      <span class="small soft">
+        {#if mine && sessionPlayer.loading}
+          Making the sounds…
+        {:else if score}
+          The whole session as it played in the app, beds and mix changes included. Click a recorded call to hear it alone, or anywhere else to play from there.
+        {:else}
+          Calls only, each at its group's level and place; beds and synthesised calls are left out{mode ? '' : ', as this composition was made before the app kept them'}. Click a call to hear it alone, or anywhere else to play from there.
+        {/if}
+      </span>
     </div>
+    {#if score && score.soundVersion !== __SOUND_VERSION__}<p class="small soft">Birdie's sounds have changed since this was recorded, so some may differ.</p>{/if}
+    {#if score?.skipped}<p class="small soft">{calls(score.skipped)} could not be loaded.</p>{/if}
     <SessionTimeline
       {session}
+      whole={score !== null}
       lines={orchestra.lines}
       position={sessionPlayer.position}
       playing={mine && sessionPlayer.playing}

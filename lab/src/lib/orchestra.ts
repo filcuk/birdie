@@ -7,7 +7,7 @@ import { CallQueue, type Rng } from '../../../src/audio/scheduler';
 import { VOICES_BY_ID } from '../../../src/data/catalogue';
 import { SOUNDS, type Sound } from '../../../src/data/sounds';
 import { engineVoices, groupLabels, groupOfKey, type GroupState } from '../../../src/state/mix';
-import { COMPOSITION_KIND, type Composition } from '../../../src/state/timeline';
+import { COMPOSITION_KIND, parseComposition as parseInApp, type Composition, type Score } from '../../../src/state/timeline';
 import { CLIPS_PER_SPECIES } from '../../../src/synth/calls';
 
 export type { Composition };
@@ -141,7 +141,24 @@ export function parseComposition(text: string): Composition | null {
     notes: Array.isArray(o.notes) ? o.notes.filter((n) => n && finite(n.time)) : [],
     reports: Array.isArray(o.reports) ? o.reports : [],
     clipNotes: Array.isArray(o.clipNotes) ? o.clipNotes : [],
+    ...(o.performance && { performance: o.performance }),
   };
+}
+
+const scores = new WeakMap<Composition, Score | null>();
+
+/**
+ * What it takes to play a session again just as it was, checked as the app checks it; null for
+ * simulated modes and compositions from before that was kept.
+ */
+export function scoreOf(session: Composition): Score | null {
+  if (!session.performance) return null;
+  let score = scores.get(session);
+  if (score === undefined) {
+    score = parseInApp(JSON.stringify(session))?.score ?? null;
+    scores.set(session, score);
+  }
+  return score;
 }
 
 /** One voice of one group copy: a row of its own. */

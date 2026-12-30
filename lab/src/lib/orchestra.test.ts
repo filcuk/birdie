@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MODES_BY_ID } from '../../../src/data/modes';
 import { modeGroups } from '../../../src/state/mix';
 import { background } from './dsp';
-import { analyse, parseComposition, recordedFiles, seeded, simulate, type Composition } from './orchestra';
+import { analyse, parseComposition, recordedFiles, scoreOf, seeded, simulate, type Composition } from './orchestra';
 
 const forest = () => modeGroups(MODES_BY_ID.get('forest')!);
 const lengths = (sound: string) => recordedFiles(sound).map(() => 3);
@@ -53,6 +53,19 @@ describe('orchestra', () => {
     expect(parseComposition('not json')).toBeNull();
     const broken = { ...c, calls: [{ sound: 'a', time: 'x' }, ...c.calls] };
     expect(parseComposition(JSON.stringify(broken))!.calls).toHaveLength(2);
+  });
+
+  it('keeps what it takes to play a whole session, where there is any', () => {
+    const older = parseComposition(JSON.stringify(comp([['a', 1, 1]])))!;
+    expect('performance' in older).toBe(false);
+    expect(scoreOf(older)).toBeNull();
+    const mixes = [{ time: 0, groups: forest(), solo: [] }];
+    const newer = parseComposition(JSON.stringify({ ...older, performance: { sampleRate: 48000, soundVersion: 'x', beds: [], mixes } }))!;
+    const score = scoreOf(newer)!;
+    expect(score).toMatchObject({ length: 60, sampleRate: 48000, soundVersion: 'x' });
+    expect(score.mixes[0].groups).toHaveLength(forest().length);
+    expect(scoreOf(newer)).toBe(score);
+    expect(scoreOf(simulate(forest(), { minutes: 1, seed: 1, clipSeconds, mixName: '' }))).toBeNull();
   });
 
   it('measures gaps, bouts, overlaps and silences', () => {

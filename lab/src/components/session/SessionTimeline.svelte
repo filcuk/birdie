@@ -10,6 +10,7 @@
    */
   let {
     session,
+    whole,
     lines,
     position,
     playing,
@@ -17,6 +18,8 @@
     onclip,
   }: {
     session: Composition;
+    /** Whether all of it plays, or only its recorded calls. */
+    whole: boolean;
     lines: Line[];
     position: number;
     playing: boolean;
@@ -75,7 +78,7 @@
         height={height - 16}
         role="button"
         tabindex="-1"
-        aria-label="Play the calls from here"
+        aria-label={whole ? 'Play from here' : 'Play the calls from here'}
         onclick={(e) => clickStrip(e, from)}
         onkeydown={() => {}}
       />
@@ -102,9 +105,9 @@
             role="button"
             tabindex="-1"
             aria-label={`${call.label}, clip ${call.clip} at ${formatTime(call.time)}`}
-            onclick={(e) => (e.stopPropagation(), call.file !== '(synthesised)' && onclip(call.file))}
+            onclick={(e) => (e.stopPropagation(), call.file !== '(synthesised)' ? onclip(call.file) : whole && onplay(call.time))}
             onkeydown={() => {}}
-            onpointerenter={(e) => show(e, [call.label, `Clip ${call.clip} at ${formatTime(call.time)}, ${formatTime(call.duration, 1)} long`, ...(reported(call) ? ['Reported in the app'] : []), call.file === '(synthesised)' ? 'Synthesised: hear it in the app' : 'Click to hear it alone'])}
+            onpointerenter={(e) => show(e, [call.label, `Clip ${call.clip} at ${formatTime(call.time)}, ${formatTime(call.duration, 1)} long`, ...(reported(call) ? ['Reported in the app'] : []), call.file === '(synthesised)' ? (whole ? 'Synthesised: click to play from here' : 'Synthesised: hear it in the app') : 'Click to hear it alone'])}
             onpointerleave={() => (tip = null)}
           />
         {/if}
