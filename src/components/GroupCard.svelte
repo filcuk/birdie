@@ -10,7 +10,8 @@
   // One group in the mix: a single volume, and a module per voice (channel). Modules
   // slot into a grid like devices in a rack, each one unit high with a single switch.
   // Pressing a call's switch lays its settings over the card for a moment; if it was
-  // off, that also brings back its last setting.
+  // off, that also brings back its last setting. With a mouse, pointing at the switch
+  // opens them too, without changing anything, and they close soon after it leaves.
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
   import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type Frequency, type GroupState } from '../state/mix';
   import LevelSlider from './LevelSlider.svelte';
@@ -29,6 +30,8 @@
   /** How long the settings stay open when left alone, and after one is picked. */
   const COLLAPSE_MS = 3000;
   const PICKED_MS = 700;
+  /** With a mouse, pointing at a call's switch opens its settings; they close this soon after it leaves. */
+  const HOVER_MS = 300;
 
   const catalogue = $derived(GROUPS_BY_ID.get(group.group)!);
   const category = $derived(CATEGORIES.find((c) => c.id === catalogue.category)!);
@@ -56,6 +59,17 @@
     if (!on) player.setChannel(group.id, id, player.lastSetting(group.id, id));
     expanded = id;
     collapseLater();
+  }
+
+  /** Shows the settings without changing anything; only a press brings back an off call. */
+  function hoverOptions(e: PointerEvent, id: string) {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(timer);
+    expanded = id;
+  }
+
+  function leaveModule(e: PointerEvent, id: string) {
+    if (e.pointerType === 'mouse' && expanded === id) collapseLater(HOVER_MS);
   }
 
   function pick(id: string, f: Frequency) {
@@ -176,6 +190,7 @@
       { on, sounding: player.active.has(key), soloed, hushed: player.solo.length > 0 && !soloed },
     ]}
     data-voice={id}
+    onpointerleave={kind === 'call' ? (e) => leaveModule(e, id) : undefined}
   >
     <div class="face">
       <!-- Pressing the name plays only this voice, plus any others picked the same way. -->
@@ -195,6 +210,7 @@
           class={['switch', { active: on }]}
           aria-expanded={expanded === id}
           aria-label="{label} {name}, {FREQUENCY_LABELS[setting]}"
+          onpointerenter={(e) => hoverOptions(e, id)}
           onclick={() => openOptions(id, on)}
         >
           {FREQUENCY_SHORT[setting]}
@@ -219,7 +235,7 @@
         tabindex="-1"
         onkeydown={closeOptions}
         onpointerenter={() => clearTimeout(timer)}
-        onpointerleave={() => collapseLater()}
+        onpointerleave={(e) => e.pointerType !== 'mouse' && collapseLater()}
         onfocusin={() => clearTimeout(timer)}
         onfocusout={() => collapseLater()}
       >
