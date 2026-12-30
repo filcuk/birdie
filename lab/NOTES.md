@@ -93,7 +93,7 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 Round 9 waits for the listener: creaking wood, campfire, trickle and rustling leaves, with three blind questions. Read the ratings and answers first.
 
 - Creaking wood (agent: 3): if the groan sounds like a hum or a tone, build it from the real tree instead of `whine`, or make it rougher.
-- Campfire (agent: 4): if it is too busy, thin the sparks (26 a second at most) and keep the back of the fire. The listener also wants a huge exploding pop, at most one every few minutes. The bed repeats every 60 s, so it cannot be in it: the engine would have to place it, like a call. Not built yet; ask first.
+- Campfire (agent: 4): if it is too busy, thin the sparks (26 a second at most) and keep the back of the fire. The listener also wants a huge exploding pop, at most one every few minutes. The bed repeats every 60 s, so it cannot be in it: the engine would have to place it, like a call. The listener approved that engine change for round 10 (2026-12-30); not built yet.
 - Trickle (agent: 4): if round 2 still wins, compare the flow under the bubbles.
 - Rustling leaves: back to round 5. If they mark it finished, leave it.
 - Dripping (round 7) has no rating yet.
