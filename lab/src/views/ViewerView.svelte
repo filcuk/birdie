@@ -4,10 +4,10 @@
   import { CALLS, type CheckName } from '../lib/critic';
   import { lab } from '../lib/lab.svelte';
   import { assignSlots, MAX_SOURCES, roundOf, sourceKey, sourceLabel, sourceUrl, usableSources, versionsOf, type Source } from '../lib/model';
-  import { href } from '../lib/route';
+  import { href, type Moment } from '../lib/route';
 
   /** Versions of a sound and real recordings, side by side in the viewer. */
-  let { id, sources }: { id: string; sources: Source[] } = $props();
+  let { id, sources, moment }: { id: string; sources: Source[]; moment?: Moment } = $props();
 
   const data = $derived(lab.data!);
   const sound = $derived(data.sounds[id]);
@@ -94,7 +94,7 @@
 {/each}
 
 {#if lanes.length}
-  <Viewer sources={lanes} {reference} onremove={remove} />
+  <Viewer sources={lanes} {reference} onremove={remove} sound={id} {moment} />
 {:else}
   <p class="card">None of these can be played on this computer. Rebuild a round's audio with <code>npm run lab:round -- &lt;round&gt;</code>.</p>
 {/if}

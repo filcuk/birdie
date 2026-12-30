@@ -47,6 +47,11 @@
   import { deck } from '../../lib/deck.svelte';
   import { colours } from '../../lib/theme.svelte';
   import { analysisOf, loadTrack, spectrumOf, type Track } from '../../lib/tracks';
+  import { pinsOf, type PlacedPin } from '../../lib/collab';
+  import { lab } from '../../lib/lab.svelte';
+  import { latestRound } from '../../lib/model';
+  import type { Moment } from '../../lib/route';
+  import Pins, { type ShownPin } from './Pins.svelte';
   import Checks from './Checks.svelte';
   import Lane from './Lane.svelte';
   import Overview from './Overview.svelte';
@@ -60,7 +65,21 @@
    * their average spectra on one chart; measured over time, and checked as the critic checks
    * against real recordings.
    */
-  let { sources, reference = null, onremove }: { sources: LaneSource[]; reference?: ReferenceSet | null; onremove?: (key: string) => void } = $props();
+  let {
+    sources,
+    reference = null,
+    onremove,
+    sound,
+    moment,
+  }: {
+    sources: LaneSource[];
+    reference?: ReferenceSet | null;
+    onremove?: (key: string) => void;
+    /** The sound shown, for its pinned notes. */
+    sound: string;
+    /** A moment or stretch to start at. */
+    moment?: Moment;
+  } = $props();
 
   const uid = $props.id();
   const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -190,7 +209,41 @@
     if (p > view.end || p < view.start) span = within({ start: p - length * 0.05, end: p + length * 0.95 }, duration);
   });
 
+  // A new sound starts from the beginning, without a loop left from another page.
+  deck.reset();
   onDestroy(() => deck.pause());
+
+  // Notes pinned to the sounds in the stack, numbered along it; the rest are counted.
+  const allPins = $derived(pinsOf(lab.data!, sound));
+  const shownPins = $derived<ShownPin[]>(allPins.filter((p) => sources.some((s) => s.key === p.source)).map((p, i) => ({ ...p, n: i + 1 })));
+  const hiddenPins = $derived(allPins.filter((p) => !sources.some((s) => s.key === p.source)));
+  const lanePins = (key: string) => shownPins.filter((p) => p.source === key);
+
+  /** Shows a moment, or loops a stretch, with a little around it in view. */
+  function goTo(key: string, at: number, end?: number) {
+    const t = tracks[key];
+    if (!t) return;
+    listen(key);
+    if (end !== undefined && end > at) {
+      const pad = Math.max(0.25, (end - at) * 0.1);
+      span = within({ start: at - pad, end: end + pad }, duration);
+      deck.setLoop([at, Math.min(end, t.duration)]);
+    } else {
+      const length = Math.min(span.end - span.start, 6);
+      span = within({ start: at - length / 2, end: at + length / 2 }, duration);
+      deck.seek(Math.min(at, t.duration));
+    }
+  }
+
+  const jumpToPin = (p: PlacedPin) => goTo(p.source, p.at, p.end);
+
+  // The address's moment, once the first sound is ready.
+  let started = false;
+  $effect(() => {
+    if (started || !moment || !tracks[sources[0].key] || !mine) return;
+    started = true;
+    untrack(() => goTo(sources[0].key, moment.at, moment.end));
+  });
 
   /** Listens to another sound, at the same moment. */
   function listen(key: string) {
@@ -377,10 +430,23 @@
       onpan={panBy}
       onhover={(t) => (cursor = t)}
       spikes={analyses[s.key]?.spikes.times ?? null}
+      pins={lanePins(s.key)}
       onspike={() => nextSpike(s.key)}
       onremove={many && onremove ? () => onremove(s.key) : undefined}
     />
   {/each}
+
+  <Pins
+    {sound}
+    round={latestRound(lab.data!)}
+    pins={shownPins}
+    hidden={hiddenPins}
+    lanes={sources.map((s) => ({ key: s.key, label: s.label, colour: colour(s.slot) }))}
+    {active}
+    {position}
+    {loop}
+    onjump={jumpToPin}
+  />
 
   <div class="over-time">
     <h3 class="part">Over time</h3>

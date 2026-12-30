@@ -15,13 +15,14 @@ The listener's ears decide. You cannot hear; the scores only catch obvious failu
 
 ## A round
 
-1. Read the latest feedback. Look up what was already tried for that sound and what the listener said about it.
+1. Read the latest feedback: ratings and notes, the notes pinned to moments (`pins`: the version as `source`, `at` and `end` in seconds) and the answers to your questions (`answers`, by question id; `choice` is an option's `key`, `same` or `unsure`). A blind answer tells you which version they preferred without knowing which was which: weigh it above a note that may lean on the version name. Look up what was already tried for that sound and what the listener said about it.
 2. Change the sound. Work in `input/synth/<any name>`: render, score, look at the spectrogram, repeat. Commands are in `DEVELOPMENT.md` under Synthesised sounds. The lab's viewer shows the listener the same: when you name a moment or a band in a change ("the hiss above 2 kHz", "the pop at 12 s"), they can loop it and listen to that band alone, and set it beside the round before or a real recording.
 3. Add the round to `lab/rounds.json`: the next `n`, `date`, `commit: null`, `title`, `summary`, and under `changes` one plain sentence per sound on what is different to the ear. Fill in the previous round's `commit`.
 4. `npm run lab:round -- <n>` renders all sounds and stores the ones that changed in `input/rounds/<n>/`. It reports changes you did not describe.
 5. `python scripts/judge_sounds.py input/reference input/rounds/<n> --json lab/scores.json` stores the scores, and `python scripts/critic.py input/reference input/rounds --round <n> --json lab/critic.json` the lesson checks.
 6. Rate your own change under `self` in the round (`rating` 1 to 5 and a `note` with what you expect and the risk), so the listener can see how well you judge. Run `npm run check`, `npm test` and `npm run build`. Update `DESIGN.md` if the approach changed, and the lessons below if you learned something.
-7. Ask the listener to run `npm run lab`, listen and rate. Stop there; do not start another round without their feedback, unless they ask you to run rounds on your own (as for rounds 7 and 8).
+7. When the next step hangs on something only an ear can tell, ask it in `lab/questions.json` (see Files): one thing to listen for, between two versions (or a version and a real recording), with the stretch if it is one, blind when the version names could sway the answer. Two to four questions a round; take them from your own risks. A question nobody can play (a missing version) is not shown.
+8. Ask the listener to run `npm run lab`, listen and rate. Stop there; do not start another round without their feedback, unless they ask you to run rounds on your own (as for rounds 7 and 8).
 
 ## Judging without ears
 
@@ -39,7 +40,8 @@ The current round can be rendered again with the same number until the listener 
 ## Files
 
 - `rounds.json`: rounds and what changed. Written by agents. Each sound's `reference` names the folder of real recordings it is measured against, as in `SOUNDS` in `scripts/judge_sounds.py`; keep the two the same. The viewer offers those recordings first.
-- `feedback.json`: ratings (1 bad to 5 perfect), notes and `done` marks. Written by the portal. Ratings start with round 5; earlier notes come from chat, and their `done` marks were read out of the wording.
+- `questions.json`: your questions to the listener, written by agents. Each has an `id` (letters, digits and dashes), the `round` it is asked in (the latest; the answer is kept with that round's feedback), `sound`, `ask`, `why` (what you will do with the answer), `options` (`key`, and `source` as in the viewer's address: `7` or `stream~187293.wav`), and optional `stretch` (`[from, to]` in seconds) and `blind`. Never reuse an id; leave answered questions in place.
+- `feedback.json`: ratings (1 bad to 5 perfect), notes, `done` marks, pinned notes and answers. Written by the portal. Ratings start with round 5; earlier notes come from chat, and their `done` marks were read out of the wording.
 - `scores.json`: written by `judge_sounds.py`.
 - `critic.json`: the lesson checks per round, written by `scripts/critic.py`. The portal shows failed checks and the agent's own rating beside each change.
 - `input/rounds/`, `input/reference/`, `input/venv/`: audio, real recordings and Python setup. Gitignored, so only on the listener's computer. Old rounds can be rendered again from the commits in `rounds.json`.

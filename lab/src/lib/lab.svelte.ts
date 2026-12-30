@@ -1,6 +1,6 @@
 // The lab's shared state: its data, kept up to date while agents write to it, and the saver.
 
-import type { LabData, SoundFeedback } from './model';
+import type { Answer, LabData, Pin, SoundFeedback } from './model';
 import { roundFeedback } from './model';
 import { postFeedback, Saver } from './saver';
 
@@ -42,4 +42,19 @@ export function changeRoundNote(n: number, note: string) {
   const entry = roundFeedback(lab.data!, n);
   entry.note = note;
   saver.save(String(n), () => ({ round: n, note: entry.note }));
+}
+
+/** Adds, changes or, with an empty note, removes a pinned note, kept with round n's feedback. */
+export function changePin(n: number, pin: Pin) {
+  const entry = roundFeedback(lab.data!, n);
+  const others = (entry.pins ?? []).filter((p) => p.id !== pin.id);
+  entry.pins = pin.note.trim() ? [...others, pin] : others;
+  saver.save(`${n}/pin/${pin.id}`, () => ({ round: n, pin }));
+}
+
+/** Answers one of the agent's questions, asked in round n. */
+export function changeAnswer(n: number, question: string, answer: Answer) {
+  const entry = roundFeedback(lab.data!, n);
+  entry.answers = { ...entry.answers, [question]: answer };
+  saver.save(`${n}/answer/${question}`, () => ({ round: n, answer: { question, ...entry.answers![question] } }));
 }

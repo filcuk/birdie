@@ -4,6 +4,8 @@
   import { lab, load, saver } from './lib/lab.svelte';
   import { href, parseRoute, type Route } from './lib/route';
   import NotesView from './views/NotesView.svelte';
+  import QuestionsView from './views/QuestionsView.svelte';
+  import { openQuestions } from './lib/collab';
   import RoundView from './views/RoundView.svelte';
   import SoundsView from './views/SoundsView.svelte';
   import SoundView from './views/SoundView.svelte';
@@ -20,6 +22,8 @@
         )
       : null,
   );
+
+  const asked = $derived(lab.data ? openQuestions(lab.data).length : 0);
 
   onMount(() => {
     void load();
@@ -59,6 +63,7 @@
       </a>
     {/each}
     <a href="#sounds" aria-current={route.page === 'sounds' || route.page === 'sound' ? 'page' : undefined}>All sounds</a>
+    <a href="#questions" aria-current={route.page === 'questions' ? 'page' : undefined}>Questions{asked ? ` (${asked})` : ''}</a>
     <a href="#notes" aria-current={route.page === 'notes' ? 'page' : undefined}>Lessons</a>
   </nav>
   <main>
@@ -69,7 +74,9 @@
     {:else if route.page === 'sound'}
       {#key route.id}<SoundView id={route.id} />{/key}
     {:else if route.page === 'view'}
-      {#key route.id}<ViewerView id={route.id} sources={route.sources} />{/key}
+      {#key route.id}<ViewerView id={route.id} sources={route.sources} moment={route.moment} />{/key}
+    {:else if route.page === 'questions'}
+      <QuestionsView />
     {:else}
       <NotesView />
     {/if}

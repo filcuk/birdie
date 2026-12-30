@@ -11,7 +11,7 @@ const REFERENCE = resolve(LAB, '..', 'input', 'reference');
 const TYPES = { '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.mp3': 'audio/mpeg' };
 const FEEDBACK = process.env.LAB_FEEDBACK ?? join(LAB, 'feedback.json');
 /** Files the agent writes; the page reloads its data when they change. Feedback is the page's own. */
-const WATCHED = ['rounds.json', 'scores.json', 'critic.json', 'NOTES.md'].map((f) => resolve(LAB, f));
+const WATCHED = ['rounds.json', 'scores.json', 'critic.json', 'questions.json', 'NOTES.md'].map((f) => resolve(LAB, f));
 
 const json = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
 
@@ -54,17 +54,54 @@ function everything() {
     notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8'),
     references: references(),
     ranges: ranges(),
+    questions: json(join(LAB, 'questions.json')).questions ?? [],
   };
 }
 
-/** Saves one entry: the note on a round, or the rating, note and done mark of one sound in it. */
-function save({ round, sound, rating, done, note }) {
+const ID = /^[a-z0-9-]{1,60}$/i;
+const SOURCE = /^(\d+|[^~/\\]+~[^~/\\]+)$/;
+const seconds = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 36_000;
+
+/** A pin as the page sent it, checked; null when its note is empty, which removes it. */
+function cleanPin(pin, sounds) {
+  if (!pin || !ID.test(pin.id ?? '')) throw new Error('Bad pin');
+  const note = String(pin.note ?? '').trim().slice(0, 10_000);
+  if (!note) return null;
+  if (!Object.hasOwn(sounds, pin.sound) || !SOURCE.test(pin.source ?? '') || !seconds(pin.at)) throw new Error('Bad pin');
+  const end = seconds(pin.end) && pin.end > pin.at ? pin.end : undefined;
+  return { id: pin.id, sound: pin.sound, source: pin.source, at: pin.at, ...(end !== undefined && { end }), note };
+}
+
+/**
+ * Saves one entry: the note on a round; the rating, note and done mark of one sound in it; one
+ * pinned note; or the answer to one of the agent's questions.
+ */
+function save({ round, sound, rating, done, note, pin, answer }) {
   const { sounds, rounds } = json(join(LAB, 'rounds.json'));
   if (!rounds.some((r) => r.n === round) || (sound !== undefined && !Object.hasOwn(sounds, sound))) throw new Error('Unknown round or sound');
   const text = String(note ?? '').trim().slice(0, 10_000);
   const all = json(FEEDBACK);
   const entry = (all[round] ??= { note: '', sounds: {} });
-  if (sound === undefined) entry.note = text;
+  if (pin !== undefined) {
+    const kept = cleanPin(pin, sounds);
+    const pins = (entry.pins ?? []).filter((p) => p.id !== pin.id);
+    if (kept) pins.push(kept);
+    if (pins.length) entry.pins = pins;
+    else delete entry.pins;
+  } else if (answer !== undefined) {
+    const questions = json(join(LAB, 'questions.json')).questions ?? [];
+    const question = questions.find((q) => q.id === answer?.question && q.round === round);
+    if (!question) throw new Error('Unknown question');
+    const choices = [...question.options.map((o) => o.key), 'same', 'unsure'];
+    if (answer.choice !== undefined && !choices.includes(answer.choice)) throw new Error('Unknown choice');
+    const said = String(answer.note ?? '').trim().slice(0, 10_000);
+    const kept = { ...(choices.includes(answer.choice) && { choice: answer.choice }), ...(said && { note: said }) };
+    const answers = { ...entry.answers };
+    if (Object.keys(kept).length) answers[question.id] = kept;
+    else delete answers[question.id];
+    if (Object.keys(answers).length) entry.answers = answers;
+    else delete entry.answers;
+  } else if (sound === undefined) entry.note = text;
   else {
     const kept = {
       ...(Number.isInteger(rating) && rating >= 1 && rating <= 5 && { rating }),

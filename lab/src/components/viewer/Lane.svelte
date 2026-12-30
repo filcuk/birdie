@@ -39,6 +39,7 @@
     band,
     showSpec,
     spikes,
+    pins = [],
     onspike,
     onseek,
     onloop,
@@ -70,6 +71,8 @@
     showSpec: boolean;
     /** When the critic's spikes start, once measured. */
     spikes: number[] | null;
+    /** Notes pinned to this sound, numbered as in the list under the lanes. */
+    pins?: { at: number; end?: number; n: number }[];
     /** Jumps to the next spike after the playhead. */
     onspike: () => void;
     onseek: (seconds: number) => void;
@@ -134,6 +137,7 @@
       {cursor}
       {onhover}
       marks={spikes ?? []}
+      {pins}
     >
       <WaveCanvas {track} {span} height={wave} scale={waveScale} />
     </Plot>

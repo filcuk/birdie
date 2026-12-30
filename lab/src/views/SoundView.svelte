@@ -15,7 +15,7 @@
     [...data.rounds]
       .reverse()
       .map((round) => ({ round, present: round.n === 0 ? hasAudio(data, 0, id) : Boolean(round.changes[id]) }))
-      .filter(({ round, present }) => present || entryOf(data, round.n, id)),
+      .filter(({ round, present }) => present || entryOf(data, round.n, id) || data.feedback[round.n]?.pins?.some((p) => p.sound === id)),
   );
   const versions = $derived(versionsOf(data, id));
 </script>

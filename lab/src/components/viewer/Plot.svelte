@@ -23,6 +23,7 @@
     cursor = null,
     onhover,
     marks = [],
+    pins = [],
     children,
   }: {
     label: string;
@@ -42,6 +43,8 @@
     onhover?: (seconds: number | null) => void;
     /** Moments to point out along the top, such as spikes. */
     marks?: number[];
+    /** Notes pinned to moments or stretches, numbered, along the bottom. */
+    pins?: { at: number; end?: number; n: number }[];
     children: Snippet;
   } = $props();
 
@@ -136,6 +139,13 @@
   {#each marks as t, i (i)}
     {#if t >= span.start && t <= span.end}<div class="mark" style:left={left(t)}></div>{/if}
   {/each}
+  {#each pins as p (p.n)}
+    {#if (p.end ?? p.at) >= span.start && p.at <= span.end}
+      <div class="pin" style:left={left(p.at)} style:width={p.end === undefined ? undefined : `${Math.max(2, xOf(span, p.end, width) - xOf(span, p.at, width))}px`}>
+        <span>{p.n}</span>
+      </div>
+    {/if}
+  {/each}
   {#if shown}
     <div class="loop" style:left={left(shown[0])} style:width={`${xOf(span, shown[1], width) - xOf(span, shown[0], width)}px`}></div>
   {/if}
@@ -181,6 +191,28 @@
     border: 5px solid transparent;
     border-top: 8px solid var(--warn);
     pointer-events: none;
+  }
+
+  .pin {
+    position: absolute;
+    bottom: 0;
+    height: 4px;
+    min-width: 2px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+
+  .pin span {
+    position: absolute;
+    bottom: 4px;
+    left: -1px;
+    padding: 0 0.25rem;
+    border-radius: 3px 3px 3px 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.3;
   }
 
   .playhead {

@@ -38,6 +38,44 @@ export interface SoundFeedback {
 export interface RoundFeedback {
   note: string;
   sounds: Record<string, SoundFeedback>;
+  /** Notes pinned to a moment or stretch of one version. */
+  pins?: Pin[];
+  /** Answers to the agent's questions, by question. */
+  answers?: Record<string, Answer>;
+}
+
+/** A note on a moment, or a stretch, of one version of a sound or a real recording. */
+export interface Pin {
+  id: string;
+  sound: string;
+  /** The source pinned, as in the viewer's address: 7, or stream~187293.wav. */
+  source: string;
+  at: number;
+  end?: number;
+  note: string;
+}
+
+export interface Answer {
+  /** An option's key, `same` or `unsure`. */
+  choice?: string;
+  note?: string;
+}
+
+/** Something the agent asks the listener, written by agents to `lab/questions.json`. */
+export interface Question {
+  id: string;
+  /** The round it is asked in; the answer is kept with that round's feedback. */
+  round: number;
+  sound: string;
+  ask: string;
+  /** Why it matters, or what the agent will do with the answer. */
+  why?: string;
+  /** Versions or recordings to choose between, by source as in the viewer's address. */
+  options: { key: string; source: string }[];
+  /** A stretch to listen to, in seconds. */
+  stretch?: [number, number];
+  /** Options are shuffled and their names hidden until answered. */
+  blind?: boolean;
 }
 
 /** Scores from `scripts/judge_sounds.py`. */
@@ -72,6 +110,7 @@ export interface LabData {
   references: Record<string, string[]>;
   /** The critic's 10th to 90th percentile of the real recordings, by kind and check. */
   ranges: Record<string, Record<string, [number, number]>>;
+  questions: Question[];
 }
 
 export const latestRound = (data: LabData) => data.rounds.at(-1)!.n;

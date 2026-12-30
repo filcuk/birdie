@@ -23,6 +23,7 @@ function lab(): LabData {
     notes: '',
     references: {},
     ranges: {},
+    questions: [],
   };
 }
 

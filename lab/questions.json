@@ -1,0 +1,51 @@
+{
+  "questions": [
+    {
+      "id": "r8-leaves-sizzle",
+      "round": 8,
+      "sound": "trees-rustling-leaves",
+      "ask": "Which sounds more like leaves in a breeze, and less like rain or static?",
+      "why": "Round 8 added a fine sizzle of tiny leaf touches. If it reads as rain or static, I will turn it down rather than keep building on it.",
+      "options": [
+        { "key": "r8", "source": "8" },
+        { "key": "r5", "source": "5" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r8-campfire-busy",
+      "round": 8,
+      "sound": "human-camping-campfire",
+      "ask": "Which fire would you rather leave on for an hour?",
+      "why": "Round 7 crackles much more, about 2.3 hits a second. I am not sure that is lively or just busy and ticky.",
+      "options": [
+        { "key": "r7", "source": "7" },
+        { "key": "r6", "source": "6" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r8-creak-throat",
+      "round": 8,
+      "sound": "trees-creaking-wood",
+      "ask": "Which deep groan sounds more like a trunk, and less like a throat or a frog?",
+      "why": "Round 7 gave the groan the real tree's bass. The audio model hears a frog or snoring in it about as much as a creaking tree; I need your ear on it.",
+      "options": [
+        { "key": "r7", "source": "7" },
+        { "key": "r6", "source": "6" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r8-trickle-film",
+      "round": 8,
+      "sound": "water-running-trickle",
+      "ask": "Which trickle do you prefer: round 7, or round 2, which you marked finished?",
+      "why": "Round 7 took away most of the flowing noise under the bubbles, to get back to round 2. If round 2 still wins, tell me what it has that round 7 lacks.",
+      "options": [
+        { "key": "r7", "source": "7" },
+        { "key": "r2", "source": "2" }
+      ]
+    }
+  ]
+}
