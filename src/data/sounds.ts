@@ -64,6 +64,29 @@ export function creditsFor(sound: Sound): Credit[] {
   return [...new Map(all.map((c) => [c.source, c])).values()];
 }
 
+export interface AuthorCredits {
+  author: string;
+  licence: string;
+  /** Their recordings, each with the IDs of the sounds it is heard in. */
+  works: { source: string; sounds: string[] }[];
+}
+
+/** Credits gathered by author, in the order of the sounds. An author using two licences is listed under each. */
+export function creditsByAuthor(sounds: readonly Sound[]): AuthorCredits[] {
+  const out = new Map<string, AuthorCredits>();
+  for (const sound of sounds) {
+    for (const { author, licence, source } of creditsFor(sound)) {
+      const id = `${author}|${licence}`;
+      const entry = out.get(id) ?? { author, licence, works: [] };
+      out.set(id, entry);
+      const work = entry.works.find((w) => w.source === source);
+      if (work) work.sounds.push(sound.id);
+      else entry.works.push({ source, sounds: [sound.id] });
+    }
+  }
+  return [...out.values()];
+}
+
 /** Average gaps between calls (slider at full / just above zero) by kind of sound. */
 const TIMING: Record<string, CallTiming> = {
   chirp: { busiestGap: 4, quietestGap: 60, pattern: 'runs' },

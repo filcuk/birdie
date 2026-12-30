@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import { CATEGORIES, GROUPS, type Group } from '../data/catalogue';
   import { player } from '../state/player.svelte';
+  import { closeOnBackground } from './dialog';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
   let dialog: HTMLDialogElement;
@@ -31,7 +32,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} onclose={() => (open = false)} aria-labelledby="picker-title">
+<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-labelledby="picker-title">
   <header>
     <h2 id="picker-title">Add a sound</h2>
     <button class="done" onclick={() => (open = false)}>Done</button>

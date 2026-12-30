@@ -1,7 +1,9 @@
 <script lang="ts">
-  // Who made the sounds: every recording with author, link and licence, and which sounds are synthesised.
+  // Who made the sounds, side by side like film credits: each author with links to
+  // their recordings and the licence, then which sounds are synthesised.
   import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
-  import { creditsFor, SOUNDS } from '../data/sounds';
+  import { creditsByAuthor, creditsFor, SOUNDS } from '../data/sounds';
+  import { closeOnBackground } from './dialog';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
   let dialog: HTMLDialogElement;
@@ -16,11 +18,21 @@
     return voice ? voiceLabel(voice) : id;
   };
 
-  const recorded = SOUNDS.filter((s) => creditsFor(s).length > 0);
+  /** Names of sounds, each group named once: "Rain · Light rain, Dripping". */
+  function names(ids: string[]) {
+    const groups = new Map<string, string[]>();
+    for (const id of ids) {
+      const [group, ...voice] = label(id).split(' · ');
+      groups.set(group, [...(groups.get(group) ?? []), ...voice]);
+    }
+    return [...groups].map(([group, voices]) => (voices.length ? `${group} · ${voices.join(', ')}` : group));
+  }
+
+  const authors = creditsByAuthor(SOUNDS);
   const synthesised = SOUNDS.filter((s) => !creditsFor(s).length);
 </script>
 
-<dialog bind:this={dialog} onclose={() => (open = false)} aria-labelledby="credits-title">
+<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-labelledby="credits-title">
   <header>
     <h2 id="credits-title">Credits</h2>
     <button class="close" onclick={() => (open = false)} aria-label="Close">×</button>
@@ -29,21 +41,22 @@
   <h3>Recordings</h3>
   <p class="intro">From <a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a> and <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, cut into short clips and single drops for Birdie. Thank you to the recordists.</p>
   <ul>
-    {#each recorded as s (s.id)}
-      {#each creditsFor(s) as c (c.source)}
-        <li>
-          <span class="what">{label(s.id)}</span>
-          <span class="who">
-            <a href={c.source} target="_blank" rel="noopener">{c.author}</a> · {c.licence}
-          </span>
-        </li>
-      {/each}
+    {#each authors as a (`${a.author}|${a.licence}`)}
+      <li>
+        <span class="author">{a.author}</span>
+        {#each a.works as w (w.source)}
+          <a href={w.source} target="_blank" rel="noopener">{names(w.sounds).join('; ')}</a>
+        {/each}
+        <small>{a.licence}</small>
+      </li>
     {/each}
   </ul>
 
   <h3>Synthesised</h3>
   <p class="intro">Made by Birdie as it plays, so they never repeat exactly.</p>
-  <p class="list">{synthesised.map((s) => label(s.id)).join(', ')}</p>
+  <p class="list">
+    {#each names(synthesised.map((s) => s.id)) as line (line)}<span>{line}</span>{/each}
+  </p>
 </dialog>
 
 <style>
@@ -72,7 +85,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem 0;
+    padding: 0.25rem 0;
     background: var(--surface-1);
   }
   h2 {
@@ -88,36 +101,60 @@
     font-size: 1.5rem;
   }
   h3 {
-    margin: 1rem 0 0.25rem;
-    font-size: 1rem;
+    margin: 0.75rem 0 0.1rem;
+    font-size: 0.95rem;
+    text-align: center;
+  }
+  h3:first-of-type {
+    margin-top: 0;
   }
   .intro {
-    margin: 0 0 0.5rem;
-    font-size: 0.9rem;
+    margin: 0 0 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-align: center;
     color: var(--text-secondary);
   }
   ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 0.75rem;
   }
   li {
-    display: grid;
+    flex: 0 1 8.5rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-align: center;
   }
-  .what {
-    font-weight: 600;
-  }
-  .who {
+  .author {
+    max-width: 100%;
     font-size: 0.9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  small {
+    font-size: 0.7rem;
     color: var(--text-secondary);
   }
   a {
     color: var(--accent);
   }
   .list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1rem;
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-align: center;
   }
 </style>
