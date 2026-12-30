@@ -22,10 +22,15 @@ export const MODES: Mode[] = [
   {
     id: 'forest',
     name: 'Forest',
-    description: 'Breeze in the trees and a busy chorus of woodland birds.',
+    description: 'Breeze in the trees, the odd creaking trunk and a busy chorus of woodland birds.',
     groups: [
       { group: 'wind', level: 35, position: 0, channels: { 'wind-breeze': 'moderate' } },
-      { group: 'trees', level: 40, position: 0, channels: { 'trees-rustling-leaves': 'moderate' } },
+      {
+        group: 'trees',
+        level: 40,
+        position: 0,
+        channels: { 'trees-rustling-leaves': 'moderate', 'trees-deep-canopy': 'moderate', 'trees-creaking-wood': 'low' },
+      },
       {
         group: 'birds-blackbird',
         level: 60,
@@ -78,7 +83,7 @@ export const MODES: Mode[] = [
         group: 'birds-robin',
         level: 40,
         position: -0.6,
-        channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'moderate' },
+        channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
       },
       { group: 'birds-blackbird', level: 35, position: 0.2, channels: { 'birds-blackbird-song': 'low' } },
     ],
@@ -101,7 +106,7 @@ export const MODES: Mode[] = [
         position: -0.5,
         channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
       },
-      { group: 'birds-wren', level: 35, position: 0.6, channels: { 'birds-wren-chirp': 'low' } },
+      { group: 'birds-wren', level: 35, position: 0.6, channels: { 'birds-wren-song': 'low' } },
     ],
   },
   {
@@ -114,7 +119,12 @@ export const MODES: Mode[] = [
         group: 'trees',
         level: 45,
         position: -0.2,
-        channels: { 'trees-rustling-leaves': 'moderate', 'trees-swaying-branches': 'moderate', 'trees-creaking-wood': 'moderate' },
+        channels: {
+          'trees-rustling-leaves': 'moderate',
+          'trees-deep-canopy': 'moderate',
+          'trees-swaying-branches': 'moderate',
+          'trees-creaking-wood': 'moderate',
+        },
       },
       { group: 'birds-great-tit', level: 40, position: 0.6, channels: { 'birds-great-tit-song': 'low' } },
       {
@@ -128,13 +138,14 @@ export const MODES: Mode[] = [
   {
     id: 'campfire',
     name: 'Campfire',
-    description: 'A crackling fire by a trickle of water, with frogs in the dusk.',
+    description: 'A crackling fire by a trickle of water, with frogs and an owl in the dusk.',
     groups: [
       { group: 'human-camping', level: 70, position: 0, channels: { 'human-camping-campfire': 'moderate' } },
       { group: 'water-running', level: 36, position: 0, channels: { 'water-running-trickle': 'moderate' } },
       { group: 'wind', level: 26, position: 0, channels: { 'wind-breeze': 'moderate' } },
       { group: 'frogs', level: 40, position: -0.6, channels: { 'frogs-croak': 'low', 'frogs-chirp': 'low' } },
-      { group: 'insects', level: 35, position: 0.6, channels: { 'insects-grasshopper': 'moderate' } },
+      // Grasshoppers sing in the sun and fall quiet at dusk; a barn owl screeches over the fields instead.
+      { group: 'birds-barn-owl', level: 30, position: 0.7, channels: { 'birds-barn-owl-call': 'low' } },
       { group: 'birds-blackbird', level: 30, position: 0.4, channels: { 'birds-blackbird-song': 'low' } },
     ],
   },
