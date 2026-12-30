@@ -605,7 +605,8 @@
                   {@render segments(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
                 </span>
               {/each}
-              {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from) as e (eventId(e))}
+              <!-- Oldest first (the list is newest first), so a later call lies over an earlier one and its start shows. -->
+              {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from).reverse() as e (eventId(e))}
                 {const id = $derived(eventId(e))}
                 <button
                   class={[
@@ -1189,6 +1190,10 @@
     overflow: hidden;
     /* Opaque, so the stripes of a muted call do not run into the bed behind it. */
     background: var(--surface-1);
+    /* A crescent in the lane's colour at its start: a later call drawn over an earlier one
+       cuts a gap into it, so overlapping calls stay apart. Only the one beneath is touched,
+       and nothing above or below is covered. */
+    box-shadow: -1.5px 0 0 var(--surface-1);
     /* Its own stacking, so the ring and the dot stay over its stretches. */
     isolation: isolate;
     --fill: var(--cat);
