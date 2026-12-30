@@ -3,7 +3,7 @@
 // and modulation.ts.
 //
 // Signal path: calls: source → per-call gain → per-call pan → voice gain
-//              beds:  source → drifting filter → drifting level → voice gain
+//              beds:  source → loop fade → drifting filter → drifting level → voice gain
 //                     rare events in a bed: as calls, into the bed's voice gain
 //              then:  level meter → limiter (calls) or fixed gain (beds)
 //                     → master gain → fade gain → peak guard → output
@@ -22,7 +22,7 @@ import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves'
 import { createKeepAlive } from './keep-alive';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue, type DriftPoint } from './modulation';
-import { PerformanceLog, type BedLog, type DriftName } from './performance';
+import { envelopes, glideValue, PerformanceLog, Reader, type BedLog, type DriftName, type LoopMark } from './performance';
 import { CallQueue, LOOKAHEAD_SECONDS, type Rng, type ScheduledCall } from './scheduler';
 
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
@@ -78,6 +78,35 @@ export const VOICE_FADE_SECONDS = 1;
 const REFILL_MS = 5000;
 /** Time constant for gliding to a new speed, short enough to feel direct. */
 const SPEED_GLIDE = 0.05;
+/** Crossfade where a bed's loop jumps to another place. */
+const LOOP_FADE = 0.03;
+/** How volumes change in a replay, about as they do live. */
+const REPLAY_FADES = { add: VOICE_FADE_SECONDS, remove: VOICE_FADE_SECONDS / 2, change: SLIDER_RAMP_SECONDS };
+
+/** A voice as the mix wants it. */
+export interface WantedVoice {
+  key: string;
+  sound: string;
+  mix: VoiceMix;
+}
+
+/** The voices in the mix from a moment on. */
+export interface VoiceStep {
+  time: number;
+  voices: WantedVoice[];
+}
+
+/** A session to play again. Times are in playing time, from its start. */
+export interface Replay {
+  length: number;
+  /** The rate its sounds were generated at; at another one they differ. */
+  sampleRate: number;
+  /** In time order. */
+  calls: CallEvent[];
+  beds: BedLog[];
+  /** The mix over time, the first from the start; the last one plays on after the end. */
+  voices: VoiceStep[];
+}
 
 interface Queued {
   source: AudioBufferSourceNode;
@@ -87,6 +116,30 @@ interface Queued {
   /** Its own playback rate, before the speed. */
   rate: number;
   event: CallEvent;
+  /** From a replay, whose calls stay on the timeline even when stopped. */
+  replayed: boolean;
+}
+
+/** A bed's loop playing from some place; it changes places only in a replay. */
+interface Loop {
+  source: AudioBufferSourceNode;
+  fade: GainNode;
+  /** Audio time it starts, how far into the loop, and how fast it runs from there. */
+  audio: number;
+  offset: number;
+  speed: number;
+  /** Audio time it gives way to the next one. */
+  until: number;
+}
+
+/** What is left of a voice's part in a replay. */
+interface Part {
+  calls: Reader<CallEvent>;
+  loops: Reader<LoopMark>;
+  drifts: Record<DriftName, Reader<DriftPoint>>;
+  volume: Reader<DriftPoint>;
+  /** Whether everything to the end is scheduled, and live calls and drift after it are being planned. */
+  handedOver: boolean;
 }
 
 /** A call the engine has scheduled, for the activity log and card highlights. */
@@ -108,11 +161,14 @@ export interface CallEvent {
   pan: number;
 }
 
-interface Drift {
-  name: DriftName;
+interface Glide {
   param: AudioParam;
-  queue: DriftQueue;
   exponential: boolean;
+}
+
+interface Drift extends Glide {
+  name: DriftName;
+  queue: DriftQueue;
 }
 
 interface Channel {
@@ -124,9 +180,9 @@ interface Channel {
   buffers: AudioBuffer[];
   rate: number;
   position?: number;
-  bed?: AudioBufferSourceNode;
-  /** Where the bed's loop was at an audio time, and how fast it runs from there. */
-  loop?: { audio: number; offset: number; speed: number };
+  /** A bed's loop, and in a replay the places it jumps to next. */
+  loops: Loop[];
+  part?: Part;
   extra: AudioNode[];
   /** Only beds drift. */
   drifts?: Record<DriftName, Drift>;
@@ -188,6 +244,12 @@ export class AudioEngine {
   private history: CallEvent[] = [];
   /** How the beds ran, so that a session can be played again. */
   private readonly log = new PerformanceLog();
+  /** The session being played again, until its end is reached or it is taken over. */
+  private replay: Replay | null = null;
+  /** Each voice's volume in the replay. */
+  private volumes = new Map<string, DriftPoint[]>();
+  /** Whether the voices' parts are set up for the playing time as it is. */
+  private cued = false;
   /**
    * Playing time runs at `anchor.speed` against the audio clock and stands still while
    * paused (fades out included); `pausedAt` is the audio time the current pause began.
@@ -217,15 +279,16 @@ export class AudioEngine {
     return this.defs.has(sound);
   }
 
-  /** Keys of the voices currently in the mix. */
+  /** Keys of the voices in the mix, in a replay as it is at that moment. */
   keys(): string[] {
+    if (this.replay) return this.stepAt(this.now()).voices.map((v) => v.key);
     return [...this.desired.keys()];
   }
 
   /**
    * Adds a voice to the mix or updates it. `key` identifies this voice in the mix,
    * so the same sound can play several times (two robins) under different keys.
-   * Unknown sounds are ignored.
+   * Unknown sounds are ignored. A replay has its own mix: call takeOver() before changing it.
    */
   setVoice(key: string, sound: string, mix: VoiceMix, fadeSeconds = SLIDER_RAMP_SECONDS) {
     if (!this.defs.has(sound)) return;
@@ -257,12 +320,8 @@ export class AudioEngine {
     this.ramp(ch.gain.gain, 0, VOICE_FADE_SECONDS / 2, true);
     this.cancelQueued(ch, this.now());
     const end = now + VOICE_FADE_SECONDS / 2 + 0.05;
-    if (ch.bed) {
-      ch.bed.onended = () => this.disconnect(ch);
-      ch.bed.stop(end);
-    } else {
-      setTimeout(() => this.disconnect(ch), (end - now) * 1000 + 500);
-    }
+    for (const l of ch.loops) l.source.stop(end);
+    setTimeout(() => this.disconnect(ch), (end - now) * 1000 + 500);
   }
 
   setMaster(value: number, fadeSeconds = SLIDER_RAMP_SECONDS) {
@@ -334,7 +393,7 @@ export class AudioEngine {
    * Call times in calls() are on this clock.
    */
   now(): number {
-    if (!this.ctx) return 0;
+    if (!this.ctx) return this.anchor.playing;
     return playingAt(this.anchor, this.pausedAt ?? this.ctx.currentTime);
   }
 
@@ -359,14 +418,24 @@ export class AudioEngine {
     this.anchor = reanchor(this.anchor, this.pausedAt ?? ctx.currentTime, speed);
     const now = this.now();
     const at = ctx.currentTime;
+    this.endReplay();
+    if (this.replay) {
+      for (const ch of this.channels.values())
+        for (const item of ch.queued) item.source.playbackRate.setTargetAtTime(item.rate * speed, at, SPEED_GLIDE);
+      if (this.pausedAt === null) this.cue(true);
+      else this.cued = false;
+      this.refill();
+      return;
+    }
     for (const ch of this.channels.values()) {
-      if (ch.loop) {
+      const loop = this.loopNow(ch);
+      if (loop) {
         // Gliding to the new speed leaves it a little ahead or behind.
-        const slip = (ch.loop.speed - speed) * SPEED_GLIDE;
-        ch.loop = { audio: at, offset: this.loopOffset(ch.loop, at) + slip, speed };
+        const slip = (loop.speed - speed) * SPEED_GLIDE;
+        Object.assign(loop, { audio: at, offset: this.loopOffset(loop, at) + slip, speed });
+        loop.source.playbackRate.setTargetAtTime(speed, at, SPEED_GLIDE);
         this.logLoop(ch);
       }
-      ch.bed?.playbackRate.setTargetAtTime(speed, at, SPEED_GLIDE);
       for (const item of ch.queued) item.source.playbackRate.setTargetAtTime(item.rate * speed, at, SPEED_GLIDE);
       this.restartDrifts(ch, now);
       this.replan(ch, now);
@@ -394,6 +463,11 @@ export class AudioEngine {
     // From where it stopped, as the audio clock carried on through the fade-out.
     this.anchor = { ...reanchor(this.anchor, this.pausedAt), audio: ctx.currentTime };
     this.pausedAt = null;
+    this.endReplay();
+    if (this.replay) {
+      this.cue();
+      return;
+    }
     const now = this.now();
     for (const ch of this.channels.values()) {
       // The loop and the drift ran on through the fade-out too. The loop is noted as it is;
@@ -404,13 +478,19 @@ export class AudioEngine {
     }
   }
 
-  private loopOffset(loop: NonNullable<Channel['loop']>, audio: number) {
+  /** A bed's loop playing now. */
+  private loopNow(ch: Channel): Loop | undefined {
+    return ch.loops.findLast((l) => l.audio <= this.ctx!.currentTime);
+  }
+
+  private loopOffset(loop: Loop, audio: number) {
     return loop.offset + (audio - loop.audio) * loop.speed;
   }
 
   /** Notes where a bed's loop is now. */
   private logLoop(ch: Channel) {
-    if (ch.loop) this.log.loop(ch.key, { time: this.now(), offset: this.loopOffset(ch.loop, this.ctx!.currentTime) });
+    const loop = this.loopNow(ch);
+    if (loop) this.log.loop(ch.key, { time: this.now(), offset: this.loopOffset(loop, this.ctx!.currentTime) });
   }
 
   /** Hands a bed's planned drift to Web Audio again, after the clocks moved apart. */
@@ -439,7 +519,8 @@ export class AudioEngine {
   /** Whether a bed voice is playing: in the mix, level above 0. True while muted too. */
   isBedActive(key: string): boolean {
     const ch = this.channels.get(key);
-    return this._state === 'playing' && !!ch?.bed && (this.desired.get(key)?.mix.level ?? 0) > 0;
+    const voice = this.replay ? this.stepAt(this.now()).voices.find((v) => v.key === key) : this.desired.get(key);
+    return this._state === 'playing' && !!ch?.drifts && (voice?.mix.level ?? 0) > 0;
   }
 
   /** Must be called from a user gesture the first time. */
@@ -564,13 +645,16 @@ export class AudioEngine {
     document.removeEventListener('visibilitychange', this.onVisible);
     for (const ch of this.channels.values()) {
       this.cancelQueued(ch, -Infinity);
-      ch.bed?.stop();
+      for (const l of ch.loops) l.source.stop();
     }
     this.channels.clear();
     this.loading.clear();
     this.buffers.clear();
     this.history = [];
     this.log.clear();
+    this.replay = null;
+    this.volumes.clear();
+    this.cued = false;
     this.anchor = { audio: 0, playing: 0, speed: this.anchor.speed };
     this.pausedAt = null;
     this.selfPausing = true;
@@ -588,11 +672,11 @@ export class AudioEngine {
 
   private async build(generation: number) {
     this.setState('loading');
-    const ctx = new AudioContext({ latencyHint: 'playback' });
+    const ctx = this.makeContext();
     this.ctx = ctx;
     // Playing time starts with the sound, not while it is still loading.
     this.pausedAt = ctx.currentTime;
-    this.anchor = { audio: ctx.currentTime, playing: 0, speed: this.anchor.speed };
+    this.anchor = { audio: ctx.currentTime, playing: this.anchor.playing, speed: this.anchor.speed };
 
     const fadeGain = ctx.createGain();
     fadeGain.gain.value = 0;
@@ -643,7 +727,7 @@ export class AudioEngine {
     document.addEventListener('visibilitychange', this.onVisible);
 
     // All at once: beds are generated in workers, clips are fetched. One that fails stays silent.
-    await Promise.allSettled([...this.desired.keys()].map((id) => this.addChannel(id, 0)));
+    await Promise.allSettled(this.wantedKeys().map((id) => this.addChannel(id, 0)));
     if (generation !== this.generation || this.ctx !== ctx) return;
 
     this.startClock();
@@ -653,9 +737,34 @@ export class AudioEngine {
     this.ramp(fadeGain.gain, 1, PLAY_FADE_SECONDS, true, 0);
   }
 
+  /** An audio context at the replay's sample rate, or else (or if that is refused) the device's own. */
+  private makeContext() {
+    const options: AudioContextOptions = { latencyHint: 'playback' };
+    if (this.replay) {
+      try {
+        return new AudioContext({ ...options, sampleRate: this.replay.sampleRate });
+      } catch {
+        // Not a rate this browser can do; generated sounds will differ a little.
+      }
+    }
+    return new AudioContext(options);
+  }
+
+  /** Voices to have ready: those in the mix, and those a replay has at any time. */
+  private wantedKeys(): string[] {
+    const replayed = this.replay?.voices.flatMap((s) => s.voices.map((v) => v.key)) ?? [];
+    return [...new Set([...this.desired.keys(), ...replayed])];
+  }
+
+  /** A voice as the mix wants it, or as the replay last has it. */
+  private wantedVoice(key: string): Omit<WantedVoice, 'key'> | undefined {
+    const step = this.replay?.voices.findLast((s) => s.voices.some((v) => v.key === key));
+    return this.desired.get(key) ?? step?.voices.find((v) => v.key === key);
+  }
+
   /** Starts voices that were added while the graph was still loading. */
   private addMissing() {
-    for (const id of this.desired.keys()) {
+    for (const id of this.wantedKeys()) {
       if (!this.channels.has(id)) void this.addChannel(id, VOICE_FADE_SECONDS);
     }
   }
@@ -673,7 +782,7 @@ export class AudioEngine {
   /** Builds a voice's nodes and starts it, fading in over `fadeSeconds`. */
   private async addChannel(key: string, fadeSeconds: number) {
     const ctx = this.ctx;
-    const wanted = this.desired.get(key);
+    const wanted = this.wantedVoice(key);
     const sound = wanted && this.defs.get(wanted.sound);
     if (!ctx || !sound || this.channels.has(key) || this.loading.has(key)) return;
     this.loading.add(key);
@@ -683,7 +792,7 @@ export class AudioEngine {
     } finally {
       this.loading.delete(key);
     }
-    const mix = this.desired.get(key)?.mix;
+    const mix = this.wantedVoice(key)?.mix;
     if (ctx !== this.ctx || !mix || this.channels.has(key)) return;
 
     const now = ctx.currentTime;
@@ -691,7 +800,10 @@ export class AudioEngine {
     const meter = ctx.createAnalyser();
     meter.fftSize = METER_SIZE;
     gain.connect(meter).connect(this.inputs![sound.type]);
-    if (fadeSeconds > 0) {
+    if (this.replay) {
+      // Cueing its part sets the volume.
+      gain.gain.value = 0;
+    } else if (fadeSeconds > 0) {
       gain.gain.value = 0;
       this.ramp(gain.gain, voiceGain(mix), fadeSeconds, true, 0);
     } else {
@@ -706,20 +818,18 @@ export class AudioEngine {
       rate: mix.rate,
       position: mix.position,
       follow: mix.follow,
+      loops: [],
       extra: [],
       accents: [],
       queued: new Set(),
     };
 
     if (sound.type === 'bed') {
-      const src = ctx.createBufferSource();
-      src.buffer = buffers[0];
-      src.loop = true;
       const filter = ctx.createBiquadFilter();
       filter.type = sound.filter;
       filter.Q.value = sound.q;
       const swell = ctx.createGain();
-      src.connect(filter).connect(swell).connect(gain);
+      filter.connect(swell).connect(gain);
       ch.drifts = {
         frequency: {
           name: 'frequency',
@@ -734,29 +844,79 @@ export class AudioEngine {
           exponential: false,
         },
       };
-      for (const d of Object.values(ch.drifts)) {
-        const point = d.queue.start(this.now());
-        d.param.setValueAtTime(point.value, now);
-        this.log.restart(key, d.name, point);
-      }
-      src.playbackRate.value = this.anchor.speed;
-      // Start at a random point so beds do not line up the same way every time.
-      const offset = this.rng() * src.buffer.duration;
-      src.start(now, offset);
-      ch.bed = src;
-      ch.loop = { audio: now, offset, speed: this.anchor.speed };
-      this.logLoop(ch);
       ch.extra = [filter, swell];
-      for (const id of sound.accents ?? []) void this.addAccent(ctx, ch, id);
+      if (!this.replay) this.startBed(ch, this.now());
     } else {
       ch.queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
       ch.queue.reset(mix.rate, this.now());
     }
     this.channels.set(key, ch);
+    const accents = sound.type === 'bed' ? (sound.accents ?? []).map((id) => this.addAccent(ctx, ch, id)) : [];
+    if (this.replay) {
+      // A replay needs them from the start, and a voice that comes late its part.
+      await Promise.all(accents);
+      if (ctx !== this.ctx || this.channels.get(key) !== ch) return;
+      if (this.replay && this.cued) this.cueChannel(ch, this.now());
+    }
     if (this._state !== 'playing') return;
     this.refillChannel(ctx, ch);
     // Voices that were waiting for this one to follow.
     for (const other of this.channels.values()) if (other.follow?.key === key) this.refillChannel(ctx, other);
+  }
+
+  /** Sets a bed going live from playing time `time`, at random. */
+  private startBed(ch: Channel, time: number) {
+    for (const d of Object.values(ch.drifts!)) {
+      const point = d.queue.start(time);
+      const at = Math.max(this.ctx!.currentTime, this.toAudio(time));
+      // A replay taken over may have had other plans.
+      d.param.cancelScheduledValues(at);
+      d.param.setValueAtTime(point.value, at);
+      this.log.restart(ch.key, d.name, point);
+    }
+    // At a random point, so beds do not line up the same way every time.
+    const offset = this.rng() * ch.buffers[0].duration;
+    this.startLoop(ch, time, offset);
+    this.log.loop(ch.key, { time, offset });
+  }
+
+  /** Plays a bed's loop from `offset` seconds into it at playing time `time`, in place of the one before. */
+  private startLoop(ch: Channel, time: number, offset: number) {
+    const ctx = this.ctx!;
+    const { speed } = this.anchor;
+    const at = Math.max(ctx.currentTime, this.toAudio(time));
+    const source = ctx.createBufferSource();
+    source.buffer = ch.buffers[0];
+    source.loop = true;
+    source.playbackRate.value = speed;
+    const fade = ctx.createGain();
+    if (ch.loops.length) {
+      fade.gain.setValueAtTime(0, at);
+      fade.gain.linearRampToValueAtTime(1, at + LOOP_FADE);
+    }
+    this.endLoops(ch, at);
+    source.connect(fade).connect(ch.extra[0]);
+    const loop: Loop = { source, fade, audio: at, offset, speed, until: Infinity };
+    source.onended = () => {
+      ch.loops = ch.loops.filter((l) => l !== loop);
+      source.disconnect();
+      fade.disconnect();
+    };
+    const { duration } = source.buffer;
+    source.start(at, ((offset % duration) + duration) % duration);
+    ch.loops.push(loop);
+  }
+
+  /** Fades out a bed's loops at audio time `at`; those that would start later never do. */
+  private endLoops(ch: Channel, at: number) {
+    for (const l of ch.loops) {
+      if (l.until <= at) continue;
+      l.until = at;
+      l.fade.gain.cancelScheduledValues(at);
+      l.fade.gain.setValueAtTime(1, at);
+      l.fade.gain.linearRampToValueAtTime(0, at + LOOP_FADE);
+      l.source.stop(l.audio > at ? at : at + LOOP_FADE);
+    }
   }
 
   /** Makes a bed's rare events; the bed does not wait for them. */
@@ -773,7 +933,7 @@ export class AudioEngine {
     const queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
     queue.reset(ACCENT_RATE, this.now());
     ch.accents.push({ sound: id, buffers, queue });
-    if (this._state === 'playing') this.refillChannel(ctx, ch);
+    if (this._state === 'playing' && !this.replay) this.refillChannel(ctx, ch);
   }
 
   /** The bed a voice should follow, if it is playing. */
@@ -791,12 +951,14 @@ export class AudioEngine {
     const channels = [...this.channels.values()];
     for (const ch of channels) if (!ch.follow) this.refillChannel(ctx, ch);
     for (const ch of channels) if (ch.follow) this.refillChannel(ctx, ch);
+    this.endReplay();
   }
 
   private refillChannel(ctx: AudioContext, ch: Channel) {
     const now = this.now();
     // About the same stretch of audio time stays queued at any speed.
     const ahead = LOOKAHEAD_SECONDS * this.anchor.speed;
+    if (this.replay && !this.playPart(ctx, ch, now, now + ahead)) return;
     const leader = this.leaderOf(ch);
     if (leader !== ch.leader) this.relink(ch, leader, now);
     const lead = leader?.drifts?.level.queue;
@@ -819,7 +981,7 @@ export class AudioEngine {
     this.rampThrough(drift, points);
   }
 
-  private rampThrough(drift: Drift, points: DriftPoint[]) {
+  private rampThrough(drift: Glide, points: DriftPoint[]) {
     for (const p of points) {
       const time = this.toAudio(p.time);
       if (drift.exponential) drift.param.exponentialRampToValueAtTime(p.value, time);
@@ -860,32 +1022,32 @@ export class AudioEngine {
   }
 
   private schedule(ctx: AudioContext, ch: Channel, call: ScheduledCall, from: { sound: string; buffers: AudioBuffer[] } = { sound: ch.sound.id, buffers: ch.buffers }) {
-    const source = ctx.createBufferSource();
-    source.buffer = from.buffers[call.clip];
-    source.playbackRate.value = call.rate * this.anchor.speed;
-    const gain = ctx.createGain();
-    gain.gain.value = call.gain;
-    const pan = ctx.createStereoPanner();
-    pan.pan.value =
-      ch.position === undefined ? call.pan : Math.max(-1, Math.min(1, ch.position + call.pan * POSITION_SPREAD));
-    source.connect(gain).connect(pan).connect(ch.gain);
-    const event: CallEvent = {
-      key: ch.key,
-      sound: from.sound,
-      clip: call.clip,
-      time: call.time,
-      duration: source.buffer.duration / call.rate,
-      rate: call.rate,
-      gain: call.gain,
-      pan: pan.pan.value,
-    };
-    const item: Queued = { source, nodes: [source, gain, pan], time: call.time, rate: call.rate, event };
+    const buffer = from.buffers[call.clip];
+    const pan = ch.position === undefined ? call.pan : Math.max(-1, Math.min(1, ch.position + call.pan * POSITION_SPREAD));
+    const event: CallEvent = { ...call, key: ch.key, sound: from.sound, duration: buffer.duration / call.rate, pan };
     this.remember(event);
+    this.startCall(ctx, ch, event, buffer);
+  }
+
+  /** Schedules a call. One that should have started already is joined partway through. */
+  private startCall(ctx: AudioContext, ch: Channel, event: CallEvent, buffer: AudioBuffer, replayed = false) {
+    const at = Math.max(ctx.currentTime, this.toAudio(event.time));
+    const offset = Math.max(0, playingAt(this.anchor, at) - event.time) * event.rate;
+    if (offset >= buffer.duration) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = event.rate * this.anchor.speed;
+    const gain = ctx.createGain();
+    gain.gain.value = event.gain;
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = event.pan;
+    source.connect(gain).connect(pan).connect(ch.gain);
+    const item: Queued = { source, nodes: [source, gain, pan], time: event.time, rate: event.rate, event, replayed };
     source.onended = () => {
       ch.queued.delete(item);
       for (const n of item.nodes) n.disconnect();
     };
-    source.start(this.toAudio(call.time));
+    source.start(at, offset);
     ch.queued.add(item);
   }
 
@@ -901,7 +1063,7 @@ export class AudioEngine {
       }
       for (const n of item.nodes) n.disconnect();
       ch.queued.delete(item);
-      this.history = this.history.filter((e) => e !== item.event);
+      if (!item.replayed) this.history = this.history.filter((e) => e !== item.event);
     }
   }
 
@@ -913,7 +1075,10 @@ export class AudioEngine {
   }
 
   private disconnect(ch: Channel) {
-    ch.bed?.disconnect();
+    for (const l of ch.loops) {
+      l.source.disconnect();
+      l.fade.disconnect();
+    }
     for (const n of ch.extra) n.disconnect();
     ch.gain.disconnect();
     ch.meter.disconnect();
@@ -930,6 +1095,225 @@ export class AudioEngine {
     param.setValueAtTime(from, now);
     if (linear) param.linearRampToValueAtTime(target, now + seconds);
     else param.setTargetAtTime(target, now, Math.max(seconds, 0.01) / 3);
+  }
+
+  /**
+   * Loads a session to play again, in place of whatever was playing. play() starts at
+   * playing time `position` and goes on live after the end, with the last mix.
+   */
+  load(replay: Replay, position = 0) {
+    void this.close();
+    this.replay = replay;
+    this.setVolumes();
+    this.history = [...replay.calls];
+    this.log.load(replay.beds);
+    this.anchor = { ...this.anchor, playing: Math.min(replay.length, Math.max(0, position)) };
+  }
+
+  /** Whether a session is being played again, and has not reached its end. */
+  get replaying() {
+    return this.replay !== null && this.now() < this.replay.length;
+  }
+
+  /** Jumps to another moment of the replay; from its end it goes on live. */
+  async seek(position: number) {
+    if (!this.replay) return;
+    const playing = this._state === 'playing' || this._state === 'loading';
+    if (playing) await this.pause();
+    if (!this.replay || this._state === 'playing' || this._state === 'loading') return;
+    this.anchor = { ...this.anchor, audio: this.pausedAt ?? 0, playing: Math.min(this.replay.length, Math.max(0, position)) };
+    this.cued = false;
+    if (playing) await this.play();
+  }
+
+  /** Changes what is muted, or how loud voices are, for the rest of a replay. */
+  setReplayVoices(voices: VoiceStep[]) {
+    if (!this.replay) return;
+    const old = this.volumes;
+    this.replay = { ...this.replay, voices };
+    this.setVolumes();
+    if (!this.ctx || !this.cued || this.pausedAt !== null) {
+      this.cued = false;
+      return;
+    }
+    const now = this.now();
+    const then = now + SLIDER_RAMP_SECONDS;
+    for (const ch of this.channels.values()) {
+      const next = this.volumes.get(ch.key) ?? [];
+      this.cueVolume(ch, now, [
+        { time: now, value: glideValue(old.get(ch.key) ?? [], now) },
+        { time: then, value: glideValue(next, then) },
+        ...next.filter((p) => p.time > then),
+      ]);
+    }
+    this.refill();
+  }
+
+  /** Works out each voice's volume in the replay; its last mix is what plays on after it. */
+  private setVolumes() {
+    const { voices, beds, length } = this.replay!;
+    // A bed is heard from its first loop on; one that never got that far starts at the end.
+    const heardFrom = (key: string, time: number) => {
+      const voice = voices.flatMap((s) => s.voices).find((v) => v.key === key);
+      if (!voice || this.defs.get(voice.sound)?.type !== 'bed') return time;
+      const loops = beds.find((b) => b.key === key)?.loops ?? [];
+      return time === 0 && loops[0]?.time <= 0 ? time : (loops.find((m) => m.time >= time)?.time ?? length);
+    };
+    const gains = (s: VoiceStep) => new Map(s.voices.map((v) => [v.key, voiceGain(v.mix)]));
+    this.volumes = envelopes(voices.map((s) => ({ time: s.time, gains: gains(s) })), REPLAY_FADES, heardFrom);
+    this.want(voices.at(-1)?.voices ?? []);
+  }
+
+  private want(voices: readonly WantedVoice[]) {
+    this.desired = new Map(
+      voices.filter((v) => this.defs.has(v.sound)).map((v) => [v.key, { sound: v.sound, mix: { ...v.mix } }]),
+    );
+  }
+
+  private stepAt(time: number): VoiceStep {
+    const { voices } = this.replay!;
+    return voices.findLast((s) => s.time <= time) ?? voices[0] ?? { time: 0, voices: [] };
+  }
+
+  /**
+   * Sets every voice up to play its part from now on; refill() then schedules it. Calls
+   * sounding now are joined partway, or left to ring with `keepCalls`.
+   */
+  private cue(keepCalls = false) {
+    this.cued = true;
+    // Without what was planned past the end; that will be planned again.
+    this.log.load(this.replay!.beds);
+    const now = this.now();
+    for (const ch of this.channels.values()) this.cueChannel(ch, now, keepCalls);
+    // Linked from the start, as linking later would drop the recorded drift.
+    for (const ch of this.channels.values()) ch.leader = this.leaderOf(ch);
+  }
+
+  private cueChannel(ch: Channel, now: number, keepCalls = false) {
+    const { calls, beds } = this.replay!;
+    const at = this.ctx!.currentTime;
+    this.cancelQueued(ch, keepCalls ? now : -Infinity);
+    this.endLoops(ch, at);
+    const bed = beds.find((b) => b.key === ch.key);
+    ch.leader = this.leaderOf(ch);
+    ch.part = {
+      calls: new Reader(calls.filter((c) => c.key === ch.key && (keepCalls ? c.time > now : c.time + c.duration > now)), -Infinity),
+      loops: new Reader(bed?.loops ?? [], now),
+      drifts: { frequency: new Reader(bed?.frequency ?? [], now), level: new Reader(bed?.level ?? [], now) },
+      volume: new Reader([], now),
+      handedOver: false,
+    };
+    for (const d of Object.values(ch.drifts ?? {})) {
+      const points = ch.part.drifts[d.name].takePast(now);
+      d.queue.load(points);
+      d.param.cancelScheduledValues(at);
+      if (!points.length) continue;
+      d.param.setValueAtTime(d.queue.valueAt(now), at);
+      this.rampThrough(d, d.queue.after(now));
+    }
+    this.cueVolume(ch, now, this.volumes.get(ch.key) ?? []);
+  }
+
+  private cueVolume(ch: Channel, now: number, points: readonly DriftPoint[]) {
+    if (!ch.part) return;
+    const at = this.ctx!.currentTime;
+    ch.part.volume = new Reader(points, now);
+    ch.gain.gain.cancelScheduledValues(at);
+    ch.gain.gain.setValueAtTime(glideValue(points, now), at);
+    this.rampThrough({ param: ch.gain.gain, exponential: false }, ch.part.volume.takePast(now).filter((p) => p.time > now));
+  }
+
+  /**
+   * Schedules a voice's part up to playing time `until`. Returns whether the voice is due to
+   * be planned live as well: the end is within reach and it plays on after it.
+   */
+  private playPart(ctx: AudioContext, ch: Channel, now: number, until: number): boolean {
+    const { part } = ch;
+    if (!part || !this.cued) return false;
+    if (part.handedOver) return this.desired.has(ch.key);
+    const { length } = this.replay!;
+    const last = until >= length;
+    const to = Math.min(until, length);
+    for (const d of Object.values(ch.drifts ?? {})) {
+      // The drift recorded past the end is played too, and carried on from.
+      const points = part.drifts[d.name].takePast(last ? Infinity : to);
+      this.rampThrough(d, d.queue.extend(points, now));
+    }
+    this.rampThrough({ param: ch.gain.gain, exponential: false }, part.volume.takePast(last ? Infinity : to));
+    for (const m of part.loops.take(to)) {
+      const from = Math.max(now, m.time);
+      this.startLoop(ch, from, m.offset + from - m.time);
+    }
+    for (const c of part.calls.take(to)) {
+      const buffers = c.sound === ch.sound.id ? ch.buffers : ch.accents.find((a) => a.sound === c.sound)?.buffers;
+      if (buffers?.[c.clip]) this.startCall(ctx, ch, c, buffers[c.clip], true);
+    }
+    if (!last) return false;
+    part.handedOver = true;
+    if (!this.desired.has(ch.key)) return false;
+    const end = Math.max(now, length);
+    // A bed that had not started yet has nothing to carry on from.
+    if (ch.drifts && (!ch.loops.some((l) => l.until === Infinity) || !ch.drifts.level.queue.plannedUntil)) this.startBed(ch, end);
+    ch.queue?.reset(ch.rate, end, ch.leader ? FOLLOW_DENSITY : 1);
+    for (const a of ch.accents) a.queue.reset(ACCENT_RATE, end);
+    return true;
+  }
+
+  /** Once its end has passed and all plays on live, a replay is over. */
+  private endReplay() {
+    if (!this.replay || !this.cued || this.now() < this.replay.length) return;
+    if ([...this.channels.values()].some((ch) => !ch.part?.handedOver)) return;
+    this.replay = null;
+    this.dropUnwanted();
+  }
+
+  /** Lets go of voices that are not in the mix any more; they are silent already, or fade out. */
+  private dropUnwanted() {
+    for (const [key, ch] of this.channels) {
+      ch.part = undefined;
+      if (!this.desired.has(key)) this.removeVoice(key);
+    }
+  }
+
+  /** Drops the rest of a replay and goes on live from here, with the mix as it is now. */
+  takeOver() {
+    this.endReplay();
+    if (!this.replay) return;
+    if (this.ctx && !this.cued) this.cue();
+    const now = this.now();
+    const { voices } = this.stepAt(now);
+    this.replay = null;
+    this.want(voices);
+    this.log.truncate(now);
+    for (const ch of this.channels.values()) this.cancelQueued(ch, now);
+    this.history = this.history.filter((e) => e.time <= now);
+    if (!this.ctx) return;
+    for (const ch of this.channels.values()) {
+      const mix = this.desired.get(ch.key)?.mix;
+      const volume = glideValue(this.volumes.get(ch.key) ?? [], now);
+      this.ramp(ch.gain.gain, mix ? voiceGain(mix) : 0, SLIDER_RAMP_SECONDS, true, volume);
+      if (!mix) continue;
+      ch.rate = mix.rate;
+      ch.position = mix.position;
+      ch.follow = mix.follow;
+      if (ch.drifts) {
+        const loop = this.loopNow(ch);
+        if (!loop || !ch.drifts.level.queue.plannedUntil) this.startBed(ch, now);
+        else {
+          // It may have been about to jump elsewhere.
+          if (ch.loops.at(-1) !== loop || loop.until < Infinity) this.startLoop(ch, now, this.loopOffset(loop, this.ctx.currentTime));
+          this.logLoop(ch);
+          this.restartDrifts(ch, now);
+        }
+      }
+    }
+    this.dropUnwanted();
+    for (const ch of this.channels.values()) {
+      ch.leader = this.leaderOf(ch);
+      this.replan(ch, now);
+    }
+    this.refill();
+    if (this._state === 'playing') this.addMissing();
   }
 
   private suspendOutput() {

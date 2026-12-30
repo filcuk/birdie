@@ -18,6 +18,7 @@ import {
   updateMutes,
   makeComposition,
   parseComposition,
+  toReplay,
   type CompositionInput,
 } from './timeline';
 
@@ -258,6 +259,61 @@ describe('compositions', () => {
     const loaded = parseComposition(JSON.stringify(c));
     expect(loaded?.name).toBe('Mine');
     expect(loaded?.groups).toEqual(groups);
+  });
+
+  describe('with a session', () => {
+    const mix = addGroup(addGroup([], 'birds-robin', canPlay, () => 0.5), 'wind', canPlay, () => 0.5);
+    const breeze = groupKeys(mix, 'wind#1')[0];
+    const robin = SOUNDS.find((s) => s.id === 'birds-robin-song')!;
+    const log = new PerformanceLog();
+    log.loop(breeze, { time: 0, offset: 12.5 });
+    log.restart(breeze, 'frequency', { time: 0, value: 400 });
+    log.glide(breeze, 'frequency', [{ time: 70, value: 300 }]);
+    log.restart(breeze, 'level', { time: 0, value: 0.5 });
+    const full = makeComposition(
+      input({
+        groups: mix,
+        beds: [{ key: breeze, start: 0, end: 60 }],
+        mixes: addMix(addMix([], mix, [], 0), setGroupLevel(mix, 'wind#1', 20), [breeze], 45),
+        performance: (from) => ({ sampleRate: 44100, beds: log.since(from) }),
+        soundOf: (id) => SOUNDS.find((s) => s.id === id),
+      }),
+    );
+    const read = (c: object) => parseComposition(JSON.stringify(c))!.score;
+
+    it('read back exactly', () => {
+      const score = read(full)!;
+      expect(score).toMatchObject({ length: 60, sampleRate: 44100, soundVersion: 'abc', calls: [call], beds: log.since(0) });
+      expect(score.mixes).toEqual(full.performance!.mixes);
+    });
+
+    it('play the mixes as live ones do', () => {
+      const { voices } = toReplay(read(full)!);
+      expect(voices.map((v) => v.time)).toEqual([0, 45]);
+      expect(voices[1].voices.find((v) => v.key === breeze)?.mix).toMatchObject({ level: 20 });
+      expect(voices[1].voices.find((v) => v.key !== breeze)?.mix.muted).toBe(true);
+    });
+
+    it('find a clip by its file, and leave out one that is gone', () => {
+      const file = robin.type === 'call' ? robin.files[3] : '';
+      expect(read({ ...full, calls: [{ ...full.calls[0], clip: 1, file }] })!.calls[0].clip).toBe(3);
+      expect(read({ ...full, calls: [{ ...full.calls[0], file: 'sounds/gone.ogg' }] })!.calls).toEqual([]);
+    });
+
+    it('have none when made before it was recorded, or damaged', () => {
+      const p = full.performance!;
+      expect(read({ ...full, performance: undefined })).toBe(null);
+      expect(read({ ...full, performance: { ...p, sampleRate: 'x' } })).toBe(null);
+      expect(read({ ...full, performance: { ...p, mixes: [] } })).toBe(null);
+      expect(read({ ...full, length: -1 })).toBe(null);
+      const odd = read({
+        ...full,
+        calls: [null, 5, { ...full.calls[0], rate: 0 }, { ...full.calls[0], time: '1' }, { ...full.calls[0], key: 'x' }],
+        performance: { ...p, beds: [null, { key: breeze, loops: 'x', frequency: [[5, 400], [2, 300], [6, -1], 'x'], level: null }] },
+      })!;
+      expect(odd.calls).toEqual([]);
+      expect(odd.beds).toEqual([{ key: breeze, loops: [], frequency: [{ time: 5, value: 400 }], level: [] }]);
+    });
   });
 
   it('refuse other files', () => {

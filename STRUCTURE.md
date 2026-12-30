@@ -24,7 +24,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `scheduler.ts`: call queue (`CallQueue`), clip choice, timing variation
 - `clock.ts`: playing time against the audio clock at a speed, and the speed steps
 - `modulation.ts`: drift queue (`DriftQueue`) for bed filter and level, at random or following another bed
-- `performance.ts`: log of how each bed ran (loop position and drift), so a session can be played again
+- `performance.ts`: playing a session again: the log of how each bed ran (loop position and drift), reading it back a stretch at a time, and volumes over time
 - `engine.ts`: Web Audio graph, voices added and removed live, a level meter per voice, play/pause fades, output route, interruption handling, clip audition
 - `media-session.ts`: lock-screen title and controls
 - `keep-alive.ts`: unheard looping tone that makes browsers treat the page as playing media

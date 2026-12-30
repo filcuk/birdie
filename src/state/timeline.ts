@@ -2,11 +2,11 @@
 // that holds the timeline, its notes, the reports and the mix, so it can be shared
 // for review and loaded back in.
 
-import type { CallEvent } from '../audio/engine';
+import type { CallEvent, Replay } from '../audio/engine';
 import { since, type BedLog } from '../audio/performance';
-import type { Sound } from '../data/sounds';
+import { ENGINE_SOUNDS, type Sound } from '../data/sounds';
 import { isReport, makeReport, oneLine, sameClip, type ClipReport } from './activity';
-import { groupKeys, groupOfKey, parseMix, voiceOfKey, type GroupState } from './mix';
+import { currentVoice, engineVoices, groupKeys, groupOfKey, parseMix, voiceKey, voiceOfKey, type GroupState } from './mix';
 
 /** Seconds of the timeline added to or taken off what is drawn at a time. */
 const DRAW_STEP = 30;
@@ -324,14 +324,105 @@ export function makeComposition(input: CompositionInput): Composition {
   };
 }
 
-/** The mix in a composition file, checked like a stored mix; null if it is not one. */
-export function parseComposition(text: string): { name: string; groups: GroupState[] } | null {
+/** A session read from a composition, checked and ready to play again. */
+export interface Score {
+  length: number;
+  sampleRate: number;
+  soundVersion: string;
+  calls: CallEvent[];
+  beds: BedLog[];
+  /** At least one, the first from the start. */
+  mixes: MixSnapshot[];
+}
+
+const SOUNDS_BY_ID = new Map(ENGINE_SOUNDS.map((s) => [s.id, s]));
+
+const isNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const between = (x: unknown, lo: number, hi: number): x is number => isNumber(x) && x >= lo && x <= hi;
+const list = (x: unknown): Record<string, unknown>[] => (Array.isArray(x) ? x.filter((e) => e && typeof e === 'object') : []);
+
+/** A voice key with the voice's present name; null if it is not one. */
+function currentKey(key: unknown): string | null {
+  const [group, voice, ...rest] = typeof key === 'string' ? key.split('/') : [];
+  return group && voice && !rest.length ? voiceKey(group, currentVoice(voice)) : null;
+}
+
+/** Pairs of time and value within a range, dropping any out of order. */
+function parsePoints(points: unknown, lo: number, hi: number): { time: number; value: number }[] {
+  const out: { time: number; value: number }[] = [];
+  for (const p of Array.isArray(points) ? points : []) {
+    if (!Array.isArray(p) || !isNumber(p[0]) || !between(p[1], lo, hi)) continue;
+    if (p[0] >= (out.at(-1)?.time ?? -Infinity)) out.push({ time: p[0], value: p[1] });
+  }
+  return out;
+}
+
+const parseGroups = (groups: unknown) => parseMix(JSON.stringify({ groups: Array.isArray(groups) ? groups : [] })).groups;
+
+/** The session in a composition; null if it was made before they could be played again, or is damaged. */
+function parseScore(data: Partial<Composition>): Score | null {
+  const p = data.performance;
+  if (!p || !between(p.sampleRate, 8000, 192_000) || !between(data.length, 0, Number.MAX_SAFE_INTEGER)) return null;
+  const { length } = data;
+  const mixes = list(p.mixes)
+    .filter((m) => between(m.time, 0, length))
+    .map((m) => ({
+      time: m.time as number,
+      groups: parseGroups(m.groups),
+      solo: (Array.isArray(m.solo) ? m.solo : []).map(currentKey).filter((k) => k !== null),
+    }))
+    .sort((a, b) => a.time - b.time);
+  if (!mixes.length) return null;
+  mixes[0].time = 0;
+  const calls = list(data.calls).flatMap((e): CallEvent[] => {
+    const key = currentKey(e.key);
+    const id = currentVoice(String(e.sound));
+    const sound = SOUNDS_BY_ID.get(id);
+    if (!key || sound?.type !== 'call' || !between(e.time, 0, length) || !between(e.duration, 0, 3600)) return [];
+    if (!between(e.rate, 0.1, 10) || !between(e.gain, 0, 4) || !between(e.pan, -1, 1)) return [];
+    // A recorded clip by its file, as its number could have moved; it may be gone.
+    const clip = sound.files.length ? sound.files.indexOf(String(e.file)) : Number(e.clip) - 1;
+    if (!Number.isInteger(clip) || clip < 0) return [];
+    return [{ key, sound: id, clip, time: e.time, duration: e.duration, rate: e.rate, gain: e.gain, pan: e.pan }];
+  });
+  const beds = list(p.beds).flatMap((b): BedLog[] => {
+    const key = currentKey(b.key);
+    if (!key) return [];
+    return [
+      {
+        key,
+        loops: parsePoints(b.loops, -1e9, 1e9).map(({ time, value }) => ({ time, offset: value })),
+        frequency: parsePoints(b.frequency, 1, 24_000),
+        level: parsePoints(b.level, 0, 10),
+      },
+    ];
+  });
+  return {
+    length,
+    sampleRate: p.sampleRate,
+    soundVersion: String(p.soundVersion ?? ''),
+    calls: calls.sort((a, b) => a.time - b.time),
+    beds,
+    mixes,
+  };
+}
+
+/** A session as the engine plays it, its mixes turned into voices the way a live mix is. */
+export const toReplay = ({ length, sampleRate, calls, beds, mixes }: Score): Replay => ({
+  length,
+  sampleRate,
+  calls,
+  beds,
+  voices: mixes.map((m) => ({ time: m.time, voices: engineVoices(m.groups, m.solo) })),
+});
+
+/** The mix in a composition file, checked like a stored mix, and its session; null if it is not one. */
+export function parseComposition(text: string): { name: string; groups: GroupState[]; score: Score | null } | null {
   try {
     const data = JSON.parse(text) as Partial<Composition>;
     if (data?.kind !== COMPOSITION_KIND || !Array.isArray(data.mix?.groups)) return null;
-    const groups = parseMix(JSON.stringify({ groups: data.mix.groups })).groups;
     const name = typeof data.mix.name === 'string' ? data.mix.name : '';
-    return { name, groups };
+    return { name, groups: parseGroups(data.mix.groups), score: parseScore(data) };
   } catch {
     return null;
   }

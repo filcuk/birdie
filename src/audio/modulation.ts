@@ -50,6 +50,16 @@ export class DriftQueue {
     return this.points.filter((p) => p.time > now);
   }
 
+  /** Takes over a plan made before, such as a recorded one; refill() and follow() carry on after it. */
+  load(points: readonly DriftPoint[]) {
+    this.points = [...points];
+  }
+
+  /** Adds points planned elsewhere. */
+  extend(points: DriftPoint[], now: number): DriftPoint[] {
+    return this.add(points, now);
+  }
+
   /** Starts the drift at `now` and returns the starting point. */
   start(now: number): DriftPoint {
     this.points = [{ time: now, value: this.pick() }];
