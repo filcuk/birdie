@@ -607,6 +607,54 @@
         "birds-song-thrush-song/7.ogg": "clean",
         "birds-song-thrush-song/8.ogg": "clean"
       }
+    },
+    "birds-song-thrush-song-2": {
+      "note": "Cleaned background noise remains but distorted"
+    },
+    "birds-song-thrush-song-3": {
+      "note": "I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-tawny-owl-call": {
+      "note": "I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-tawny-owl-call-2": {
+      "clips": {
+        "birds-tawny-owl-call-2/1.ogg": "keep",
+        "birds-tawny-owl-call-2/2.ogg": "keep",
+        "birds-tawny-owl-call-2/3.ogg": "keep",
+        "birds-tawny-owl-call-2/4.ogg": "keep",
+        "birds-tawny-owl-call-2/5.ogg": "keep",
+        "birds-tawny-owl-call-2/6.ogg": "keep",
+        "birds-tawny-owl-call-2/7.ogg": "keep",
+        "birds-tawny-owl-call-2/8.ogg": "keep"
+      },
+      "verdict": "keep"
+    },
+    "birds-turtle-dove-call": {
+      "note": "Full of other bird noises"
+    },
+    "birds-black-headed-gonolek-song": {
+      "verdict": "keep"
+    },
+    "birds-black-headed-oriole-song": {
+      "note": "Full of other bird noises",
+      "verdict": "reject"
+    },
+    "birds-common-bulbul-song": {
+      "note": "Full of other bird noises",
+      "verdict": "reject"
+    },
+    "birds-great-blue-turaco-call": {
+      "note": "No clips?"
+    },
+    "birds-grey-capped-warbler-song": {
+      "note": "Cleaned still has a lot of background noise"
+    },
+    "birds-hadada-ibis-call": {
+      "clips": {
+        "birds-hadada-ibis-call/3.ogg": "reject"
+      },
+      "note": "There's buzzing noise, like insects"
     }
   }
 }

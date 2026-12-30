@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CallEvent } from '../audio/engine';
 import type { CallSound } from '../data/sounds';
 import {
+  bedAt,
   eventAt,
   eventId,
   makeReport,
@@ -118,5 +119,24 @@ describe('eventAt', () => {
   it('ignores other voices and calls not started yet', () => {
     expect(eventAt(events, 'g#1/b', 5, 10)).toBeUndefined();
     expect(eventAt(events, 'g#1/a', 19.5, 10)).toBeUndefined();
+  });
+});
+
+describe('bedAt', () => {
+  const spans = [
+    { key: 'wind#1/wind-breeze', start: 0, end: 10 },
+    { key: 'wind#1/wind-breeze', start: 20, end: 30 },
+    { key: 'trees#1/trees-deep-canopy', start: 0, end: 30 },
+  ];
+
+  it('finds the span heard then, or one ending just before', () => {
+    expect(bedAt(spans, 'wind#1/wind-breeze', 5)).toBe(spans[0]);
+    expect(bedAt(spans, 'wind#1/wind-breeze', 25)).toBe(spans[1]);
+    expect(bedAt(spans, 'wind#1/wind-breeze', 11)).toBe(spans[0]);
+  });
+
+  it('finds nothing far from any span of that bed', () => {
+    expect(bedAt(spans, 'wind#1/wind-breeze', 15)).toBeUndefined();
+    expect(bedAt(spans, 'nope', 5)).toBeUndefined();
   });
 });

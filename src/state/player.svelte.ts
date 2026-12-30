@@ -8,6 +8,8 @@ import { AudioEngine, type CallEvent, type EngineState } from '../audio/engine';
 import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
 import { ACCENTS, ENGINE_SOUNDS } from '../data/sounds';
 import {
+  bedAt,
+  bedId,
   eventAt,
   eventId,
   isReport,
@@ -96,8 +98,6 @@ const STORAGE_KEY = 'birdie.mix.v2';
 const REPORTS_KEY = 'birdie.reports';
 // Saved mixes live under their own key, so a broken current mix never takes them with it.
 const SAVED_KEY = 'birdie.saved.v1';
-/** How long a call stays highlighted on the timeline after picking it on the chart. */
-const FOCUS_MS = 3000;
 const TICK_MS = 100;
 /** Playing from a call or note starts this much before it, as the sound fades in. */
 const LEAD_IN = 2;
@@ -201,9 +201,12 @@ export class Player {
   autoPaused = $state(false);
   /** How fast playing time runs, pitch and all (see AudioEngine.setSpeed). Not saved: every visit starts at 1. */
   speed = $state(1);
-  /** `key:time` of the call picked on the chart, highlighted for a moment. */
-  focused: string | null = $state(null);
-  private focusTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * What a tap on the chart picked: a call (`eventId`) or a bed span (`bedId`), or nothing (`id`
+   * null, a tap on empty space), with the moment tapped. A new object each tap, so the timeline
+   * hears every one, even the same twice.
+   */
+  focus: { id: string | null; time: number } | null = $state(null);
 
   /** "Robin", "Robin 2", … by group ID. */
   readonly labels = $derived(groupLabels(this.session?.groups ?? this.groups));
@@ -405,16 +408,13 @@ export class Player {
   }
 
   /**
-   * Highlights the call of voice `key` heard at audio time `time`, if there
-   * is one. Returns whether it found one.
+   * Picks what voice `key` played at audio time `time` for the timeline: its call then, or the
+   * stretch its bed was heard; nothing (a deselect) for an empty spot or no `key`.
    */
-  focusCall(key: string, time: number): boolean {
-    const event = eventAt(this.calls, key, time, this.engine.now());
-    if (!event) return false;
-    clearTimeout(this.focusTimer);
-    this.focused = eventId(event);
-    this.focusTimer = setTimeout(() => (this.focused = null), FOCUS_MS);
-    return true;
+  focusAt(key: string | null, time: number) {
+    const event = key ? eventAt(this.calls, key, time, this.engine.now()) : undefined;
+    const span = key && !event ? bedAt(this.beds, key, time) : undefined;
+    this.focus = { id: event ? eventId(event) : span ? bedId(span) : null, time };
   }
 
   /** Replays a call on its own, pausing the mix and heard even if muted; a second tap stops it. */
@@ -525,7 +525,7 @@ export class Player {
     this.clearedAt = 0;
     this.forgotten.clear();
     this.clears++;
-    this.focused = null;
+    this.focus = null;
     this.beds = score.spans;
     this.mixes = score.mixes;
     this.mutes = mutesOf(score.mixes);
@@ -581,7 +581,8 @@ export class Player {
     for (const key of unused) this.forgotten.set(key, now);
     this.calls = this.calls.filter((e) => !unused.has(e.key));
     this.beds = this.beds.filter((s) => !unused.has(s.key));
-    if (this.focused && unused.has(this.focused.slice(0, this.focused.lastIndexOf(':')))) this.focused = null;
+    const id = this.focus?.id?.replace(/^bed:/, '');
+    if (id && unused.has(id.slice(0, id.lastIndexOf(':')))) this.focus = null;
   }
 
   /** Empties the timeline (calls, beds and notes) and the chart. Reports stay; they have their own Clear. */
@@ -595,7 +596,7 @@ export class Player {
     this.mutes = restartMutes(this.mutes, this.clearedAt);
     this.mixes = restartMixes(this.mixes, this.clearedAt);
     this.notes = [];
-    this.focused = null;
+    this.focus = null;
     this.clears++;
   }
 

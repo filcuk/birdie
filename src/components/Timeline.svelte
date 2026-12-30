@@ -13,7 +13,7 @@
   import type { CallEvent } from '../audio/engine';
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { ACCENTS } from '../data/sounds';
-  import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
+  import { bedId, eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { COMPOSITION_EXTENSION, packText, unpackText } from '../state/packed-file';
   import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
@@ -56,7 +56,10 @@
   let clock = $state(0);
   /** Keeps the playhead in view until the user scrolls away. */
   let following = $state(true);
-  let selected: string | null = $state(null);
+  /** The call (`eventId`) or bed span (`bedId`) pressed here or picked on the chart. */
+  let selected = $state<string | null>(null);
+  /** For a bed: the moment it was picked at, for a note or playing from there. */
+  let selectedAt = $state(0);
   /** A clip picked from the list of notes and reports, whether or not it is on the timeline. */
   let picked: ClipRef | null = $state.raw(null);
   let editing: number | null = $state(null);
@@ -153,6 +156,7 @@
   });
 
   const selectedCall = $derived(player.calls.find((e) => eventId(e) === selected));
+  const selectedBed = $derived(selected?.startsWith('bed:') ? player.beds.find((s) => bedId(s) === selected) : undefined);
   const editingNote = $derived(player.notes.find((n) => n.id === editing));
   /** The clip shown below the timeline: a call pressed there, or one picked from the list. */
   const target = $derived.by(() => {
@@ -220,15 +224,23 @@
     scroller.scrollLeft = px;
   }
 
-  // A call picked on the chart is selected and brought into view.
+  // A call or bed picked on the chart is selected and brought into view; a tap on empty space
+  // lets go of it (not of a note being written or a question being asked).
   $effect(() => {
-    const id = player.focused;
-    if (!id) return;
-    const call = untrack(() => player.calls.find((e) => eventId(e) === id));
-    if (!call) return;
-    untrack(closeDetail);
-    selected = id;
-    reveal(call.time);
+    const focus = player.focus;
+    if (!focus) return;
+    untrack(() => {
+      if (focus.id === null) {
+        selected = null;
+        return;
+      }
+      const call = player.calls.find((e) => eventId(e) === focus.id);
+      if (!call && !player.beds.some((s) => bedId(s) === focus.id)) return;
+      closeDetail();
+      selected = focus.id;
+      selectedAt = focus.time;
+      reveal(call?.time ?? focus.time);
+    });
   });
 
   /** Closes whatever is open below the timeline; a note with nothing in it is not worth keeping. */
@@ -244,6 +256,17 @@
     const open = selected === eventId(e);
     closeDetail();
     if (!open) selected = eventId(e);
+  }
+
+  /** A press on a bed, at the moment under the pointer. */
+  function pickBed(s: BedSpan, e: MouseEvent & { currentTarget: HTMLElement }) {
+    const id = bedId(s);
+    const open = selected === id;
+    closeDetail();
+    if (open) return;
+    selected = id;
+    const at = s.start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / PPS;
+    selectedAt = Math.min(s.end, Math.max(s.start, e.detail === 0 ? s.start : at));
   }
 
   function pickClip(r: ClipReport) {
@@ -413,6 +436,9 @@
   const mutedIn = (e: CallEvent) => player.mutedParts(e.key, e.time, e.time + e.duration);
   const callLabel = (e: CallEvent) =>
     `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}${mutedIn(e).length ? ', muted' : ''}`;
+  const bedMuted = (s: BedSpan) => player.mutedParts(s.key, s.start, s.end).length > 0;
+  const bedLabel = (s: BedSpan) =>
+    `${player.keyLabel(s.key, voiceOfKey(s.key))}, from ${clockText(s.start)} to ${clockText(s.end)}${bedMuted(s) ? ', muted' : ''}`;
   const lane = (row: Row, e: CallEvent) => Math.max(0, row.lanes.indexOf(isAccent(e.sound) ? ACCENT_LANE : e.sound));
 
   /** Label for a clip in the list, which belongs to a sound rather than a group copy. */
@@ -596,14 +622,18 @@
             </button>
             <div class="lane" style:width="{width}px">
               {#each row.beds.filter((s) => s.start < to && s.end > from) as s (`${s.key}:${s.start}`)}
-                <span
-                  class="bed"
+                {const id = $derived(bedId(s))}
+                <button
+                  class={['bed', { selected: selected === id }]}
                   style:left="{x(s.start)}px"
                   style:width="{Math.max(2, x(s.end) - x(s.start))}px"
+                  aria-pressed={selected === id}
+                  aria-label={bedLabel(s)}
                   title={player.keyLabel(s.key, voiceOfKey(s.key))}
+                  onclick={(e) => pickBed(s, e)}
                 >
                   {@render segments(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
-                </span>
+                </button>
               {/each}
               <!-- Oldest first (the list is newest first), so a later call lies over an earlier one and its start shows. -->
               {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from).reverse() as e (eventId(e))}
@@ -744,6 +774,24 @@
           <button title="Let this sound be heard" onclick={() => player.unmute(call.key)}>Unmute</button>
         {/if}
         {@render reportButton(player.isReported(clip), () => player.toggleReport(clip))}
+        <button class="primary" onclick={closeDetail}>Done</button>
+      </div>
+    </div>
+  {:else if selectedBed}
+    <!-- A bed has no clips to mark: a note on the moment stands in for it. -->
+    {const s = $derived(selectedBed)}
+    <div class="detail" style:--cat="var(--cat-{category(voiceOfKey(s.key))})">
+      <span class="swatch" aria-hidden="true"></span>
+      <span class="what">
+        {player.keyLabel(s.key, voiceOfKey(s.key))}
+        <small>heard {clockText(s.start)} to {clockText(s.end)}{bedMuted(s) ? ' · muted' : ''}</small>
+      </span>
+      <div class="actions">
+        <button title="Add a note at {clockText(selectedAt)}" onclick={() => addNote(selectedAt)}>Note</button>
+        {@render fromHere(selectedAt)}
+        {#if player.isMuted(s.key)}
+          <button title="Let this sound be heard" onclick={() => player.unmute(s.key)}>Unmute</button>
+        {/if}
         <button class="primary" onclick={closeDetail}>Done</button>
       </div>
     </div>
@@ -1167,13 +1215,16 @@
     opacity: 0.55;
     pointer-events: none;
   }
+  /* Under the calls, which are drawn after it. */
   .bed {
     position: absolute;
     top: 0.15rem;
     bottom: 0.15rem;
+    padding: 0;
+    border: none;
+    background: transparent;
     border-radius: 0.2rem;
     overflow: hidden;
-    pointer-events: none;
     /* See-through, so a bed heard beneath a muted one stays solid. */
     --fill: color-mix(in srgb, var(--cat) 18%, transparent);
     --stripe: color-mix(in srgb, var(--cat) 40%, transparent);
@@ -1245,6 +1296,10 @@
   }
   .call.reported {
     box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3.5px #c0392b;
+  }
+  .bed.selected {
+    overflow: visible;
+    box-shadow: 0 0 0 2px var(--text-primary);
   }
   .call.selected,
   .call.playing {

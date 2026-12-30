@@ -121,3 +121,29 @@ export function eventAt(
 
 /** Log entry ID, unique per call. */
 export const eventId = (e: CallEvent) => `${e.key}:${e.time}`;
+
+/**
+ * The span of bed `key` heard at `time`, or else the nearest one within `tolerance` seconds
+ * (the chart lags and smooths a little).
+ */
+export function bedAt<S extends { key: string; start: number; end: number }>(
+  spans: readonly S[],
+  key: string,
+  time: number,
+  tolerance = 2,
+): S | undefined {
+  let best: S | undefined;
+  let bestGap = Infinity;
+  for (const s of spans) {
+    if (s.key !== key) continue;
+    const gap = time < s.start ? s.start - time : Math.max(0, time - s.end);
+    if (gap < bestGap) {
+      best = s;
+      bestGap = gap;
+    }
+  }
+  return bestGap <= tolerance ? best : undefined;
+}
+
+/** Timeline ID of a bed span, unique per span. */
+export const bedId = (s: { key: string; start: number }) => `bed:${s.key}:${s.start}`;

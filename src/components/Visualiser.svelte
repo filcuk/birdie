@@ -238,13 +238,13 @@
     const outside = (e: PointerEvent) => {
       if (e.target !== canvas) clear();
     };
-    // A tap or click on a call also picks it out in the activity log.
+    // A tap or click on a call or bed also picks it out on the timeline; on empty space, it lets go.
     const select = (e: PointerEvent) => {
       point(e);
-      if (!pointer || !hover?.key) return;
+      if (!pointer) return;
       const i = Math.round(pointer.x * (LENGTH - 1));
       // Samples are taken in real time; at another speed each covers more or less playing time.
-      player.focusCall(hover.key, player.engine.now() - ((LENGTH - 1 - i) / SAMPLES_PER_SECOND) * player.speed);
+      player.focusAt(hover?.key ?? null, player.engine.now() - ((LENGTH - 1 - i) / SAMPLES_PER_SECOND) * player.speed);
     };
     canvas.addEventListener('pointerdown', select);
     canvas.addEventListener('pointermove', point);
