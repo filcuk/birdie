@@ -400,5 +400,23 @@
         "note": "A is much better, though there's a continuous white noise on the background that wants tuning down"
       }
     }
+  },
+  "10": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r10-creak-wood": {
+        "choice": "r10",
+        "note": "B is so, so much better, I'm really impressed! I wouldn't say perfect, but it's a hundred steps in the right direction. It is extremely deep - which is fine, but we may need a few variants. Some deep like this for massive, thick, enchant trunks. Some thinner, regular trees."
+      },
+      "r10-campfire-flame": {
+        "choice": "r10",
+        "note": "B is quite perfect. There are little whooshes, as the fire licks the logs, but it no longer sounds like wind going past."
+      },
+      "r10-trickle-noise": {
+        "choice": "r10",
+        "note": "A is better, but it still sounds like there's a waterfall somewhere nearby."
+      }
+    }
   }
 }

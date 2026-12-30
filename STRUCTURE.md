@@ -25,6 +25,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `modulation.ts`: drift queue (`DriftQueue`) for bed filter and level, at random or following another bed
 - `engine.ts`: Web Audio graph, voices added and removed live, a level meter per voice, play/pause fades, output route, interruption handling, clip audition
 - `media-session.ts`: lock-screen title and controls
+- `keep-alive.ts`: unheard looping tone that makes browsers treat the page as playing media
 
 ## src/synth
 

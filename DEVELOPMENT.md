@@ -36,7 +36,7 @@ The service worker exists only in builds. To test install and offline: `npm run 
 Checks to run on a real device before a release:
 
 - Screen locked for 30+ minutes in Firefox on Android: sound keeps playing.
-- Lock-screen title and play/pause work.
+- Lock-screen title and play/pause work. If they do not show, the browser does not see the page as playing media, and will stop it with the screen off; on a computer, the tab's speaker icon should show too.
 - Playback recovers after a phone call or another app takes audio.
 - Left/right placement is audible on headphones.
 - In airplane mode the installed app starts and plays.

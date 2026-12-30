@@ -1,5 +1,5 @@
 // Web Audio engine: builds the graph, plays the voices in the mix, handles
-// play/pause fades and the output route. Timing decisions live in scheduler.ts
+// play/pause fades and the output. Timing decisions live in scheduler.ts
 // and modulation.ts.
 //
 // Signal path: calls: source → per-call gain → per-call pan → voice gain
@@ -7,6 +7,7 @@
 //                     rare events in a bed: as calls, into the bed's voice gain
 //              then:  level meter → limiter (calls) or fixed gain (beds)
 //                     → master gain → fade gain → peak guard → output
+//              A silent tone plays beside it to keep the page alive (keep-alive.ts).
 //              The peak meter listens just before the peak guard.
 //
 // Beds skip the limiter: it would turn them down on every loud call, and even on
@@ -17,12 +18,11 @@ import type { Material } from '../synth/material';
 import { renderSamples } from '../synth/render';
 import { hash } from '../synth/util';
 import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves';
+import { createKeepAlive } from './keep-alive';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue, type DriftPoint } from './modulation';
 import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
 
-/** `element` plays through an <audio> element, which keeps Android playing with the screen locked. */
-export type OutputRoute = 'element' | 'direct';
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
 
 /** `level` and `rate` are 0–100; `rate` (how often calls occur) is ignored for beds. */
@@ -62,7 +62,6 @@ const FOLLOW_DENSITY = 2;
 const POSITION_SPREAD = 0.25;
 
 export interface EngineOptions {
-  route?: OutputRoute;
   title?: string;
   rng?: Rng;
   onStateChange?: (state: EngineState) => void;
@@ -142,7 +141,6 @@ const PEAK_SIZE = 2048;
 const METER_SIZE = 1024;
 
 export class AudioEngine {
-  private readonly route: OutputRoute;
   private readonly rng: Rng;
   private title: string;
   private readonly onStateChange: (state: EngineState) => void;
@@ -164,7 +162,8 @@ export class AudioEngine {
   private auditioning: { source: AudioBufferSourceNode; gain: GainNode; resume: boolean; done: () => void } | null = null;
   /** Plays replayed clips while the mix is paused; its own clock, so the mix's stands still. */
   private auditionCtx: AudioContext | null = null;
-  private element: HTMLAudioElement | null = null;
+  /** Plays an unheard tone, so that browsers treat the page as playing media. */
+  private keepAlive: ReturnType<typeof createKeepAlive> | null = null;
   private channels = new Map<string, Channel>();
   private loading = new Set<string>();
   private buffers = new Map<string, Promise<AudioBuffer[]>>();
@@ -188,7 +187,6 @@ export class AudioEngine {
 
   constructor(sounds: Sound[], options: EngineOptions = {}) {
     this.defs = new Map(sounds.map((s) => [s.id, s]));
-    this.route = options.route ?? 'element';
     this.rng = options.rng ?? Math.random;
     this.title = options.title ?? 'Birdie';
     this.onStateChange = options.onStateChange ?? (() => {});
@@ -347,7 +345,8 @@ export class AudioEngine {
     }
     this.setState('playing');
     await this.ctx.resume();
-    await this.element?.play();
+    // The mix plays without it, if need be.
+    void this.keepAlive?.element.play().catch(() => {});
     if (generation !== this.generation) return;
     this.startClock();
     this.refill();
@@ -462,9 +461,8 @@ export class AudioEngine {
     this.gap = 0;
     this.pausedAt = null;
     this.selfPausing = true;
-    this.element?.pause();
-    if (this.element) this.element.srcObject = null;
-    this.element = null;
+    this.keepAlive?.release();
+    this.keepAlive = null;
     const ctx = this.ctx;
     this.ctx = null;
     this.masterGain = this.fadeGain = null;
@@ -519,19 +517,11 @@ export class AudioEngine {
     this.masterGain = masterGain;
     this.fadeGain = fadeGain;
 
-    // Start the element inside the user gesture, before any awaits.
-    let elementPlaying: Promise<void> = Promise.resolve();
-    if (this.route === 'element') {
-      const dest = ctx.createMediaStreamDestination();
-      guard.connect(dest);
-      const el = new Audio();
-      el.srcObject = dest.stream;
-      el.addEventListener('pause', this.onElementPause);
-      this.element = el;
-      elementPlaying = el.play();
-    } else {
-      guard.connect(ctx.destination);
-    }
+    guard.connect(ctx.destination);
+    // Started inside the user gesture, before any awaits. The mix plays without it, if need be.
+    this.keepAlive = createKeepAlive();
+    this.keepAlive.element.addEventListener('pause', this.onElementPause);
+    void this.keepAlive.element.play().catch(() => {});
     ctx.addEventListener('statechange', this.onContextState);
     setupMediaSession(this.title, { play: () => void this.play(), pause: () => void this.pause() });
 
@@ -540,7 +530,6 @@ export class AudioEngine {
 
     // All at once: beds are generated in workers, clips are fetched. One that fails stays silent.
     await Promise.allSettled([...this.desired.keys()].map((id) => this.addChannel(id, 0)));
-    await elementPlaying;
     if (generation !== this.generation || this.ctx !== ctx) return;
 
     this.startClock();
@@ -803,7 +792,7 @@ export class AudioEngine {
 
   private suspendOutput() {
     this.selfPausing = true;
-    this.element?.pause();
+    this.keepAlive?.element.pause();
     // The pause event is dispatched asynchronously; clear the flag after it.
     setTimeout(() => (this.selfPausing = false));
     void this.ctx?.suspend();
