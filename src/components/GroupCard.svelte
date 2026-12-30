@@ -414,7 +414,7 @@
       transform-origin: right;
     }
   }
-  /* Off is picked but not lit, so blue always means something is on. */
+  /* Off is picked but not lit, so the accent always means something is on. */
   .options button[aria-checked='true']:first-child {
     background: color-mix(in srgb, var(--text-primary) 22%, var(--surface-3));
     color: var(--text-primary);
@@ -436,7 +436,7 @@
   .module:not(.on) .channel-name {
     color: var(--text-secondary);
   }
-  /* Inverted rather than blue, so it does not run into the blue buttons. */
+  /* Inverted rather than in the accent, so it does not run into the switches. */
   .module.soloed .channel-name {
     background: var(--text-primary);
     color: var(--surface-1);

@@ -92,7 +92,8 @@
     --border: #d4d4d0;
     --text-primary: #191919;
     --text-secondary: #666666;
-    --accent: #257de0;
+    /* The logo's teal; kept apart from the category colours (water and wind are the nearest). */
+    --accent: #2c6e7f;
     --on-accent: #ffffff;
     /* Category colours, checked as a set with the dataviz palette validator. */
     --cat-wind: #77849a;
@@ -116,7 +117,7 @@
       --border: #3a3a3a;
       --text-primary: #efefef;
       --text-secondary: #9c9c9c;
-      --accent: #338ced;
+      --accent: #327f91;
       --on-accent: #ffffff;
       --cat-wind: #8693ab;
       --cat-trees: #0aac23;
