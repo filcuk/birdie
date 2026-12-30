@@ -13,7 +13,20 @@
   // off, that also brings back its last setting. With a mouse, pointing at the switch
   // opens them too, without changing anything, and they close soon after it leaves.
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
-  import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type Frequency, type GroupState } from '../state/mix';
+  import {
+    allSoloed,
+    BED_ON,
+    FREQUENCIES,
+    FREQUENCY_LABELS,
+    FREQUENCY_SHORT,
+    follows,
+    groupKeys,
+    groupLeaders,
+    isOn,
+    voiceKey,
+    type Frequency,
+    type GroupState,
+  } from '../state/mix';
   import LevelSlider from './LevelSlider.svelte';
   import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
@@ -43,6 +56,9 @@
   const leaderNames = $derived(leaders.map((l) => player.keyLabel(l.key, l.voice)).join(', '));
   const leaderCategory = $derived(leaders.length ? VOICES_BY_ID.get(leaders[0].voice)?.category : undefined);
   const following = $derived(follows(group));
+  /** What pressing the card's name isolates: every voice switched on, as the group's name on the Timeline. */
+  const onKeys = $derived(groupKeys(player.groups, group.id));
+  const groupSoloed = $derived(allSoloed(player.solo, onKeys));
 
   /** The call whose settings are laid over the card. */
   let expanded: string | null = $state(null);
@@ -122,7 +138,7 @@
 </script>
 
 <li
-  class={['group', { active: player.isGroupActive(group.id) }]}
+  class={['group', { active: player.isGroupActive(group.id), soloed: groupSoloed }]}
   style:--cat="var(--cat-{catalogue.category})"
   style:grid-column={column}
   style:grid-row={row ?? `span ${rowSpan(height ?? 0)}`}
@@ -130,10 +146,18 @@
 >
   <div class="head">
     <span class="swatch" aria-hidden="true"></span>
-    <span class="names">
-      {#if showCategory}<span class="category" title={category.name}>{category.name}</span>{/if}
-      <span class="name" title={label}>{label}</span>
-    </span>
+    <!-- Pressing the name plays only this group, like its name on the Timeline. -->
+    <button
+      class="names"
+      disabled={!onKeys.length}
+      aria-pressed={groupSoloed}
+      aria-label="Play only {label}"
+      title={onKeys.length ? `Play only ${label}` : `${label}: nothing switched on`}
+      onclick={() => player.toggleGroupSolo(group.id)}
+    >
+      {#if showCategory}<span class="category">{category.name}</span>{/if}
+      <span class="name">{label}</span>
+    </button>
     <LevelSlider
       value={group.level}
       label="Volume for {label}"
@@ -277,6 +301,11 @@
     box-shadow: inset 0 0 0 2px var(--cat);
     transition-duration: 0.05s;
   }
+  /* Ringed while the whole group plays alone (pressing its name); outside the lit edge, so both show. */
+  .group.soloed {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
   /* Fixed columns, so the sliders line up from card to card. */
   .head {
     display: grid;
@@ -324,8 +353,22 @@
   .names {
     display: grid;
     min-width: 0;
+    margin: -0.15rem -0.3rem;
+    padding: 0.15rem 0.3rem;
+    border: none;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
     line-height: 1.15;
+    text-align: left;
+    /* No shrink when pressed: the ring around the card is the response. */
+    --press: 1;
   }
+  .names:disabled {
+    cursor: default;
+  }
+
   /* Labels stay on one line and end in an ellipsis, so every card head is the same height. */
   .category,
   .name,
