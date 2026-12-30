@@ -756,5 +756,45 @@
       "spikes": 0.0,
       "want": 0.28
     }
+  },
+  "9": {
+    "human-camping-campfire": {
+      "bad": 0.25,
+      "closest unwanted": "rain",
+      "highest spike": 28.24,
+      "margin": 0.19,
+      "ref": 1.09,
+      "spec": 4.05,
+      "spikes": 1.35,
+      "want": 0.43
+    },
+    "trees-creaking-wood": {
+      "bad": 0.27,
+      "closest unwanted": "a frog croaking",
+      "margin": 0.1,
+      "ref": 0.48,
+      "spec": 6.24,
+      "want": 0.37
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.4,
+      "closest unwanted": "white noise",
+      "highest spike": 13.95,
+      "margin": -0.14,
+      "ref": 0.97,
+      "spec": 5.94,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "water-running-trickle": {
+      "bad": 0.21,
+      "closest unwanted": "rain",
+      "highest spike": 19.9,
+      "margin": 0.08,
+      "ref": 0.85,
+      "spec": 6.74,
+      "spikes": 0.2,
+      "want": 0.29
+    }
   }
 }

@@ -98,7 +98,9 @@ SOURCES = [
     Source("birds-great-tit-song", "346066__pulswelle__great-tit-at-dawn-kohlmeise.wav", "song",
            "pulswelle", "https://freesound.org/people/pulswelle/sounds/346066/"),
     Source("birds-wren-song", "734533__sachajulien__wren-song-close.wav", "song",
-           "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/734533/", max_len=7),
+           "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/734533/",
+           # Whole songs last about 8 s. A shorter limit drops them all and leaves scraps of a distant bird.
+           max_len=9),
     Source("birds-wren-chirp", "836392__newtad1__eurasian-wren-alarm-close.wav", "call",
            "newtad1", "https://freesound.org/people/newtad1/sounds/836392/"),
     Source("frogs-croak", "532235__shaunhillyard__frog-croaking-uk-common-frog.wav", "frog-croak",
@@ -361,6 +363,25 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
     return wet / (np.sqrt((wet**2).mean()) + 1e-9)
 
 
+# Before slowing to half speed: pitch of the whine, and how loud it is beside the knocks.
+WHINE_HZ, CARRIER, KNOCKS = 480, 1.0, 0.8
+
+
+def whine(n: int, rng: np.random.Generator, push: np.ndarray, hz: float) -> np.ndarray:
+    """The wood's own unbroken voice under strain, which the knocks ride on. Its pitches are not
+    multiples of each other, as in a beam and unlike a throat; each wavers on its own, and they
+    barely rise with the pressure."""
+    def waver(rate: float) -> np.ndarray:
+        points = int(n / SR * rate) + 3
+        return np.interp(np.arange(n), np.linspace(0, n, points), rng.uniform(-1, 1, points))
+
+    out = np.zeros(n)
+    for ratio, weight in ((1, 1), (1.47, 0.8), (2.09, 0.6), (2.83, 0.4), (3.9, 0.22)):
+        pitch = hz * ratio * rng.uniform(0.96, 1.04) * (0.96 + 0.08 * push) * (1 + 0.012 * waver(7) + 0.008 * waver(40))
+        out += weight * (0.7 + 0.3 * waver(9)) * np.sin(2 * np.pi * np.cumsum(pitch) / SR + rng.uniform(0, 6.28))
+    return out / np.sqrt((out**2).mean())
+
+
 def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: int) -> list[np.ndarray]:
     """
     Gusts pressing on a trunk, put together from real pieces and slowed to half speed and pitch.
@@ -429,8 +450,13 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         bass = groan(groans, n, rng, 1.7 * (high / 100) ** 0.2) * push**1.5
         rumble = soften(soften(rng.standard_normal(n), 70), 70)
         rumble *= push**1.5 / (np.sqrt((rumble**2).mean()) + 1e-9)
+        # What carries the creaks: an unbroken low to middle groan, from the real tree's bass raised
+        # into hearing and the wood's own whine. Without it the knocks stand alone, like clapping.
+        body = groan(groans, n, rng, 4.5)
+        body /= np.sqrt((body**2).mean()) + 1e-9
+        carrier = (0.15 * body + 0.9 * whine(n, rng, push, WHINE_HZ * (low / 47))) * np.clip(push, 0, 1.1) ** 0.8
         i = int(start * SR)
-        out[i : i + n] += gain * (0.3 * dry + 0.7 * tight + depth * (0.3 * bass + 1.4 * rumble))
+        out[i : i + n] += gain * (KNOCKS * (0.3 * dry + 0.7 * tight) + CARRIER * carrier + depth * (0.3 * bass + 1.4 * rumble))
 
     # Each gust is put together twice as fast and high, then played at half speed: a big trunk
     # groans deep and slow, its knocks lower and longer, as in a slowed-down creak.
@@ -457,7 +483,8 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     """Like process(), for clips arranged from single knocks."""
     mode = MODES[src.mode]
     # The arranging code is part of it, so any change to it writes the clips again.
-    code = "".join(inspect.getsource(f) for f in (arrange_creaks, ring, groan, find_knocks, find_groans, soften))
+    code = "".join(inspect.getsource(f) for f in (arrange_creaks, whine, ring, groan, find_knocks, find_groans, soften))
+    code += str((WHINE_HZ, CARRIER, KNOCKS))
     signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, code]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)

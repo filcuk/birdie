@@ -107,17 +107,16 @@ export function stream(t: Texture) {
 }
 
 /**
- * A thread of water running into a small pool: two spots of soft bubbles that run
- * evenly, close in pitch and strength. Wild changes or bright specks sound like a worn record.
+ * A thread of water running into a small pool: soft, light bubbles that run evenly, close in
+ * pitch and strength. Nothing surges: noise that swells or changes colour under it is sloshing.
  */
 export function trickle(t: Texture) {
-  // Only a thin film of flow: wide noise under a trickle makes it a river.
-  rush(t, 1800, 0.034, 0.1, { q: 0.9, depth: 0.2, gap: [1.5, 4], sweep: 0.12, flicker: 0.12 });
-  // Fewer, slightly lower bubbles: too many quick high ones is too much trickle.
-  for (const [lo, hi, pan, level, perSecond] of [[600, 1400, -0.2, 0.06, 38], [900, 2400, 0.2, 0.062, 48], [1500, 3400, 0, 0.045, 30]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [1.5, 4], shape: 1, rarity: 2.6, calm: 0.72, drift: 0.4 });
+  // Only a thin film of flow, held still.
+  rush(t, 1900, 0.026, 0.1, { q: 0.7, depth: 0.12, gap: [2, 5], sweep: 0.08, flicker: 0.1 });
+  for (const [lo, hi, pan, level, perSecond] of [[650, 1500, -0.2, 0.058, 55], [1000, 2800, 0.2, 0.065, 78], [1700, 4200, 0, 0.05, 66]]) {
+    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.8, 2.5], shape: 1, rarity: 2.3, calm: 0.62, drift: 0.7 });
   }
-  sparkle(t, 110, 0.022, [1800, 5500]);
+  sparkle(t, 200, 0.028, [1800, 6000]);
   t.space(0.12, 0.25, 2500);
 }
 

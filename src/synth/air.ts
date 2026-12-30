@@ -48,36 +48,21 @@ function brush(t: Texture, wind: Curve, perSecond: number, level: number, hz: [n
 }
 
 /**
- * Countless tiny touches of leaf on leaf, too many and too small to tell apart: the fine sizzle
- * of real foliage. Soft-edged, or they tick like rain; in bursts, they flap like plastic.
- */
-function contacts(t: Texture, wind: Curve, perSecond: number, level: number, pan: number) {
-  const { rng } = t;
-  for (const at of t.times(perSecond, t.curve((_, b) => wind(b) ** 1.5))) {
-    t.grain({ at, level: level * between(rng, 0.3, 1), hz: logBetween(rng, 2500, 7000), q: 0.7, attack: between(rng, 0.003, 0.008), decay: between(rng, 0.004, 0.012), pan: pan + between(rng, -0.3, 0.3) });
-  }
-}
-
-/**
  * Leaves close by: a soft, airy rustle that shifts from side to side. The leaves brush
  * past each other rather than tick; sharp little clicks turn it into a plastic bag.
  * Countless small, alike swishes blur into one sound: a few big ones are heard one by one.
+ * A fine sizzle of tiny touches on top (round 8) was liked far less.
  */
 export function leaves(t: Texture) {
+  t.layer({ filter: 'low', hz: 5000, gain: 0.3 });
   const breeze = t.wander([2, 6]);
-  // The air itself moves with the breeze; a steady layer under it reads as white noise.
-  t.layer({ filter: 'low', hz: 5000, gain: t.curve((_, b) => 0.1 + 0.25 * breeze(b)) });
-  // A little depth: the air moving through the whole crown, low down.
-  t.layer({ noise: 'brown', filter: 'low', hz: 220, gain: t.curve((_, b) => 0.05 + 0.12 * breeze(b)) });
   for (const pan of [-0.8, -0.4, 0, 0.4, 0.8]) {
     const own = t.wander([1, 3.5]);
     const wind = t.curve((_, b) => 0.55 * breeze(b) + 0.45 * own(b));
     const shake = t.wander([0.12, 0.45]);
     const strength = t.curve((_, b) => (0.4 + 0.6 * wind(b)) * (0.9 + 0.2 * shake(b)));
-    // Brighter as the wind picks up, as more and smaller leaves move.
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 1300 + 1900 * wind(b) ** 1.3), q: 0.35, gain: t.curve((_, b) => 0.3 * strength(b)), pan });
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 1600 + 1000 * wind(b)), q: 0.35, gain: t.curve((_, b) => 0.3 * strength(b)), pan });
     brush(t, wind, 30, 0.09, [1300, 4000], pan);
-    contacts(t, wind, 140, 0.12, pan);
   }
   t.space(0.15, 0.3, 3000);
 }

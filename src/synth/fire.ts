@@ -17,28 +17,44 @@ function crack(t: Texture, at: number, level: number, pan: number) {
   if (level > 0.4) t.tone({ at, level: level * 0.4, hz: between(rng, 110, 240), decay: 0.014, rise: -0.15, attack: 0.001, pan });
 }
 
+/** A spark or splinter: only the bright edge of a crack. */
+function spark(t: Texture, at: number, level: number, pan: number) {
+  const { rng } = t;
+  t.grain({ at, level, hz: logBetween(rng, 7000, 14000), q: 0.7, decay: between(rng, 0.0003, 0.0012), pan });
+}
+
 /**
- * Flames lick the wood, embers sizzle, and the wood crackles in flurries with quiet spells
- * between: single snaps, and splits that run along the grain. A steady low roar under it all
- * sounds like gas; a whole bed wavering sounds like a flame in a draught. The life is in the licks.
+ * Flames burn steadily low down, embers sizzle, and the wood crackles in
+ * flurries with quiet spells between: single snaps, and splits that run along the grain.
+ * It has depth: the back of the fire is duller and blurred by the ground, the front crisp and dry.
  */
 export function fire(t: Texture) {
   const { rng } = t;
   const heat = t.wander([2, 7]);
+  const flap = t.wander([0.08, 0.3], 1.4);
   const breath = t.wander([0.8, 2.5]);
-  // A faint, warm bed only.
-  t.layer({ noise: 'brown', filter: 'low', hz: 160, gain: t.curve((_, b) => 0.1 * (0.7 + 0.3 * heat(b))) });
-  t.layer({ filter: 'band', hz: t.curve((_, b) => 420 + 100 * breath(b)), q: 0.5, gain: t.curve((_, b) => 0.045 * (0.7 + 0.3 * heat(b))) });
-  t.layer({ filter: 'band', hz: 4500, q: 0.4, gain: t.curve((_, b) => 0.006 + 0.01 * heat(b) * breath(b)) });
-  // Tongues of flame, each a quick flutter of soft puffs, here and there around the fire.
-  for (const at of t.times(2.2, t.curve((_, b) => 0.3 + 0.7 * heat(b)))) lick(t, at, natural(rng, 0.3, 1.6), between(rng, -0.6, 0.6));
-
   const busy = t.wander([0.6, 3.5], 2);
-  // Embers ticking all the time, very small.
-  for (const at of t.times(70, t.curve((_, b) => 0.25 + 0.75 * busy(b)))) crack(t, at, 0.035 * natural(rng, 0.2, 1.6), between(rng, -0.5, 0.5));
-  for (const at of t.times(24, t.curve((_, b) => 0.08 + 0.92 * busy(b)))) crack(t, at, natural(rng, 0.04, 1.5), between(rng, -0.55, 0.55));
+
+  // The back of the fire: knocks and snaps deep between the logs, then the air around them.
+  for (const at of t.times(9, t.curve((_, b) => 0.2 + 0.8 * busy(b)))) {
+    const level = 0.5 * natural(rng, 0.06, 1.3);
+    const pan = between(rng, -0.9, 0.9);
+    t.grain({ at, level, hz: logBetween(rng, 350, 2600), q: between(rng, 0.7, 1.4), attack: 0.0008, decay: between(rng, 0.002, 0.008), pan });
+  }
+  t.space(0.3, 0.4, 2200);
+
+  // A steady burn that only flutters a little; a strong, quick flutter sounds like a wavering flame.
+  const flame = t.curve((_, b) => (0.65 + 0.35 * heat(b)) * (0.8 + 0.12 * flap(b) + 0.15 * breath(b)));
+  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 150 + 50 * breath(b)), gain: t.curve((_, b) => 0.24 * flame(b)) });
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 380 + 120 * breath(b)), q: 0.5, gain: t.curve((_, b) => 0.065 * flame(b)) });
+  t.layer({ filter: 'band', hz: 4500, q: 0.4, gain: t.curve((_, b) => 0.007 + 0.012 * heat(b) * breath(b)) });
+
+  // Embers ticking all the time, very small, and brighter sparks among them.
+  for (const at of t.times(45, t.curve((_, b) => 0.25 + 0.75 * busy(b)))) crack(t, at, 0.035 * natural(rng, 0.2, 1.6), between(rng, -0.5, 0.5));
+  for (const at of t.times(26, t.curve((_, b) => 0.2 + 0.8 * busy(b)))) spark(t, at, 0.42 * natural(rng, 0.1, 1.2), between(rng, -0.7, 0.7));
+  for (const at of t.times(13, t.curve((_, b) => 0.08 + 0.92 * busy(b)))) crack(t, at, natural(rng, 0.05, 1.15), between(rng, -0.55, 0.55));
   // A split running along a log: snaps that come faster, then stop.
-  for (const start of t.times(0.9)) {
+  for (const start of t.times(0.55)) {
     const pan = between(rng, -0.5, 0.5);
     const level = natural(rng, 0.1, 1.4);
     let gap = between(rng, 0.03, 0.09);
@@ -49,33 +65,27 @@ export function fire(t: Texture) {
       gap *= 0.88;
     }
   }
-  // Damp wood bursting: a loud pop or bang, a deep thump under it, and sparks after. Rare.
-  for (const at of t.times(0.02)) pop(t, at, natural(rng, 0.4, 1.2), between(rng, -0.5, 0.5));
+  // Wood bursting: a few a minute, each of another kind and size.
+  for (const at of t.times(0.07)) pop(t, at, natural(rng, 0.3, 1), between(rng, -0.6, 0.6));
   // Steam escaping from damp wood, now and then, never twice alike.
   for (const at of t.times(0.035)) {
     t.grain({ at, level: between(rng, 0.012, 0.04), hz: logBetween(rng, 2500, 8000), q: between(rng, 0.4, 1.2), attack: between(rng, 0.08, 0.5), decay: between(rng, 0.1, 0.9), pan: between(rng, -0.4, 0.4) });
   }
 }
 
-/** A tongue of flame licking up: soft puffs 7 to 14 times a second that swell and fade, drifting in colour. */
-function lick(t: Texture, at: number, size: number, pan: number) {
-  const { rng } = t;
-  const puffs = 3 + Math.floor(rng() * 6);
-  const rate = between(rng, 7, 14);
-  let hz = logBetween(rng, 280, 800);
-  for (let i = 0; i < puffs; i++) {
-    const shape = Math.sin((Math.PI * (i + 0.5)) / puffs);
-    t.grain({ at: at + (i + between(rng, -0.2, 0.2)) / rate, level: 0.3 * size * shape * between(rng, 0.6, 1), hz, q: 0.6, attack: between(rng, 0.012, 0.03), decay: between(rng, 0.035, 0.07), pan: pan + between(rng, -0.08, 0.08) });
-    hz *= between(rng, 0.9, 1.15);
-  }
-}
-
-/** Sap or water trapped in a log bursting: louder and fuller than a crack. */
+/** Sap or water trapped in a log bursting: louder and fuller than a crack. No two alike: dry snaps, hollow thumps, doubles. */
 function pop(t: Texture, at: number, size: number, pan: number) {
   const { rng } = t;
-  t.grain({ at, level: 2.2 * size, hz: between(rng, 2500, 5000), q: 0.5, decay: between(rng, 0.0015, 0.003), pan });
-  t.grain({ at, level: 1.8 * size, hz: between(rng, 700, 1400), q: 0.7, decay: between(rng, 0.004, 0.008), pan });
-  t.tone({ at, level: 0.9 * size, hz: between(rng, 70, 130), decay: 0.03, rise: -0.2, attack: 0.001, pan });
-  // Sparks and bits of bark landing after it.
-  for (let i = Math.floor(between(rng, 2, 7)); i > 0; i--) crack(t, at + between(rng, 0.02, 0.4), 0.25 * size * rng(), pan + between(rng, -0.3, 0.3));
+  // From 0, a dry bright snap, to 1, a deep thump from inside the log.
+  const deep = rng();
+  t.grain({ at, level: (2.6 - 1.4 * deep) * size, hz: 6500 * 0.3 ** deep * between(rng, 0.8, 1.25), q: 0.5, decay: between(rng, 0.001, 0.002) * (1 + deep), pan });
+  t.grain({ at, level: (1 + deep) * size, hz: logBetween(rng, 500, 1600), q: 0.7, decay: between(rng, 0.004, 0.007) * (1 + deep), pan });
+  t.tone({ at, level: (0.3 + 0.8 * deep) * size, hz: between(rng, 70, 150), decay: 0.02 + 0.025 * deep, rise: -0.2, attack: 0.001, pan });
+  // Some burst twice.
+  if (rng() < 0.3) crack(t, at + between(rng, 0.03, 0.12), size * between(rng, 0.4, 0.9), pan);
+  // Sparks and bits of bark landing after it; the dry ones throw more.
+  for (let i = Math.floor(between(rng, 2, 12 - 6 * deep)); i > 0; i--) {
+    const later = at + 0.02 + 0.7 * rng() ** 2;
+    (rng() < 0.5 ? spark : crack)(t, later, 0.25 * size * rng(), pan + between(rng, -0.4, 0.4));
+  }
 }

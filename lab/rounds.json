@@ -235,7 +235,7 @@
     },
     {
       "n": 7,
-      "commit": null,
+      "commit": "2634be1",
       "date": "2026-12-29",
       "title": "Pressure, licks and a quieter trickle",
       "summary": "First round the agent ran alone, from the round 6 notes. Four sounds changed.",
@@ -266,7 +266,7 @@
     },
     {
       "n": 8,
-      "commit": null,
+      "commit": "2634be1",
       "date": "2026-12-29",
       "title": "Leaves that sizzle",
       "summary": "Agent round. Only rustling leaves changed, on the agent's own critique: the scoring model had always heard it as closer to white noise than to leaves.",
@@ -277,6 +277,37 @@
         "trees-rustling-leaves": {
           "rating": 4,
           "note": "The model hears leaves rather than white noise more often (margin -0.14 to -0.05), and every check is within real recordings. Risk: the fine sizzle could read as rain or static; it stays below the level where the model started hearing static."
+        }
+      }
+    },
+    {
+      "n": 9,
+      "commit": null,
+      "date": "2026-12-30",
+      "title": "A groan to carry the creaks",
+      "summary": "Four sounds changed, from the round 7 and 8 notes and answers. Outside the rounds, wren song now uses eight whole, clean songs instead of scraps with background noise; hear them on the Clips page or in the app.",
+      "changes": {
+        "trees-creaking-wood": "An unbroken low to middle groan now runs under the whole push, and the creaks ride on it, quieter than before, instead of standing alone as knocks.",
+        "human-camping-campfire": "Back to the round 6 fire, with depth: duller snaps blurred at the back, crisp ones in front. Bright sparks add the missing highs, and every pop is of another kind, from a dry snap to a deep thump, some double.",
+        "water-running-trickle": "Back towards round 2's bubbles, a little fewer and steadier, over a thin film of flow that no longer swells or changes colour, so nothing sloshes.",
+        "trees-rustling-leaves": "The round 5 leaves again, without the sizzle of round 8."
+      },
+      "self": {
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "Between knocks the low middle now dips about 4.4 dB in the long pushes, at the edge of real creaking trees (3 to 4.5); round 7 dipped 5 to 8. The short release still dips 8. Risk: the groan is synthesised, so it may sound like a hum or a tone rather than wood."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Best model score yet (+0.19), and about 1.5 dB more above 8 kHz than round 6. Risk: 1.4 sharp hits a second against 0.9 in round 6 may be too busy. The rare huge bang is not in it: this bed repeats every minute, so the bang would too."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Scores a little above rounds 2 and 7. Risk: with so little flow under them the bubbles may sound bare."
+        },
+        "trees-rustling-leaves": {
+          "rating": 5,
+          "note": "The same sound as round 5, which you called very good."
         }
       }
     }

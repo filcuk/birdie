@@ -153,20 +153,26 @@
     ]
   },
   "birds-wren-song": {
-    "signature": "0d95fbdc42ed3687",
+    "signature": "0d48cd01c99c7260",
     "files": [
       "sounds/birds-wren-song/1.ogg",
       "sounds/birds-wren-song/2.ogg",
       "sounds/birds-wren-song/3.ogg",
       "sounds/birds-wren-song/4.ogg",
-      "sounds/birds-wren-song/5.ogg"
+      "sounds/birds-wren-song/5.ogg",
+      "sounds/birds-wren-song/6.ogg",
+      "sounds/birds-wren-song/7.ogg",
+      "sounds/birds-wren-song/8.ogg"
     ],
     "starts": [
-      98.97,
-      120.71,
-      140.32,
-      147.52,
-      150.38
+      2.14,
+      13.69,
+      36.91,
+      50.2,
+      61.73,
+      73.38,
+      86.62,
+      125.09
     ],
     "source": "734533__sachajulien__wren-song-close.wav",
     "credits": [
@@ -333,7 +339,7 @@
     ]
   },
   "trees-creaking-wood": {
-    "signature": "ddd29254d699d9c3",
+    "signature": "ba5c4828a077184b",
     "files": [
       "sounds/trees-creaking-wood/1.ogg",
       "sounds/trees-creaking-wood/2.ogg",
