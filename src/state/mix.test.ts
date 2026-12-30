@@ -566,7 +566,7 @@ describe('visualiser helpers', () => {
   });
 });
 
-describe('peak meter', () => {
+describe('level meter', () => {
   it('jumps to a peak, holds the line, then lets it fall to the bottom', () => {
     let bar = meterStep(SILENT_METER, 0.5, 0.02);
     expect(bar.level).toBeCloseTo(-6.02, 1);

@@ -13,6 +13,7 @@
   // off, that also brings back its last setting.
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
   import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type Frequency, type GroupState } from '../state/mix';
+  import LevelSlider from './LevelSlider.svelte';
   import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
   import { displayLevel } from './visualiser';
@@ -29,6 +30,7 @@
   const label = $derived(player.labels.get(group.id) ?? catalogue.name);
   const showCategory = $derived(catalogue.name !== category.name);
   const ready = $derived(catalogue.voices.filter((v) => player.canPlay(v.id)));
+  const keys = $derived(ready.map((v) => voiceKey(group.id, v.id)));
   const leaders = $derived(groupLeaders(player.groups, group));
   const leaderNames = $derived(leaders.map((l) => player.keyLabel(l.key, l.voice)).join(', '));
   const leaderCategory = $derived(leaders.length ? VOICES_BY_ID.get(leaders[0].voice)?.category : undefined);
@@ -116,17 +118,16 @@
       {#if showCategory}<span class="category" title={category.name}>{category.name}</span>{/if}
       <span class="name" title={label}>{label}</span>
     </span>
-    <label class={['level', { muted: group.muted }]}>
-      <span class="visually-hidden">Volume for {label}</span>
-      <input
-        type="range"
-        min="0"
-        max="100"
+    <div class="level">
+      <LevelSlider
         value={group.level}
-        oninput={(e) => player.setLevel(group.id, +e.currentTarget.value)}
+        label="Volume for {label}"
+        muted={group.muted}
+        read={() => [player.engine.peakOf(keys)]}
+        onchange={(value) => player.setLevel(group.id, value)}
       />
-      <output>{group.level}</output>
-    </label>
+      <output class={{ muted: group.muted }}>{group.level}</output>
+    </div>
     <MuteButton muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
     <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
@@ -323,15 +324,8 @@
     align-items: center;
     gap: 0.5rem;
   }
-  .level.muted {
+  output.muted {
     opacity: 0.5;
-  }
-  .level input {
-    flex: 1;
-    min-width: 0;
-    height: var(--control);
-    margin: 0;
-    accent-color: var(--accent);
   }
   output {
     width: 1.8rem;

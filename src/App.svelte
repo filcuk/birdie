@@ -1,6 +1,7 @@
 <script lang="ts">
   import Credits from './components/Credits.svelte';
   import GroupList from './components/GroupList.svelte';
+  import LevelSlider from './components/LevelSlider.svelte';
   import ModePicker from './components/ModePicker.svelte';
   import Timeline from './components/Timeline.svelte';
   import MuteButton from './components/MuteButton.svelte';
@@ -53,16 +54,15 @@
           <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
           <span>{player.toggleLabel}</span>
         </button>
-        <label class={['master', { muted: player.muted }]}>
-          <span>Volume</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={player.master}
-            oninput={(e) => player.setMaster(+e.currentTarget.value)}
-          />
-        </label>
+        <LevelSlider
+          value={player.master}
+          label="Volume"
+          muted={player.muted}
+          bars={2}
+          zones
+          read={() => player.engine.peaks()}
+          onchange={(value) => player.setMaster(value)}
+        />
         <MuteButton muted={player.muted} label="everything" onclick={() => player.toggleMuted()} />
       </div>
     </div>
@@ -99,6 +99,10 @@
     --cat-frogs: #6a4ce2;
     --cat-insects: #f2a600;
     --cat-human: #ee7fac;
+    /* Meter zones, the same in light and dark. */
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
   }
   @media (prefers-color-scheme: dark) {
     :global(:root) {
@@ -231,6 +235,7 @@
     gap: 0.5rem;
   }
   .controls {
+    --control: 2.75rem;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -249,21 +254,6 @@
     --shade: #000;
     font-size: 1.15rem;
     font-weight: 600;
-  }
-  .master {
-    display: grid;
-    font-size: 0.8rem;
-    line-height: 1.2;
-    color: var(--text-secondary);
-  }
-  .master input {
-    width: 100%;
-    height: 2rem;
-    margin: 0;
-    accent-color: var(--accent);
-  }
-  .master.muted input {
-    opacity: 0.5;
   }
   .solo {
     display: flex;

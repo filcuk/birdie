@@ -8,7 +8,7 @@
 //              then:  level meter → limiter (calls) or fixed gain (beds)
 //                     → master gain → fade gain → peak guard → output
 //              A silent tone plays beside it to keep the page alive (keep-alive.ts).
-//              The peak meter listens just before the peak guard.
+//              The master meter listens just before the peak guard.
 //
 // Beds skip the limiter: it would turn them down on every loud call, and even on
 // their own noise peaks, which makes steady noise sound jittery.
@@ -168,7 +168,7 @@ export class AudioEngine {
   private loading = new Set<string>();
   private buffers = new Map<string, Promise<AudioBuffer[]>>();
   private readonly meterData = new Float32Array(METER_SIZE);
-  /** Left and right, for the peak meter. */
+  /** Left and right, for the master meter. */
   private peakMeters: AnalyserNode[] = [];
   private readonly peakData = new Float32Array(PEAK_SIZE);
   private history: CallEvent[] = [];
@@ -277,7 +277,26 @@ export class AudioEngine {
   }
 
   /**
-   * Loudest sample just now, left and right, for the peak meter. Measured before
+   * Peak level of some voices together just now, for a group's meter: after their volume and
+   * before the master volume, where 1 is full scale. Added up as unrelated sounds are, by power.
+   */
+  peakOf(keys: readonly string[]): number {
+    if (this._state !== 'playing') return 0;
+    let power = 0;
+    for (const key of keys) {
+      const ch = this.channels.get(key);
+      if (!ch) continue;
+      ch.meter.getFloatTimeDomainData(this.meterData);
+      let max = 0;
+      for (const x of this.meterData) max = Math.max(max, Math.abs(x));
+      power += max * max;
+    }
+    // Every voice gets this boost on its way to the master volume.
+    return Math.sqrt(power) * limiterMakeup();
+  }
+
+  /**
+   * Loudest sample just now, left and right, for the master meter. Measured before
    * the peak guard, so it goes above 1 when the mix is too loud. Replayed clips are not included.
    */
   peaks(): [number, number] {

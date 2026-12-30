@@ -50,17 +50,17 @@ export function bandAt(heights: readonly number[], value: number): number {
   return -1;
 }
 
-/** Range of the peak meter. It goes above 0 dB to show how far over the mix would be without the peak guard. */
+/** Range of the level meters. It goes above 0 dB to show how far over the mix would be without the peak guard. */
 export const METER_MIN_DB = -48;
 export const METER_MAX_DB = 6;
-/** Where the meter turns amber and red. Red is where the peak guard starts rounding off (0.8, see curves.ts). */
+/** Where the master meter turns amber and red. Red is where the peak guard starts rounding off (0.8, see curves.ts). */
 export const METER_ZONES = { amber: -12, red: -2 };
 /** How long the peak line sticks, then how fast it and the bar fall (dB per second). */
 const HOLD_SECONDS = 1.5;
 const HOLD_FALL = 20;
 const LEVEL_FALL = 30;
 
-/** One bar of the peak meter, in dB. */
+/** One bar of a level meter, in dB. */
 export interface MeterBar {
   level: number;
   /** The peak line. */

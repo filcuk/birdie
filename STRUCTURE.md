@@ -56,8 +56,8 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 ## src/components
 
 - `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with a category legend that isolates a category and a pointer/tap readout
+- `LevelSlider.svelte`: volume fader with a level meter in its track, for the master and each group
 - `MuteButton.svelte`: mute switch beside the master and group volumes
-- `PeakMeter.svelte`: peak meter bars for the whole mix, shown beside the chart
 - `GroupList.svelte`: the group cards, and the Rearrange mode: tiles the size of the cards, with drag and drop
 - `GroupCard.svelte`: one group copy: volume, a module per voice with one switch (press its name to isolate it; a call's settings open over the card), and the follow module
 - `VoicePicker.svelte`: adds groups; stays open for adding several
