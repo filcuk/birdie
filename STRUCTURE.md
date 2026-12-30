@@ -63,6 +63,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `ModePicker.svelte`: one scrolling row of mode, saved mix, Custom and New chips; the save, rename and delete dialog
 - `Credits.svelte`: recordings and synthesised sounds
 - `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, Replay and Report for a pressed call, notes, composition download and load, copyable report list
+- `TimelineMap.svelte`: the whole timeline in miniature below it, used as its scrollbar
 
 ## Other
 

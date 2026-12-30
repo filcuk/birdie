@@ -1,0 +1,174 @@
+<script lang="ts">
+  // The whole timeline in miniature, in place of a scrollbar: every row's calls and
+  // beds, the notes, and a frame around the part in view. Drag the frame, or press
+  // anywhere on the map to go there.
+  import type { CallEvent } from '../audio/engine';
+  import { eventId } from '../state/activity';
+  import { clockText, type BedSpan, type Note } from '../state/timeline';
+
+  interface Props {
+    rows: { id: string; category: string; calls: CallEvent[]; beds: BedSpan[] }[];
+    notes: Note[];
+    /** Playing time at the left edge. */
+    start: number;
+    /** Playing time at the playhead. */
+    clock: number;
+    /** Seconds the timeline is wide, seconds in view, and seconds scrolled past. */
+    total: number;
+    view: number;
+    left: number;
+    /** ID of the element this scrolls. */
+    controls: string;
+    /** Asks for the view to start this many seconds in; may be out of range. */
+    onscrollto: (left: number) => void;
+  }
+  const { rows, notes, start, clock, total, view, left, controls, onscrollto }: Props = $props();
+
+  /** Seconds an arrow key moves the view. */
+  const STEP = 5;
+
+  let frame: HTMLDivElement;
+  /** Where in the frame it is held, in pixels, while dragging. */
+  let grip: number | null = $state(null);
+
+  const range = $derived(Math.max(0, total - view));
+  const position = $derived(range ? Math.min(1, left / range) : 0);
+
+  function drag(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (grip === null) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const room = box.width - frame.offsetWidth;
+    if (room > 0) onscrollto(((e.clientX - box.left - grip) / room) * range);
+  }
+
+  function press(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const box = frame.getBoundingClientRect();
+    const inside = e.clientX >= box.left && e.clientX <= box.right;
+    grip = inside ? e.clientX - box.left : box.width / 2;
+    if (!inside) drag(e);
+  }
+
+  function key(e: KeyboardEvent) {
+    const to = {
+      ArrowLeft: left - STEP,
+      ArrowRight: left + STEP,
+      PageUp: left - view,
+      PageDown: left + view,
+      Home: 0,
+      End: range,
+    }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    onscrollto(to);
+  }
+</script>
+
+<div
+  class={['map', { dragging: grip !== null }]}
+  role="scrollbar"
+  tabindex="0"
+  aria-label="Timeline map"
+  aria-controls={controls}
+  aria-orientation="horizontal"
+  aria-valuemin={0}
+  aria-valuemax={Math.round(range)}
+  aria-valuenow={Math.round(Math.min(left, range))}
+  aria-valuetext="From {clockText(start + left)}"
+  onpointerdown={press}
+  onpointermove={drag}
+  onlostpointercapture={() => (grip = null)}
+  onkeydown={key}
+>
+  <!-- One unit is a second across and a row down; outlines keep short calls visible. -->
+  <svg viewBox="{start} 0 {Math.max(1, total)} {Math.max(1, rows.length)}" preserveAspectRatio="none" aria-hidden="true">
+    {#each rows as row, i (row.id)}
+      <g style:--cat="var(--cat-{row.category})">
+        {#each row.beds as s (`${s.key}:${s.start}`)}
+          <rect class="bed" x={s.start} y={i + 0.1} width={s.end - s.start} height="0.8" />
+        {/each}
+        {#each row.calls as e (eventId(e))}
+          <rect class="call" x={e.time} y={i + 0.2} width={e.duration} height="0.6" />
+        {/each}
+      </g>
+    {/each}
+    {#each notes as n (n.id)}
+      <line class="note" x1={n.time} x2={n.time} y1="0" y2={Math.max(1, rows.length)} />
+    {/each}
+    <line class="playhead" x1={clock} x2={clock} y1="0" y2={Math.max(1, rows.length)} />
+  </svg>
+  <div
+    class="frame"
+    bind:this={frame}
+    style:--size="max(0.75rem, {Math.min(1, view / Math.max(1, total)) * 100}%)"
+    style:--position={position}
+  ></div>
+</div>
+
+<style>
+  .map {
+    position: relative;
+    height: 2.25rem;
+    margin-top: 0.4rem;
+    border-radius: 0.5rem;
+    background: var(--surface-1);
+    overflow: hidden;
+    cursor: pointer;
+    /* Sideways drags move the frame; up and down still scrolls the page. */
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .map:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  svg {
+    position: absolute;
+    inset: 0.25rem 0;
+    width: 100%;
+    height: calc(100% - 0.5rem);
+    pointer-events: none;
+  }
+  .bed {
+    fill: var(--cat);
+    opacity: 0.25;
+  }
+  .call {
+    fill: var(--cat);
+    stroke: var(--cat);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  line {
+    vector-effect: non-scaling-stroke;
+  }
+  .note {
+    stroke: var(--text-primary);
+    stroke-width: 1px;
+  }
+  .playhead {
+    stroke: var(--accent);
+    stroke-width: 2px;
+  }
+  .frame {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--position) * (100% - var(--size)));
+    box-sizing: border-box;
+    width: var(--size);
+    border: 2px solid var(--text-secondary);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    cursor: grab;
+  }
+  .map:hover .frame,
+  .dragging .frame {
+    border-color: var(--text-primary);
+  }
+  .dragging,
+  .dragging .frame {
+    cursor: grabbing;
+  }
+</style>

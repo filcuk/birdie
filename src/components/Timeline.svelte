@@ -12,6 +12,7 @@
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { clockText, timelineStart, type BedSpan } from '../state/timeline';
+  import TimelineMap from './TimelineMap.svelte';
 
   /** Pixels per second of playing time, and the width of the names column. */
   const PPS = 16;
@@ -34,6 +35,9 @@
   let scroller: HTMLDivElement;
   let fileInput: HTMLInputElement;
   let noteInput: HTMLTextAreaElement | undefined = $state();
+  /** How far the timeline is scrolled and how wide it is on screen, in pixels, for the map. */
+  let scrolled = $state(0);
+  let viewWidth = $state(0);
   /** Audio clock, read every frame. */
   let clock = $state(0);
   /** Keeps the playhead in view until the user scrolls away. */
@@ -111,8 +115,9 @@
   /** Where following last put the view; it only ever moves right. */
   let autoLeft = 0;
 
-  /** Scrolling back from the playhead (finger, wheel, scrollbar or keys) stops following. Pressing a call does not. */
+  /** Scrolling back from the playhead (finger, wheel, map or keys) stops following. Pressing a call does not. */
   function onScroll() {
+    scrolled = scroller.scrollLeft;
     const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2;
     // Not at the end too: the browser also pulls the view back when the timeline shrinks or widens.
     if (following && scroller.scrollLeft < autoLeft - 2 && !atEnd) following = false;
@@ -129,6 +134,14 @@
     following = true;
     scroller.scrollLeft = scroller.scrollWidth;
     autoLeft = scroller.scrollLeft;
+  }
+
+  /** Moves the view from the map; at the right end it follows the playhead again. */
+  function scrollToSeconds(left: number) {
+    const px = left * PPS;
+    if (px >= scroller.scrollWidth - scroller.clientWidth - 2) return toNow();
+    following = false;
+    scroller.scrollLeft = px;
   }
 
   // A call picked on the chart is selected and brought into view.
@@ -271,7 +284,9 @@
 
   <div
     class="scroller"
+    id="timeline-view"
     bind:this={scroller}
+    bind:clientWidth={viewWidth}
     onscroll={onScroll}
     role="region"
     aria-label="Timeline, scrolls sideways"
@@ -356,6 +371,18 @@
       <span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>
     </div>
   </div>
+
+  <TimelineMap
+    {rows}
+    notes={player.notes}
+    {start}
+    {clock}
+    total={Math.max(width, viewWidth - LABEL) / PPS}
+    view={(viewWidth - LABEL) / PPS}
+    left={scrolled / PPS}
+    controls="timeline-view"
+    onscrollto={scrollToSeconds}
+  />
 
   {#if confirming}
     <div class="detail" role="group" aria-label="Clear the timeline">
@@ -499,8 +526,12 @@
     overflow-y: hidden;
     border-radius: 0.5rem;
     background: var(--surface-1);
-    scrollbar-width: thin;
+    /* The map below stands in for the scrollbar. */
+    scrollbar-width: none;
     overscroll-behavior-x: contain;
+  }
+  .scroller::-webkit-scrollbar {
+    display: none;
   }
   /* Clipped to its width, so a call still playing never widens the scroll and the view
      follows smoothly. Clip, not hidden, so the names column stays sticky. */
