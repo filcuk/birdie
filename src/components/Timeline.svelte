@@ -1046,8 +1046,6 @@
   }
   button.name {
     padding: 0 0.5rem;
-    /* Shrinking would let the lanes show at its edges. */
-    --press: 1;
   }
   button.name:disabled {
     cursor: default;
@@ -1093,7 +1091,6 @@
     cursor: copy;
     /* A strip to press or drag along, not a button to light up. */
     --state: 0%;
-    --press: 1;
     /* A finger drags out a section here; elsewhere it scrolls the timeline. */
     touch-action: pan-y;
   }

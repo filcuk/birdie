@@ -216,8 +216,7 @@
     --state: 0%;
     transition:
       background-color 0.12s ease-out,
-      border-color 0.12s ease-out,
-      scale 0.12s ease-out;
+      border-color 0.12s ease-out;
   }
   /* Not on touch screens, where the last tile tapped would stay lit. */
   @media (hover: hover) {

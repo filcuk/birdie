@@ -367,11 +367,20 @@
     font: inherit;
     line-height: 1.15;
     text-align: left;
-    /* No shrink when pressed: the ring around the card is the response. */
-    --press: 1;
+    /* No film: pointing at it rings the card faintly instead, as playing it alone does in full. */
+    --state: 0% !important;
   }
   .names:disabled {
     cursor: default;
+  }
+  .names:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  @media (hover: hover) {
+    .group:not(.soloed):has(.names:enabled:hover) {
+      outline: 2px solid color-mix(in srgb, var(--text-primary) 35%, transparent);
+      outline-offset: 2px;
+    }
   }
 
   /* Labels stay on one line and end in an ellipsis, so every card head is the same height. */
@@ -382,6 +391,12 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  /* Centred on its capitals rather than on the font's line box, which sits it low in some
+     fonts; the padding gives back room for the tails of g and y. */
+  .channel-label {
+    text-box: trim-both cap alphabetic;
+    padding-block: 0.3em;
   }
   /* Room for the tails of g, p and y, without making the card taller. */
   .category,
@@ -458,8 +473,6 @@
   @keyframes open {
     from {
       opacity: 0;
-      transform: scaleX(0.6);
-      transform-origin: right;
     }
   }
   /* Off is picked but not lit, so the accent always means something is on. */

@@ -655,6 +655,52 @@
         "birds-hadada-ibis-call/3.ogg": "reject"
       },
       "note": "There's buzzing noise, like insects"
+    },
+    "birds-joyful-greenbul-song": {
+      "clips": {
+        "birds-joyful-greenbul-song/2.ogg": "clean",
+        "birds-joyful-greenbul-song/1.ogg": "clean",
+        "birds-joyful-greenbul-song/3.ogg": "reject",
+        "birds-joyful-greenbul-song/4.ogg": "reject",
+        "birds-joyful-greenbul-song/5.ogg": "reject",
+        "birds-joyful-greenbul-song/6.ogg": "reject"
+      },
+      "note": "Other birds mixed in"
+    },
+    "birds-red-chested-cuckoo-call": {
+      "clips": {
+        "birds-red-chested-cuckoo-call/1.ogg": "keep",
+        "birds-red-chested-cuckoo-call/4.ogg": "keep",
+        "birds-red-chested-cuckoo-call/5.ogg": "keep",
+        "birds-red-chested-cuckoo-call/6.ogg": "keep",
+        "birds-red-chested-cuckoo-call/7.ogg": "keep",
+        "birds-red-chested-cuckoo-call/8.ogg": "keep"
+      }
+    },
+    "birds-slate-coloured-boubou-song": {
+      "clips": {
+        "birds-slate-coloured-boubou-song/1.ogg": "keep",
+        "birds-slate-coloured-boubou-song/2.ogg": "clean",
+        "birds-slate-coloured-boubou-song/3.ogg": "clean"
+      }
+    },
+    "birds-spotted-morning-thrush-song": {
+      "clips": {
+        "birds-spotted-morning-thrush-song/4.ogg": "clean",
+        "birds-spotted-morning-thrush-song/1.ogg": "clean",
+        "birds-spotted-morning-thrush-song/2.ogg": "clean",
+        "birds-spotted-morning-thrush-song/3.ogg": "reject"
+      }
+    },
+    "birds-white-browed-robin-chat-song": {
+      "clips": {
+        "birds-white-browed-robin-chat-song/1.ogg": "reject",
+        "birds-white-browed-robin-chat-song/2.ogg": "keep",
+        "birds-white-browed-robin-chat-song/3.ogg": "keep",
+        "birds-white-browed-robin-chat-song/4.ogg": "keep",
+        "birds-white-browed-robin-chat-song/5.ogg": "keep",
+        "birds-white-browed-robin-chat-song/6.ogg": "keep"
+      }
     }
   }
 }

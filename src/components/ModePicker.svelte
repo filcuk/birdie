@@ -298,7 +298,6 @@
   .chips .new.active {
     cursor: default;
     --state: 0%;
-    --press: 1;
   }
   p {
     margin: 0;

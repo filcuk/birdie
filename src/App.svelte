@@ -151,9 +151,9 @@
     cursor: pointer;
   }
   /* Hover and press, shared by every button: a film of its own text colour over whatever
-     background it has (hence !important), and a slight shrink when pressed. A component can
-     set --shade (the film's colour; black on filled buttons, so white text stays readable),
-     --state (0% for no film) or --press (1 for no shrink). */
+     background it has (hence !important). Nothing grows or shrinks. A component can set
+     --shade (the film's colour; black on filled buttons, so white text stays readable) or
+     --state (0% for no film). */
   @property --state {
     syntax: '<percentage>';
     inherits: false;
@@ -162,9 +162,7 @@
   :global(:where(button)) {
     --film: color-mix(in srgb, var(--shade, currentColor) var(--state), transparent);
     background-image: linear-gradient(var(--film), var(--film)) !important;
-    transition:
-      --state 0.12s ease-out,
-      scale 0.12s ease-out;
+    transition: --state 0.12s ease-out;
   }
   /* Not on touch screens, where the last button tapped would stay lit. */
   @media (hover: hover) {
@@ -174,14 +172,10 @@
   }
   :global(:where(button:enabled:active)) {
     --state: 20%;
-    scale: var(--press, 0.97);
   }
   @media (prefers-reduced-motion: reduce) {
     :global(:where(button)) {
       transition: none;
-    }
-    :global(:where(button:enabled:active)) {
-      scale: none;
     }
   }
   /* Every modal dims and softly blurs the page behind it. */
@@ -214,10 +208,12 @@
     flex-direction: column;
     gap: 1rem;
   }
+  /* The margin is on the header rather than the title, so Credits is centred on the title. */
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-top: 0.5rem;
   }
   .credits {
     min-height: 2.75rem;
@@ -229,7 +225,7 @@
     font-size: 0.95rem;
   }
   h1 {
-    margin: 0.5rem 0 0;
+    margin: 0;
     font-size: 1.5rem;
     display: flex;
     align-items: center;

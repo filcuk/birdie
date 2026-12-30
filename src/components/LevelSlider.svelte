@@ -237,7 +237,6 @@
     grid-template-columns: 1fr var(--spine) 1fr;
     filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.8)) drop-shadow(1px 2px 2px rgb(0 0 0 / 0.45));
     pointer-events: none;
-    transition: scale 0.06s ease-out;
   }
   .spine {
     border-radius: 2px;
@@ -300,10 +299,9 @@
       transition: translate 0.12s cubic-bezier(0.3, 1.7, 0.5, 1);
     }
   }
-  /* Held: pushed down towards the track, with its line lit. */
+  /* Held: pressed down towards the track (a shorter shadow), with its line lit. */
   input:active ~ .cap {
     --line: var(--colour);
-    scale: 0.95;
     filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.8)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
   }
   @media (prefers-reduced-motion: reduce) {

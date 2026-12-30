@@ -359,8 +359,6 @@
     font-size: 1.5rem;
     line-height: 1;
     cursor: inherit;
-    /* The whole tile lifts instead (.held). */
-    --press: 1;
     /* The browser leaves touches here to us; everywhere else they scroll. */
     touch-action: none;
   }
