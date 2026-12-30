@@ -385,6 +385,120 @@
       }
     }
   },
+  "11": {
+    "trees-creaking-wood": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.005,
+            0.014
+          ],
+          "state": "ok",
+          "value": 0.008
+        },
+        "flat": {
+          "range": [
+            0.04,
+            0.789
+          ],
+          "state": "ok",
+          "value": 0.079
+        },
+        "hiss": {
+          "range": [
+            0.015,
+            0.026
+          ],
+          "state": "high",
+          "value": 0.1
+        },
+        "lows": {
+          "range": [
+            -2.79,
+            -0.207
+          ],
+          "state": "ok",
+          "value": -2.97
+        },
+        "ring": {
+          "range": [
+            3.248,
+            3.798
+          ],
+          "state": "ok",
+          "value": 2.853
+        }
+      }
+    },
+    "water-running-trickle": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.007,
+            0.02
+          ],
+          "state": "high",
+          "value": 0.071
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.02
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "hiss": {
+          "range": [
+            0.04,
+            0.311
+          ],
+          "state": "ok",
+          "value": 0.012
+        },
+        "lows": {
+          "range": [
+            -29.031,
+            -8.744
+          ],
+          "state": "ok",
+          "value": -30.67
+        },
+        "ring": {
+          "range": [
+            1.365,
+            2.596
+          ],
+          "state": "ok",
+          "value": 3.926
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            4.136
+          ],
+          "state": "ok",
+          "value": 0.25
+        },
+        "swing": {
+          "range": [
+            0.245,
+            1.527
+          ],
+          "state": "ok",
+          "value": 1.102
+        },
+        "wobble": {
+          "range": [
+            0.108,
+            0.376
+          ],
+          "state": "ok",
+          "value": 0.319
+        }
+      }
+    }
+  },
   "7": {
     "human-camping-campfire": {
       "checks": {

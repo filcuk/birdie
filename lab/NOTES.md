@@ -18,7 +18,7 @@ The listener's ears decide. You cannot hear; the scores only catch obvious failu
 1. Read the latest feedback: ratings and notes, the notes pinned to moments (`pins`: the version as `source`, `at` and `end` in seconds) and the answers to your questions (`answers`, by question id; `choice` is an option's `key`, `same` or `unsure`). A blind answer tells you which version they preferred without knowing which was which: weigh it above a note that may lean on the version name. Look up what was already tried for that sound and what the listener said about it.
 2. Change the sound. Work in `input/synth/<any name>`: render, score, look at the spectrogram, repeat. Commands are in `DEVELOPMENT.md` under Synthesised sounds. The lab's viewer shows the listener the same: when you name a moment or a band in a change ("the hiss above 2 kHz", "the pop at 12 s"), they can loop it and listen to that band alone, and set it beside the round before or a real recording.
 3. Add the round to `lab/rounds.json`: the next `n`, `date`, `commit: null`, `title`, `summary`, and under `changes` one plain sentence per sound on what is different to the ear. Fill in the previous round's `commit`.
-4. `npm run lab:round -- <n>` renders all sounds and stores the ones that changed in `input/rounds/<n>/`. It reports changes you did not describe.
+4. `npm run lab:round -- <n>` renders all sounds and stores the ones that changed in `input/rounds/<n>/`. It reports changes you did not describe. A sound you described is kept even when it is very close to the last version (a faint layer moved), and the tool says how close.
 5. `python scripts/judge_sounds.py input/reference input/rounds/<n> --json lab/scores.json` stores the scores, and `python scripts/critic.py input/reference input/rounds --round <n> --json lab/critic.json` the lesson checks.
 6. Rate your own change under `self` in the round (`rating` 1 to 5 and a `note` with what you expect and the risk), so the listener can see how well you judge. Run `npm run check`, `npm test` and `npm run build`. Update `DESIGN.md` if the approach changed, and the lessons below if you learned something.
 7. When the next step hangs on something only an ear can tell, ask it in `lab/questions.json` (see Files): one thing to listen for, between two versions (or a version and a real recording), with the stretch if it is one, blind when the version names could sway the answer. Two to four questions a round; take them from your own risks. A question nobody can play (a missing version) is not shown.
@@ -83,6 +83,7 @@ What the listener heard, and what caused it:
 - **Wind in the fire**: the flame's low noise, swelling every second or two. Quiet and still.
 - **Pops too frequent**: spread evenly. Composed like birdsong they work: a few, then a cascade, then calm.
 - **White noise behind the trickle**: the film of flow, but also too many tiny bubbles, which blur into hiss.
+- **A waterfall somewhere nearby** (trickle, round 10): a steady hiss reaching the highs under quiet bubbles. The film of flow was the only steady layer; round 11 keeps it below about 2 kHz.
 - **Sizzling leaves** (round 8): the judge preferred them, the listener preferred round 5 "by far". A steady, plain hush is right.
 - **Background noise in a song**: check what `prepare_clips.py` dropped before looking for a new recording. The wren's clean songs were all longer than `max_len`, so only scraps of a distant bird were left.
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
@@ -94,9 +95,10 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Round 10 waits for the listener: campfire and its three new accents, trickle and creaking wood, with three blind questions. Read the ratings and answers first.
+Round 11 waits for the listener: creaking wood in three trunk sizes and the trickle's film of flow moved low, with three blind questions. Read the answers first.
 
-- Creaking wood (agent: 3) is still the weakest, and synthesis has failed at it four times. If round 10 does too, propose more real creaking recordings to cut from instead of another carrier.
+- Round 10's answers: the campfire is "quite perfect" (leave it); creaking wood is "a hundred steps in the right direction" but always very deep, so round 11 adds thinner trees (`TRUNKS` in `scripts/prepare_clips.py`: how much each clip is slowed and how much bass it has; the thick ones are round 10's, unchanged).
+- Trickle: rendering its layers apart (an environment switch in a scratch copy of `trickle()`) showed the film of flow (`rush`) is its only steady layer. Removed, the model hears it much less as a stream, so round 11 only moves it to 900 Hz. That change is small (15 dB below the sound). If the listener still hears a waterfall, try thinning the bubbles next, and compare with round 2 (`r11-trickle-round2`).
 - Campfire accents (`fireEvent` in `src/synth/fire.ts`; pace in `ACCENTS`): the lab plays them over the fire, close together; their pace can only be judged in the app.
 - If the campfire is too bare, bring flames back as short licks (round 7), not as steady noise.
 - Rustling leaves are back to round 5 and dripping is from round 7; neither has a rating since.

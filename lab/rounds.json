@@ -328,7 +328,7 @@
     },
     {
       "n": 10,
-      "commit": null,
+      "commit": "4e47995",
       "date": "2026-12-30",
       "title": "Things happen in the fire",
       "summary": "The campfire gets rare events that the app places at random, so they never come back in step: cascades of pops, logs shifting, and a big bang. Here each plays over the fire, one after another; in the app they are about 40 seconds, 2 to 3 minutes and 6 to 7 minutes apart.",
@@ -364,6 +364,27 @@
         "trees-creaking-wood": {
           "rating": 3,
           "note": "The model rates it a little below round 7 (-0.01 against +0.05) and hears radio static in it about as much as a creaking tree. Risk: the grinding may sound like static or wind, and the uneven creaks like footsteps."
+        }
+      }
+    },
+    {
+      "n": 11,
+      "commit": null,
+      "date": "2026-12-30",
+      "title": "Trees of every size",
+      "summary": "Creaking wood gets thinner, ordinary trees beside the massive trunk you liked, and the trickle loses the steady hiss that sounded like a waterfall nearby. In the app each creak is one tree, picked at random among the eight clips.",
+      "changes": {
+        "trees-creaking-wood": "Three of the eight creaks are round 10's massive trunk, unchanged; the others are thinner, ordinary trees: slowed less, so they creak higher and a little quicker, with lighter bass.",
+        "water-running-trickle": "The thin film of flow under the bubbles now sits low, around 900 Hz, instead of a steady hiss up to the highs; the bubbles are the same."
+      },
+      "self": {
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "The thick trunks are byte for byte round 10's. The thin ones have less energy below 200 Hz (-5 dB, against -3 to 0 in the real creaking trees, which are big trunks) and knock at most 40 times a second, below the 55 that sounded like a throat. The model hears a creaking tree a little more (margin -0.01 to +0.03). Risk: higher and quicker, a thin tree may sound like a door hinge or a squeaky toy rather than wood."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Rendering the layers apart showed the film of flow is the only steady one; without it every band's quietest moments fall 10 to 25 dB. Removed altogether the model hears it as less like a stream (closeness 0.78 to 0.64), so it is thinned: centred at 900 Hz, the quietest moments above 2 kHz are 2 to 5 dB quieter and the model scores slightly better (margin +0.08, spectrum 8.9 against 10.0). Risk: round 2, which you called perfect, had more of this floor, so the waterfall may be something else, such as the bubbles' density."
         }
       }
     }

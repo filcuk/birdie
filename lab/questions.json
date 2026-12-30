@@ -118,6 +118,42 @@
         { "key": "r9", "source": "9" }
       ],
       "blind": true
+    },
+    {
+      "id": "r11-creak-sizes",
+      "round": 11,
+      "sound": "trees-creaking-wood",
+      "ask": "Which sounds more like several trees of different sizes, and do the thinner ones still sound like wood?",
+      "why": "Round 11 keeps three of round 10's massive trunks and makes the rest thinner. If the thin ones sound like a door hinge or a toy, I will make them less thin; if you cannot hear any difference in size, thinner.",
+      "options": [
+        { "key": "r11", "source": "11" },
+        { "key": "r10", "source": "10" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r11-trickle-waterfall",
+      "round": 11,
+      "sound": "water-running-trickle",
+      "ask": "In which trickle is there less of a waterfall somewhere nearby?",
+      "why": "Round 11 moves the faint film of flow under the bubbles down to about 900 Hz, so no steady hiss reaches the highs. The change is small; if you hear none, the waterfall is in the bubbles, and I will thin those instead.",
+      "options": [
+        { "key": "r11", "source": "11" },
+        { "key": "r10", "source": "10" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r11-trickle-round2",
+      "round": 11,
+      "sound": "water-running-trickle",
+      "ask": "Round 2's trickle, which you called perfect, had more of this film. Does it have the waterfall too?",
+      "why": "If round 2 has no waterfall, it lies in what changed since: fewer, steadier bubbles and the quieter film. Then I go back towards round 2's mix rather than taking more away.",
+      "options": [
+        { "key": "r11", "source": "11" },
+        { "key": "r2", "source": "2" }
+      ],
+      "blind": true
     }
   ]
 }

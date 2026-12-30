@@ -111,8 +111,9 @@ export function stream(t: Texture) {
  * pitch and strength. Nothing surges: noise that swells or changes colour under it is sloshing.
  */
 export function trickle(t: Texture) {
-  // The barest film of flow, held still: more is heard as white noise behind the trickle.
-  rush(t, 1900, 0.013, 0.1, { q: 0.7, depth: 0.12, gap: [2, 5], sweep: 0.08, flicker: 0.1 });
+  // The barest film of flow, held still: more is heard as white noise behind the trickle. Centred low, near
+  // 900 Hz: a steady hiss above 2 kHz was heard as a waterfall somewhere nearby (round 10).
+  rush(t, 900, 0.013, 0.1, { q: 0.7, depth: 0.12, gap: [2, 5], sweep: 0.08, flicker: 0.1 });
   for (const [lo, hi, pan, level, perSecond] of [[650, 1500, -0.2, 0.058, 55], [1000, 2800, 0.2, 0.065, 78], [1700, 4200, 0, 0.05, 66]]) {
     babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.8, 2.5], shape: 1, rarity: 2.3, calm: 0.62, drift: 0.7 });
   }

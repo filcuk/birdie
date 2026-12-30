@@ -393,6 +393,13 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
 # and how much of the grinding is heard through the log.
 PACE, UNEVEN, GRIND, BODY, WOODY = 0.55, 0.45, 0.5, 1.4, 1.0
 
+# Trees of different sizes, one per clip in turn: how much the gust is slowed (pitch and pace fall with it)
+# and how much deep bass it has. The thick trunk is round 10's creak, unchanged ("a hundred steps in the
+# right direction"); thinner, ordinary trees are slowed less, so they creak higher and quicker, with
+# lighter bass.
+THICK, REGULAR, THIN = (2.0, 2.2), (1.6, 1.1), (1.3, 0.45)
+TRUNKS = [THICK, REGULAR, THIN, THICK, REGULAR, THICK, THIN, REGULAR]
+
 
 def grind(n: int, clear: list[np.ndarray], rng: np.random.Generator, log: int) -> np.ndarray:
     """Fibres slipping past each other all along the trunk: more than a thousand tiny real knocks a second, at
@@ -487,24 +494,26 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
         i = int(start * SR)
         out[i : i + n] += gain * (0.3 * dry + 0.7 * tight + GRIND * carrier + depth * (0.3 * bass + 1.4 * rumble))
 
-    # Each gust is put together twice as fast and high, then played at half speed: a big trunk
-    # groans deep and slow, its knocks lower and longer, as in a slowed-down creak.
-    slow = 2
+    # Each gust is put together fast and high, then played slower: a big trunk groans deep and slow,
+    # its knocks lower and longer, as in a slowed-down creak; a thin one is slowed less. Random numbers are
+    # drawn the same way for every size, so the thick trunks stay exactly as they were.
     for n in range(count):
+        slow, depth = TRUNKS[n % len(TRUNKS)]
         press, pause = rng.uniform(1.4, 2.4), rng.uniform(0.1, 0.35)
         release = 0 if n % 5 == 4 else rng.uniform(0.35, 0.7)
         low, high = rng.uniform(40, 55), rng.uniform(70, 105)
         wood = [int(k) for k in rng.choice(len(clear), 5, replace=False)]
         out = np.zeros(int((press + pause + release + 0.4) * SR))
-        creak(out, 0.02, pressure(int(press * SR)), low, high, wood, 1, 2.2)
+        creak(out, 0.02, pressure(int(press * SR)), low, high, wood, 1, depth)
         if release:
             # Lighter: quicker, higher, quieter and with little bass.
             m = int(release * SR)
             u = np.arange(m) / m
             lift = rng.uniform(0.45, 0.7) * np.sin(np.pi * u ** rng.uniform(0.6, 0.9)) ** 1.5
-            creak(out, press + pause, lift, low * 1.3, high * rng.uniform(0.95, 1.15), wood, rng.uniform(0.35, 0.5), 0.4)
-        out = np.interp(np.arange(len(out) * slow) / slow, np.arange(len(out)), out)
-        clips.append(soften(out, 2500))
+            creak(out, press + pause, lift, low * 1.3, high * rng.uniform(0.95, 1.15), wood, rng.uniform(0.35, 0.5), 0.4 * depth / 2.2)
+        out = np.interp(np.arange(int(len(out) * slow)) / slow, np.arange(len(out)), out)
+        # Slowed less, a thinner trunk keeps a little more of its brightness.
+        clips.append(soften(out, 2500 * (2 / slow) ** 0.5))
     return clips
 
 
@@ -513,7 +522,7 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     mode = MODES[src.mode]
     # The arranging code is part of it, so any change to it writes the clips again.
     code = "".join(inspect.getsource(f) for f in (arrange_creaks, grind, ring, groan, find_knocks, find_groans, soften))
-    code += str((PACE, UNEVEN, GRIND, BODY, WOODY))
+    code += str((PACE, UNEVEN, GRIND, BODY, WOODY, TRUNKS))
     signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, code]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     path = find_source(input_dir, src.file)
