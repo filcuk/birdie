@@ -21,6 +21,7 @@ import {
 } from './activity';
 import {
   extendSpans,
+  hasNewBed,
   makeComposition,
   mutedParts,
   parseComposition,
@@ -138,6 +139,8 @@ export class Player {
   calls: CallEvent[] = $state.raw([]);
   /** When each bed was heard, oldest first, for the timeline. */
   beds: BedSpan[] = $state.raw([]);
+  /** Playing time at which `beds` was last brought up to date. */
+  private bedsAt = 0;
   /** When each voice was muted, by its group, a focus on others or the main Mute, for the timeline. */
   mutes: MuteSpan[] = $state.raw([]);
   /** Voice keys muted now by their group or a focus on others. */
@@ -192,9 +195,15 @@ export class Player {
     void this.engine.close();
   }
 
-  /** Refreshes activity from the engine. Timers are slowed when hidden, which is fine: nothing is shown then. */
+  /**
+   * Refreshes activity from the engine. Nothing is shown while hidden, so then it only notes
+   * beds that start (they may still be loading when the screen is locked).
+   */
   private tick() {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') {
+      this.recordBeds(true);
+      return;
+    }
     const now = this.engine.now();
     const calls = this.engine.calls();
     const active = sounding(calls, now);
@@ -208,14 +217,18 @@ export class Player {
     }
     const list = started(calls, now, Infinity).filter((e) => e.time >= this.clearedAt);
     if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
+    this.recordBeds();
+  }
+
+  /** Brings the bed spans up to date, or with `onlyNew` just when a bed has started. */
+  private recordBeds(onlyNew = false) {
     // Beds are heard only while playing, and the clock stands still while paused.
-    if (this.status === 'playing') {
-      this.beds = extendSpans(
-        this.beds,
-        this.engine.keys().filter((key) => this.engine.isBedActive(key)),
-        now,
-      );
-    }
+    if (this.status !== 'playing') return;
+    const heard = this.engine.keys().filter((key) => this.engine.isBedActive(key));
+    if (onlyNew && !hasNewBed(this.beds, heard, this.bedsAt)) return;
+    const now = this.engine.now();
+    this.beds = extendSpans(this.beds, heard, now, this.bedsAt);
+    this.bedsAt = now;
   }
 
   /** Whether any voice of this group is sounding. */

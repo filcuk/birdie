@@ -7,10 +7,8 @@ import type { Sound } from '../data/sounds';
 import { isReport, makeReport, oneLine, sameClip, type ClipReport } from './activity';
 import { groupOfKey, parseMix, voiceOfKey, type GroupState } from './mix';
 
-/** Seconds of playing time the timeline keeps, the same as the engine's call history. */
-export const WINDOW = 600;
-/** A bed that stops for longer than this starts a new span. */
-const SPAN_GAP = 0.5;
+/** Seconds of the timeline added to or taken off what is drawn at a time. */
+const DRAW_STEP = 30;
 
 /** A stretch of playing time during which a bed was heard. */
 export interface BedSpan {
@@ -40,21 +38,24 @@ export interface Note {
 /** Whether there is anything in a note worth keeping. */
 export const isKept = (note: Note) => !!note.reported || !!note.text.trim();
 
+/** The latest span of a bed, if it was still heard at `since`, the last time the beds were looked at. */
+const openSpan = (spans: readonly BedSpan[], key: string, since: number) =>
+  spans.findLast((s) => s.key === key && s.end >= since);
+
+/** Whether any of these beds was not heard yet at `since`. */
+export const hasNewBed = (spans: readonly BedSpan[], heard: readonly string[], since: number) =>
+  heard.some((key) => !openSpan(spans, key, since));
+
 /**
- * Extends the spans of beds heard at `now` and starts new ones, dropping spans
- * that ended before the window. Spans are oldest first.
+ * Extends the spans of beds heard at `now` and starts new ones. A bed heard both at `since` (the last look) and now
+ * played on in between, however long that was: nobody looks while the page is hidden.
+ * Spans are oldest first.
  */
-export function extendSpans(spans: readonly BedSpan[], heard: Iterable<string>, now: number): BedSpan[] {
-  const out = spans.filter((s) => s.end >= now - WINDOW).map((s) => ({ ...s }));
+export function extendSpans(spans: readonly BedSpan[], heard: Iterable<string>, now: number, since: number): BedSpan[] {
+  const out = spans.map((s) => ({ ...s }));
   for (const key of heard) {
-    let last: BedSpan | undefined;
-    for (let i = out.length - 1; i >= 0; i--) {
-      if (out[i].key === key) {
-        last = out[i];
-        break;
-      }
-    }
-    if (last && now - last.end <= SPAN_GAP) last.end = Math.max(last.end, now);
+    const open = openSpan(out, key, since);
+    if (open) open.end = Math.max(open.end, now);
     else out.push({ key, start: now, end: now });
   }
   return out;
@@ -72,7 +73,7 @@ export function updateMutes(spans: readonly MuteSpan[], muted: ReadonlySet<strin
     const lasting = s.end >= now && muted.has(s.key);
     const end = lasting ? Infinity : Math.min(s.end, now);
     if (lasting) open.add(s.key);
-    if (end > s.start && end >= now - WINDOW) out.push({ ...s, end });
+    if (end > s.start) out.push({ ...s, end });
   }
   for (const key of muted) if (!open.has(key)) out.push({ key, start: now, end: Infinity });
   return out;
@@ -89,13 +90,11 @@ export const mutedParts = (spans: readonly MuteSpan[], key: string, start: numbe
     .map((s) => ({ start: Math.max(s.start, start), end: Math.min(s.end, end) }));
 
 /**
- * Start of the timeline: the window, reaching back for older notes, on whole minutes
- * so it rarely moves; or the moment it was last cleared, if that is later.
+ * Where to start and stop drawing to show from `from` to `to`: some way outside it, and in
+ * steps, so that what is drawn changes only now and then while the timeline moves.
  */
-export function timelineStart(now: number, notes: readonly Note[], clearedAt = 0): number {
-  const earliest = Math.min(Math.max(0, now - WINDOW), ...notes.map((n) => n.time));
-  return Math.max(clearedAt, Math.floor(earliest / 60) * 60);
-}
+export const drawFrom = (from: number) => (Math.floor(from / DRAW_STEP) - 1) * DRAW_STEP;
+export const drawTo = (to: number) => (Math.ceil(to / DRAW_STEP) + 1) * DRAW_STEP;
 
 /** Playing time as m:ss. */
 export function clockText(seconds: number): string {
@@ -178,12 +177,12 @@ const round = (x: number) => Math.round(x * 100) / 100;
 /** The timeline as a composition, its times counted from the earliest thing on it. */
 export function makeComposition(input: CompositionInput): Composition {
   const notes = input.notes.filter(isKept);
-  const start = Math.min(
-    input.now,
+  // Not spread into Math.min: there can be more calls than a function takes arguments.
+  const start = [
     ...input.calls.map((e) => e.time),
     ...input.beds.map((s) => s.start),
     ...notes.map((n) => n.time),
-  );
+  ].reduce((a, b) => Math.min(a, b), input.now);
   const at = (t: number) => round(t - start);
   const muted = (key: string, from: number, to: number) => {
     const parts = mutedParts(input.mutes, key, from, to).map((p) => ({ start: at(p.start), end: at(p.end) }));

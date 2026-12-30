@@ -13,7 +13,7 @@
   import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { clockText, isKept, notesText, noteTime, timelineStart, type BedSpan, type Note } from '../state/timeline';
+  import { clockText, drawFrom, drawTo, isKept, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
   import TimelineMap from './TimelineMap.svelte';
 
   /** Pixels per second of playing time, and the width of the names column. */
@@ -59,7 +59,8 @@
   /** Asking whether to clear the timeline with its notes, or the list of notes and reports. */
   let confirming: 'timeline' | 'list' | null = $state(null);
 
-  const start = $derived(timelineStart(clock, player.notes, player.clearedAt));
+  /** Everything is kept until it is cleared. */
+  const start = $derived(player.clearedAt);
   const x = (t: number) => (t - start) * PPS;
   const width = $derived(Math.max(0, x(clock)) + AHEAD);
   /**
@@ -68,21 +69,27 @@
    */
   const pinned = $derived(following && LABEL + width > viewWidth);
 
+  /** The stretch to draw; hours of calls at once would be slow. */
+  const from = $derived(drawFrom(start + scrolled / PPS));
+  const to = $derived(drawTo(start + (scrolled + viewWidth) / PPS));
+
+  const callsByGroup = $derived(Map.groupBy(player.calls, (e) => groupOfKey(e.key)));
+
   const rows = $derived.by((): Row[] => {
     const ids = player.groups.map((g) => g.id);
     const add = (id: string) => !ids.includes(id) && ids.push(id);
-    for (const e of player.calls) if (e.time >= start) add(groupOfKey(e.key));
-    for (const s of player.beds) if (s.end >= start) add(groupOfKey(s.key));
+    for (const id of callsByGroup.keys()) add(id);
+    for (const s of player.beds) add(groupOfKey(s.key));
     return ids.map((id) => {
       const state = player.groups.find((g) => g.id === id);
       const group = GROUPS_BY_ID.get(state?.group ?? id.split('#')[0]);
-      const calls = player.calls.filter((e) => e.time >= start && groupOfKey(e.key) === id);
+      const calls = callsByGroup.get(id) ?? [];
       return {
         id,
         label: player.labels.get(id) ?? group?.name ?? id,
         category: group?.category ?? 'wind',
         removed: !state,
-        // A lane only for call voices that are on or still have calls in view.
+        // A lane only for call voices that are on or have calls on the timeline.
         lanes: [
           ...(group?.voices ?? [])
             .filter((v) => v.kind === 'call' && (isOn(state?.channels[v.id]) || calls.some((e) => e.sound === v.id)))
@@ -90,14 +97,14 @@
           ...(calls.some((e) => isAccent(e.sound)) ? [ACCENT_LANE] : []),
         ],
         calls,
-        beds: player.beds.filter((s) => s.end >= start && groupOfKey(s.key) === id),
+        beds: player.beds.filter((s) => groupOfKey(s.key) === id),
       };
     });
   });
 
   const ticks = $derived.by(() => {
     const out: number[] = [];
-    for (let t = Math.ceil(start / 10) * 10; t <= clock; t += 10) out.push(t);
+    for (let t = Math.max(from, Math.ceil(start / 10) * 10); t <= Math.min(clock, to); t += 10) out.push(t);
     return out;
   });
 
@@ -129,14 +136,6 @@
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  });
-
-  // When the start moves on a minute, keep what is in view where it was.
-  let lastStart = 0;
-  $effect(() => {
-    const moved = start - lastStart;
-    lastStart = start;
-    if (moved && scroller && !following) scroller.scrollLeft -= moved * PPS;
   });
 
   /** Where following last put the view; it only ever moves right. */
@@ -419,7 +418,7 @@
               <span class="label">{row.label}</span>
             </button>
             <div class="lane" style:width="{width}px">
-              {#each row.beds as s (`${s.key}:${s.start}`)}
+              {#each row.beds.filter((s) => s.start < to && s.end > from) as s (`${s.key}:${s.start}`)}
                 <span
                   class="bed"
                   style:left="{x(s.start)}px"
@@ -429,7 +428,7 @@
                   {@render mutedStripes(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
                 </span>
               {/each}
-              {#each row.calls as e (eventId(e))}
+              {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from) as e (eventId(e))}
                 {const id = $derived(eventId(e))}
                 <button
                   class={[

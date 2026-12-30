@@ -5,7 +5,7 @@
   // the map pans along with the view.
   import type { CallEvent } from '../audio/engine';
   import { eventId } from '../state/activity';
-  import { clockText, type BedSpan, type Note } from '../state/timeline';
+  import { clockText, drawFrom, drawTo, type BedSpan, type Note } from '../state/timeline';
   import { player } from '../state/player.svelte';
 
   interface Props {
@@ -42,6 +42,9 @@
   /** Seconds the map shows at once, and seconds it has panned past. */
   const shown = $derived(mapWidth ? Math.min(total, mapWidth / MIN_PPS) : total);
   const offset = $derived(position * (total - shown));
+  /** The stretch to draw. */
+  const from = $derived(drawFrom(start + offset));
+  const to = $derived(drawTo(start + offset + shown));
 
   function drag(e: PointerEvent & { currentTarget: HTMLElement }) {
     if (grip === null) return;
@@ -103,11 +106,11 @@
   <svg viewBox="{start + offset} 0 {Math.max(1, shown)} {Math.max(1, rows.length)}" preserveAspectRatio="none" aria-hidden="true">
     {#each rows as row, i (row.id)}
       <g style:--cat="var(--cat-{row.category})">
-        {#each row.beds as s (`${s.key}:${s.start}`)}
+        {#each row.beds.filter((s) => s.start < to && s.end > from) as s (`${s.key}:${s.start}`)}
           <rect class="bed" x={s.start} y={i + 0.1} width={s.end - s.start} height="0.8" />
           {@render faded(player.mutedParts(s.key, s.start, s.end), i)}
         {/each}
-        {#each row.calls as e (eventId(e))}
+        {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from) as e (eventId(e))}
           <rect class="call" x={e.time} y={i + 0.2} width={e.duration} height="0.6" />
           {@render faded(player.mutedParts(e.key, e.time, e.time + e.duration), i)}
         {/each}

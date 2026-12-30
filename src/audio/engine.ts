@@ -94,8 +94,6 @@ export interface CallEvent {
   duration: number;
 }
 
-/** How long scheduled calls are remembered after they start. */
-const HISTORY_SECONDS = 600;
 
 interface Drift {
   param: AudioParam;
@@ -338,7 +336,7 @@ export class AudioEngine {
     for (const ch of this.channels.values()) this.replan(ch, ctx.currentTime);
   }
 
-  /** Calls scheduled recently or coming up, oldest first. Includes calls queued for the future. */
+  /** Every call since the engine started, oldest first. Includes calls queued for the future. */
   calls(): readonly CallEvent[] {
     return this.history;
   }
@@ -779,10 +777,6 @@ export class AudioEngine {
   }
 
   private remember(event: CallEvent) {
-    const cutoff = this.now() - HISTORY_SECONDS;
-    if (this.history.length && this.history[0].time < cutoff) {
-      this.history = this.history.filter((e) => e.time >= cutoff);
-    }
     // Keep time order; calls from different voices are planned independently.
     let i = this.history.length;
     while (i > 0 && this.history[i - 1].time > event.time) i--;

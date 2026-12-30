@@ -5,15 +5,16 @@ import { makeReport } from './activity';
 import { addGroup, serializeMix, DEFAULT_MIX } from './mix';
 import {
   clockText,
+  drawFrom,
+  drawTo,
   extendSpans,
+  hasNewBed,
   mutedParts,
   notesText,
   restartMutes,
   updateMutes,
   makeComposition,
   parseComposition,
-  timelineStart,
-  WINDOW,
   type CompositionInput,
 } from './timeline';
 
@@ -21,43 +22,48 @@ const playable = new Set(SOUNDS.map((s) => s.id));
 const canPlay = (id: string) => playable.has(id);
 
 describe('bed spans', () => {
-  it('grow while a bed is heard and start again after a pause', () => {
-    let spans = extendSpans([], ['w#1/breeze'], 10);
-    spans = extendSpans(spans, ['w#1/breeze', 'r#1/rain'], 10.1);
-    spans = extendSpans(spans, ['w#1/breeze'], 10.2);
+  it('grow while a bed is heard and start again after it stopped', () => {
+    let spans = extendSpans([], ['w#1/breeze'], 10, 0);
+    spans = extendSpans(spans, ['w#1/breeze', 'r#1/rain'], 10.1, 10);
+    spans = extendSpans(spans, ['w#1/breeze'], 10.2, 10.1);
     expect(spans).toEqual([
       { key: 'w#1/breeze', start: 10, end: 10.2 },
       { key: 'r#1/rain', start: 10.1, end: 10.1 },
     ]);
-    spans = extendSpans(spans, ['r#1/rain'], 12);
-    expect(spans.at(-1)).toEqual({ key: 'r#1/rain', start: 12, end: 12 });
+    spans = extendSpans(spans, ['r#1/rain'], 10.3, 10.2);
+    expect(spans.at(-1)).toEqual({ key: 'r#1/rain', start: 10.3, end: 10.3 });
   });
 
-  it('drop spans that ended before the window', () => {
-    const spans = extendSpans([{ key: 'a', start: 0, end: 5 }], [], WINDOW + 6);
-    expect(spans).toEqual([]);
+  it('carry on over a stretch nobody looked, however long', () => {
+    const spans = extendSpans([{ key: 'a', start: 0, end: 5 }], ['a', 'b'], 700, 5);
+    expect(spans).toEqual([
+      { key: 'a', start: 0, end: 700 },
+      { key: 'b', start: 700, end: 700 },
+    ]);
+  });
+
+  it('tell when a bed has started since the last look', () => {
+    const spans = [{ key: 'a', start: 0, end: 5 }, { key: 'b', start: 0, end: 3 }];
+    expect(hasNewBed(spans, ['a'], 5)).toBe(false);
+    expect(hasNewBed(spans, ['a', 'b'], 5)).toBe(true);
+  });
+
+  it('are kept however long ago they ended', () => {
+    const spans = [{ key: 'a', start: 0, end: 5 }];
+    expect(extendSpans(spans, [], 36_000, 35_999)).toEqual(spans);
   });
 
   it('do not change the spans given', () => {
     const before = [{ key: 'a', start: 0, end: 1 }];
-    extendSpans(before, ['a'], 1.2);
+    extendSpans(before, ['a'], 1.2, 1);
     expect(before[0].end).toBe(1);
   });
 });
 
-describe('timeline start', () => {
-  it('starts at zero, then follows the window on whole minutes', () => {
-    expect(timelineStart(100, [])).toBe(0);
-    expect(timelineStart(WINDOW + 130, [])).toBe(120);
-  });
-
-  it('reaches back for older notes', () => {
-    expect(timelineStart(WINDOW + 130, [{ id: 1, time: 45, text: 'x' }])).toBe(0);
-  });
-
-  it('starts where it was cleared until the window moves past that', () => {
-    expect(timelineStart(100, [], 75)).toBe(75);
-    expect(timelineStart(WINDOW + 130, [], 75)).toBe(120);
+describe('timeline', () => {
+  it('draws a little more than is in view, in steps', () => {
+    expect([drawFrom(95), drawTo(160)]).toEqual([60, 210]);
+    expect([drawFrom(119), drawTo(179)]).toEqual([60, 210]);
   });
 
   it('writes playing time as m:ss', () => {
@@ -86,9 +92,9 @@ describe('mutes', () => {
     expect(updateMutes(ended, new Set([song]), 15)).toEqual([{ key: song, start: 10, end: Infinity }]);
   });
 
-  it('are dropped once out of the window', () => {
+  it('are kept however long ago they ended', () => {
     const spans = [{ key: song, start: 10, end: 20 }];
-    expect(updateMutes(spans, new Set(), WINDOW + 21)).toEqual([]);
+    expect(updateMutes(spans, new Set(), 36_000)).toEqual(spans);
   });
 
   it('start again when the timeline is cleared', () => {
