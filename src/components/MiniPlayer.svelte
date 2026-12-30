@@ -1,6 +1,8 @@
 <script lang="ts">
   // The pop-out miniplayer: what is playing, play and pause, and the volume. It runs in the
   // page's own script, so it shows and drives the same player as the page.
+  import Pause from '@lucide/svelte/icons/pause';
+  import Play from '@lucide/svelte/icons/play';
   import { player } from '../state/player.svelte';
   import LevelSlider from './LevelSlider.svelte';
   import MuteButton from './MuteButton.svelte';
@@ -10,7 +12,7 @@
   <p class="name">{player.mixName}</p>
   <div class="controls">
     <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
-      <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
+      {#if player.playing}<Pause fill="currentColor" />{:else}<Play fill="currentColor" />{/if}
     </button>
     <LevelSlider
       value={player.master}

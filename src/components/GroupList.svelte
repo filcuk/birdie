@@ -2,6 +2,12 @@
   // The groups in the mix, below a bar to add, sort and manage them. "Manage" swaps each card for a tile of the same size
   // and place with only its name, a remove button and a handle, so the layout does not
   // jump and the tiles can be dragged in any direction, across columns too.
+  import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow';
+  import Check from '@lucide/svelte/icons/check';
+  import GripVertical from '@lucide/svelte/icons/grip-vertical';
+  import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+  import Plus from '@lucide/svelte/icons/plus';
+  import X from '@lucide/svelte/icons/x';
   import { tick } from 'svelte';
   import { flip } from 'svelte/animate';
   import { GROUPS_BY_ID } from '../data/catalogue';
@@ -174,16 +180,26 @@
     {const hint = $derived(canDrag ? 'Drag the cards by their handles to change the order, or × to remove one.' : 'Press × to remove the card.')}
     <span title={hint}>{hint}</span>
   {:else}
-    <button class="add" onclick={onadd}>+ Add a sound</button>
+    <button class="add" onclick={onadd}><Plus /><span class="text">Add a sound</span></button>
     {#if canDrag}
-      <button title="Put the cards in the order of the Add a sound list" disabled={player.isSorted} onclick={() => player.sort()}>
-        Sort
+      <button
+        title="Put the cards in the order of the Add a sound list"
+        aria-label="Sort"
+        disabled={player.isSorted}
+        onclick={() => player.sort()}
+      >
+        <ArrowDownWideNarrow /><span class="text">Sort</span>
       </button>
     {/if}
   {/if}
   {#if canManage}
-    <button aria-pressed={managing} onclick={() => (managing = !managing)}>
-      {managing ? 'Done' : 'Manage'}
+    <button
+      aria-pressed={managing}
+      aria-label={managing ? 'Done' : 'Manage'}
+      title={managing ? 'Done' : 'Remove cards or change their order'}
+      onclick={() => (managing = !managing)}
+    >
+      {#if managing}<Check />{:else}<LayoutGrid />{/if}<span class="text">{managing ? 'Done' : 'Manage'}</span>
     </button>
   {/if}
 </div>
@@ -207,14 +223,14 @@
       >
         <span class="swatch" aria-hidden="true"></span>
         <span class="name" title={labelOf(group)}>{labelOf(group)}</span>
-        <button class="remove" title="Remove" aria-label="Remove {labelOf(group)}" onclick={() => player.remove(group.id)}>×</button>
+        <button class="remove" title="Remove" aria-label="Remove {labelOf(group)}" onclick={() => player.remove(group.id)}><X /></button>
         {#if canDrag}
           <button
             class="handle"
             aria-label="Move {labelOf(group)}, {i + 1} of {shown.length}. Use the arrow keys."
             onkeydown={(e) => key(e, group.id, i)}
           >
-            ≡
+            <GripVertical />
           </button>
         {/if}
       </li>
@@ -230,7 +246,9 @@
 {/if}
 
 <style>
+  /* A size container, so its buttons can drop their words when it is narrow. */
   .bar {
+    container-type: inline-size;
     display: flex;
     align-items: center;
     /* Lets the hint clip rather than widen the page. */
@@ -248,6 +266,9 @@
   }
   .bar button {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     min-height: 2.25rem;
     padding: 0 0.75rem;
     border: none;
@@ -257,6 +278,27 @@
   }
   .bar .add {
     margin-right: auto;
+  }
+  /* Too narrow for the words: Sort and Manage keep their icons (and their names for screen readers). */
+  @container (width < 20rem) {
+    .bar button:not(.add) .text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  .remove,
+  .handle {
+    display: inline-grid;
+    place-items: center;
+  }
+  .remove :global(.lucide-icon),
+  .handle :global(.lucide-icon) {
+    width: 1.25rem;
+    height: 1.25rem;
   }
   .bar button:disabled {
     opacity: 0.5;

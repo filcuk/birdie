@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pause from '@lucide/svelte/icons/pause';
+  import Play from '@lucide/svelte/icons/play';
   import Credits from './components/Credits.svelte';
   import GroupList from './components/GroupList.svelte';
   import LevelSlider from './components/LevelSlider.svelte';
@@ -60,7 +62,7 @@
       {/if}
       <div class="controls">
         <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
-          <span aria-hidden="true">{player.playing ? '❚❚' : '▶'}</span>
+          {#if player.playing}<Pause fill="currentColor" />{:else}<Play fill="currentColor" />{/if}
           <span>{player.toggleLabel}</span>
         </button>
         <LevelSlider
@@ -188,6 +190,12 @@
   :global(dialog::backdrop) {
     background: rgb(0 0 0 / 0.35);
     backdrop-filter: blur(4px);
+  }
+  /* Lucide icons, sized with the text of the control they sit in. */
+  :global(.lucide-icon) {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
   }
   :global(.visually-hidden) {
     position: absolute;

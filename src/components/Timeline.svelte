@@ -7,6 +7,19 @@
   // saves it all as a composition (with the mix and reports), and Load plays one
   // again: it is shown whole, dimmed from the playhead on, and goes live at its end.
   // Dragging the playhead by its handle (scrubbing) goes back in what has played the same way.
+  import Check from '@lucide/svelte/icons/check';
+  import Copy from '@lucide/svelte/icons/copy';
+  import Download from '@lucide/svelte/icons/download';
+  import Eraser from '@lucide/svelte/icons/eraser';
+  import Flag from '@lucide/svelte/icons/flag';
+  import FolderOpen from '@lucide/svelte/icons/folder-open';
+  import LocateFixed from '@lucide/svelte/icons/locate-fixed';
+  import MessageSquarePlus from '@lucide/svelte/icons/message-square-plus';
+  import Minus from '@lucide/svelte/icons/minus';
+  import Plus from '@lucide/svelte/icons/plus';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import SkipForward from '@lucide/svelte/icons/skip-forward';
+  import Square from '@lucide/svelte/icons/square';
   import CloseButton from './CloseButton.svelte';
   import { tick, untrack } from 'svelte';
   import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
@@ -505,7 +518,7 @@
           disabled={player.speed <= MIN_SPEED}
           onclick={() => player.setSpeed(stepSpeed(player.speed, -1))}
         >
-          −
+          <Minus />
         </button>
         <button
           class={['rate', { on: player.speed !== 1 }]}
@@ -521,30 +534,44 @@
           disabled={player.speed >= MAX_SPEED}
           onclick={() => player.setSpeed(stepSpeed(player.speed, 1))}
         >
-          +
+          <Plus />
         </button>
       </div>
       <button
         class={{ on: following }}
         aria-pressed={following}
+        aria-label="Follow"
         title={following ? 'Following the playhead' : 'Follow the playhead again'}
         onclick={toNow}
       >
-        Follow
+        <LocateFixed /><span class="text">Follow</span>
       </button>
-      <button title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>Note</button>
-      <button title="Clear the timeline and the chart" onclick={askClear} disabled={!hasContent && !player.notes.length}>
-        Clear
+      <button aria-label="Note" title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>
+        <MessageSquarePlus /><span class="text">Note</span>
+      </button>
+      <button
+        aria-label="Clear"
+        title="Clear the timeline and the chart"
+        onclick={askClear}
+        disabled={!hasContent && !player.notes.length}
+      >
+        <Eraser /><span class="text">Clear</span>
       </button>
       {#if player.session}
-        <button title="Skip to the end and play on live" onclick={() => player.playOn()}>Continue</button>
+        <button aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
+          <SkipForward /><span class="text">Continue</span>
+        </button>
       {/if}
-      <button title="Play a downloaded timeline again" onclick={() => fileInput.click()}>Load</button>
+      <button aria-label="Load" title="Play a downloaded timeline again" onclick={() => fileInput.click()}>
+        <FolderOpen /><span class="text">Load</span>
+      </button>
       <button
+        aria-label="Download"
+        title="Save the timeline as a file"
         onclick={download}
         disabled={!hasContent && !player.notes.length && !player.reports.length}
       >
-        Download
+        <Download /><span class="text">Download</span>
       </button>
       <!-- Any file can be picked: Android knows no type for .bit and could hide them. -->
       <input
@@ -767,7 +794,7 @@
           title={player.status === 'stopped' ? 'Press Play first' : undefined}
           onclick={() => player.replay(clip, id)}
         >
-          {player.replaying === id ? 'Stop' : 'Replay'}
+          {#if player.replaying === id}<Square />{:else}<RotateCcw />{/if}{player.replaying === id ? 'Stop' : 'Replay'}
         </button>
         {#if call}{@render fromHere(call.time)}{/if}
         {#if call && player.isMuted(call.key)}
@@ -826,7 +853,7 @@
         {/each}
       </ul>
       <div class="actions">
-        <button onclick={copy}>{copied ? 'Copied' : 'Copy list'}</button>
+        <button onclick={copy}>{#if copied}<Check />{:else}<Copy />{/if}{copied ? 'Copied' : 'Copy list'}</button>
         <button class="quiet" onclick={askClearList}>Clear</button>
       </div>
     </section>
@@ -881,7 +908,7 @@
 {/snippet}
 
 {#snippet reportButton(on: boolean, toggle: () => void)}
-  <button class={{ on }} aria-pressed={on} title="Mark as something wrong" onclick={toggle}>{on ? 'Reported' : 'Report'}</button>
+  <button class={{ on }} aria-pressed={on} title="Mark as something wrong" onclick={toggle}><Flag />{on ? 'Reported' : 'Report'}</button>
 {/snippet}
 
 {#snippet section(from: number, to: number)}
@@ -903,7 +930,9 @@
 {/snippet}
 
 <style>
+  /* A size container, so the tools can drop their words when it is narrow. */
   .timeline {
+    container: timeline / inline-size;
     position: relative;
     border-radius: 0.75rem;
     background: var(--surface-2);
@@ -936,6 +965,10 @@
   }
   /* Same shape as Manage (GroupList). */
   .tools button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
     min-height: 2.25rem;
     padding: 0 0.75rem;
     border: none;
@@ -972,6 +1005,17 @@
   }
   .tools .speed .rate {
     min-width: 3.25rem;
+  }
+  /* Too narrow for the words: the tools keep their icons (and their names for screen readers). */
+  @container timeline (width < 44rem) {
+    .tools .text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
   /* Phones: the buttons share a row of their own below the title and hint. */
   @media (max-width: 36rem) {
@@ -1342,6 +1386,9 @@
     gap: 0.5rem;
   }
   .actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     min-height: 2.25rem;
     padding: 0 0.75rem;
     border: 1px solid var(--border);

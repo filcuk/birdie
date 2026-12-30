@@ -45,7 +45,9 @@ Checks to run on a real device before a release:
 
 ## Icons
 
-Edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids and classes the script relies on (`#bg`, `#art`, `#light`, `.feather`, `.line`).
+Interface icons come from `@lucide/svelte`, pinned to 1.96.0: 1.97.0 was published without its `dist/icons` files, so every import fails. Check the files are there before moving the pin. Import each icon on its own (`import Plus from '@lucide/svelte/icons/plus'`).
+
+For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids and classes the script relies on (`#bg`, `#art`, `#light`, `.feather`, `.line`).
 
 ## Recordings
 

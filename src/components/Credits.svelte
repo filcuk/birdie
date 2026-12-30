@@ -70,7 +70,7 @@
   </p>
 
   <h3>Icons</h3>
-  <p class="intro">Speaker, close, recording, arranged and synthesised icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, <a href="licences/lucide.txt" target="_blank" rel="noopener">ISC licence</a> (the close icon comes from Feather, under the MIT licence in the same file).</p>
+  <p class="intro">Icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, <a href="licences/lucide.txt" target="_blank" rel="noopener">ISC licence</a> (those that come from Feather are under the MIT licence in the same file).</p>
 </dialog>
 
 <style>

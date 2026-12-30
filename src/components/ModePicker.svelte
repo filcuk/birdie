@@ -4,6 +4,11 @@
   // blank mix. The selected saved or unsaved mix shows a pen; pressing it again
   // opens its actions (save, rename, delete) in a dialog. Below the chips, what the
   // current mix is.
+  import Download from '@lucide/svelte/icons/download';
+  import Pencil from '@lucide/svelte/icons/pencil';
+  import Plus from '@lucide/svelte/icons/plus';
+  import Trash from '@lucide/svelte/icons/trash';
+  import Upload from '@lucide/svelte/icons/upload';
   import CloseButton from './CloseButton.svelte';
   import { tick } from 'svelte';
   import { MODES } from '../data/modes';
@@ -134,7 +139,7 @@
       >
         <span class="title">
           <span class="label">{m.name}</span>
-          {#if selected}<span class="pen" aria-hidden="true">✎</span><span class="visually-hidden">, edit</span>{/if}
+          {#if selected}<Pencil class="pen" /><span class="visually-hidden">, edit</span>{/if}
         </span>
         {@render shares(mixCategories(selected ? player.groups : m.groups))}
       </button>
@@ -149,7 +154,7 @@
       >
         <span class="title">
           <span class="label">Custom</span>
-          {#if custom}<span class="pen" aria-hidden="true">✎</span><span class="visually-hidden">, save</span>{/if}
+          {#if custom}<Pencil class="pen" /><span class="visually-hidden">, save</span>{/if}
         </span>
         {@render shares(mixCategories(custom ? player.groups : (player.custom?.groups ?? [])))}
       </button>
@@ -161,7 +166,7 @@
       title="Start a blank mix"
       onclick={() => player.newMix()}
     >
-      + New
+      <span class="title"><Plus />New</span>
     </button>
   </div>
   <p>{description}</p>
@@ -217,10 +222,10 @@
         </div>
       </form>
       <footer class="row">
-        <button title="Save this mix as a file to share or keep" onclick={exportMix}>Export</button>
-        <button title="Add a mix from a file as a new saved mix" onclick={() => fileInput.click()}>Import…</button>
+        <button title="Save this mix as a file to share or keep" onclick={exportMix}><Download />Export</button>
+        <button title="Add a mix from a file as a new saved mix" onclick={() => fileInput.click()}><Upload />Import…</button>
         {#if editing === 'edit'}
-          <button class="danger" onclick={() => (editing = 'delete')}>Delete</button>
+          <button class="danger" onclick={() => (editing = 'delete')}><Trash />Delete</button>
         {/if}
       </footer>
     {/if}
@@ -276,9 +281,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .pen {
-    flex: none;
-    font-size: 0.95rem;
+  .title :global(.pen) {
+    width: 0.95rem;
+    height: 0.95rem;
   }
   /* A thin bar under the name, its segments parted by a hairline gap. */
   .shares {
@@ -380,6 +385,10 @@
     font-size: 1rem;
   }
   dialog button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
     min-height: 2.75rem;
     padding: 0 1rem;
     border: none;

@@ -16,6 +16,7 @@
   // has Document Picture-in-Picture (desktop Chrome and Edge) it is the real player; on other
   // desktops (Firefox) a preview video is shown instead, for the browser's own
   // picture-in-picture button. Touch screens get nothing (see popOutKind).
+  import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
   import { mount, unmount } from 'svelte';
   import MiniPlayer from './MiniPlayer.svelte';
   import PopOutVideo from './PopOutVideo.svelte';
@@ -53,11 +54,11 @@
 </script>
 
 {#if pip}
-  <button class={{ open: !!popped }} aria-pressed={!!popped} onclick={toggle}>Pop out</button>
+  <button class={{ open: !!popped }} aria-pressed={!!popped} onclick={toggle}><PictureInPicture2 /><span class="text">Pop out</span></button>
 {:else if kind === 'video'}
   <div class="anchor">
     <button class={{ open: previewing }} aria-pressed={previewing} onclick={() => (previewing = !previewing)}>
-      Pop out
+      <PictureInPicture2 /><span class="text">Pop out</span>
     </button>
     {#if previewing}
       <div class="preview">
@@ -70,13 +71,32 @@
 
 <style>
   button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     min-height: var(--control, 2.75rem);
-    padding: 0 0.6rem;
+    padding: 0 0.75rem;
     border: none;
     border-radius: 0.4rem;
     background: var(--surface-3);
     color: var(--text-primary);
-    font-size: 0.8rem;
+    font-size: 0.85rem;
+  }
+  /* Narrow screens: the icon alone, so the volume keeps its room. */
+  @media (max-width: 36rem) {
+    .text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* The same size as the Mute icon beside it. */
+  button :global(.lucide-icon) {
+    width: max(1.1rem, calc(var(--control, 2.75rem) * 0.45));
+    height: max(1.1rem, calc(var(--control, 2.75rem) * 0.45));
   }
   .anchor {
     position: relative;
