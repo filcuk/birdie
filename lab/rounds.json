@@ -1,0 +1,392 @@
+{
+  "sounds": {
+    "wind-breeze": {
+      "name": "Breeze",
+      "group": "Wind",
+      "reference": "wind"
+    },
+    "wind-gusts": {
+      "name": "Gusts",
+      "group": "Wind",
+      "reference": "wind"
+    },
+    "wind-whistling": {
+      "name": "Whistling",
+      "group": "Wind",
+      "reference": "wind"
+    },
+    "wind-howling": {
+      "name": "Howling",
+      "group": "Wind",
+      "reference": "howl"
+    },
+    "trees-rustling-leaves": {
+      "name": "Rustling leaves",
+      "group": "Trees",
+      "reference": "leaves"
+    },
+    "trees-deep-canopy": {
+      "name": "Deep canopy",
+      "group": "Trees",
+      "reference": "leaves"
+    },
+    "trees-swaying-branches": {
+      "name": "Swaying branches",
+      "group": "Trees",
+      "reference": "leaves"
+    },
+    "trees-creaking-wood": {
+      "name": "Creaking wood",
+      "group": "Trees",
+      "reference": "treecreak"
+    },
+    "water-running-stream": {
+      "name": "Stream",
+      "group": "Running water",
+      "reference": "stream"
+    },
+    "water-running-river": {
+      "name": "River",
+      "group": "Running water",
+      "reference": "river"
+    },
+    "water-running-trickle": {
+      "name": "Trickle",
+      "group": "Running water",
+      "reference": "stream"
+    },
+    "water-running-babbling-brook": {
+      "name": "Babbling brook",
+      "group": "Running water",
+      "reference": "brook"
+    },
+    "water-running-rushing-stream": {
+      "name": "Rushing stream",
+      "group": "Running water",
+      "retired": "Became River in round 1",
+      "reference": "river"
+    },
+    "water-shore-lapping-waves": {
+      "name": "Lapping waves",
+      "group": "Shore",
+      "reference": "sea"
+    },
+    "water-shore-waves-on-rocks": {
+      "name": "Waves on rocks",
+      "group": "Shore",
+      "reference": "rocks"
+    },
+    "water-rain-light-rain": {
+      "name": "Light rain",
+      "group": "Rain",
+      "reference": "rain"
+    },
+    "water-rain-rain-on-leaves": {
+      "name": "Rain on leaves",
+      "group": "Rain",
+      "reference": "rainleaves"
+    },
+    "water-rain-dripping": {
+      "name": "Dripping",
+      "group": "Rain",
+      "reference": "roofdrip"
+    },
+    "water-waterfall-waterfall": {
+      "name": "Waterfall",
+      "group": "Waterfall",
+      "reference": "waterfall"
+    },
+    "water-waterfall-cascades": {
+      "name": "Cascades",
+      "group": "Waterfall",
+      "reference": "waterfall"
+    },
+    "human-camping-campfire": {
+      "name": "Campfire",
+      "group": "Camping",
+      "reference": "campfire"
+    },
+    "human-camping-fire-pops": {
+      "name": "Campfire: cascade of pops",
+      "group": "Camping",
+      "reference": "campfire"
+    },
+    "human-camping-fire-logs": {
+      "name": "Campfire: logs shifting",
+      "group": "Camping",
+      "reference": "campfire"
+    },
+    "human-camping-fire-bang": {
+      "name": "Campfire: bang",
+      "group": "Camping",
+      "reference": "campfire"
+    }
+  },
+  "rounds": [
+    {
+      "n": 0,
+      "commit": "7f10801",
+      "title": "Starting point",
+      "summary": "The sounds before the rounds began. Creaking wood and dripping were plain recordings.",
+      "changes": {},
+      "date": "2026-12-29"
+    },
+    {
+      "n": 1,
+      "commit": "997dc11",
+      "title": "Built from single events",
+      "summary": "Weak sounds rebuilt from bubbles, drops, leaves and cracks instead of plain noise. Four new sounds.",
+      "changes": {
+        "wind-breeze": "Side effect of shared code, not intended: 0.6 dB quieter.",
+        "wind-gusts": "Side effect of shared code, not intended: 1 dB louder.",
+        "wind-howling": "Several pitches gliding together.",
+        "trees-rustling-leaves": "Single leaves flick within the rustle.",
+        "trees-deep-canopy": "New: the depth asked for under the leaves, as its own sound.",
+        "trees-swaying-branches": "Airy sweeps that swing back, instead of dull filtered noise.",
+        "trees-creaking-wood": "Recording replaced by synthesised clicks that build up and die down, then a softer sway back.",
+        "water-running-stream": "New and gentle.",
+        "water-running-river": "The old Rushing stream, renamed: stream base with sloshing on top.",
+        "water-running-trickle": "Continuous tinkle instead of separate drips.",
+        "water-running-babbling-brook": "Much more babble, from several spots.",
+        "water-shore-waves-on-rocks": "New: waves breaking over rocks.",
+        "water-rain-light-rain": "Made of actual drops (white-noise bursts).",
+        "water-rain-rain-on-leaves": "A knock on the leaf, then a second drop landing lower.",
+        "water-rain-dripping": "Recording replaced by synthesised drops falling off a roof onto open ground.",
+        "water-waterfall-cascades": "New: many small falls, built on the stream.",
+        "human-camping-campfire": "Wood cracks, flurries and flame flutter."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 2,
+      "commit": "eb16c28",
+      "title": "Less electronic",
+      "summary": "Loud hits were being flattened (the \"square/clipped\" sound); now they are turned down smoothly. Drops became soft knocks instead of hard bursts of white noise.",
+      "changes": {
+        "trees-creaking-wood": "Arranged from single knocks of the approved tree recording, keeping the bend and return.",
+        "trees-rustling-leaves": "Sharp ticks removed; leaves brush past each other softly.",
+        "water-running-stream": "Much smoother, only a faint murmur of bubbles.",
+        "water-running-river": "Its own deep base, no longer the stream with sloshing on top.",
+        "water-running-trickle": "Scratchy specks gone; runs more evenly.",
+        "water-running-babbling-brook": "Based on the round 1 stream, with less trickling.",
+        "water-shore-waves-on-rocks": "All trickling removed.",
+        "water-rain-light-rain": "Drops are soft knocks with some depth.",
+        "water-rain-rain-on-leaves": "Drops are soft knocks; nothing is flattened.",
+        "water-rain-dripping": "Drops are soft knocks with depth.",
+        "water-waterfall-cascades": "New base closer to the waterfall; quieter bubbles in the pools."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 3,
+      "commit": "f56ceaf",
+      "title": "Arranged from real pieces",
+      "summary": "Rain and dripping are arranged from pieces of approved recordings, never looped. Ticks in the trees replaced by soft swishes.",
+      "changes": {
+        "trees-creaking-wood": "An unbroken bass groan from the real tree under softer knocks.",
+        "trees-rustling-leaves": "Short loud swishes are slower and softer.",
+        "trees-deep-canopy": "Flapping that sounded like rain replaced by slow, soft swishes.",
+        "trees-swaying-branches": "Short loud swishes are slower and softer; about 2.7 dB quieter.",
+        "water-running-river": "Sloshing removed; steady flow with a low gurgle.",
+        "water-rain-light-rain": "Woven from slivers of real rain with single real drops. No more spikes.",
+        "water-rain-rain-on-leaves": "Woven from slivers of real rain on leaves with single real drops. No more spikes.",
+        "water-rain-dripping": "Real roof drips; each spot keeps its own uneven pace.",
+        "water-shore-waves-on-rocks": "Side effect of shared code, not intended: slightly different splashes.",
+        "water-waterfall-cascades": "Side effect of shared code, not intended: different splashes.",
+        "human-camping-campfire": "Side effect of shared code, not intended: slightly different crackle."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 4,
+      "commit": "cbaaff1",
+      "title": "Groan, boughs and foam",
+      "summary": "Four sounds changed; the rest left alone.",
+      "changes": {
+        "trees-creaking-wood": "Two knocks take turns, evenly, 55 to 200 times a second, so they fuse into a tone. It glides with the sway, catches, rings fixed wood pitches and breaks up into a few last ticks.",
+        "trees-swaying-branches": "Crisp leaf noise mostly removed. Gusts cross six boughs of two trees; each answers in turn and rocks on, with lulls between.",
+        "water-rain-rain-on-leaves": "Heavier drops land with a low thud.",
+        "water-waterfall-waterfall": "Rushes, slaps and foam land at random on top of the roar."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 5,
+      "commit": "fb5ca02",
+      "title": "Calmer and less distinct",
+      "summary": "Thirteen sounds tuned from the round 4 notes: calmer water, fewer things that stand out, a creak with grain instead of a voice, and lulls in the whistling.",
+      "changes": {
+        "trees-creaking-wood": "Knocks 20 to 60 times a second, so their grain is heard inside the tone; hardly any glide or catches, many brief uneven wood pitches instead of a few lasting ones, and much less bass groan.",
+        "trees-swaying-branches": "The high leaf swishes are gone; the leaves only follow as a dull, smooth hush.",
+        "trees-deep-canopy": "No more single swishes; a deep bass roar under the trees, smoother on top.",
+        "trees-rustling-leaves": "Spread over five places with many more, much quieter swishes, so no single rustle stands out.",
+        "wind-whistling": "Twice a minute the wind drops and the whistle dies away for a few seconds.",
+        "water-running-stream": "Smoother and more even: slower, smaller swells, and bubbles that run steadily instead of in bursts.",
+        "water-running-trickle": "About half as many bubbles, slightly lower, over a little more flow.",
+        "water-running-babbling-brook": "Fewer loud bubbles and a little more flow under them, so the trickling does not jump out; as lively as before.",
+        "water-running-river": "Calmer: slow swells, duller and deeper, fewer bright rushes.",
+        "water-waterfall-waterfall": "No sploshing or bubbling; heavier sheets of water swell the deep roar now and then, and spray hisses up softly.",
+        "water-waterfall-cascades": "Much less windy surging and few slaps; the falls pour more steadily and their bubbles come forward.",
+        "water-rain-dripping": "Drops that ring less, and almost none of the short close echo that sounded like a hollow box.",
+        "human-camping-campfire": "The flame burns steadily, with only a slight flutter; the crackling is unchanged."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 6,
+      "commit": "0343b38",
+      "title": "Deeper groan, flat drops, popping fire",
+      "summary": "Seven sounds tuned from the round 5 notes; the rest left alone.",
+      "changes": {
+        "trees-creaking-wood": "Slowed down to half speed and pitch: a deep, slow groan of a big trunk, with longer sways and a little more of the bass.",
+        "trees-swaying-branches": "Much less echo, so nothing buzzes or vibrates when a gust peaks; the tree behind is dull rather than echoing.",
+        "wind-whistling": "The lulls come on over 4 to 7 seconds and the whistle returns over 5 to 9, and it no longer dies away quite as far.",
+        "water-running-stream": "The flow keeps its colour instead of brightening with every swell, trembles less and changes more slowly; bubbles a little more even.",
+        "water-running-trickle": "The same as the stream: steady colour, slower and smaller swells.",
+        "water-rain-dripping": "Only drops that land flat; the ones that also rang the gutter (the hollow wood) are left out of the material.",
+        "human-camping-campfire": "Crisper, brighter cracks; a loud pop or bang about every 15 seconds with sparks after it; steam much rarer and never twice alike."
+      },
+      "date": "2026-12-29"
+    },
+    {
+      "n": 7,
+      "commit": "2634be1",
+      "date": "2026-12-29",
+      "title": "Pressure, licks and a quieter trickle",
+      "summary": "First round the agent ran alone, from the round 6 notes. Four sounds changed.",
+      "changes": {
+        "trees-creaking-wood": "Rebuilt around the wind pressing on the trunk: the pressure builds and comes in a few pushes, the trunk groans deep under it with the real tree's bass and a low wind rumble, then a short, lighter, higher creak as the gust lets go.",
+        "water-running-trickle": "Most of the flowing noise under it is gone, leaving a thin film; the bubbles run more evenly and keep their pitch.",
+        "water-rain-dripping": "Clips are no longer pushed into the limiter, which dipped right on each splash and made it sound clipped.",
+        "human-camping-campfire": "The low gas-like roar is mostly gone; flames lick the wood in quick soft flutters here and there; much more crackling with fewer big cracks; pops about one a minute."
+      },
+      "self": {
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "The low end is now in the range of real creaking-tree recordings (it was 8 dB short), the pressure comes in pushes and the release is short and light. Risk: the model hears a frog or snoring about as much as a creaking tree, so the deep part may still sound like a throat."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Its noise floor sits between round 2 (perfect) and round 6 (too much river). Brightness is steadier than round 2 but a little less steady than round 6."
+        },
+        "water-rain-dripping": {
+          "rating": 4,
+          "note": "Fixes a fault I measured: every clip hit the limiter, which dipped 1 to 4 dB on average right on the splash. The drops themselves are the round 6 ones."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Best model score yet (+0.17 against +0.16). Much more crackle, flame licks instead of the low roar, pops about once a minute. Risk: 2.3 hits a second may be too busy or ticky, and the licks are my guess at licking."
+        }
+      }
+    },
+    {
+      "n": 8,
+      "commit": "2634be1",
+      "date": "2026-12-29",
+      "title": "Leaves that sizzle",
+      "summary": "Agent round. Only rustling leaves changed, on the agent's own critique: the scoring model had always heard it as closer to white noise than to leaves.",
+      "changes": {
+        "trees-rustling-leaves": "The air under the leaves now swells with the breeze instead of hissing steadily; countless tiny, soft leaf touches add the fine sizzle of real foliage; brighter as the wind picks up, and a little low depth under the crown."
+      },
+      "self": {
+        "trees-rustling-leaves": {
+          "rating": 4,
+          "note": "The model hears leaves rather than white noise more often (margin -0.14 to -0.05), and every check is within real recordings. Risk: the fine sizzle could read as rain or static; it stays below the level where the model started hearing static."
+        }
+      }
+    },
+    {
+      "n": 9,
+      "commit": "b164e5a",
+      "date": "2026-12-30",
+      "title": "A groan to carry the creaks",
+      "summary": "Four sounds changed, from the round 7 and 8 notes and answers. Outside the rounds, wren song now uses eight whole, clean songs instead of scraps with background noise; hear them on the Clips page or in the app.",
+      "changes": {
+        "trees-creaking-wood": "An unbroken low to middle groan now runs under the whole push, and the creaks ride on it, quieter than before, instead of standing alone as knocks.",
+        "human-camping-campfire": "Back to the round 6 fire, with depth: duller snaps blurred at the back, crisp ones in front. Bright sparks add the missing highs, and every pop is of another kind, from a dry snap to a deep thump, some double.",
+        "water-running-trickle": "Back towards round 2's bubbles, a little fewer and steadier, over a thin film of flow that no longer swells or changes colour, so nothing sloshes.",
+        "trees-rustling-leaves": "The round 5 leaves again, without the sizzle of round 8."
+      },
+      "self": {
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "Between knocks the low middle now dips about 4.4 dB in the long pushes, at the edge of real creaking trees (3 to 4.5); round 7 dipped 5 to 8. The short release still dips 8. Risk: the groan is synthesised, so it may sound like a hum or a tone rather than wood."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Best model score yet (+0.19), and about 1.5 dB more above 8 kHz than round 6. Risk: 1.4 sharp hits a second against 0.9 in round 6 may be too busy. The rare huge bang is not in it: this bed repeats every minute, so the bang would too."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Scores a little above rounds 2 and 7. Risk: with so little flow under them the bubbles may sound bare."
+        },
+        "trees-rustling-leaves": {
+          "rating": 5,
+          "note": "The same sound as round 5, which you called very good."
+        }
+      }
+    },
+    {
+      "n": 10,
+      "commit": "4e47995",
+      "date": "2026-12-30",
+      "title": "Things happen in the fire",
+      "summary": "The campfire gets rare events that the app places at random, so they never come back in step: cascades of pops, logs shifting, and a big bang. Here each plays over the fire, one after another; in the app they are about 40 seconds, 2 to 3 minutes and 6 to 7 minutes apart.",
+      "changes": {
+        "human-camping-campfire": "The flame noise that sounded like wind is much quieter and no longer swells; fewer single pops and cracks, in flurries with real calm between.",
+        "human-camping-fire-pops": "New: the fire gets into a hollow. A few pops, a rush of them, then stragglers.",
+        "human-camping-fire-logs": "New: a burnt log splits, gives way and knocks down into the coals, with a wave of pops and a hiss.",
+        "human-camping-fire-bang": "New: a big pocket of sap goes off, with a thump and a shower of sparks. Never two within two and a half minutes.",
+        "water-running-trickle": "The white noise behind it is much quieter; the bubbles are the same.",
+        "trees-creaking-wood": "The whine is gone. Creaks come about half as fast and unevenly, with hesitations, from five different knocks instead of two, over a rough, unbroken grinding of wood and more of the real tree's bass, without any added tone."
+      },
+      "self": {
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Best model score yet (+0.21), and the flame is 5 to 8 dB quieter. Risk: with so little under it, it may sound thin on its own; its brightness also jumps more than in real recordings, as only the crackle is left."
+        },
+        "human-camping-fire-pops": {
+          "rating": 4,
+          "note": "Built from the cracks and pops you liked. Risk: some may be too dense."
+        },
+        "human-camping-fire-logs": {
+          "rating": 3,
+          "note": "The knocks are made from scratch, with no recording of a falling log to compare with. Risk: footsteps, or knocking on a door."
+        },
+        "human-camping-fire-bang": {
+          "rating": 3,
+          "note": "Risk: a drum or a gunshot instead of wood, or too loud for the cats."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "The quiet moments between bubbles are 3 to 5 dB quieter below 1 kHz and above 4 kHz. Risk: closer to a dripping tap."
+        },
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "The model rates it a little below round 7 (-0.01 against +0.05) and hears radio static in it about as much as a creaking tree. Risk: the grinding may sound like static or wind, and the uneven creaks like footsteps."
+        }
+      }
+    },
+    {
+      "n": 11,
+      "commit": null,
+      "date": "2026-12-30",
+      "title": "Trees of every size",
+      "summary": "Creaking wood gets thinner, ordinary trees beside the massive trunk you liked, and the trickle loses the steady hiss that sounded like a waterfall nearby. In the app each creak is one tree, picked at random among the eight clips.",
+      "changes": {
+        "trees-creaking-wood": "Three of the eight creaks are round 10's massive trunk, unchanged; the others are thinner, ordinary trees: slowed less, so they creak higher and a little quicker, with lighter bass.",
+        "water-running-trickle": "The thin film of flow under the bubbles now sits low, around 900 Hz, instead of a steady hiss up to the highs; the bubbles are the same."
+      },
+      "self": {
+        "trees-creaking-wood": {
+          "rating": 3,
+          "note": "The thick trunks are byte for byte round 10's. The thin ones have less energy below 200 Hz (-5 dB, against -3 to 0 in the real creaking trees, which are big trunks) and knock at most 40 times a second, below the 55 that sounded like a throat. The model hears a creaking tree a little more (margin -0.01 to +0.03). Risk: higher and quicker, a thin tree may sound like a door hinge or a squeaky toy rather than wood."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Rendering the layers apart showed the film of flow is the only steady one; without it every band's quietest moments fall 10 to 25 dB. Removed altogether the model hears it as less like a stream (closeness 0.78 to 0.64), so it is thinned: centred at 900 Hz, the quietest moments above 2 kHz are 2 to 5 dB quieter and the model scores slightly better (margin +0.08, spectrum 8.9 against 10.0). Risk: round 2, which you called perfect, had more of this floor, so the waterfall may be something else, such as the bubbles' density."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,880 @@
+{
+  "0": {
+    "human-camping-campfire": {
+      "bad": 0.29,
+      "closest unwanted": "a geiger counter clicking",
+      "highest spike": 25.2,
+      "margin": 0.03,
+      "ref": 0.88,
+      "spec": 9.91,
+      "spikes": 2.88,
+      "want": 0.32
+    },
+    "trees-creaking-wood": {
+      "bad": 0.28,
+      "closest unwanted": "white noise",
+      "margin": 0.04,
+      "ref": 0.61,
+      "spec": 1.31,
+      "want": 0.32
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.41,
+      "closest unwanted": "white noise",
+      "highest spike": 14.63,
+      "margin": -0.19,
+      "ref": 0.93,
+      "spec": 6.95,
+      "spikes": 0.0,
+      "want": 0.23
+    },
+    "trees-swaying-branches": {
+      "bad": 0.36,
+      "closest unwanted": "ocean waves",
+      "highest spike": 12.74,
+      "margin": -0.15,
+      "ref": 0.74,
+      "spec": 14.57,
+      "spikes": 0.0,
+      "want": 0.21
+    },
+    "water-rain-dripping": {
+      "bad": 0.48,
+      "closest unwanted": "dripping in a cave",
+      "margin": -0.25,
+      "ref": 0.57,
+      "spec": 9.77,
+      "want": 0.23
+    },
+    "water-rain-light-rain": {
+      "bad": 0.23,
+      "closest unwanted": "white noise",
+      "highest spike": 20.78,
+      "margin": 0.08,
+      "ref": 0.94,
+      "spec": 3.17,
+      "spikes": 0.35,
+      "want": 0.31
+    },
+    "water-rain-rain-on-leaves": {
+      "bad": 0.34,
+      "closest unwanted": "radio static",
+      "highest spike": 17.63,
+      "margin": -0.1,
+      "ref": 0.59,
+      "spec": 4.09,
+      "spikes": 0.0,
+      "want": 0.23
+    },
+    "water-running-babbling-brook": {
+      "bad": 0.47,
+      "closest unwanted": "white noise",
+      "highest spike": 13.9,
+      "margin": -0.25,
+      "ref": 0.46,
+      "spec": 8.71,
+      "spikes": 0.0,
+      "want": 0.21
+    },
+    "water-running-rushing-stream": {
+      "bad": 0.47,
+      "closest unwanted": "white noise",
+      "highest spike": 13.74,
+      "margin": -0.11,
+      "ref": 0.73,
+      "spec": 4.74,
+      "spikes": 0.0,
+      "want": 0.36
+    },
+    "water-running-trickle": {
+      "bad": 0.31,
+      "closest unwanted": "rain",
+      "highest spike": 16.04,
+      "margin": -0.07,
+      "ref": 0.81,
+      "spec": 2.72,
+      "spikes": 0.0,
+      "want": 0.24
+    },
+    "water-shore-lapping-waves": {
+      "bad": 0.39,
+      "closest unwanted": "white noise",
+      "highest spike": 13.75,
+      "margin": -0.12,
+      "ref": 0.71,
+      "spec": 7.0,
+      "spikes": 0.0,
+      "want": 0.27
+    },
+    "water-waterfall-waterfall": {
+      "bad": 0.36,
+      "closest unwanted": "white noise",
+      "highest spike": 13.69,
+      "margin": 0.1,
+      "ref": 1.04,
+      "spec": 3.41,
+      "spikes": 0.0,
+      "want": 0.45
+    },
+    "wind-howling": {
+      "bad": 0.4,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 15.59,
+      "margin": 0.01,
+      "ref": 0.68,
+      "spec": 7.01,
+      "spikes": 0.0,
+      "want": 0.41
+    }
+  },
+  "1": {
+    "human-camping-campfire": {
+      "bad": 0.26,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 25.86,
+      "margin": 0.07,
+      "ref": 1.03,
+      "spec": 5.4,
+      "spikes": 0.65,
+      "want": 0.33
+    },
+    "trees-creaking-wood": {
+      "bad": 0.22,
+      "closest unwanted": "white noise",
+      "margin": 0.13,
+      "ref": 0.52,
+      "spec": 6.4,
+      "want": 0.34
+    },
+    "trees-deep-canopy": {
+      "bad": 0.28,
+      "closest unwanted": "radio static",
+      "highest spike": 16.56,
+      "margin": 0.04,
+      "ref": 0.88,
+      "spec": 6.0,
+      "spikes": 0.0,
+      "want": 0.32
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.36,
+      "closest unwanted": "rain",
+      "highest spike": 18.0,
+      "margin": 0.03,
+      "ref": 1.02,
+      "spec": 5.52,
+      "spikes": 0.0,
+      "want": 0.38
+    },
+    "trees-swaying-branches": {
+      "bad": 0.24,
+      "closest unwanted": "ocean waves",
+      "highest spike": 18.65,
+      "margin": 0.12,
+      "ref": 0.98,
+      "spec": 7.2,
+      "spikes": 0.15,
+      "want": 0.37
+    },
+    "water-rain-dripping": {
+      "bad": 0.2,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.11,
+      "ref": 0.66,
+      "spec": 5.36,
+      "want": 0.3
+    },
+    "water-rain-light-rain": {
+      "bad": 0.19,
+      "closest unwanted": "frying food",
+      "highest spike": 22.89,
+      "margin": 0.12,
+      "ref": 0.97,
+      "spec": 2.03,
+      "spikes": 1.12,
+      "want": 0.31
+    },
+    "water-rain-rain-on-leaves": {
+      "bad": 0.19,
+      "closest unwanted": "frying food",
+      "highest spike": 24.7,
+      "margin": 0.12,
+      "ref": 0.96,
+      "spec": 4.95,
+      "spikes": 4.62,
+      "want": 0.31
+    },
+    "water-running-babbling-brook": {
+      "bad": 0.23,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 18.0,
+      "margin": 0.07,
+      "ref": 0.93,
+      "spec": 6.92,
+      "spikes": 0.03,
+      "want": 0.31
+    },
+    "water-running-river": {
+      "bad": 0.21,
+      "closest unwanted": "rain",
+      "highest spike": 15.95,
+      "margin": 0.1,
+      "ref": 0.83,
+      "spec": 2.67,
+      "spikes": 0.0,
+      "want": 0.31
+    },
+    "water-running-stream": {
+      "bad": 0.19,
+      "closest unwanted": "rain",
+      "highest spike": 17.99,
+      "margin": 0.15,
+      "ref": 0.9,
+      "spec": 2.7,
+      "spikes": 0.0,
+      "want": 0.35
+    },
+    "water-running-trickle": {
+      "bad": 0.21,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 20.28,
+      "margin": 0.1,
+      "ref": 0.89,
+      "spec": 4.17,
+      "spikes": 0.33,
+      "want": 0.31
+    },
+    "water-shore-waves-on-rocks": {
+      "bad": 0.19,
+      "closest unwanted": "thunder",
+      "highest spike": 18.69,
+      "margin": 0.19,
+      "ref": 0.86,
+      "spec": 5.58,
+      "spikes": 0.03,
+      "want": 0.37
+    },
+    "water-waterfall-cascades": {
+      "bad": 0.25,
+      "closest unwanted": "rain",
+      "highest spike": 16.14,
+      "margin": 0.11,
+      "ref": 0.77,
+      "spec": 3.28,
+      "spikes": 0.0,
+      "want": 0.36
+    },
+    "wind-howling": {
+      "bad": 0.36,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 12.67,
+      "margin": 0.07,
+      "ref": 0.7,
+      "spec": 4.07,
+      "spikes": 0.0,
+      "want": 0.43
+    }
+  },
+  "10": {
+    "human-camping-campfire": {
+      "bad": 0.22,
+      "closest unwanted": "rain",
+      "highest spike": 30.05,
+      "margin": 0.21,
+      "ref": 1.1,
+      "spec": 7.16,
+      "spikes": 2.77,
+      "want": 0.42
+    },
+    "human-camping-fire-bang": {
+      "bad": 0.18,
+      "closest unwanted": "a drum",
+      "highest spike": 30.05,
+      "margin": 0.28,
+      "ref": 1.1,
+      "spec": 7.58,
+      "spikes": 3.0,
+      "want": 0.46
+    },
+    "human-camping-fire-logs": {
+      "bad": 0.19,
+      "closest unwanted": "footsteps",
+      "highest spike": 29.1,
+      "margin": 0.18,
+      "ref": 1.07,
+      "spec": 4.34,
+      "spikes": 3.38,
+      "want": 0.38
+    },
+    "human-camping-fire-pops": {
+      "bad": 0.2,
+      "closest unwanted": "rain",
+      "highest spike": 30.01,
+      "margin": 0.2,
+      "ref": 1.05,
+      "spec": 4.57,
+      "spikes": 3.58,
+      "want": 0.41
+    },
+    "trees-creaking-wood": {
+      "bad": 0.27,
+      "closest unwanted": "radio static",
+      "margin": -0.01,
+      "ref": 0.49,
+      "spec": 2.96,
+      "want": 0.26
+    },
+    "water-running-trickle": {
+      "bad": 0.23,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 19.8,
+      "margin": 0.07,
+      "ref": 0.79,
+      "spec": 10.09,
+      "spikes": 0.23,
+      "want": 0.3
+    }
+  },
+  "11": {
+    "trees-creaking-wood": {
+      "bad": 0.27,
+      "closest unwanted": "radio static",
+      "margin": 0.03,
+      "ref": 0.49,
+      "spec": 2.82,
+      "want": 0.31
+    },
+    "water-running-trickle": {
+      "bad": 0.2,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 19.69,
+      "margin": 0.08,
+      "ref": 0.77,
+      "spec": 8.95,
+      "spikes": 0.25,
+      "want": 0.28
+    }
+  },
+  "2": {
+    "trees-creaking-wood": {
+      "bad": 0.23,
+      "closest unwanted": "white noise",
+      "margin": 0.13,
+      "ref": 0.55,
+      "spec": 2.54,
+      "want": 0.37
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.36,
+      "closest unwanted": "rain",
+      "highest spike": 14.02,
+      "margin": -0.01,
+      "ref": 1.09,
+      "spec": 5.77,
+      "spikes": 0.0,
+      "want": 0.34
+    },
+    "water-rain-dripping": {
+      "bad": 0.24,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.12,
+      "ref": 0.64,
+      "spec": 5.26,
+      "want": 0.36
+    },
+    "water-rain-light-rain": {
+      "bad": 0.27,
+      "closest unwanted": "frying food",
+      "highest spike": 24.4,
+      "margin": 0.05,
+      "ref": 0.81,
+      "spec": 2.61,
+      "spikes": 3.58,
+      "want": 0.32
+    },
+    "water-rain-rain-on-leaves": {
+      "bad": 0.26,
+      "closest unwanted": "applause",
+      "highest spike": 23.49,
+      "margin": 0.07,
+      "ref": 0.85,
+      "spec": 3.04,
+      "spikes": 3.25,
+      "want": 0.32
+    },
+    "water-running-babbling-brook": {
+      "bad": 0.17,
+      "closest unwanted": "white noise",
+      "highest spike": 16.69,
+      "margin": 0.15,
+      "ref": 0.93,
+      "spec": 4.26,
+      "spikes": 0.0,
+      "want": 0.33
+    },
+    "water-running-river": {
+      "bad": 0.31,
+      "closest unwanted": "ocean waves",
+      "highest spike": 14.15,
+      "margin": 0.05,
+      "ref": 0.69,
+      "spec": 2.82,
+      "spikes": 0.0,
+      "want": 0.36
+    },
+    "water-running-stream": {
+      "bad": 0.18,
+      "closest unwanted": "white noise",
+      "highest spike": 15.81,
+      "margin": 0.13,
+      "ref": 0.87,
+      "spec": 5.23,
+      "spikes": 0.0,
+      "want": 0.31
+    },
+    "water-running-trickle": {
+      "bad": 0.19,
+      "closest unwanted": "rain",
+      "highest spike": 17.82,
+      "margin": 0.05,
+      "ref": 0.78,
+      "spec": 3.94,
+      "spikes": 0.0,
+      "want": 0.24
+    },
+    "water-shore-waves-on-rocks": {
+      "bad": 0.26,
+      "closest unwanted": "white noise",
+      "highest spike": 14.67,
+      "margin": 0.12,
+      "ref": 0.74,
+      "spec": 4.29,
+      "spikes": 0.0,
+      "want": 0.38
+    },
+    "water-waterfall-cascades": {
+      "bad": 0.26,
+      "closest unwanted": "rain",
+      "highest spike": 15.56,
+      "margin": -0.02,
+      "ref": 0.79,
+      "spec": 1.73,
+      "spikes": 0.0,
+      "want": 0.25
+    }
+  },
+  "3": {
+    "human-camping-campfire": {
+      "bad": 0.28,
+      "closest unwanted": "rain",
+      "highest spike": 25.86,
+      "margin": 0.06,
+      "ref": 1.0,
+      "spec": 4.64,
+      "spikes": 0.68,
+      "want": 0.34
+    },
+    "trees-creaking-wood": {
+      "bad": 0.34,
+      "closest unwanted": "wind blowing into a microphone",
+      "margin": -0.06,
+      "ref": 0.56,
+      "spec": 5.88,
+      "want": 0.28
+    },
+    "trees-deep-canopy": {
+      "bad": 0.37,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.65,
+      "margin": -0.05,
+      "ref": 0.79,
+      "spec": 6.41,
+      "spikes": 0.0,
+      "want": 0.33
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.32,
+      "closest unwanted": "ocean waves",
+      "highest spike": 14.78,
+      "margin": -0.06,
+      "ref": 0.94,
+      "spec": 5.86,
+      "spikes": 0.0,
+      "want": 0.26
+    },
+    "trees-swaying-branches": {
+      "bad": 0.38,
+      "closest unwanted": "ocean waves",
+      "highest spike": 15.36,
+      "margin": -0.06,
+      "ref": 0.92,
+      "spec": 7.09,
+      "spikes": 0.0,
+      "want": 0.32
+    },
+    "water-rain-dripping": {
+      "bad": 0.36,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.05,
+      "ref": 0.83,
+      "spec": 6.36,
+      "want": 0.42
+    },
+    "water-rain-light-rain": {
+      "bad": 0.12,
+      "closest unwanted": "frying food",
+      "highest spike": 15.39,
+      "margin": 0.13,
+      "ref": 1.01,
+      "spec": 2.53,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "water-rain-rain-on-leaves": {
+      "bad": 0.14,
+      "closest unwanted": "frying food",
+      "highest spike": 18.54,
+      "margin": 0.14,
+      "ref": 0.98,
+      "spec": 4.47,
+      "spikes": 0.03,
+      "want": 0.27
+    },
+    "water-running-river": {
+      "bad": 0.39,
+      "closest unwanted": "ocean waves",
+      "highest spike": 16.3,
+      "margin": 0.06,
+      "ref": 0.89,
+      "spec": 3.03,
+      "spikes": 0.0,
+      "want": 0.45
+    },
+    "water-shore-waves-on-rocks": {
+      "bad": 0.28,
+      "closest unwanted": "white noise",
+      "highest spike": 14.27,
+      "margin": 0.1,
+      "ref": 0.74,
+      "spec": 4.21,
+      "spikes": 0.0,
+      "want": 0.38
+    },
+    "water-waterfall-cascades": {
+      "bad": 0.24,
+      "closest unwanted": "rain",
+      "highest spike": 15.86,
+      "margin": 0.03,
+      "ref": 0.81,
+      "spec": 1.82,
+      "spikes": 0.0,
+      "want": 0.27
+    }
+  },
+  "4": {
+    "trees-creaking-wood": {
+      "bad": 0.27,
+      "closest unwanted": "radio static",
+      "margin": -0.03,
+      "ref": 0.37,
+      "spec": 6.95,
+      "want": 0.24
+    },
+    "trees-swaying-branches": {
+      "bad": 0.39,
+      "closest unwanted": "ocean waves",
+      "highest spike": 15.8,
+      "margin": -0.14,
+      "ref": 0.93,
+      "spec": 5.28,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "water-rain-rain-on-leaves": {
+      "bad": 0.14,
+      "closest unwanted": "frying food",
+      "highest spike": 20.96,
+      "margin": 0.15,
+      "ref": 1.02,
+      "spec": 4.59,
+      "spikes": 0.3,
+      "want": 0.3
+    },
+    "water-waterfall-waterfall": {
+      "bad": 0.3,
+      "closest unwanted": "white noise",
+      "highest spike": 14.7,
+      "margin": 0.08,
+      "ref": 0.82,
+      "spec": 2.54,
+      "spikes": 0.0,
+      "want": 0.39
+    }
+  },
+  "5": {
+    "human-camping-campfire": {
+      "bad": 0.27,
+      "closest unwanted": "rain",
+      "highest spike": 24.81,
+      "margin": 0.01,
+      "ref": 0.84,
+      "spec": 5.23,
+      "spikes": 0.65,
+      "want": 0.28
+    },
+    "trees-creaking-wood": {
+      "bad": 0.39,
+      "closest unwanted": "a frog croaking",
+      "margin": 0.03,
+      "ref": 0.46,
+      "spec": 5.29,
+      "want": 0.42
+    },
+    "trees-deep-canopy": {
+      "bad": 0.41,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.16,
+      "margin": -0.06,
+      "ref": 0.84,
+      "spec": 6.63,
+      "spikes": 0.0,
+      "want": 0.35
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.4,
+      "closest unwanted": "white noise",
+      "highest spike": 13.95,
+      "margin": -0.14,
+      "ref": 0.97,
+      "spec": 5.94,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "trees-swaying-branches": {
+      "bad": 0.44,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.06,
+      "margin": -0.21,
+      "ref": 0.97,
+      "spec": 4.64,
+      "spikes": 0.0,
+      "want": 0.23
+    },
+    "water-rain-dripping": {
+      "bad": 0.31,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.04,
+      "ref": 0.73,
+      "spec": 6.61,
+      "want": 0.35
+    },
+    "water-running-babbling-brook": {
+      "bad": 0.19,
+      "closest unwanted": "rain",
+      "highest spike": 15.94,
+      "margin": 0.14,
+      "ref": 0.94,
+      "spec": 4.45,
+      "spikes": 0.0,
+      "want": 0.33
+    },
+    "water-running-river": {
+      "bad": 0.38,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.57,
+      "margin": 0.09,
+      "ref": 0.92,
+      "spec": 4.69,
+      "spikes": 0.0,
+      "want": 0.47
+    },
+    "water-running-stream": {
+      "bad": 0.18,
+      "closest unwanted": "rain",
+      "highest spike": 15.51,
+      "margin": 0.13,
+      "ref": 0.89,
+      "spec": 5.2,
+      "spikes": 0.0,
+      "want": 0.31
+    },
+    "water-running-trickle": {
+      "bad": 0.21,
+      "closest unwanted": "rain",
+      "highest spike": 18.62,
+      "margin": -0.01,
+      "ref": 0.79,
+      "spec": 2.93,
+      "spikes": 0.03,
+      "want": 0.2
+    },
+    "water-waterfall-cascades": {
+      "bad": 0.24,
+      "closest unwanted": "white noise",
+      "highest spike": 14.85,
+      "margin": 0.03,
+      "ref": 0.99,
+      "spec": 2.45,
+      "spikes": 0.0,
+      "want": 0.27
+    },
+    "water-waterfall-waterfall": {
+      "bad": 0.39,
+      "closest unwanted": "white noise",
+      "highest spike": 14.73,
+      "margin": 0.05,
+      "ref": 1.0,
+      "spec": 2.55,
+      "spikes": 0.0,
+      "want": 0.44
+    }
+  },
+  "6": {
+    "human-camping-campfire": {
+      "bad": 0.23,
+      "closest unwanted": "rain",
+      "highest spike": 27.42,
+      "margin": 0.15,
+      "ref": 1.01,
+      "spec": 4.52,
+      "spikes": 0.88,
+      "want": 0.38
+    },
+    "trees-creaking-wood": {
+      "bad": 0.3,
+      "closest unwanted": "a frog croaking",
+      "margin": 0.07,
+      "ref": 0.49,
+      "spec": 6.36,
+      "want": 0.37
+    },
+    "trees-swaying-branches": {
+      "bad": 0.47,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.58,
+      "margin": -0.22,
+      "ref": 0.96,
+      "spec": 5.39,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "water-rain-dripping": {
+      "bad": 0.23,
+      "closest unwanted": "dripping in a cave",
+      "margin": -0.01,
+      "ref": 0.63,
+      "spec": 5.02,
+      "want": 0.22
+    },
+    "water-running-stream": {
+      "bad": 0.22,
+      "closest unwanted": "white noise",
+      "highest spike": 15.83,
+      "margin": 0.1,
+      "ref": 0.9,
+      "spec": 5.55,
+      "spikes": 0.0,
+      "want": 0.32
+    },
+    "water-running-trickle": {
+      "bad": 0.25,
+      "closest unwanted": "rain",
+      "highest spike": 17.69,
+      "margin": -0.01,
+      "ref": 0.88,
+      "spec": 3.14,
+      "spikes": 0.0,
+      "want": 0.25
+    }
+  },
+  "7": {
+    "human-camping-campfire": {
+      "bad": 0.22,
+      "closest unwanted": "rain",
+      "highest spike": 26.15,
+      "margin": 0.17,
+      "ref": 0.99,
+      "spec": 7.44,
+      "spikes": 2.3,
+      "want": 0.39
+    },
+    "trees-creaking-wood": {
+      "bad": 0.34,
+      "closest unwanted": "a frog croaking",
+      "margin": 0.05,
+      "ref": 0.48,
+      "spec": 3.59,
+      "want": 0.39
+    },
+    "water-rain-dripping": {
+      "bad": 0.24,
+      "closest unwanted": "dripping in a cave",
+      "margin": -0.0,
+      "ref": 0.64,
+      "spec": 5.59,
+      "want": 0.24
+    },
+    "water-running-trickle": {
+      "bad": 0.24,
+      "closest unwanted": "rain",
+      "highest spike": 19.0,
+      "margin": 0.07,
+      "ref": 0.85,
+      "spec": 6.82,
+      "spikes": 0.1,
+      "want": 0.31
+    }
+  },
+  "8": {
+    "trees-rustling-leaves": {
+      "bad": 0.33,
+      "closest unwanted": "white noise",
+      "highest spike": 14.59,
+      "margin": -0.05,
+      "ref": 0.99,
+      "spec": 5.77,
+      "spikes": 0.0,
+      "want": 0.28
+    }
+  },
+  "9": {
+    "human-camping-campfire": {
+      "bad": 0.25,
+      "closest unwanted": "rain",
+      "highest spike": 28.24,
+      "margin": 0.19,
+      "ref": 1.09,
+      "spec": 4.05,
+      "spikes": 1.35,
+      "want": 0.43
+    },
+    "trees-creaking-wood": {
+      "bad": 0.27,
+      "closest unwanted": "a frog croaking",
+      "margin": 0.1,
+      "ref": 0.48,
+      "spec": 6.24,
+      "want": 0.37
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.4,
+      "closest unwanted": "white noise",
+      "highest spike": 13.95,
+      "margin": -0.14,
+      "ref": 0.97,
+      "spec": 5.94,
+      "spikes": 0.0,
+      "want": 0.25
+    },
+    "water-running-trickle": {
+      "bad": 0.21,
+      "closest unwanted": "rain",
+      "highest spike": 19.9,
+      "margin": 0.08,
+      "ref": 0.85,
+      "spec": 6.74,
+      "spikes": 0.2,
+      "want": 0.29
+    }
+  }
+}

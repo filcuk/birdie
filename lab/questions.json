@@ -1,0 +1,159 @@
+{
+  "questions": [
+    {
+      "id": "r8-leaves-sizzle",
+      "round": 8,
+      "sound": "trees-rustling-leaves",
+      "ask": "Which sounds more like leaves in a breeze, and less like rain or static?",
+      "why": "Round 8 added a fine sizzle of tiny leaf touches. If it reads as rain or static, I will turn it down rather than keep building on it.",
+      "options": [
+        { "key": "r8", "source": "8" },
+        { "key": "r5", "source": "5" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r8-campfire-busy",
+      "round": 8,
+      "sound": "human-camping-campfire",
+      "ask": "Which fire would you rather leave on for an hour?",
+      "why": "Round 7 crackles much more, about 2.3 hits a second. I am not sure that is lively or just busy and ticky.",
+      "options": [
+        { "key": "r7", "source": "7" },
+        { "key": "r6", "source": "6" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r8-creak-throat",
+      "round": 8,
+      "sound": "trees-creaking-wood",
+      "ask": "Which deep groan sounds more like a trunk, and less like a throat or a frog?",
+      "why": "Round 7 gave the groan the real tree's bass. The audio model hears a frog or snoring in it about as much as a creaking tree; I need your ear on it.",
+      "options": [
+        { "key": "r7", "source": "7" },
+        { "key": "r6", "source": "6" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r8-trickle-film",
+      "round": 8,
+      "sound": "water-running-trickle",
+      "ask": "Which trickle do you prefer: round 7, or round 2, which you marked finished?",
+      "why": "Round 7 took away most of the flowing noise under the bubbles, to get back to round 2. If round 2 still wins, tell me what it has that round 7 lacks.",
+      "options": [
+        { "key": "r7", "source": "7" },
+        { "key": "r2", "source": "2" }
+      ]
+    },
+    {
+      "id": "r9-creak-carried",
+      "round": 9,
+      "sound": "trees-creaking-wood",
+      "ask": "In which one do the creaks ride on one continuous groan of wood?",
+      "why": "Round 9 adds an unbroken groan under the creaks. If it sounds like a hum or a machine instead of wood, I will build it from the real tree rather than from tones.",
+      "options": [
+        { "key": "r9", "source": "9" },
+        { "key": "r7", "source": "7" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r9-campfire-depth",
+      "round": 9,
+      "sound": "human-camping-campfire",
+      "ask": "Which fire has more depth, and would you still leave it on for an hour?",
+      "why": "Round 9 adds a back to the fire, bright sparks and varied pops to round 6. If it is too busy, I will thin the sparks and keep the depth.",
+      "options": [
+        { "key": "r9", "source": "9" },
+        { "key": "r6", "source": "6" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r9-trickle-slosh",
+      "round": 9,
+      "sound": "water-running-trickle",
+      "ask": "Which is the better trickle, with little or no sloshing?",
+      "why": "Round 9 is close to round 2 with the flow held still. If round 2 wins again, its uneven flow is part of what you like.",
+      "options": [
+        { "key": "r9", "source": "9" },
+        { "key": "r2", "source": "2" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r10-creak-wood",
+      "round": 10,
+      "sound": "trees-creaking-wood",
+      "ask": "Which one sounds more like wood giving way, and less like something alive?",
+      "why": "Round 10 makes the creaks slower and uneven, over a rough grinding instead of a tone. If it sounds like wind or footsteps, I will look for more real creaks to build from.",
+      "options": [
+        { "key": "r10", "source": "10" },
+        { "key": "r7", "source": "7" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r10-campfire-flame",
+      "round": 10,
+      "sound": "human-camping-campfire",
+      "ask": "In which fire does the background sound less like wind, and is there still enough of it?",
+      "why": "Round 10 turns the flames down a lot. If it is too bare, I will bring some back as short licks rather than a steady noise.",
+      "options": [
+        { "key": "r10", "source": "10" },
+        { "key": "r9", "source": "9" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r10-trickle-noise",
+      "round": 10,
+      "sound": "water-running-trickle",
+      "ask": "Which trickle has the better background: quiet, but not empty?",
+      "why": "Round 10 takes most of the white noise away. If it sounds like a dripping tap, I went too far.",
+      "options": [
+        { "key": "r10", "source": "10" },
+        { "key": "r9", "source": "9" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r11-creak-sizes",
+      "round": 11,
+      "sound": "trees-creaking-wood",
+      "ask": "Which sounds more like several trees of different sizes, and do the thinner ones still sound like wood?",
+      "why": "Round 11 keeps three of round 10's massive trunks and makes the rest thinner. If the thin ones sound like a door hinge or a toy, I will make them less thin; if you cannot hear any difference in size, thinner.",
+      "options": [
+        { "key": "r11", "source": "11" },
+        { "key": "r10", "source": "10" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r11-trickle-waterfall",
+      "round": 11,
+      "sound": "water-running-trickle",
+      "ask": "In which trickle is there less of a waterfall somewhere nearby?",
+      "why": "Round 11 moves the faint film of flow under the bubbles down to about 900 Hz, so no steady hiss reaches the highs. The change is small; if you hear none, the waterfall is in the bubbles, and I will thin those instead.",
+      "options": [
+        { "key": "r11", "source": "11" },
+        { "key": "r10", "source": "10" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r11-trickle-round2",
+      "round": 11,
+      "sound": "water-running-trickle",
+      "ask": "Round 2's trickle, which you called perfect, had more of this film. Does it have the waterfall too?",
+      "why": "If round 2 has no waterfall, it lies in what changed since: fewer, steadier bubbles and the quieter film. Then I go back towards round 2's mix rather than taking more away.",
+      "options": [
+        { "key": "r11", "source": "11" },
+        { "key": "r2", "source": "2" }
+      ],
+      "blind": true
+    }
+  ]
+}

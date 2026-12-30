@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birdie icon preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #f3f1ec; color: #222; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 0 0 12px; font-size: 17px; }
+  section { background: #fff; border-radius: 14px; padding: 18px; margin: 20px 0; border: 1px solid #0001; }
+  .row { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-end; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  figcaption { font-size: 11px; opacity: .65; text-align: center; white-space: nowrap; }
+  img, canvas { display: block; }
+  .ios { border-radius: 22.5%; }
+  .circle { border-radius: 50%; }
+  .squircle { border-radius: 30%; }
+  canvas { image-rendering: pixelated; }
+  .home { display: flex; gap: 18px; padding: 18px; border-radius: 18px; background: linear-gradient(160deg, #6a8caf, #2c3e50); }
+  .home figcaption { color: #fff; opacity: .9; }
+  .scheme { padding: 14px; border-radius: 12px; }
+  .scheme.light { background: #ffffff; color: #191919; color-scheme: light; border: 1px solid #0002; }
+  .scheme.dark { background: #191919; color: #efefef; color-scheme: dark; }
+  .scheme figcaption { color: inherit; }
+  .tab { display: flex; align-items: center; gap: 8px; width: 220px; padding: 8px 12px; border-radius: 10px 10px 0 0; font-size: 13px; }
+  .light .tab { background: #dfe1e5; }
+  .dark .tab { background: #35363a; }
+  .title { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>Birdie icon preview</h1>
+<div>The icons generated in <code>public/</code> by <code>npm run icons</code>. Small sizes are also drawn at their real pixels, zoomed ×4.
+The favicon picks light or dark colours from the colour scheme of what shows it; Firefox applies that per image, other browsers may show the system's colours in both.</div>
+
+<section>
+  <h2>Install icons (with the tile)</h2>
+  <div class="row">
+    <figure><img class="ios" src="../public/icon-512.png" width="256" height="256" alt=""><figcaption>PWA 512 (shown at 256)</figcaption></figure>
+    <figure><img class="ios" src="../public/icon-192.png" width="96" height="96" alt=""><figcaption>PWA 192 (shown at 96)</figcaption></figure>
+    <figure><img class="ios" src="../public/apple-touch-icon.png" width="60" height="60" alt=""><figcaption>iOS 60 (180@3x)</figcaption></figure>
+    <figure><img class="circle" src="../public/icon-maskable-512.png" width="72" height="72" alt=""><figcaption>Android circle</figcaption></figure>
+    <figure><img class="squircle" src="../public/icon-maskable-512.png" width="72" height="72" alt=""><figcaption>Android squircle</figcaption></figure>
+    <div class="home">
+      <figure><img class="circle" src="../public/icon-maskable-192.png" width="56" height="56" alt=""><figcaption>Birdie</figcaption></figure>
+      <figure><img class="ios" src="../public/icon-192.png" width="56" height="56" alt=""><figcaption>Birdie</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Favicon and app title (no tile)</h2>
+  <div class="row" id="schemes"></div>
+</section>
+
+<script>
+// Rasterises at the true pixel size, then shows it zoomed so blur and lost detail are visible.
+function pixels(src, size, zoom) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  c.style.width = c.style.height = size * zoom + 'px';
+  const img = new Image();
+  img.onload = () => c.getContext('2d').drawImage(img, 0, 0, size, size);
+  img.src = src;
+  return c;
+}
+
+function fig(inner, caption) {
+  const f = document.createElement('figure');
+  f.append(inner);
+  const cap = document.createElement('figcaption');
+  cap.textContent = caption;
+  f.append(cap);
+  return f;
+}
+
+function icon(src, size) {
+  const img = new Image(size, size);
+  img.src = src;
+  img.alt = '';
+  return img;
+}
+
+for (const scheme of ['light', 'dark']) {
+  const box = document.createElement('div');
+  box.className = `scheme ${scheme} row`;
+  const tab = document.createElement('div');
+  tab.className = 'tab';
+  tab.append(icon('../public/icon.svg', 16), 'Birdie');
+  const title = document.createElement('h1');
+  title.className = 'title';
+  title.append(icon('../public/icon.svg', 32), 'Birdie');
+  box.append(
+    fig(tab, `${scheme} tab`),
+    fig(title, 'app title'),
+    fig(icon('../public/icon.svg', 96), '96'),
+    fig(pixels('../public/icon.svg', 32, 4), 'svg 32 px ×4'),
+    fig(pixels('../public/icon.svg', 16, 4), 'svg 16 px ×4'),
+  );
+  document.getElementById('schemes').append(box);
+}
+const ico = document.createElement('div');
+ico.className = 'scheme light row';
+ico.append(fig(icon('../public/favicon.ico', 16), 'favicon.ico 16'), fig(icon('../public/favicon.ico', 32), '32'), fig(icon('../public/favicon.ico', 48), '48'));
+document.getElementById('schemes').append(ico);
+</script>
+</body>
+</html>

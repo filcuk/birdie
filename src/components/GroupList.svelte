@@ -1,0 +1,421 @@
+<script lang="ts">
+  // The groups in the mix, below a bar to add, sort and manage them. "Manage" swaps each card for a tile of the same size
+  // and place with only its name, a remove button and a handle, so the layout does not
+  // jump and the tiles can be dragged in any direction, across columns too.
+  import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow';
+  import Check from '@lucide/svelte/icons/check';
+  import GripVertical from '@lucide/svelte/icons/grip-vertical';
+  import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+  import Plus from '@lucide/svelte/icons/plus';
+  import X from '@lucide/svelte/icons/x';
+  import { tick } from 'svelte';
+  import { flip } from 'svelte/animate';
+  import { GROUPS_BY_ID } from '../data/catalogue';
+  import type { GroupState } from '../state/mix';
+  import { player } from '../state/player.svelte';
+  import GroupCard, { rowSpan } from './GroupCard.svelte';
+  import { columnsFor, packColumns, type Place } from './columns';
+  import FollowWires from './FollowWires.svelte';
+
+  /** Opens the list of sounds to add. */
+  const { onadd }: { onadd: () => void } = $props();
+
+  /** Narrowest a card column gets, and the gap between columns, in rem (as in the CSS). */
+  const COLUMN_REM = 19.5;
+  const GAP_REM = 0.5;
+
+  /** Distance from the screen edge where dragging scrolls the page, and pixels per frame. */
+  const EDGE = 110;
+  const SCROLL_SPEED = 7;
+
+  interface Drag {
+    id: string;
+    pointer: number;
+    /** The order while dragging; saved when the tile is let go. */
+    order: string[];
+    clientX: number;
+    clientY: number;
+    /** Pointer, in list coordinates. */
+    x: number;
+    y: number;
+    /** Where in the tile it was picked up. */
+    grabX: number;
+    grabY: number;
+    /** Where the tile sits in the layout now, without the drag offset. */
+    baseX: number;
+    baseY: number;
+    /** The tile just swapped with, ignored until the pointer leaves it, so tiles of
+        different sizes do not swap back and forth. */
+    last: string | null;
+  }
+
+  let managing = $state(false);
+  let drag: Drag | null = $state(null);
+  let list: HTMLUListElement | undefined = $state();
+  /** Card heights, kept from the cards so the tiles match them. */
+  const heights: Record<string, number> = $state({});
+  const tiles: Record<string, HTMLElement> = {};
+
+  const canManage = $derived(player.groups.length > 0);
+  const canDrag = $derived(player.groups.length > 1);
+  /** Removing the last group leaves Manage. */
+  $effect(() => {
+    if (!canManage) managing = false;
+  });
+  const shown = $derived.by((): GroupState[] => {
+    if (!drag) return player.groups;
+    const byId = new Map(player.groups.map((g) => [g.id, g]));
+    return drag.order.map((id) => byId.get(id)!).filter(Boolean);
+  });
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /**
+   * Columns the list has room for, from its width: cards at least COLUMN_REM wide, GAP_REM apart.
+   * Not read from the grid's tracks, as cards placed in a column the grid no longer has keep
+   * it alive as an implicit track, so the count would never go down.
+   */
+  let columns = $state(1);
+  $effect(() => {
+    const el = list;
+    if (!el) return;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      columns = columnsFor(el.clientWidth, COLUMN_REM * rem, GAP_REM * rem);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  });
+  const places = $derived.by(() => {
+    const out = packColumns(
+      shown.map((g) => ({ span: rowSpan(heights[g.id] ?? 0), category: GROUPS_BY_ID.get(g.group)?.category ?? '' })),
+      columns,
+    );
+    return new Map(shown.map((g, i) => [g.id, out[i]]));
+  });
+  const area = (place: Place | undefined, id: string) =>
+    place ? `${place.row} / span ${rowSpan(heights[id] ?? 0)}` : `span ${rowSpan(heights[id] ?? 0)}`;
+
+  const labelOf = (group: GroupState) => player.labels.get(group.id) ?? group.group;
+
+  function start(e: PointerEvent & { currentTarget: HTMLElement }, id: string) {
+    // A finger must use the handle, so the rest of the tile still scrolls the page.
+    const onHandle = (e.target as Element).closest('.handle');
+    if ((e.target as Element).closest('.remove')) return;
+    if (drag || !canDrag || !list || e.button !== 0 || (e.pointerType !== 'mouse' && !onHandle)) return;
+    const tile = e.currentTarget;
+    tile.setPointerCapture(e.pointerId);
+    const r = list.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    drag = {
+      id,
+      pointer: e.pointerId,
+      order: player.groups.map((g) => g.id),
+      clientX: e.clientX,
+      clientY: e.clientY,
+      x,
+      y,
+      grabX: x - tile.offsetLeft,
+      grabY: y - tile.offsetTop,
+      baseX: tile.offsetLeft,
+      baseY: tile.offsetTop,
+      last: null,
+    };
+    requestAnimationFrame(autoScroll);
+  }
+
+  const inside = (el: HTMLElement, x: number, y: number) =>
+    x >= el.offsetLeft && x < el.offsetLeft + el.offsetWidth && y >= el.offsetTop && y < el.offsetTop + el.offsetHeight;
+
+  async function update() {
+    if (!drag || !list) return;
+    const r = list.getBoundingClientRect();
+    drag.x = drag.clientX - r.left;
+    drag.y = drag.clientY - r.top;
+    const d = drag;
+    // Layout positions, not drawn ones, so tiles still sliding into place do not count.
+    const over = d.order.find((id) => id !== d.id && tiles[id] && inside(tiles[id], d.x, d.y));
+    if (!over) d.last = null;
+    if (!over || over === d.last) return;
+    const from = d.order.indexOf(d.id);
+    d.order.splice(from, 1);
+    d.order.splice(d.order.indexOf(over) + (d.order.indexOf(over) >= from ? 1 : 0), 0, d.id);
+    d.last = over;
+    await tick();
+    const tile = tiles[d.id];
+    if (drag === d && tile) {
+      d.baseX = tile.offsetLeft;
+      d.baseY = tile.offsetTop;
+    }
+  }
+
+  function move(e: PointerEvent) {
+    if (e.pointerId !== drag?.pointer) return;
+    drag.clientX = e.clientX;
+    drag.clientY = e.clientY;
+    update();
+  }
+
+  function end(e: PointerEvent, keep: boolean) {
+    if (e.pointerId !== drag?.pointer) return;
+    const { id, order } = drag;
+    drag = null;
+    if (keep) player.move(id, order.indexOf(id));
+  }
+
+  function autoScroll() {
+    if (!drag) return;
+    const direction = drag.clientY < EDGE ? -1 : drag.clientY > innerHeight - EDGE ? 1 : 0;
+    if (direction) {
+      scrollBy(0, direction * SCROLL_SPEED);
+      update();
+    }
+    requestAnimationFrame(autoScroll);
+  }
+
+  async function key(e: KeyboardEvent, id: string, i: number) {
+    const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key];
+    const to = i + (step ?? 0);
+    if (drag || !step || to < 0 || to >= player.groups.length) return;
+    e.preventDefault();
+    player.move(id, to);
+    await tick();
+    tiles[id]?.querySelector<HTMLElement>('.handle')?.focus();
+  }
+</script>
+
+<div class="bar">
+  {#if managing && canManage}
+    {const hint = $derived(canDrag ? 'Drag the cards by their handles to change the order, or × to remove one.' : 'Press × to remove the card.')}
+    <span title={hint}>{hint}</span>
+  {:else}
+    <button class="add" onclick={onadd}><Plus /><span class="text">Add a sound</span></button>
+    {#if canDrag}
+      <button
+        title="Put the cards in the order of the Add a sound list"
+        aria-label="Sort"
+        disabled={player.isSorted}
+        onclick={() => player.sort()}
+      >
+        <ArrowDownWideNarrow /><span class="text">Sort</span>
+      </button>
+    {/if}
+  {/if}
+  {#if canManage}
+    <button
+      aria-pressed={managing}
+      aria-label={managing ? 'Done' : 'Manage'}
+      title={managing ? 'Done' : 'Remove cards or change their order'}
+      onclick={() => (managing = !managing)}
+    >
+      {#if managing}<Check />{:else}<LayoutGrid />{/if}<span class="text">{managing ? 'Done' : 'Manage'}</span>
+    </button>
+  {/if}
+</div>
+
+{#if managing && canManage}
+  <ul class={['groups', 'cards', { dragging: drag }]} style:--columns={columns} bind:this={list}>
+    {#each shown as group, i (group.id)}
+      <li
+        class={['tile', { held: drag?.id === group.id, fixed: !canDrag }]}
+        style:--cat="var(--cat-{GROUPS_BY_ID.get(group.group)?.category})"
+        style:height={heights[group.id] ? `${heights[group.id]}px` : null}
+        style:grid-column={places.get(group.id)?.column}
+        style:grid-row={area(places.get(group.id), group.id)}
+        style:transform={drag?.id === group.id ? `translate(${drag.x - drag.grabX - drag.baseX}px, ${drag.y - drag.grabY - drag.baseY}px)` : null}
+        bind:this={tiles[group.id]}
+        animate:flip={{ duration: drag?.id === group.id || reduceMotion.matches ? 0 : 150 }}
+        onpointerdown={(e) => start(e, group.id)}
+        onpointermove={move}
+        onpointerup={(e) => end(e, true)}
+        onpointercancel={(e) => end(e, false)}
+      >
+        <span class="swatch" aria-hidden="true"></span>
+        <span class="name" title={labelOf(group)}>{labelOf(group)}</span>
+        <button class="remove" title="Remove" aria-label="Remove {labelOf(group)}" onclick={() => player.remove(group.id)}><X /></button>
+        {#if canDrag}
+          <button
+            class="handle"
+            aria-label="Move {labelOf(group)}, {i + 1} of {shown.length}. Use the arrow keys."
+            onkeydown={(e) => key(e, group.id, i)}
+          >
+            <GripVertical />
+          </button>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+{:else}
+  <ul class="groups cards" style:--columns={columns} bind:this={list}>
+    {#each player.groups as group (group.id)}
+      <GroupCard {group} column={places.get(group.id)?.column} row={area(places.get(group.id), group.id)} bind:height={heights[group.id]} />
+    {/each}
+    <FollowWires {list} />
+  </ul>
+{/if}
+
+<style>
+  /* A size container, so its buttons can drop their words when it is narrow. */
+  .bar {
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    /* Lets the hint clip rather than widen the page. */
+    min-width: 0;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .bar span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .bar button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: var(--surface-3);
+    color: var(--text-primary);
+  }
+  .bar .add {
+    margin-right: auto;
+  }
+  /* Too narrow for the words: Sort and Manage keep their icons (and their names for screen readers). */
+  @container (width < 20rem) {
+    .bar button:not(.add) .text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  .remove,
+  .handle {
+    display: inline-grid;
+    place-items: center;
+  }
+  .remove :global(.lucide-icon),
+  .handle :global(.lucide-icon) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .bar button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .bar button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+    --shade: #000;
+    font-weight: 600;
+  }
+  .groups {
+    list-style: none;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    /* Tiles are placed against it while dragging. */
+    position: relative;
+  }
+  /* As many columns as fit (--columns, worked out from the width in the script). Rows are
+     tiny and each card spans as many as it is tall (see GroupCard); `packColumns` puts each
+     card in a column and on a row, reading down each column so neighbours in the list stay
+     together. */
+  .cards {
+    /* Its own stacking, so the cables behind the cards (FollowWires) stay above the page. */
+    isolation: isolate;
+    grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+    grid-auto-rows: 4px;
+    gap: 0 0.5rem;
+  }
+  /* Same box as the card it stands for (GroupCard), with only the name left. */
+  .tile {
+    box-sizing: border-box;
+    align-self: start;
+    min-height: 2.6rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.6rem;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (hover: hover) {
+    .tile:hover {
+      box-shadow: inset 0 0 0 1px var(--text-secondary);
+    }
+  }
+  .tile.fixed {
+    cursor: default;
+  }
+  .tile.held {
+    z-index: 2;
+    background: var(--surface-3);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
+    cursor: grabbing;
+  }
+  .swatch {
+    flex: none;
+    width: 0.4rem;
+    height: 1.7rem;
+    border-radius: 0.2rem;
+    background: var(--cat);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    line-height: 1.7rem;
+  }
+  .remove {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.35rem -0.5rem 0 0;
+    padding: 0;
+    border: none;
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .remove:last-child {
+    margin-right: -0.35rem;
+  }
+  .handle {
+    flex: none;
+    width: 3.5rem;
+    height: 2.75rem;
+    margin: -0.35rem -0.5rem 0 0;
+    border: none;
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: inherit;
+    /* The browser leaves touches here to us; everywhere else they scroll. */
+    touch-action: none;
+  }
+</style>

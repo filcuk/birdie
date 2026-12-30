@@ -1,0 +1,31 @@
+{
+  "name": "birdie",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:phone": "vite --host --mode phone",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "icons": "node scripts/icons.mjs",
+    "lab": "vite --config lab/vite.config.mjs",
+    "lab:round": "node lab/round.mjs",
+    "docker:export": "node scripts/docker-export.mjs"
+  },
+  "devDependencies": {
+    "@lucide/svelte": "1.96.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,106 @@
+# Sound lab notes
+
+For the agent refining the synthesised sounds. Read this, `lab/feedback.json` and the history of the sound you are about to change in `lab/rounds.json` before touching anything.
+
+The listener's ears decide. You cannot hear; the scores only catch obvious failures.
+
+## Rules
+
+- Change only sounds the listener has asked about. Never touch one whose latest `done` mark is `true` in `feedback.json`, unless a later note asks for it.
+- Never loop a recording. Real sounds are used as single clips, or cut into pieces that `src/synth` or `scripts/prepare_clips.py` arranges.
+- New recordings must be CC0, CC BY or public domain, and each is proposed with link, author and licence and approved first.
+- `feedback.json` belongs to the listener. Read it, never edit it.
+- Shared helpers (`src/synth/util.ts`, `texture.ts`, functions used by several sounds) change approved sounds too. `npm run lab:round` lists every sound that changed: undo the ones you did not mean, or describe them.
+- Never commit unless asked. Hand over a commit message.
+
+## A round
+
+1. Read the latest feedback: ratings and notes, the notes pinned to moments (`pins`: the version as `source`, `at` and `end` in seconds) and the answers to your questions (`answers`, by question id; `choice` is an option's `key`, `same` or `unsure`). A blind answer tells you which version they preferred without knowing which was which: weigh it above a note that may lean on the version name. Look up what was already tried for that sound and what the listener said about it.
+2. Change the sound. Work in `input/synth/<any name>`: render, score, look at the spectrogram, repeat. Commands are in `DEVELOPMENT.md` under Synthesised sounds. The lab's viewer shows the listener the same: when you name a moment or a band in a change ("the hiss above 2 kHz", "the pop at 12 s"), they can loop it and listen to that band alone, and set it beside the round before or a real recording.
+3. Add the round to `lab/rounds.json`: the next `n`, `date`, `commit: null`, `title`, `summary`, and under `changes` one plain sentence per sound on what is different to the ear. Fill in the previous round's `commit`.
+4. `npm run lab:round -- <n>` renders all sounds and stores the ones that changed in `input/rounds/<n>/`. It reports changes you did not describe. A sound you described is kept even when it is very close to the last version (a faint layer moved), and the tool says how close.
+5. `python scripts/judge_sounds.py input/reference input/rounds/<n> --json lab/scores.json` stores the scores, and `python scripts/critic.py input/reference input/rounds --round <n> --json lab/critic.json` the lesson checks.
+6. Rate your own change under `self` in the round (`rating` 1 to 5 and a `note` with what you expect and the risk), so the listener can see how well you judge. Run `npm run check`, `npm test` and `npm run build`. Update `DESIGN.md` if the approach changed, and the lessons below if you learned something.
+7. When the next step hangs on something only an ear can tell, ask it in `lab/questions.json` (see Files): one thing to listen for, between two versions (or a version and a real recording), with the stretch if it is one, blind when the version names could sway the answer. Two to four questions a round; take them from your own risks. A question nobody can play (a missing version) is not shown.
+8. Ask the listener to run `npm run lab`, listen and rate. Stop there; do not start another round without their feedback, unless they ask you to run rounds on your own (as for rounds 7 and 8).
+
+## Judging without ears
+
+The judge (CLAP) and the critic are instruments, not ears. The lab's viewer measures the same checks in the browser, on any stretch or real recording, and charts loudness, floor and brightness over time: point the listener at what you measured. If you change a check in `scripts/critic.py`, change `lab/src/lib/critic.ts` with it and measure the test signal in `critic.test.ts` again with Python. The critic's checks, as a whole, hardly predict the ratings (`--calibrate`: correlation -0.24 over 29 rated versions), because real recordings vary a lot. All sounds charts the listener's ratings against each measure over every rated version: look there before trusting one (at round 8 the judge's margin hardly predicts them: r 0.05 over 29 ratings). What works is to turn the listener's note into one measurement, find the version they liked, and steer the measurement towards it:
+
+- "Oscillating, too bright" (stream): `wobble` fell from 0.29 to 0.17 as the rating rose to 5.
+- "Too much river white noise" (trickle): `hiss` was 0.10 in round 2 ("perfect") and 0.16 in round 6.
+- "Missing deep, rumbling lows" (creak): real creaking trees have almost all their energy below 200 Hz (`lows` -3 to 0 dB); round 6 had -11 dB.
+- "Clipping on the splash" (dripping): every clip was being turned down by the limiter, 1 to 4 dB on average.
+
+Check that the measurement moves, that the judge's margin does not drop and that nothing else fails, and say what is still a guess.
+
+The current round can be rendered again with the same number until the listener has rated it. After that, start a new one.
+
+## Files
+
+- `rounds.json`: rounds and what changed. Written by agents. Each sound's `reference` names the folder of real recordings it is measured against, as in `SOUNDS` in `scripts/judge_sounds.py`; keep the two the same. The viewer offers those recordings first.
+- `questions.json`: your questions to the listener, written by agents. Each has an `id` (letters, digits and dashes), the `round` it is asked in (the latest; the answer is kept with that round's feedback), `sound`, `ask`, `why` (what you will do with the answer), `options` (`key`, and `source` as in the viewer's address: `7` or `stream~187293.wav`), and optional `stretch` (`[from, to]` in seconds) and `blind`. Never reuse an id; leave answered questions in place.
+- `feedback.json`: ratings (1 bad to 5 perfect), notes, `done` marks, pinned notes and answers. Written by the portal. Ratings start with round 5; earlier notes come from chat, and their `done` marks were read out of the wording. Beside the rounds, its `candidates` key holds the verdicts on candidate recordings (by voice: `verdict`, `note`, and `clips` by file: `keep`, `clean` for the cleaned version, or `reject`). Anything that walks the rounds by number must leave that key out (`roundsOnly` in `lab/src/lib/verdicts.ts`).
+- `scores.json`: written by `judge_sounds.py`.
+- `critic.json`: the lesson checks per round, written by `scripts/critic.py`. The portal shows failed checks and the agent's own rating beside each change.
+- `input/compositions/`: compositions downloaded from the app's timeline (calls, notes, reports, the mix; `.bit` is gzipped JSON, read it with `gzip -dc < file.bit`; older ones are plain `.json`), read by the lab's Sessions and Clips pages. They name the browser, so they stay on the listener's computer.
+- `input/rounds/`, `input/reference/`, `input/venv/`: audio, real recordings and Python setup. `input/synth/` is scratch space for work between rounds. Originals of the app's recordings are in `input/sources/`, downloaded packs in `input/packs/`; candidate recordings in `input/sources/candidates/`, cut into `input/candidates/`. Gitignored, so only on the listener's computer. Old rounds can be rendered again from the commits in `rounds.json`.
+
+## Lessons
+
+What the listener heard, and what caused it:
+
+- **Radio, gramophone, plastic bag**: short bursts of white noise, or crisp noise above about 3 kHz that starts sharply. Use soft edges and duller noise.
+- **Square, clipped, electronic**: peaks flattened by a hard limit. `limit()` in `src/synth/util.ts` turns them down smoothly.
+- **Speakers popping, jitter**: single hits more than 18 dB above their surroundings. Over 3 a second was painful, 0.3 a second in the rain on leaves is liked. See `spikes` in the scores.
+- **Synthesizer, video game**: pure tones, and pitches sliding upwards.
+- **Skittering feet**: separate, uneven knocks. A creak needs them even and fast enough to run together.
+- **A creature**: knocks 55 to 200 times a second through fixed resonances with a gliding pitch. That is how a throat works.
+- **Dull rain in the trees**: many short flaps. Slow, soft swishes work.
+- **Same base under different sounds**: stream, river, waves and cascades were all disliked while they shared the trickle. Give each its own make-up.
+- **Too samey**: a steady texture with nothing happening. Add larger events at random.
+- **A cow**: a creak whose knocks fuse into a gliding tone through a few strong pitches (round 4). Real creaks keep the grain of each knock.
+- **Plastic bags in the wind**: high single swishes over moving air. Leaves under boughs work best as a dull, smooth hush.
+- **Distinct rustles**: a few loud swishes at a few places. Many quiet ones from many places blur, as in real leaves.
+- **Wavering flame**: the flame's level and colour moving quickly and deeply. A fire burns steadily; the crackle carries the life.
+- **Raging river, too varied stream**: bright noise surging every second or so. Slow, shallow swells calm it.
+- **Windy**: band noise surging quickly in water sounds like wind, not water.
+- **Sploshing in a waterfall**: slaps and bubbles. A waterfall is mostly roar that swells.
+- **Hollow wooden box**: drops that ring long, and the short echoes of `space()` turned up. Keep `space()` faint on single drops.
+- **Ents, not a cow**: the deep groan wanted for creaking wood. A creak arranged fast and high, then slowed to half speed (round 6).
+- **Vibrating reverb**: `space()` with a lot of wet signal; its short echoes buzz when the sound swells. Keep it faint on beds that swell.
+- **Hollow wood in the drips**: the gutter recording rings near 570 Hz in most drops. `cut_hits(..., ring_hz=570)` leaves those out.
+- **Oscillating, too bright stream**: rushes whose filter follows their swell. `rush(..., { sweep, flicker })` keeps the colour.
+- **Dull fire**: cracks below about 2 kHz and a closing low-pass. Crisp edges and rare big pops give it life; steam must be rare and varied.
+- **Snoring**: what the judge hears in a deep creak whose low end is only the periodic bass. A noise rumble from the wind under it reads as a tree again.
+- **Gas**: a steady low roar under a fire. Flames lick: short flutters of soft puffs at 7 to 14 a second.
+- **White noise in the leaves**: a steady layer of air under them. Let it swell with the breeze, and add countless tiny soft touches; louder than that and the judge hears radio static.
+- **Clipping on drops**: clips levelled so loud that the limiter dips at every hit. Level clips by their peak when they are that sharp.
+- **Clapping, knocking creak**: knocks with nothing between them. Between knocks the level from 80 to 600 Hz dips about 3 to 4.5 dB in real creaking trees; round 7 dipped 5 to 10.
+- **Snoring, again**: the real tree's bass raised in pitch as the carrier of the creaks.
+- **A creature whining**: steady tones under the creaks, even inharmonic ones (round 9). The judge gave them its best score. Wood is irregular: uneven, slower creaks, and no pitch in what carries them.
+- **Wind in the fire**: the flame's low noise, swelling every second or two. Quiet and still.
+- **Pops too frequent**: spread evenly. Composed like birdsong they work: a few, then a cascade, then calm.
+- **White noise behind the trickle**: the film of flow, but also too many tiny bubbles, which blur into hiss.
+- **A waterfall somewhere nearby** (trickle, round 10): a steady hiss reaching the highs under quiet bubbles. The film of flow was the only steady layer; round 11 keeps it below about 2 kHz.
+- **Sizzling leaves** (round 8): the judge preferred them, the listener preferred round 5 "by far". A steady, plain hush is right.
+- **Background noise in a song**: check what `prepare_clips.py` dropped before looking for a new recording. The wren's clean songs were all longer than `max_len`, so only scraps of a distant bird were left.
+- The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
+- What worked best for rain and dripping: real drops and slivers under a second, arranged at random.
+
+The scoring model liked rain the listener hated, and its favourite creaks are those of rounds 1 and 2 ("plastic tearing", "too spiky"). It scored the leaves lower in round 3, the listener's "massive improvement". Do not optimise for it alone.
+
+Every bed is a 30 to 60 second arrangement that repeats with slow random changes on top. Endless rearranging would need a change to the engine.
+
+## Next
+
+Round 11 waits for the listener: creaking wood in three trunk sizes and the trickle's film of flow moved low, with three blind questions. Read the answers first.
+
+- Round 10's answers: the campfire is "quite perfect" (leave it); creaking wood is "a hundred steps in the right direction" but always very deep, so round 11 adds thinner trees (`TRUNKS` in `scripts/prepare_clips.py`: how much each clip is slowed and how much bass it has; the thick ones are round 10's, unchanged).
+- Trickle: rendering its layers apart (an environment switch in a scratch copy of `trickle()`) showed the film of flow (`rush`) is its only steady layer. Removed, the model hears it much less as a stream, so round 11 only moves it to 900 Hz. That change is small (15 dB below the sound). If the listener still hears a waterfall, try thinning the bubbles next, and compare with round 2 (`r11-trickle-round2`).
+- Campfire accents (`fireEvent` in `src/synth/fire.ts`; pace in `ACCENTS`): the lab plays them over the fire, close together; their pace can only be judged in the app.
+- If the campfire is too bare, bring flames back as short licks (round 7), not as steady noise.
+- Rustling leaves are back to round 5 and dripping is from round 7; neither has a rating since.
+- Birdsong now comes in bouts with answers (`src/audio/scheduler.ts`). The lab's Sessions page plays a mode out with the app's own scheduler and measures it (gaps, bouts, overlaps, silences); compositions the listener downloads from the app and puts in `input/compositions/` show there too, with their notes and reports. Check a change to timing there before asking the listener to hear it in the app; a simulated mode plays only its calls in the lab, while a downloaded composition plays whole, as it did in the app (older ones: calls only). Forest at its own settings, run 1: 15 calls a minute, a call sounding 47 % of the time, two at once 11 %, the longest quiet 33 s.
+- Recorded clips: the Clips page measures how far each call stands above its background. Robin song clip 7 (14 dB) and bumblebee clip 2 (18 dB) are the noisiest, against 30 to 45 dB for most. Wren song was too, until its whole songs replaced the scraps (2026-12-30). If the listener hears noise in them, drop them with `exclude` or propose a cleaner recording.

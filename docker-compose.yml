@@ -1,0 +1,11 @@
+services:
+  birdie:
+    image: ghcr.io/filcuk/birdie:latest
+    build:
+      context: .
+      # Keeps the exported file a plain single image.
+      provenance: false
+    platform: linux/amd64
+    ports:
+      - "8080:80"
+    restart: unless-stopped

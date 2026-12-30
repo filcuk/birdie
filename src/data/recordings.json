@@ -1,0 +1,434 @@
+{
+  "birds-blackbird-song": {
+    "signature": "de1023777349ce17",
+    "files": [
+      "sounds/birds-blackbird-song/1.ogg",
+      "sounds/birds-blackbird-song/2.ogg",
+      "sounds/birds-blackbird-song/3.ogg",
+      "sounds/birds-blackbird-song/4.ogg",
+      "sounds/birds-blackbird-song/5.ogg",
+      "sounds/birds-blackbird-song/6.ogg",
+      "sounds/birds-blackbird-song/7.ogg"
+    ],
+    "starts": [
+      4.69,
+      14.14,
+      27.31,
+      33.18,
+      40.62,
+      46.83,
+      55.64
+    ],
+    "source": "811988__richwise__blackbird-isolated.wav",
+    "credits": [
+      {
+        "author": "richwise",
+        "source": "https://freesound.org/people/richwise/sounds/811988/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-blackbird-chirp": {
+    "signature": "39ddc550583520a1",
+    "files": [
+      "sounds/birds-blackbird-chirp/1.ogg",
+      "sounds/birds-blackbird-chirp/2.ogg",
+      "sounds/birds-blackbird-chirp/3.ogg",
+      "sounds/birds-blackbird-chirp/4.ogg",
+      "sounds/birds-blackbird-chirp/5.ogg",
+      "sounds/birds-blackbird-chirp/6.ogg",
+      "sounds/birds-blackbird-chirp/7.ogg",
+      "sounds/birds-blackbird-chirp/8.ogg"
+    ],
+    "starts": [
+      2.04,
+      4.48,
+      8.63,
+      13.06,
+      19.58,
+      21.47,
+      22.22,
+      23.07
+    ],
+    "source": "751139__claraluzia__blackbird-alarm-calls.wav",
+    "credits": [
+      {
+        "author": "claraluzia",
+        "source": "https://freesound.org/people/claraluzia/sounds/751139/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-robin-song": {
+    "signature": "8140dc20e20183fc",
+    "files": [
+      "sounds/birds-robin-song/1.ogg",
+      "sounds/birds-robin-song/2.ogg",
+      "sounds/birds-robin-song/3.ogg",
+      "sounds/birds-robin-song/4.ogg",
+      "sounds/birds-robin-song/5.ogg",
+      "sounds/birds-robin-song/6.ogg",
+      "sounds/birds-robin-song/7.ogg",
+      "sounds/birds-robin-song/8.ogg"
+    ],
+    "starts": [
+      9.07,
+      14.58,
+      20.8,
+      27.5,
+      32.68,
+      46.67,
+      50.62,
+      68.14
+    ],
+    "source": "725331__sachajulien__robin-song-good-quality-forest-south-of-france.wav",
+    "credits": [
+      {
+        "author": "Sacha.Julien",
+        "source": "https://freesound.org/people/Sacha.Julien/sounds/725331/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-robin-chirp": {
+    "signature": "5cb320a6bf1ca53e",
+    "files": [
+      "sounds/birds-robin-chirp/1.ogg",
+      "sounds/birds-robin-chirp/2.ogg",
+      "sounds/birds-robin-chirp/3.ogg",
+      "sounds/birds-robin-chirp/4.ogg",
+      "sounds/birds-robin-chirp/5.ogg",
+      "sounds/birds-robin-chirp/6.ogg",
+      "sounds/birds-robin-chirp/7.ogg",
+      "sounds/birds-robin-chirp/8.ogg"
+    ],
+    "starts": [
+      0.28,
+      4.59,
+      6.52,
+      9.92,
+      12.74,
+      16.75,
+      33.29,
+      40.74
+    ],
+    "source": "165527__inchadney__robin-alarm-call.wav",
+    "credits": [
+      {
+        "author": "inchadney",
+        "source": "https://freesound.org/people/inchadney/sounds/165527/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-great-tit-song": {
+    "signature": "fcbe93252040d78d",
+    "files": [
+      "sounds/birds-great-tit-song/1.ogg",
+      "sounds/birds-great-tit-song/2.ogg",
+      "sounds/birds-great-tit-song/3.ogg",
+      "sounds/birds-great-tit-song/4.ogg",
+      "sounds/birds-great-tit-song/5.ogg",
+      "sounds/birds-great-tit-song/6.ogg",
+      "sounds/birds-great-tit-song/7.ogg",
+      "sounds/birds-great-tit-song/8.ogg"
+    ],
+    "starts": [
+      40.34,
+      43.57,
+      53.06,
+      83.55,
+      91.24,
+      103.8,
+      112.34,
+      117.2
+    ],
+    "source": "346066__pulswelle__great-tit-at-dawn-kohlmeise.wav",
+    "credits": [
+      {
+        "author": "pulswelle",
+        "source": "https://freesound.org/people/pulswelle/sounds/346066/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-wren-song": {
+    "signature": "0d48cd01c99c7260",
+    "files": [
+      "sounds/birds-wren-song/1.ogg",
+      "sounds/birds-wren-song/2.ogg",
+      "sounds/birds-wren-song/3.ogg",
+      "sounds/birds-wren-song/4.ogg",
+      "sounds/birds-wren-song/5.ogg",
+      "sounds/birds-wren-song/6.ogg",
+      "sounds/birds-wren-song/7.ogg",
+      "sounds/birds-wren-song/8.ogg"
+    ],
+    "starts": [
+      2.14,
+      13.69,
+      36.91,
+      50.2,
+      61.73,
+      73.38,
+      86.62,
+      125.09
+    ],
+    "source": "734533__sachajulien__wren-song-close.wav",
+    "credits": [
+      {
+        "author": "Sacha.Julien",
+        "source": "https://freesound.org/people/Sacha.Julien/sounds/734533/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-wren-chirp": {
+    "signature": "d9ecabfa8ea2efae",
+    "files": [
+      "sounds/birds-wren-chirp/1.ogg",
+      "sounds/birds-wren-chirp/2.ogg",
+      "sounds/birds-wren-chirp/3.ogg",
+      "sounds/birds-wren-chirp/4.ogg",
+      "sounds/birds-wren-chirp/5.ogg",
+      "sounds/birds-wren-chirp/6.ogg",
+      "sounds/birds-wren-chirp/7.ogg",
+      "sounds/birds-wren-chirp/8.ogg"
+    ],
+    "starts": [
+      3.82,
+      4.86,
+      5.52,
+      10.48,
+      11.85,
+      14.96,
+      17.82,
+      20.36
+    ],
+    "source": "836392__newtad1__eurasian-wren-alarm-close.wav",
+    "credits": [
+      {
+        "author": "newtad1",
+        "source": "https://freesound.org/people/newtad1/sounds/836392/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-barn-owl-call": {
+    "signature": "e9be09e59c7ce916",
+    "files": [
+      "sounds/birds-barn-owl-call/1.ogg",
+      "sounds/birds-barn-owl-call/2.ogg"
+    ],
+    "starts": [
+      0.59,
+      9.97
+    ],
+    "source": "Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg",
+    "credits": [
+      {
+        "author": "Victor C. Lewis, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "frogs-croak": {
+    "signature": "4414d39c4dd81aa8",
+    "files": [
+      "sounds/frogs-croak/1.ogg",
+      "sounds/frogs-croak/2.ogg",
+      "sounds/frogs-croak/3.ogg",
+      "sounds/frogs-croak/4.ogg",
+      "sounds/frogs-croak/5.ogg",
+      "sounds/frogs-croak/6.ogg",
+      "sounds/frogs-croak/7.ogg",
+      "sounds/frogs-croak/8.ogg"
+    ],
+    "starts": [
+      0.77,
+      2.09,
+      5.2,
+      11.39,
+      20.63,
+      21.36,
+      29.27,
+      34.29
+    ],
+    "source": "532235__shaunhillyard__frog-croaking-uk-common-frog.wav",
+    "credits": [
+      {
+        "author": "shaunhillyard",
+        "source": "https://freesound.org/people/shaunhillyard/sounds/532235/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "frogs-chirp": {
+    "signature": "82167fe19672cee4",
+    "files": [
+      "sounds/frogs-chirp/1.ogg",
+      "sounds/frogs-chirp/2.ogg",
+      "sounds/frogs-chirp/3.ogg",
+      "sounds/frogs-chirp/4.ogg",
+      "sounds/frogs-chirp/5.ogg",
+      "sounds/frogs-chirp/6.ogg",
+      "sounds/frogs-chirp/7.ogg",
+      "sounds/frogs-chirp/8.ogg"
+    ],
+    "starts": [
+      6.48,
+      8.43,
+      78.53,
+      80.77,
+      88.29,
+      92.59,
+      94.99,
+      97.11
+    ],
+    "source": "15689__reinsamba__tree-frog.wav",
+    "credits": [
+      {
+        "author": "reinsamba",
+        "source": "https://freesound.org/people/reinsamba/sounds/15689/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "frogs-squeak": {
+    "signature": "b96b332f87805b88",
+    "files": [
+      "sounds/frogs-squeak/1.ogg",
+      "sounds/frogs-squeak/2.ogg",
+      "sounds/frogs-squeak/3.ogg",
+      "sounds/frogs-squeak/4.ogg",
+      "sounds/frogs-squeak/5.ogg",
+      "sounds/frogs-squeak/6.ogg",
+      "sounds/frogs-squeak/7.ogg",
+      "sounds/frogs-squeak/8.ogg"
+    ],
+    "starts": [
+      1.03,
+      1.33,
+      4.21,
+      5.57,
+      6.61,
+      8.17,
+      10.18,
+      13.58
+    ],
+    "source": "157811__chrisfurby__midwife-toad-extract.wav",
+    "credits": [
+      {
+        "author": "chrisfurby",
+        "source": "https://freesound.org/people/chrisfurby/sounds/157811/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "frogs-bellow": {
+    "signature": "b8e1f886b34980c5",
+    "files": [
+      "sounds/frogs-bellow/1.ogg",
+      "sounds/frogs-bellow/2.ogg",
+      "sounds/frogs-bellow/3.ogg",
+      "sounds/frogs-bellow/4.ogg",
+      "sounds/frogs-bellow/5.ogg",
+      "sounds/frogs-bellow/6.ogg",
+      "sounds/frogs-bellow/7.ogg",
+      "sounds/frogs-bellow/8.ogg"
+    ],
+    "starts": [
+      2.65,
+      5.79,
+      10.74,
+      16.22,
+      21.88,
+      27.37,
+      33.09,
+      39.32
+    ],
+    "source": "188723__soloan__bullfrog-concerto.wav",
+    "credits": [
+      {
+        "author": "soloan",
+        "source": "https://freesound.org/people/soloan/sounds/188723/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "trees-creaking-wood": {
+    "signature": "4514c7f27d4964d7",
+    "files": [
+      "sounds/trees-creaking-wood/1.ogg",
+      "sounds/trees-creaking-wood/2.ogg",
+      "sounds/trees-creaking-wood/3.ogg",
+      "sounds/trees-creaking-wood/4.ogg",
+      "sounds/trees-creaking-wood/5.ogg",
+      "sounds/trees-creaking-wood/6.ogg",
+      "sounds/trees-creaking-wood/7.ogg",
+      "sounds/trees-creaking-wood/8.ogg"
+    ],
+    "starts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "source": "140047__felixblume__a-tree-is-creaking-in-the-patagonian-forest-of-argentina-in-a-deep-creaky-sound-argentina-tierra-del-fuego.wav",
+    "arranged": true,
+    "credits": [
+      {
+        "author": "felix.blume",
+        "source": "https://freesound.org/people/felix.blume/sounds/140047/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "insects-grasshopper": {
+    "signature": "3572dea27447c00d",
+    "files": [
+      "sounds/insects-grasshopper/1.ogg",
+      "sounds/insects-grasshopper/2.ogg",
+      "sounds/insects-grasshopper/3.ogg",
+      "sounds/insects-grasshopper/4.ogg"
+    ],
+    "starts": [
+      0.26,
+      0.26,
+      1.03,
+      2.41
+    ],
+    "source": "578702__spicydofu__grasshopper-singing.wav",
+    "credits": [
+      {
+        "author": "SpicyDofu",
+        "source": "https://freesound.org/s/578702/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "insects-bumblebee": {
+    "signature": "ccb3ec703bc110f3",
+    "files": [
+      "sounds/insects-bumblebee/1.ogg",
+      "sounds/insects-bumblebee/2.ogg"
+    ],
+    "starts": [
+      1.0,
+      3.6
+    ],
+    "source": "Bombus_buzz.ogg",
+    "credits": [
+      {
+        "author": "Mysid",
+        "source": "https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg",
+        "licence": "Public domain"
+      }
+    ]
+  }
+}

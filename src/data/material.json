@@ -1,0 +1,46 @@
+{
+  "rain-air": {
+    "file": "sounds/material/rain-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "soundrecorder7",
+        "source": "https://freesound.org/people/soundrecorder7/sounds/167034/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "leaf-rain-air": {
+    "file": "sounds/material/leaf-rain-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "davenatale",
+        "source": "https://freesound.org/people/davenatale/sounds/328995/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "leaf-drops": {
+    "file": "sounds/material/leaf-drops.ogg",
+    "slot": 0.12,
+    "credits": [
+      {
+        "author": "davenatale",
+        "source": "https://freesound.org/people/davenatale/sounds/328995/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "roof-drops": {
+    "file": "sounds/material/roof-drops.ogg",
+    "slot": 0.2,
+    "credits": [
+      {
+        "author": "michorvath",
+        "source": "https://freesound.org/people/michorvath/sounds/427602/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  }
+}

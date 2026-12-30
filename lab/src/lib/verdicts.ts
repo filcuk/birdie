@@ -1,0 +1,99 @@
+// The listener's verdicts on candidate recordings: proposed for the app, cut by
+// `scripts/prepare_clips.py --candidates` into input/candidates/. They are kept in feedback.json under
+// `candidates`, beside the rounds, so everything that walks the rounds must leave that key out.
+
+export type Verdict = 'keep' | 'reject';
+/** On a clip, `clean` keeps its noise-reduced version. */
+export type ClipVerdict = Verdict | 'clean';
+
+export interface CandidateClip {
+  /** Under input/candidates/, as `<voice>/<n>.ogg`. */
+  file: string;
+  /** Start in the source recording, in seconds. */
+  start: number;
+  length: number;
+  /** dB above the recording's background. */
+  clear: number;
+  /** The same clip with the steady background noise reduced, as `<voice>/<n>-clean.ogg`. */
+  cleaned: string;
+  /** dB above the background once cleaned. */
+  cleanClear: number;
+}
+
+/** A candidate as listed in input/candidates/candidates.json. */
+export interface Candidate {
+  voice: string;
+  species: string;
+  origin: string;
+  file: string;
+  recordist: string;
+  url: string;
+  licence: string;
+  recorded: string;
+  shelfmark: string;
+  /** What the species sounds like, from a published description. */
+  listen: string;
+  doubts: string;
+  /** Every clip found, the noisy ones included. */
+  clips: CandidateClip[];
+  /** dB above the background a clip needs for the app; those under it are marked, not hidden. */
+  bar: number;
+}
+
+export interface CandidateVerdict {
+  verdict?: Verdict;
+  note?: string;
+  /** By clip file. */
+  clips?: Record<string, ClipVerdict>;
+}
+
+/** One change from the page: the verdict or note on a bird, or the verdict on one of its clips. `null` clears a verdict. */
+export interface CandidateChange {
+  voice: string;
+  clip?: string;
+  verdict?: ClipVerdict | null;
+  note?: string;
+}
+
+const VERDICTS: readonly unknown[] = ['keep', 'reject'];
+const CLIP_VERDICTS: readonly unknown[] = [...VERDICTS, 'clean'];
+
+/** The feedback without its `candidates` key: the rounds only, as the rest of the lab reads it. */
+export function roundsOnly<T>(all: Record<string, T>): Record<string, T> {
+  const { candidates: _, ...rounds } = all;
+  return rounds;
+}
+
+/** Applies a change to the whole feedback (`all`, as in feedback.json), checked against the listing. Leaves the rounds alone. */
+export function applyVerdict(all: Record<string, unknown>, listing: Record<string, Candidate>, change: CandidateChange): void {
+  const candidate = Object.hasOwn(listing, change?.voice ?? '') ? listing[change.voice] : undefined;
+  if (!candidate) throw new Error('Unknown candidate');
+  const allowed = change.clip === undefined ? VERDICTS : CLIP_VERDICTS;
+  if (change.verdict !== undefined && change.verdict !== null && !allowed.includes(change.verdict)) throw new Error('Unknown verdict');
+  if (change.clip !== undefined && !candidate.clips.some((c) => c.file === change.clip)) throw new Error('Unknown clip');
+  const verdicts = (all.candidates ??= {}) as Record<string, CandidateVerdict>;
+  const entry: CandidateVerdict = { ...verdicts[change.voice] };
+  if (change.clip !== undefined) {
+    const clips = { ...entry.clips };
+    if (change.verdict) clips[change.clip] = change.verdict;
+    else delete clips[change.clip];
+    if (Object.keys(clips).length) entry.clips = clips;
+    else delete entry.clips;
+  } else {
+    if (change.verdict) entry.verdict = change.verdict as Verdict;
+    else if (change.verdict === null) delete entry.verdict;
+    if (change.note !== undefined) {
+      const note = String(change.note).trim().slice(0, 10_000);
+      if (note) entry.note = note;
+      else delete entry.note;
+    }
+  }
+  if (Object.keys(entry).length) verdicts[change.voice] = entry;
+  else delete verdicts[change.voice];
+  if (!Object.keys(verdicts).length) delete all.candidates;
+}
+
+/** The listing as the page gets it: what the cutting needs to run again (`cut`) left out. */
+export function publicListing(raw: Record<string, Candidate & { cut?: unknown }>): Record<string, Candidate> {
+  return Object.fromEntries(Object.entries(raw).map(([voice, { cut: _, ...c }]) => [voice, c]));
+}

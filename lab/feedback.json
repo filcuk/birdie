@@ -1,0 +1,706 @@
+{
+  "0": {
+    "note": "",
+    "sounds": {
+      "human-camping-campfire": {
+        "note": "maybe 10 years ago in an 8-bit game"
+      },
+      "trees-rustling-leaves": {
+        "note": "not bad actually, though it could use option to have more depth"
+      },
+      "trees-swaying-branches": {
+        "note": "sound more like if I was underwater"
+      },
+      "trees-creaking-wood": {
+        "note": "barely audible and doesn't really follow reality, it's more of a single crack at a time, whilst a swaying tree would creak in like a longer bell curve, and sometimes sway back again when the wind gust subsides"
+      },
+      "wind-breeze": {
+        "note": "ok"
+      },
+      "wind-gusts": {
+        "note": "ok"
+      },
+      "wind-whistling": {
+        "note": "ok"
+      },
+      "wind-howling": {
+        "note": "sounds very 'synthetic' (though it's not terrible)"
+      },
+      "water-running-rushing-stream": {
+        "note": "ok, though it sometimes devolves into a barely discernible white noise rather than distinct gushing and splashes, though it sounds more like a river - could add river then stream as new and make it a lot more gentle"
+      },
+      "water-running-trickle": {
+        "note": "actually sounds more like a stream, but it's too 'drippy'"
+      },
+      "water-running-babbling-brook": {
+        "note": "ok, not enough babbling I think and similar issue where it's too much like white noise without distinct water features"
+      },
+      "water-shore-lapping-waves": {
+        "note": "good; maybe another variant where waves break over rocks?"
+      },
+      "water-rain-light-rain": {
+        "note": "sounds more like radio noise, not good"
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "not terrible, but also lacks distinct drops and is closer to noise because of that (like when a drop hits a leaf there's a gunk and then splunk)"
+      },
+      "water-rain-dripping": {
+        "note": "needs to be remade to not sound like dripping in a basement, but more like when the rain is falling off a roof"
+      },
+      "water-waterfall-waterfall": {
+        "note": "not bad; maybe add many small waterfalls"
+      }
+    }
+  },
+  "1": {
+    "note": "",
+    "sounds": {
+      "trees-creaking-wood": {
+        "note": "sounds like plastic tearing, though even if the sound sucks, the 'setup' is a lot better, where it starts with creaking as it bends one way, then creaks a little as it returns"
+      },
+      "trees-rustling-leaves": {
+        "note": "sounds like rustling plastic bag"
+      },
+      "water-running-stream": {
+        "note": "so much better! but the 'trickling' is a bit too much and overpowering"
+      },
+      "water-running-river": {
+        "note": "seems to use the same stream base with sloshing added, but it's not working"
+      },
+      "water-running-babbling-brook": {
+        "note": "like an extreme of stream; if the current stream was babbling brook and the stream trickling was toned way down it would work"
+      },
+      "water-running-trickle": {
+        "note": "has these high noise patterns like there's grain on the gramophone player, it's not good, also the variance is too 'wild', unrealistic"
+      },
+      "water-rain-light-rain": {
+        "note": "still terrible, sounds like radio noise more than any water"
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "composed much better, though it suffers from the rain not sounding like rain"
+      },
+      "water-rain-dripping": {
+        "note": "composed well, but it feels like we're using square/clipped waveform, it's terribly 'electronic' and lacking in depth"
+      },
+      "water-shore-lapping-waves": {
+        "note": "really good",
+        "done": true
+      },
+      "water-shore-waves-on-rocks": {
+        "note": "would be great but there's this 'stream'/trickle background that doesn't belong"
+      },
+      "water-waterfall-waterfall": {
+        "note": "great"
+      },
+      "water-waterfall-cascades": {
+        "note": "well composed, though again they sound like they use the stream as base and suffer from its issues"
+      }
+    }
+  },
+  "2": {
+    "note": "I don't want to loop recordings, that's my only point. I want to either have perfect sounds to orchestrate as I want (works great with bird calls) or we can use real sounds to improve our synths, but not loops.",
+    "sounds": {
+      "trees-rustling-leaves": {
+        "note": "a TON better, though I hear occasional spikes/jitters that don't sound natural"
+      },
+      "trees-deep-canopy": {
+        "note": "conceptually great, but it almost sounds like dull rain, which doesn't make sense - the 'flapping' needs to be made better (to leaves/branches) or removed"
+      },
+      "trees-swaying-branches": {
+        "note": "much better with the same spike/jitter issue"
+      },
+      "trees-creaking-wood": {
+        "note": "too triangular/spiky. creak is a continuous sound, this is like many peaks, it needs a bass base connecting those peaks into continuous wave"
+      },
+      "water-shore-waves-on-rocks": {
+        "note": "Miles better! Amazing",
+        "done": true
+      },
+      "water-rain-light-rain": {
+        "note": "extremely noisy, my speakers are popping, bad - same seems to affect all rain sounds"
+      },
+      "water-waterfall-cascades": {
+        "note": "miles better"
+      },
+      "water-running-stream": {
+        "note": "good!",
+        "done": true
+      },
+      "water-running-river": {
+        "note": "too much sloshing"
+      },
+      "water-running-trickle": {
+        "note": "perfect",
+        "done": true
+      },
+      "water-running-babbling-brook": {
+        "note": "great",
+        "done": true
+      }
+    }
+  },
+  "3": {
+    "note": "",
+    "sounds": {
+      "water-rain-light-rain": {
+        "note": "light-years better"
+      },
+      "water-rain-rain-on-leaves": {
+        "note": "very good, missing a bit of impact"
+      },
+      "water-rain-dripping": {
+        "note": "good",
+        "done": true
+      },
+      "water-waterfall-waterfall": {
+        "note": "could use a bit of foaming/splashing, it's too 'samey'"
+      },
+      "trees-rustling-leaves": {
+        "note": "massive improvement"
+      },
+      "trees-deep-canopy": {
+        "note": "interesting, I don't hate it, not sure yet"
+      },
+      "trees-swaying-branches": {
+        "note": "needs refining, it's like multiple people rustling plastic bags, stage too simple"
+      },
+      "trees-creaking-wood": {
+        "note": "step in the right direction, though it still sounds more like 'skittering feet' than groaning wood"
+      }
+    }
+  },
+  "4": {
+    "note": "",
+    "sounds": {
+      "trees-creaking-wood": {
+        "note": "now sounds like a creature, that is terrifying! Maybe if you adjust it enough, it could get to a good place, but by god, closer to a cow now. I do hear the creaks in there, try tuning it"
+      },
+      "water-rain-rain-on-leaves": {
+        "rating": 4,
+        "note": "excellent improvement, has more tapping, depth."
+      },
+      "trees-swaying-branches": {
+        "rating": 3,
+        "note": "It still sounds like plastic bags in the wind. there's this high pitched slapping sound that sounds nothing like branches or leaves swaying."
+      },
+      "water-waterfall-waterfall": {
+        "note": "More depth is good. The sploshing and bubbling though doesn't fit, it's hard to explain why."
+      },
+      "wind-whistling": {
+        "rating": 4,
+        "note": "this sound really is good, but the whistling is non-stop continuous. I think it wouldn't hurt if it sometimes went out for a short while."
+      },
+      "trees-deep-canopy": {
+        "rating": 3,
+        "note": "there are these little swishes and shooshes that don't sound entirely right. as deep canopy, I think it needs some bass."
+      },
+      "water-running-stream": {
+        "rating": 4,
+        "done": false,
+        "note": "I think it's still too varied for a stream. I'd leave the variety for babbling brook and smooth the stream out"
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "done": false,
+        "note": "this may sound silly but there's too much trickle. Or maybe it's trickling too fast."
+      },
+      "water-running-babbling-brook": {
+        "rating": 4,
+        "done": false,
+        "note": "Very close, but the 'trickling' sound is too 'wild' or loud or distinct"
+      },
+      "water-shore-waves-on-rocks": {
+        "done": true
+      },
+      "water-rain-light-rain": {
+        "done": true
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "done": false,
+        "note": "It sounds like the drops are hitting some thin wooden shell instead of the ground"
+      },
+      "water-waterfall-cascades": {
+        "rating": 3,
+        "note": "too much windy sloshing"
+      },
+      "human-camping-campfire": {
+        "rating": 3,
+        "note": "Not bad, but the flame sounds like it's heavily wavering"
+      },
+      "wind-breeze": {
+        "done": true
+      },
+      "wind-gusts": {
+        "done": true
+      },
+      "wind-howling": {
+        "done": true
+      },
+      "trees-rustling-leaves": {
+        "rating": 4,
+        "note": "the rustling sound is still too distinct. it doesn't sound like plastic bags flapping anymore, but real rustling leaves are impossible to tell apart, yet here I can distinctly hear a number of rustlings which stand out"
+      },
+      "water-running-river": {
+        "rating": 4,
+        "note": "This isn't bad, but it sounds like raging river"
+      }
+    }
+  },
+  "5": {
+    "note": "",
+    "sounds": {
+      "wind-whistling": {
+        "rating": 4,
+        "note": "I think the drops are too sudden and unnatural, but it's better"
+      },
+      "trees-rustling-leaves": {
+        "rating": 4,
+        "note": "This is much better. I don't think it's perfect but I don't know what would need to change to improve it further."
+      },
+      "trees-deep-canopy": {
+        "rating": 5,
+        "done": true,
+        "note": "Yes, low rumbling, wooshing, I like this."
+      },
+      "trees-swaying-branches": {
+        "rating": 4,
+        "note": "This is it! However there's some kind of vibrating reverb whenever the sound peaks which ruins it."
+      },
+      "trees-creaking-wood": {
+        "rating": 2,
+        "note": "Less bad, but still bad. Have you ever heard the living trees in LoTR? That's the kind of groan we're looking for (not them talking to be clear)"
+      },
+      "water-running-stream": {
+        "rating": 4,
+        "done": false,
+        "note": "There are still points where it goes too 'bright' and it keeps oscillating, it's very irregular for a simple stream. better though!"
+      },
+      "water-running-river": {
+        "rating": 5,
+        "done": true
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "note": "Close to perfect, similar issue as stream!"
+      },
+      "water-running-babbling-brook": {
+        "rating": 5,
+        "done": true
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "note": "Most drops still have that 'hollow wood ring'. The few drops that don't are absolutely perfect. They should land flatly I think."
+      },
+      "water-waterfall-waterfall": {
+        "rating": 5,
+        "done": true
+      },
+      "water-waterfall-cascades": {
+        "rating": 5,
+        "done": true
+      },
+      "human-camping-campfire": {
+        "rating": 3,
+        "note": "The little 'tss' noises, like steam, are too similar and frequent. The wood crackling is not crisp enough, too dull. It's missing large pops or even bangs that normal wood give out when burning, especially if not fully dry."
+      },
+      "water-rain-rain-on-leaves": {
+        "done": true
+      }
+    }
+  },
+  "6": {
+    "note": "",
+    "sounds": {
+      "wind-whistling": {
+        "rating": 4,
+        "done": true
+      },
+      "trees-swaying-branches": {
+        "rating": 5,
+        "done": true
+      },
+      "trees-creaking-wood": {
+        "rating": 3,
+        "note": "better, but it's missing deep, rumbling lows of the sound. It's also too streamlined, it starts, peaks and returns. Tree usually rumbles from the wind pressing on it, so it groans deeply on pressure, then there's a lighter return/release."
+      },
+      "water-running-stream": {
+        "rating": 5,
+        "done": true
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "note": "There is too much 'running river' white noise, considering it's just a trickle"
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "note": "This is so much better. There is wierd clipping or peaking on the 'splash' that's making it sound off"
+      },
+      "human-camping-campfire": {
+        "rating": 4,
+        "note": "Too many pops, not enough cracking. The flame also feels more like gas, it feels we've toned the variance down in the wrong way. I don't hear the flames licking the wood."
+      }
+    }
+  },
+  "7": {
+    "note": "",
+    "sounds": {
+      "trees-creaking-wood": {
+        "rating": 3,
+        "note": "Again, there should be a continuous, low to mid-range whine on which the creaks ride. Right now it's mostly a collection of 'knocking' sounds"
+      }
+    }
+  },
+  "8": {
+    "note": "",
+    "sounds": {},
+    "pins": [
+      {
+        "id": "pmy9xtru2192",
+        "sound": "trees-creaking-wood",
+        "source": "7",
+        "at": 26.079456273056184,
+        "end": 31.981839927993757,
+        "note": "This part is much better than others. It is more continuous and has less individual 'clapping'/knocking"
+      }
+    ],
+    "answers": {
+      "r8-leaves-sizzle": {
+        "choice": "r5",
+        "note": "B is better by far, in fact, it's very good"
+      },
+      "r8-campfire-busy": {
+        "choice": "r6",
+        "note": "A is much better. Where it's lacking is depth: it sounds flat. The pops are not varied enough, there are no highs. There should also be a huge exploding pop rarely (say no more than 1 every few minutes)."
+      },
+      "r8-creak-throat": {
+        "choice": "r7",
+        "note": "B is better, but it still has issues. I think the creaks need to be carried on a continuous groan sound. Right now they sound like a sped up throat noise still."
+      },
+      "r8-trickle-film": {
+        "choice": "r2",
+        "note": "B is better, but for a trickle there should be little to no sloshing."
+      }
+    }
+  },
+  "9": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r9-creak-carried": {
+        "choice": "r7",
+        "note": "A sounds too much like a creature whining, rather than material. B is still off, but certainly an improvement.\nAs to why it's off, it's possible the creaks are too quick repeating and too regular. Wood is irregular."
+      },
+      "r9-campfire-depth": {
+        "choice": "r9",
+        "note": "On both A & B, there is what I assume should be flame noise but it just sounds like wind and I think it needs toning down.\nA sounds quite fun, the pops are perhaps too frequent. They can almost be composed like a bird song, where you may get few pops here and there, then a whole cascade because the fire got inside a wood cavity, then it calms again. We could also have much more rare sounds of wood shifting as it burns, logs breaking or falling down into coals, which should coincide with a wave of pops and hisses."
+      },
+      "r9-trickle-slosh": {
+        "choice": "r9",
+        "note": "A is much better, though there's a continuous white noise on the background that wants tuning down"
+      }
+    }
+  },
+  "10": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r10-creak-wood": {
+        "choice": "r10",
+        "note": "B is so, so much better, I'm really impressed! I wouldn't say perfect, but it's a hundred steps in the right direction. It is extremely deep - which is fine, but we may need a few variants. Some deep like this for massive, thick, enchant trunks. Some thinner, regular trees."
+      },
+      "r10-campfire-flame": {
+        "choice": "r10",
+        "note": "B is quite perfect. There are little whooshes, as the fire licks the logs, but it no longer sounds like wind going past."
+      },
+      "r10-trickle-noise": {
+        "choice": "r10",
+        "note": "A is better, but it still sounds like there's a waterfall somewhere nearby."
+      }
+    }
+  },
+  "11": {
+    "note": "Give me a way to report/note on Recorded clips from within the lab, since I can listen to them there, I don't have to export a recording I catch on the player",
+    "sounds": {},
+    "answers": {
+      "r11-creak-sizes": {
+        "choice": "r11",
+        "note": "To answer your question, A sounds more like thinner trees, but it also becomes to sound more like scraping on ceramic for some. B is deeper overall, but sounds better."
+      },
+      "r11-trickle-waterfall": {
+        "choice": "r11"
+      },
+      "r11-trickle-round2": {
+        "choice": "r2",
+        "note": "A has a bit of that effect and a lot of sloshing, that doesn't really belong to a trickle (A is the worse one here)."
+      }
+    }
+  },
+  "candidates": {
+    "birds-barn-owl-call": {
+      "clips": {
+        "birds-barn-owl-call/1.ogg": "keep",
+        "birds-barn-owl-call/2.ogg": "keep"
+      },
+      "verdict": "keep"
+    },
+    "birds-black-redstart-song": {
+      "note": "Even on cleaned there's distinct noise of city/traffic",
+      "verdict": "reject"
+    },
+    "birds-black-cuckoo-call": {
+      "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
+      "verdict": "reject"
+    },
+    "birds-yellow-rumped-tinkerbird-song": {
+      "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
+      "verdict": "reject"
+    },
+    "birds-blackcap-song": {
+      "note": "Clip 4 is another sound. Unfortunately all of these have some other noises over the bird, sometimes people talking.",
+      "verdict": "reject"
+    },
+    "birds-blackcap-song-2": {
+      "clips": {
+        "birds-blackcap-song-2/6.ogg": "clean",
+        "birds-blackcap-song-2/7.ogg": "reject",
+        "birds-blackcap-song-2/8.ogg": "reject",
+        "birds-blackcap-song-2/5.ogg": "reject",
+        "birds-blackcap-song-2/4.ogg": "reject",
+        "birds-blackcap-song-2/3.ogg": "reject",
+        "birds-blackcap-song-2/2.ogg": "reject",
+        "birds-blackcap-song-2/1.ogg": "reject"
+      },
+      "note": "Some recorder tapping noises on 1 & 2, crowd noises on most of the rest. 6 is good"
+    },
+    "birds-chaffinch-song": {
+      "clips": {
+        "birds-chaffinch-song/6.ogg": "reject",
+        "birds-chaffinch-song/7.ogg": "reject",
+        "birds-chaffinch-song/8.ogg": "reject"
+      },
+      "note": "1-5 would be ok, the background noise is quite distant and should be possible to filter out - do we not have a better technique? Some small local AI?\n6-8 is the recorder talking."
+    },
+    "birds-chaffinch-song-2": {
+      "clips": {
+        "birds-chaffinch-song-2/7.ogg": "reject",
+        "birds-chaffinch-song-2/2.ogg": "reject",
+        "birds-chaffinch-song-2/8.ogg": "clean",
+        "birds-chaffinch-song-2/6.ogg": "clean",
+        "birds-chaffinch-song-2/5.ogg": "clean",
+        "birds-chaffinch-song-2/4.ogg": "clean",
+        "birds-chaffinch-song-2/3.ogg": "clean",
+        "birds-chaffinch-song-2/1.ogg": "clean"
+      },
+      "note": "2 & 8 have I assume woodpecker on there, otherwise good"
+    },
+    "birds-chiffchaff-song": {
+      "verdict": "reject",
+      "note": "Too noisy, possibly wind noise, some distortion"
+    },
+    "birds-chiffchaff-song-2": {
+      "clips": {
+        "birds-chiffchaff-song-2/6.ogg": "reject",
+        "birds-chiffchaff-song-2/5.ogg": "reject",
+        "birds-chiffchaff-song-2/2.ogg": "reject",
+        "birds-chiffchaff-song-2/1.ogg": "reject"
+      },
+      "note": "I don't want to reject these, but again there are noises that I feel could be cleaned if using a better method/technique"
+    },
+    "birds-chough-call": {
+      "clips": {
+        "birds-chough-call/1.ogg": "keep",
+        "birds-chough-call/2.ogg": "keep",
+        "birds-chough-call/3.ogg": "keep",
+        "birds-chough-call/4.ogg": "keep",
+        "birds-chough-call/5.ogg": "keep",
+        "birds-chough-call/6.ogg": "keep",
+        "birds-chough-call/7.ogg": "keep",
+        "birds-chough-call/8.ogg": "keep"
+      }
+    },
+    "birds-cuckoo-call": {
+      "clips": {
+        "birds-cuckoo-call/1.ogg": "keep",
+        "birds-cuckoo-call/3.ogg": "keep",
+        "birds-cuckoo-call/6.ogg": "keep",
+        "birds-cuckoo-call/7.ogg": "keep",
+        "birds-cuckoo-call/8.ogg": "reject",
+        "birds-cuckoo-call/5.ogg": "reject",
+        "birds-cuckoo-call/4.ogg": "reject",
+        "birds-cuckoo-call/2.ogg": "reject"
+      },
+      "note": "Rejected have other birds audible on background"
+    },
+    "birds-cuckoo-call-2": {
+      "clips": {
+        "birds-cuckoo-call-2/1.ogg": "reject",
+        "birds-cuckoo-call-2/2.ogg": "reject",
+        "birds-cuckoo-call-2/3.ogg": "keep",
+        "birds-cuckoo-call-2/4.ogg": "reject",
+        "birds-cuckoo-call-2/5.ogg": "reject",
+        "birds-cuckoo-call-2/6.ogg": "reject",
+        "birds-cuckoo-call-2/7.ogg": "reject",
+        "birds-cuckoo-call-2/8.ogg": "reject"
+      },
+      "note": "Rejected have other birds audible on background"
+    },
+    "birds-curlew-call": {
+      "clips": {
+        "birds-curlew-call/1.ogg": "keep"
+      }
+    },
+    "birds-curlew-call-2": {
+      "clips": {
+        "birds-curlew-call-2/4.ogg": "clean",
+        "birds-curlew-call-2/1.ogg": "reject",
+        "birds-curlew-call-2/2.ogg": "reject",
+        "birds-curlew-call-2/3.ogg": "reject",
+        "birds-curlew-call-2/5.ogg": "reject"
+      }
+    },
+    "birds-woodpecker-call": {
+      "clips": {
+        "birds-woodpecker-call/3.ogg": "keep",
+        "birds-woodpecker-call/1.ogg": "reject",
+        "birds-woodpecker-call/2.ogg": "reject",
+        "birds-woodpecker-call/5.ogg": "reject",
+        "birds-woodpecker-call/4.ogg": "reject"
+      },
+      "note": "Unfortunately 4 cleaned still has lot of background noise, if it could be cleaned better we could keep it. The rest are other noises."
+    },
+    "birds-woodpecker-drumming": {
+      "verdict": "reject",
+      "note": "Unfortunately includes other birds"
+    },
+    "birds-great-tit-chirp": {
+      "note": "All of these sound clipped at the end.",
+      "verdict": "reject"
+    },
+    "birds-herring-gull-call": {
+      "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
+    },
+    "birds-herring-gull-call-2": {
+      "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
+    },
+    "birds-marsh-warbler-song": {
+      "clips": {
+        "birds-marsh-warbler-song/2.ogg": "keep"
+      },
+      "note": "Wow that's a unique sound. I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-mistle-thrush-song": {
+      "verdict": "keep"
+    },
+    "birds-oystercatcher-call": {
+      "clips": {
+        "birds-oystercatcher-call/1.ogg": "reject"
+      },
+      "note": "I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-song-thrush-song": {
+      "clips": {
+        "birds-song-thrush-song/1.ogg": "reject",
+        "birds-song-thrush-song/2.ogg": "reject",
+        "birds-song-thrush-song/4.ogg": "clean",
+        "birds-song-thrush-song/5.ogg": "clean",
+        "birds-song-thrush-song/7.ogg": "clean",
+        "birds-song-thrush-song/8.ogg": "clean"
+      }
+    },
+    "birds-song-thrush-song-2": {
+      "note": "Cleaned background noise remains but distorted"
+    },
+    "birds-song-thrush-song-3": {
+      "note": "I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-tawny-owl-call": {
+      "note": "I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-tawny-owl-call-2": {
+      "clips": {
+        "birds-tawny-owl-call-2/1.ogg": "keep",
+        "birds-tawny-owl-call-2/2.ogg": "keep",
+        "birds-tawny-owl-call-2/3.ogg": "keep",
+        "birds-tawny-owl-call-2/4.ogg": "keep",
+        "birds-tawny-owl-call-2/5.ogg": "keep",
+        "birds-tawny-owl-call-2/6.ogg": "keep",
+        "birds-tawny-owl-call-2/7.ogg": "keep",
+        "birds-tawny-owl-call-2/8.ogg": "keep"
+      },
+      "verdict": "keep"
+    },
+    "birds-turtle-dove-call": {
+      "note": "Full of other bird noises"
+    },
+    "birds-black-headed-gonolek-song": {
+      "verdict": "keep"
+    },
+    "birds-black-headed-oriole-song": {
+      "note": "Full of other bird noises",
+      "verdict": "reject"
+    },
+    "birds-common-bulbul-song": {
+      "note": "Full of other bird noises",
+      "verdict": "reject"
+    },
+    "birds-great-blue-turaco-call": {
+      "note": "No clips?"
+    },
+    "birds-grey-capped-warbler-song": {
+      "note": "Cleaned still has a lot of background noise"
+    },
+    "birds-hadada-ibis-call": {
+      "clips": {
+        "birds-hadada-ibis-call/3.ogg": "reject"
+      },
+      "note": "There's buzzing noise, like insects"
+    },
+    "birds-joyful-greenbul-song": {
+      "clips": {
+        "birds-joyful-greenbul-song/2.ogg": "clean",
+        "birds-joyful-greenbul-song/1.ogg": "clean",
+        "birds-joyful-greenbul-song/3.ogg": "reject",
+        "birds-joyful-greenbul-song/4.ogg": "reject",
+        "birds-joyful-greenbul-song/5.ogg": "reject",
+        "birds-joyful-greenbul-song/6.ogg": "reject"
+      },
+      "note": "Other birds mixed in"
+    },
+    "birds-red-chested-cuckoo-call": {
+      "clips": {
+        "birds-red-chested-cuckoo-call/1.ogg": "keep",
+        "birds-red-chested-cuckoo-call/4.ogg": "keep",
+        "birds-red-chested-cuckoo-call/5.ogg": "keep",
+        "birds-red-chested-cuckoo-call/6.ogg": "keep",
+        "birds-red-chested-cuckoo-call/7.ogg": "keep",
+        "birds-red-chested-cuckoo-call/8.ogg": "keep"
+      }
+    },
+    "birds-slate-coloured-boubou-song": {
+      "clips": {
+        "birds-slate-coloured-boubou-song/1.ogg": "keep",
+        "birds-slate-coloured-boubou-song/2.ogg": "clean",
+        "birds-slate-coloured-boubou-song/3.ogg": "clean"
+      }
+    },
+    "birds-spotted-morning-thrush-song": {
+      "clips": {
+        "birds-spotted-morning-thrush-song/4.ogg": "clean",
+        "birds-spotted-morning-thrush-song/1.ogg": "clean",
+        "birds-spotted-morning-thrush-song/2.ogg": "clean",
+        "birds-spotted-morning-thrush-song/3.ogg": "reject"
+      }
+    },
+    "birds-white-browed-robin-chat-song": {
+      "clips": {
+        "birds-white-browed-robin-chat-song/1.ogg": "reject",
+        "birds-white-browed-robin-chat-song/2.ogg": "keep",
+        "birds-white-browed-robin-chat-song/3.ogg": "keep",
+        "birds-white-browed-robin-chat-song/4.ogg": "keep",
+        "birds-white-browed-robin-chat-song/5.ogg": "keep",
+        "birds-white-browed-robin-chat-song/6.ogg": "keep"
+      }
+    }
+  }
+}
