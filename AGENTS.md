@@ -29,7 +29,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 ## Conventions
 
 - Keep audio timing logic pure (inject randomness and the clock) so it can be unit tested. Web Audio calls stay in `src/audio/engine.ts` and `src/audio/media-session.ts`.
-- Calls are queued about 90 seconds ahead on the audio clock, because JavaScript timers are throttled while the screen is locked.
+- Calls are queued about 90 seconds of audio ahead, because JavaScript timers are throttled while the screen is locked. Queues plan in playing time (`src/audio/clock.ts`), which can run at another speed.
 - There is one engine, owned by `player` in `src/state/player.svelte.ts`. Components never create engines.
 - Recordings: CC0, CC BY or public domain only. Propose each one with its link, author and licence and wait for approval before adding it. Never generate or invent icons, images or sounds that stand in for final assets.
 - Never loop a recording. Use real sounds as single clips (bird calls) or as pieces that `src/synth` arranges.

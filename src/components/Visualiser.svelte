@@ -243,7 +243,8 @@
       point(e);
       if (!pointer || !hover?.key) return;
       const i = Math.round(pointer.x * (LENGTH - 1));
-      player.focusCall(hover.key, player.engine.now() - (LENGTH - 1 - i) / SAMPLES_PER_SECOND);
+      // Samples are taken in real time; at another speed each covers more or less playing time.
+      player.focusCall(hover.key, player.engine.now() - ((LENGTH - 1 - i) / SAMPLES_PER_SECOND) * player.speed);
     };
     canvas.addEventListener('pointerdown', select);
     canvas.addEventListener('pointermove', point);

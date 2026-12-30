@@ -22,6 +22,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 - `curves.ts`: slider to gain, rate to mean call gap, limiter settings and peak guard curve
 - `scheduler.ts`: call queue (`CallQueue`), clip choice, timing variation
+- `clock.ts`: playing time against the audio clock at a speed, and the speed steps
 - `modulation.ts`: drift queue (`DriftQueue`) for bed filter and level, at random or following another bed
 - `engine.ts`: Web Audio graph, voices added and removed live, a level meter per voice, play/pause fades, output route, interruption handling, clip audition
 - `media-session.ts`: lock-screen title and controls

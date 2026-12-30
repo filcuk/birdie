@@ -6,7 +6,7 @@ import { meanGapForSlider, SLIDER_MAX, type CallTiming } from './curves';
 export type Rng = () => number;
 
 export interface ScheduledCall {
-  /** Start time on the audio clock, in seconds. */
+  /** Start in playing time, in seconds. */
   time: number;
   /** Index of the clip to play. */
   clip: number;
@@ -18,7 +18,7 @@ export interface ScheduledCall {
   rate: number;
 }
 
-/** Seconds of calls kept queued ahead on the audio clock. */
+/** Seconds of calls kept queued ahead, at normal speed (the engine scales it with the speed). */
 export const LOOKAHEAD_SECONDS = 90;
 
 const between = (rng: Rng, lo: number, hi: number) => lo + rng() * (hi - lo);
@@ -134,10 +134,10 @@ export class CallQueue {
   }
 
   /** Plans calls from the last queued one up to `now + lookahead`, leaving out those `gate` drops. */
-  refill(now: number, gate?: CallGate): ScheduledCall[] {
+  refill(now: number, gate?: CallGate, lookahead = this.lookahead): ScheduledCall[] {
     const out: ScheduledCall[] = [];
     if (this.value <= 0 || this.clipCount === 0) return out;
-    const until = Math.min(now + this.lookahead, gate?.until ?? Infinity);
+    const until = Math.min(now + lookahead, gate?.until ?? Infinity);
     // Refilled too late, for example after a long timer delay: start again from now.
     if (this.nextTime < now) this.nextTime = now + this.firstGap();
     while (this.nextTime <= until) {

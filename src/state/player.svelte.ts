@@ -158,6 +158,8 @@ export class Player {
   replaying: string | null = $state(null);
   /** Paused by the app because nothing playable is on; resumes when something is added. */
   autoPaused = $state(false);
+  /** How fast playing time runs, pitch and all (see AudioEngine.setSpeed). Not saved: every visit starts at 1. */
+  speed = $state(1);
   /** `key:time` of the call picked on the chart, highlighted for a moment. */
   focused: string | null = $state(null);
   private focusTimer: ReturnType<typeof setTimeout> | undefined;
@@ -384,6 +386,11 @@ export class Player {
     this.notes = [];
     this.focused = null;
     this.clears++;
+  }
+
+  setSpeed(speed: number) {
+    this.engine.setSpeed(speed);
+    this.speed = this.engine.speed;
   }
 
   /** Removes every note and report, on clips and on the timeline. */

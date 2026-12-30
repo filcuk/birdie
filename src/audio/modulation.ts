@@ -1,5 +1,5 @@
 // Pure planning of slow random drift for bed parameters (filter frequency, level).
-// Like calls, drift is queued ahead on the audio clock so it keeps going with the screen locked.
+// Like calls, drift is queued ahead in playing time so it keeps going with the screen locked.
 
 import { LOOKAHEAD_SECONDS, type Rng } from './scheduler';
 
@@ -76,10 +76,10 @@ export class DriftQueue {
   }
 
   /** Points to glide to, from the last planned one up to `now + lookahead`. */
-  refill(now: number): DriftPoint[] {
+  refill(now: number, lookahead = this.lookahead): DriftPoint[] {
     const [shortest, longest] = this.spec.seconds;
     const out: DriftPoint[] = [];
-    const until = now + this.lookahead;
+    const until = now + lookahead;
     let t = Math.max(this.plannedUntil, now);
     for (;;) {
       t += shortest + this.rng() * (longest - shortest);

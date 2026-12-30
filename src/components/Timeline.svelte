@@ -7,6 +7,7 @@
   // saves it all as a composition (with the mix and reports), and Load brings the
   // mix of one back.
   import { tick, untrack } from 'svelte';
+  import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
   import type { CallEvent } from '../audio/engine';
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { ACCENTS } from '../data/sounds';
@@ -333,6 +334,33 @@
     <!-- Kept when empty, so the buttons stay put once sounds appear. -->
     <p class="hint" title={hasContent ? undefined : HINT}>{hasContent ? '' : HINT}</p>
     <div class="tools">
+      <!-- Tape-style: faster is higher, slower lower. -->
+      <div class="speed" role="group" aria-label="Speed">
+        <button
+          aria-label="Slower"
+          title="Slower"
+          disabled={player.speed <= MIN_SPEED}
+          onclick={() => player.setSpeed(stepSpeed(player.speed, -1))}
+        >
+          −
+        </button>
+        <button
+          class={['rate', { on: player.speed !== 1 }]}
+          aria-label="Speed {player.speed}×{player.speed === 1 ? '' : ', press for normal'}"
+          title={player.speed === 1 ? 'Normal speed' : 'Back to normal speed'}
+          onclick={() => player.setSpeed(1)}
+        >
+          {player.speed}×
+        </button>
+        <button
+          aria-label="Faster"
+          title="Faster"
+          disabled={player.speed >= MAX_SPEED}
+          onclick={() => player.setSpeed(stepSpeed(player.speed, 1))}
+        >
+          +
+        </button>
+      </div>
       <button
         class={{ on: following }}
         aria-pressed={following}
@@ -664,6 +692,26 @@
     color: var(--on-accent);
     --shade: #000;
   }
+  /* Slower, the speed and faster, joined into one control. */
+  .speed {
+    display: flex;
+    gap: 1px;
+  }
+  .tools .speed button {
+    min-width: 2.25rem;
+    padding: 0 0.5rem;
+    border-radius: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .tools .speed button:first-child {
+    border-radius: 0.5rem 0 0 0.5rem;
+  }
+  .tools .speed button:last-child {
+    border-radius: 0 0.5rem 0.5rem 0;
+  }
+  .tools .speed .rate {
+    min-width: 3.25rem;
+  }
   /* Phones: the buttons share a row of their own below the title and hint. */
   @media (max-width: 36rem) {
     header {
@@ -677,6 +725,9 @@
     .tools button {
       flex: 1 1 auto;
       padding: 0 0.4rem;
+    }
+    .speed {
+      flex: 1 1 auto;
     }
   }
   .viewport {

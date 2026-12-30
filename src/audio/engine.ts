@@ -17,11 +17,12 @@ import { MATERIAL, materialFor, type Sound } from '../data/sounds';
 import type { Material } from '../synth/material';
 import { renderSamples } from '../synth/render';
 import { hash } from '../synth/util';
+import { type Anchor, audioAt, clampSpeed, playingAt, reanchor } from './clock';
 import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves';
 import { createKeepAlive } from './keep-alive';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue, type DriftPoint } from './modulation';
-import { CallQueue, type Rng, type ScheduledCall } from './scheduler';
+import { CallQueue, LOOKAHEAD_SECONDS, type Rng, type ScheduledCall } from './scheduler';
 
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
 
@@ -74,11 +75,16 @@ export const PAUSE_FADE_SECONDS = 0.8;
 /** Fade for a voice being added to or removed from a playing mix. */
 export const VOICE_FADE_SECONDS = 1;
 const REFILL_MS = 5000;
+/** Time constant for gliding to a new speed, short enough to feel direct. */
+const SPEED_GLIDE = 0.05;
 
 interface Queued {
   source: AudioBufferSourceNode;
   nodes: AudioNode[];
+  /** Start in playing time. */
   time: number;
+  /** Its own playback rate, before the speed. */
+  rate: number;
   event: CallEvent;
 }
 
@@ -89,8 +95,9 @@ export interface CallEvent {
   /** Sound definition ID. */
   sound: string;
   clip: number;
-  /** Start on the audio clock, seconds. */
+  /** Start in playing time, seconds. */
   time: number;
+  /** Seconds of playing time. */
   duration: number;
 }
 
@@ -171,11 +178,11 @@ export class AudioEngine {
   private readonly peakData = new Float32Array(PEAK_SIZE);
   private history: CallEvent[] = [];
   /**
-   * Playing time is the audio clock without the pauses. `gap` is the audio time
-   * spent paused so far (fades out included); `pausedAt` is the audio time the
-   * current pause began, while paused.
+   * Playing time runs at `anchor.speed` against the audio clock and stands still while
+   * paused (fades out included); `pausedAt` is the audio time the current pause began.
+   * Calls and drift are planned in playing time (see clock.ts).
    */
-  private gap = 0;
+  private anchor: Anchor = { audio: 0, playing: 0, speed: 1 };
   private pausedAt: number | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Bumped on every play/pause/close so stale async work can tell it is out of date. */
@@ -237,7 +244,7 @@ export class AudioEngine {
     this.channels.delete(key);
     const now = this.ctx.currentTime;
     this.ramp(ch.gain.gain, 0, VOICE_FADE_SECONDS / 2, true);
-    this.cancelQueued(ch, now);
+    this.cancelQueued(ch, this.now());
     const end = now + VOICE_FADE_SECONDS / 2 + 0.05;
     if (ch.bed) {
       ch.bed.onended = () => this.disconnect(ch);
@@ -317,23 +324,61 @@ export class AudioEngine {
    */
   now(): number {
     if (!this.ctx) return 0;
-    return (this.pausedAt ?? this.ctx.currentTime) - this.gap;
+    return playingAt(this.anchor, this.pausedAt ?? this.ctx.currentTime);
+  }
+
+  /** How fast playing time runs: 1 is normal, 3 three times as fast and pitched up with it. */
+  get speed() {
+    return this.anchor.speed;
+  }
+
+  /**
+   * Changes the speed, like a tape: calls come sooner or later, beds drift faster or
+   * slower, and everything is pitched with it. Calls already sounding change pitch;
+   * the rest are planned again. Replayed clips keep their own pitch.
+   */
+  setSpeed(value: number) {
+    const speed = clampSpeed(value);
+    if (speed === this.anchor.speed) return;
+    const ctx = this.ctx;
+    if (!ctx) {
+      this.anchor = { ...this.anchor, speed };
+      return;
+    }
+    this.anchor = reanchor(this.anchor, this.pausedAt ?? ctx.currentTime, speed);
+    const now = this.now();
+    const at = ctx.currentTime;
+    for (const ch of this.channels.values()) {
+      ch.bed?.playbackRate.setTargetAtTime(speed, at, SPEED_GLIDE);
+      for (const item of ch.queued) item.source.playbackRate.setTargetAtTime(item.rate * speed, at, SPEED_GLIDE);
+      this.restartDrifts(ch, now);
+      this.replan(ch, now);
+    }
+    this.refill();
+  }
+
+  /** Audio time of a moment in playing time. */
+  private toAudio(playing: number) {
+    return audioAt(this.anchor, playing);
   }
 
   /** Stops playing time now and drops calls that had not started, so none land in the fade-out. */
   private stopClock() {
     if (!this.ctx || this.pausedAt !== null) return;
     this.pausedAt = this.ctx.currentTime;
-    for (const ch of this.channels.values()) this.cancelQueued(ch, this.pausedAt);
+    const now = this.now();
+    for (const ch of this.channels.values()) this.cancelQueued(ch, now);
   }
 
   /** Starts playing time again where it stopped, and plans calls afresh from here. */
   private startClock() {
     const ctx = this.ctx;
     if (!ctx || this.pausedAt === null) return;
-    this.gap += ctx.currentTime - this.pausedAt;
+    // From where it stopped, as the audio clock carried on through the fade-out.
+    this.anchor = { ...reanchor(this.anchor, this.pausedAt), audio: ctx.currentTime };
     this.pausedAt = null;
-    for (const ch of this.channels.values()) this.replan(ch, ctx.currentTime);
+    const now = this.now();
+    for (const ch of this.channels.values()) this.replan(ch, now);
   }
 
   /** Every call since the engine started, oldest first. Includes calls queued for the future. */
@@ -475,7 +520,7 @@ export class AudioEngine {
     this.loading.clear();
     this.buffers.clear();
     this.history = [];
-    this.gap = 0;
+    this.anchor = { audio: 0, playing: 0, speed: this.anchor.speed };
     this.pausedAt = null;
     this.selfPausing = true;
     this.keepAlive?.release();
@@ -496,6 +541,7 @@ export class AudioEngine {
     this.ctx = ctx;
     // Playing time starts with the sound, not while it is still loading.
     this.pausedAt = ctx.currentTime;
+    this.anchor = { audio: ctx.currentTime, playing: 0, speed: this.anchor.speed };
 
     const fadeGain = ctx.createGain();
     fadeGain.gain.value = 0;
@@ -631,7 +677,8 @@ export class AudioEngine {
         },
         level: { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
       };
-      for (const d of Object.values(ch.drifts)) d.param.setValueAtTime(d.queue.start(now).value, now);
+      for (const d of Object.values(ch.drifts)) d.param.setValueAtTime(d.queue.start(this.now()).value, now);
+      src.playbackRate.value = this.anchor.speed;
       // Start at a random point so beds do not line up the same way every time.
       src.start(now, this.rng() * src.buffer.duration);
       ch.bed = src;
@@ -639,7 +686,7 @@ export class AudioEngine {
       for (const id of sound.accents ?? []) void this.addAccent(ctx, ch, id);
     } else {
       ch.queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
-      ch.queue.reset(mix.rate, now);
+      ch.queue.reset(mix.rate, this.now());
     }
     this.channels.set(key, ch);
     if (this._state !== 'playing') return;
@@ -660,7 +707,7 @@ export class AudioEngine {
     }
     if (ctx !== this.ctx || this.channels.get(ch.key) !== ch) return;
     const queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
-    queue.reset(ACCENT_RATE, ctx.currentTime);
+    queue.reset(ACCENT_RATE, this.now());
     ch.accents.push({ sound: id, buffers, queue });
     if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
@@ -683,51 +730,60 @@ export class AudioEngine {
   }
 
   private refillChannel(ctx: AudioContext, ch: Channel) {
-    const now = ctx.currentTime;
+    const now = this.now();
+    // About the same stretch of audio time stays queued at any speed.
+    const ahead = LOOKAHEAD_SECONDS * this.anchor.speed;
     const leader = this.leaderOf(ch);
     if (leader !== ch.leader) this.relink(ch, leader, now);
     const lead = leader?.drifts?.level.queue;
     const { lag = 0, level } = ch.follow ?? {};
     if (ch.drifts) {
       const { frequency, level: swell } = ch.drifts;
-      this.glide(frequency, lead ? frequency.queue.follow(lead, lag, now) : frequency.queue.refill(now));
-      this.glide(swell, lead ? swell.queue.follow(lead, lag, now, level) : swell.queue.refill(now));
+      this.glide(frequency, lead ? frequency.queue.follow(lead, lag, now) : frequency.queue.refill(now, ahead));
+      this.glide(swell, lead ? swell.queue.follow(lead, lag, now, level) : swell.queue.refill(now, ahead));
     }
     if (ch.queue) {
       const gate = lead && { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) };
-      for (const call of ch.queue.refill(now, gate)) this.schedule(ctx, ch, call);
+      for (const call of ch.queue.refill(now, gate, ahead)) this.schedule(ctx, ch, call);
     }
-    for (const a of ch.accents) for (const call of a.queue.refill(now)) this.schedule(ctx, ch, call, a);
+    for (const a of ch.accents) for (const call of a.queue.refill(now, undefined, ahead)) this.schedule(ctx, ch, call, a);
   }
 
   private glide(drift: Drift, points: DriftPoint[]) {
     for (const p of points) {
-      if (drift.exponential) drift.param.exponentialRampToValueAtTime(p.value, p.time);
-      else drift.param.linearRampToValueAtTime(p.value, p.time);
+      const time = this.toAudio(p.time);
+      if (drift.exponential) drift.param.exponentialRampToValueAtTime(p.value, time);
+      else drift.param.linearRampToValueAtTime(p.value, time);
     }
   }
 
   /** Drops what a voice has planned, so it can go on with a new leader or on its own. */
   private relink(ch: Channel, leader: Channel | undefined, now: number) {
     ch.leader = leader;
+    this.restartDrifts(ch, now);
+    if (ch.queue) this.replan(ch, now);
+  }
+
+  /** Drops a bed's planned drift after playing time `now`, holding where it was. */
+  private restartDrifts(ch: Channel, now: number) {
+    const at = this.ctx!.currentTime;
     for (const d of Object.values(ch.drifts ?? {})) {
       // The planned value, not `param.value`, which Firefox does not keep up to date.
       const from = d.queue.restart(now);
-      d.param.cancelScheduledValues(now);
-      d.param.setValueAtTime(from.value, now);
+      d.param.cancelScheduledValues(at);
+      d.param.setValueAtTime(from.value, at);
     }
-    if (ch.queue) this.replan(ch, now);
   }
 
   /** Cancels a voice's queued calls that have not started and plans them again. */
   private requeue(ch: Channel) {
     const ctx = this.ctx!;
-    this.replan(ch, ctx.currentTime);
+    this.replan(ch, this.now());
     if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
 
   private replan(ch: Channel, now: number) {
-    this.cancelQueued(ch, now + 0.05);
+    this.cancelQueued(ch, now + 0.05 * this.anchor.speed);
     ch.queue?.reset(ch.rate, now, ch.leader ? FOLLOW_DENSITY : 1);
     for (const a of ch.accents) a.queue.reset(ACCENT_RATE, now);
   }
@@ -735,7 +791,7 @@ export class AudioEngine {
   private schedule(ctx: AudioContext, ch: Channel, call: ScheduledCall, from: { sound: string; buffers: AudioBuffer[] } = { sound: ch.sound.id, buffers: ch.buffers }) {
     const source = ctx.createBufferSource();
     source.buffer = from.buffers[call.clip];
-    source.playbackRate.value = call.rate;
+    source.playbackRate.value = call.rate * this.anchor.speed;
     const gain = ctx.createGain();
     gain.gain.value = call.gain;
     const pan = ctx.createStereoPanner();
@@ -746,21 +802,20 @@ export class AudioEngine {
       key: ch.key,
       sound: from.sound,
       clip: call.clip,
-      // Planned while playing, so the gap so far is the one that applies.
-      time: call.time - this.gap,
+      time: call.time,
       duration: source.buffer.duration / call.rate,
     };
-    const item: Queued = { source, nodes: [source, gain, pan], time: call.time, event };
+    const item: Queued = { source, nodes: [source, gain, pan], time: call.time, rate: call.rate, event };
     this.remember(event);
     source.onended = () => {
       ch.queued.delete(item);
       for (const n of item.nodes) n.disconnect();
     };
-    source.start(call.time);
+    source.start(this.toAudio(call.time));
     ch.queued.add(item);
   }
 
-  /** Stops queued calls starting after `after` (all of them for -Infinity). */
+  /** Stops queued calls starting after playing time `after` (all of them for -Infinity). */
   private cancelQueued(ch: Channel, after: number) {
     for (const item of ch.queued) {
       if (item.time <= after) continue;
