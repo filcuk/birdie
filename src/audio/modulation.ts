@@ -45,6 +45,11 @@ export class DriftQueue {
     return this.points.at(-1)?.time ?? 0;
   }
 
+  /** Planned points still to come at `now`. */
+  after(now: number): DriftPoint[] {
+    return this.points.filter((p) => p.time > now);
+  }
+
   /** Starts the drift at `now` and returns the starting point. */
   start(now: number): DriftPoint {
     this.points = [{ time: now, value: this.pick() }];

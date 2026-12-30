@@ -18,6 +18,9 @@ const ev = (sound: string, time: number, duration = 1, clip = 0): CallEvent => (
   clip,
   time,
   duration,
+  rate: 1,
+  gain: 1,
+  pan: 0,
 });
 
 describe('sounding', () => {

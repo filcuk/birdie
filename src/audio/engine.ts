@@ -22,6 +22,7 @@ import { gainForSlider, LIMITER, limiterMakeup, peakGuardCurve } from './curves'
 import { createKeepAlive } from './keep-alive';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue, type DriftPoint } from './modulation';
+import { PerformanceLog, type BedLog, type DriftName } from './performance';
 import { CallQueue, LOOKAHEAD_SECONDS, type Rng, type ScheduledCall } from './scheduler';
 
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
@@ -99,10 +100,16 @@ export interface CallEvent {
   time: number;
   /** Seconds of playing time. */
   duration: number;
+  /** Its own playback rate, before the speed. */
+  rate: number;
+  /** Its level, before its voice's volume. */
+  gain: number;
+  /** Where it was heard, -1 (left) to 1 (right). */
+  pan: number;
 }
 
-
 interface Drift {
+  name: DriftName;
   param: AudioParam;
   queue: DriftQueue;
   exponential: boolean;
@@ -118,9 +125,11 @@ interface Channel {
   rate: number;
   position?: number;
   bed?: AudioBufferSourceNode;
+  /** Where the bed's loop was at an audio time, and how fast it runs from there. */
+  loop?: { audio: number; offset: number; speed: number };
   extra: AudioNode[];
   /** Only beds drift. */
-  drifts?: Record<'frequency' | 'level', Drift>;
+  drifts?: Record<DriftName, Drift>;
   follow?: Follow;
   /** The bed this voice is following right now. */
   leader?: Channel;
@@ -177,6 +186,8 @@ export class AudioEngine {
   private peakMeters: AnalyserNode[] = [];
   private readonly peakData = new Float32Array(PEAK_SIZE);
   private history: CallEvent[] = [];
+  /** How the beds ran, so that a session can be played again. */
+  private readonly log = new PerformanceLog();
   /**
    * Playing time runs at `anchor.speed` against the audio clock and stands still while
    * paused (fades out included); `pausedAt` is the audio time the current pause began.
@@ -349,6 +360,12 @@ export class AudioEngine {
     const now = this.now();
     const at = ctx.currentTime;
     for (const ch of this.channels.values()) {
+      if (ch.loop) {
+        // Gliding to the new speed leaves it a little ahead or behind.
+        const slip = (ch.loop.speed - speed) * SPEED_GLIDE;
+        ch.loop = { audio: at, offset: this.loopOffset(ch.loop, at) + slip, speed };
+        this.logLoop(ch);
+      }
       ch.bed?.playbackRate.setTargetAtTime(speed, at, SPEED_GLIDE);
       for (const item of ch.queued) item.source.playbackRate.setTargetAtTime(item.rate * speed, at, SPEED_GLIDE);
       this.restartDrifts(ch, now);
@@ -378,12 +395,45 @@ export class AudioEngine {
     this.anchor = { ...reanchor(this.anchor, this.pausedAt), audio: ctx.currentTime };
     this.pausedAt = null;
     const now = this.now();
-    for (const ch of this.channels.values()) this.replan(ch, now);
+    for (const ch of this.channels.values()) {
+      // The loop and the drift ran on through the fade-out too. The loop is noted as it is;
+      // the drift goes back to its plan, unheard as the mix is still silent.
+      this.logLoop(ch);
+      this.realign(ch, now);
+      this.replan(ch, now);
+    }
+  }
+
+  private loopOffset(loop: NonNullable<Channel['loop']>, audio: number) {
+    return loop.offset + (audio - loop.audio) * loop.speed;
+  }
+
+  /** Notes where a bed's loop is now. */
+  private logLoop(ch: Channel) {
+    if (ch.loop) this.log.loop(ch.key, { time: this.now(), offset: this.loopOffset(ch.loop, this.ctx!.currentTime) });
+  }
+
+  /** Hands a bed's planned drift to Web Audio again, after the clocks moved apart. */
+  private realign(ch: Channel, now: number) {
+    const at = this.ctx!.currentTime;
+    for (const d of Object.values(ch.drifts ?? {})) {
+      d.param.cancelScheduledValues(at);
+      d.param.setValueAtTime(d.queue.valueAt(now), at);
+      this.rampThrough(d, d.queue.after(now));
+    }
   }
 
   /** Every call since the engine started, oldest first. Includes calls queued for the future. */
   calls(): readonly CallEvent[] {
     return this.history;
+  }
+
+  /**
+   * How the beds have run from playing time `from` on, and the sample rate the sounds were
+   * generated at; null if nothing has played yet.
+   */
+  performance(from: number): { sampleRate: number; beds: BedLog[] } | null {
+    return this.ctx && { sampleRate: this.ctx.sampleRate, beds: this.log.since(from) };
   }
 
   /** Whether a bed voice is playing: in the mix, level above 0. True while muted too. */
@@ -520,6 +570,7 @@ export class AudioEngine {
     this.loading.clear();
     this.buffers.clear();
     this.history = [];
+    this.log.clear();
     this.anchor = { audio: 0, playing: 0, speed: this.anchor.speed };
     this.pausedAt = null;
     this.selfPausing = true;
@@ -671,17 +722,30 @@ export class AudioEngine {
       src.connect(filter).connect(swell).connect(gain);
       ch.drifts = {
         frequency: {
+          name: 'frequency',
           param: filter.frequency,
           queue: new DriftQueue(sound.drift.frequency, this.rng),
           exponential: true,
         },
-        level: { param: swell.gain, queue: new DriftQueue(sound.drift.level, this.rng), exponential: false },
+        level: {
+          name: 'level',
+          param: swell.gain,
+          queue: new DriftQueue(sound.drift.level, this.rng),
+          exponential: false,
+        },
       };
-      for (const d of Object.values(ch.drifts)) d.param.setValueAtTime(d.queue.start(this.now()).value, now);
+      for (const d of Object.values(ch.drifts)) {
+        const point = d.queue.start(this.now());
+        d.param.setValueAtTime(point.value, now);
+        this.log.restart(key, d.name, point);
+      }
       src.playbackRate.value = this.anchor.speed;
       // Start at a random point so beds do not line up the same way every time.
-      src.start(now, this.rng() * src.buffer.duration);
+      const offset = this.rng() * src.buffer.duration;
+      src.start(now, offset);
       ch.bed = src;
+      ch.loop = { audio: now, offset, speed: this.anchor.speed };
+      this.logLoop(ch);
       ch.extra = [filter, swell];
       for (const id of sound.accents ?? []) void this.addAccent(ctx, ch, id);
     } else {
@@ -739,8 +803,8 @@ export class AudioEngine {
     const { lag = 0, level } = ch.follow ?? {};
     if (ch.drifts) {
       const { frequency, level: swell } = ch.drifts;
-      this.glide(frequency, lead ? frequency.queue.follow(lead, lag, now) : frequency.queue.refill(now, ahead));
-      this.glide(swell, lead ? swell.queue.follow(lead, lag, now, level) : swell.queue.refill(now, ahead));
+      this.glide(ch, frequency, lead ? frequency.queue.follow(lead, lag, now) : frequency.queue.refill(now, ahead));
+      this.glide(ch, swell, lead ? swell.queue.follow(lead, lag, now, level) : swell.queue.refill(now, ahead));
     }
     if (ch.queue) {
       const gate = lead && { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) };
@@ -749,7 +813,13 @@ export class AudioEngine {
     for (const a of ch.accents) for (const call of a.queue.refill(now, undefined, ahead)) this.schedule(ctx, ch, call, a);
   }
 
-  private glide(drift: Drift, points: DriftPoint[]) {
+  /** Plans more drift for a bed. */
+  private glide(ch: Channel, drift: Drift, points: DriftPoint[]) {
+    this.log.glide(ch.key, drift.name, points);
+    this.rampThrough(drift, points);
+  }
+
+  private rampThrough(drift: Drift, points: DriftPoint[]) {
     for (const p of points) {
       const time = this.toAudio(p.time);
       if (drift.exponential) drift.param.exponentialRampToValueAtTime(p.value, time);
@@ -772,6 +842,7 @@ export class AudioEngine {
       const from = d.queue.restart(now);
       d.param.cancelScheduledValues(at);
       d.param.setValueAtTime(from.value, at);
+      this.log.restart(ch.key, d.name, from);
     }
   }
 
@@ -804,6 +875,9 @@ export class AudioEngine {
       clip: call.clip,
       time: call.time,
       duration: source.buffer.duration / call.rate,
+      rate: call.rate,
+      gain: call.gain,
+      pan: pan.pan.value,
     };
     const item: Queued = { source, nodes: [source, gain, pan], time: call.time, rate: call.rate, event };
     this.remember(event);

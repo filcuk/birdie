@@ -1,0 +1,2 @@
+/** Fingerprint of the sounds, set by Vite when it starts (see scripts/sound-version.mjs). */
+declare const __SOUND_VERSION__: string;

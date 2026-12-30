@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CallEvent } from '../audio/engine';
 import { SOUNDS } from '../data/sounds';
+import { PerformanceLog } from '../audio/performance';
 import { makeReport } from './activity';
-import { addGroup, serializeMix, DEFAULT_MIX } from './mix';
+import { addGroup, groupKeys, setGroupLevel, serializeMix, DEFAULT_MIX } from './mix';
 import {
+  addMix,
   clockText,
   drawFrom,
   drawTo,
@@ -11,6 +13,7 @@ import {
   hasNewBed,
   mutedParts,
   notesText,
+  restartMixes,
   restartMutes,
   updateMutes,
   makeComposition,
@@ -109,9 +112,36 @@ describe('mutes', () => {
   });
 });
 
+describe('mixes over time', () => {
+  const groups = addGroup([], 'birds-robin', canPlay, () => 0.5);
+  const at = (level: number) => setGroupLevel(groups, 'birds-robin#1', level);
+
+  it('notes changes only, and a slider on the move now and then', () => {
+    let mixes = addMix([], groups, [], 0);
+    mixes = addMix(mixes, groups, [], 5);
+    expect(mixes).toEqual([{ time: 0, groups, solo: [] }]);
+    for (let i = 0; i < 60; i++) mixes = addMix(mixes, at(i), [], 10 + i / 60);
+    expect(mixes.length).toBeLessThanOrEqual(6);
+    expect(mixes.at(-1)!.groups).toEqual(at(59));
+    expect(mixes[1].time).toBe(10);
+  });
+
+  it('keeps a copy', () => {
+    const live = structuredClone(groups);
+    const mixes = addMix([], live, [], 0);
+    live[0].level = 1;
+    expect(mixes[0].groups).toEqual(groups);
+  });
+
+  it('starts again from the present mix', () => {
+    const mixes = addMix(addMix([], at(10), [], 0), at(20), [], 5);
+    expect(restartMixes(mixes, 8)).toEqual([{ time: 8, groups: at(20), solo: [] }]);
+  });
+});
+
 describe('compositions', () => {
   const groups = addGroup([], 'birds-robin', canPlay, () => 0.5);
-  const call: CallEvent = { key: 'birds-robin#1/birds-robin-song', sound: 'birds-robin-song', clip: 1, time: 30, duration: 2.345 };
+  const call: CallEvent = { key: 'birds-robin#1/birds-robin-song', sound: 'birds-robin-song', clip: 1, time: 30, duration: 2.345, rate: 1.02, gain: 0.8, pan: -0.25 };
   const input = (extra: Partial<CompositionInput> = {}): CompositionInput => ({
     made: '2026-12-29',
     browser: 'Test',
@@ -126,6 +156,9 @@ describe('compositions', () => {
       { id: 2, time: 41, text: '  ' },
     ],
     reports: [],
+    mixes: [],
+    performance: () => null,
+    soundVersion: 'abc',
     now: 60,
     label: (key, sound) => `${key}|${sound}`,
     soundOf: () => undefined,
@@ -137,13 +170,17 @@ describe('compositions', () => {
     expect(c.length).toBe(40);
     expect(c.calls).toEqual([
       {
+        key: 'birds-robin#1/birds-robin-song',
         group: 'birds-robin#1',
         label: 'birds-robin#1/birds-robin-song|birds-robin-song',
         sound: 'birds-robin-song',
         clip: 2,
         file: '(synthesised)',
         time: 10,
-        duration: 2.35,
+        duration: 2.345,
+        rate: 1.02,
+        gain: 0.8,
+        pan: -0.25,
       },
     ]);
     expect(c.beds).toEqual([
@@ -168,7 +205,7 @@ describe('compositions', () => {
       { key: 'wind#1/wind-breeze', start: 25, end: 30 },
     ];
     const c = makeComposition(input({ mutes }));
-    expect(c.calls[0].muted).toEqual([{ start: 11, end: 12.35 }]);
+    expect(c.calls[0].muted).toEqual([{ start: 11, end: 12.345 }]);
     expect(c.beds[0].muted).toEqual([{ start: 5, end: 10 }]);
   });
 
@@ -185,6 +222,35 @@ describe('compositions', () => {
     expect(c.clipNotes).toEqual(reports);
     expect(c.calls[0].reported).toBeUndefined();
     expect(notesText(notes)).toBe('Timeline 0:25 [reported]\nTimeline 0:30–0:35: odd');
+  });
+
+  it('hold how the beds ran and the mix over time, from the start on', () => {
+    const wind = addGroup(groups, 'wind', canPlay, () => 0.5);
+    const breeze = groupKeys(wind, 'wind#1')[0];
+    const log = new PerformanceLog();
+    log.loop(breeze, { time: 5, offset: 12 });
+    log.restart(breeze, 'frequency', { time: 5, value: 400 });
+    log.glide(breeze, 'frequency', [{ time: 18, value: 500 }, { time: 25, value: 600.123456 }, { time: 70, value: 300 }]);
+    log.restart(breeze, 'level', { time: 5, value: 0.5 });
+    log.loop('trees#1/gone', { time: 1, offset: 0 });
+    const mixes = addMix(addMix([], wind, [], 0), wind, [breeze], 45);
+    const performance = (from: number) => ({ sampleRate: 48000, beds: log.since(from) });
+    const c = makeComposition(input({ mixes, performance }));
+    expect(c.performance).toEqual({
+      sampleRate: 48000,
+      soundVersion: 'abc',
+      beds: [
+        {
+          key: breeze,
+          // What was in force at the start, at 20 s, is kept with its own time.
+          loops: [[-15, 12]],
+          frequency: [[-2, 500], [5, 600.123], [50, 300]],
+          level: [[-15, 0.5]],
+        },
+      ],
+      mixes: [{ time: 0, groups: wind, solo: [] }, { time: 25, groups: wind, solo: [breeze] }],
+    });
+    expect(makeComposition(input()).performance).toBeUndefined();
   });
 
   it('load back as the same mix', () => {

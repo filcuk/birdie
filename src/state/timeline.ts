@@ -3,9 +3,10 @@
 // for review and loaded back in.
 
 import type { CallEvent } from '../audio/engine';
+import { since, type BedLog } from '../audio/performance';
 import type { Sound } from '../data/sounds';
 import { isReport, makeReport, oneLine, sameClip, type ClipReport } from './activity';
-import { groupOfKey, parseMix, voiceOfKey, type GroupState } from './mix';
+import { groupKeys, groupOfKey, parseMix, voiceOfKey, type GroupState } from './mix';
 
 /** Seconds of the timeline added to or taken off what is drawn at a time. */
 const DRAW_STEP = 30;
@@ -83,6 +84,34 @@ export function updateMutes(spans: readonly MuteSpan[], muted: ReadonlySet<strin
 export const restartMutes = (spans: readonly MuteSpan[], now: number): MuteSpan[] =>
   spans.filter((s) => s.end === Infinity).map((s) => ({ ...s, start: now }));
 
+/** The mix as it was from a moment on, with the voices isolated then. */
+export interface MixSnapshot {
+  time: number;
+  groups: GroupState[];
+  solo: string[];
+}
+
+/** Changes closer together than this, such as a slider on the move, count as one. */
+const MIX_STEP = 0.25;
+
+/** Notes the mix as it is from `now` on, if it changed. Copies it, as it may be live state. */
+export function addMix(
+  mixes: readonly MixSnapshot[],
+  groups: readonly GroupState[],
+  solo: readonly string[],
+  now: number,
+): MixSnapshot[] {
+  const mix = JSON.stringify({ groups, solo });
+  const last = mixes.at(-1);
+  if (last && JSON.stringify({ groups: last.groups, solo: last.solo }) === mix) return [...mixes];
+  const merge = last && now - last.time < MIX_STEP;
+  return [...(merge ? mixes.slice(0, -1) : mixes), { time: merge ? last.time : now, ...JSON.parse(mix) }];
+}
+
+/** Forgets earlier mixes; the present one counts from `now`. */
+export const restartMixes = (mixes: readonly MixSnapshot[], now: number): MixSnapshot[] =>
+  mixes.slice(-1).map((m) => ({ ...m, time: now }));
+
 /** The parts of `start` to `end` during which a voice was muted, oldest first. */
 export const mutedParts = (spans: readonly MuteSpan[], key: string, start: number, end: number) =>
   spans
@@ -114,6 +143,30 @@ export const notesText = (notes: readonly Note[]) =>
     .map((n) => `Timeline ${noteTime(n)}${n.text.trim() ? `: ${oneLine(n.text)}` : ''}${n.reported ? ' [reported]' : ''}`)
     .join('\n');
 
+/** A moment and a value, short as there are many. */
+type Point = [time: number, value: number];
+
+/**
+ * What, besides the calls, it takes to play a composition again as it was: how each bed ran
+ * and the mix over time. A bed's first entries can be from before the start (below 0), and
+ * its last drift from after the end. The speed and main volume are left out, as they
+ * are the listener's own.
+ */
+export interface Performance {
+  sampleRate: number;
+  /** Fingerprint of the sounds; with another one, generated sounds differ. */
+  soundVersion: string;
+  beds: {
+    key: string;
+    /** Seconds into its loop, which runs on from there. */
+    loops: Point[];
+    /** Filter frequency (Hz, gliding evenly in pitch) and level to glide between. */
+    frequency: Point[];
+    level: Point[];
+  }[];
+  mixes: MixSnapshot[];
+}
+
 export const COMPOSITION_KIND = 'birdie-composition';
 
 export interface Composition {
@@ -128,6 +181,8 @@ export interface Composition {
   /** The timeline's rows, top to bottom. */
   rows: { group: string; label: string }[];
   calls: {
+    /** Voice key; for an event in a bed, the bed's. */
+    key?: string;
     group: string;
     label: string;
     sound: string;
@@ -136,6 +191,10 @@ export interface Composition {
     file: string;
     time: number;
     duration: number;
+    /** Playback rate, level before the group's volume, and place from -1 (left) to 1 (right). */
+    rate?: number;
+    gain?: number;
+    pan?: number;
     reported?: true;
     /** When it was muted, if it was. */
     muted?: { start: number; end: number }[];
@@ -153,6 +212,8 @@ export interface Composition {
   reports: ClipReport[];
   /** Clips with a note alone. */
   clipNotes?: ClipReport[];
+  /** Missing in files from before sessions could be played again. */
+  performance?: Performance;
 }
 
 export interface CompositionInput {
@@ -167,12 +228,19 @@ export interface CompositionInput {
   mutes: readonly MuteSpan[];
   notes: readonly Note[];
   reports: readonly ClipReport[];
+  mixes: readonly MixSnapshot[];
+  /** How the beds ran from a moment on; null if nothing has played. */
+  performance: (from: number) => { sampleRate: number; beds: BedLog[] } | null;
+  soundVersion: string;
   now: number;
   label: (key: string, sound: string) => string;
   soundOf: (id: string) => Sound | undefined;
 }
 
-const round = (x: number) => Math.round(x * 100) / 100;
+/** To a tenth of a millisecond, so that a replay keeps time. */
+const round = (x: number) => Math.round(x * 10_000) / 10_000;
+/** Six digits are plenty for a level or a frequency. */
+const precise = (x: number) => Number(x.toPrecision(6));
 
 /** The timeline as a composition, its times counted from the earliest thing on it. */
 export function makeComposition(input: CompositionInput): Composition {
@@ -188,6 +256,12 @@ export function makeComposition(input: CompositionInput): Composition {
     const parts = mutedParts(input.mutes, key, from, to).map((p) => ({ start: at(p.start), end: at(p.end) }));
     return parts.length ? { muted: parts } : {};
   };
+  const performance = input.performance(start);
+  // The mix in force at the start counts from there.
+  const mixes = since(input.mixes, start).map((m) => ({ ...m, time: Math.max(0, at(m.time)) }));
+  // Beds that were gone before the start have nothing to say.
+  const present = new Set(mixes.flatMap((m) => m.groups.flatMap((g) => groupKeys(m.groups, g.id))));
+  const points = (list: BedLog['level']): Point[] => list.map((p) => [at(p.time), precise(p.value)]);
   return {
     kind: COMPOSITION_KIND,
     version: 1,
@@ -201,6 +275,7 @@ export function makeComposition(input: CompositionInput): Composition {
       .map((e) => {
         const clip = makeReport(input.soundOf(e.sound), e, 0);
         return {
+          key: e.key,
           group: groupOfKey(e.key),
           label: input.label(e.key, e.sound),
           sound: e.sound,
@@ -208,6 +283,9 @@ export function makeComposition(input: CompositionInput): Composition {
           file: clip.file,
           time: at(e.time),
           duration: round(e.duration),
+          rate: precise(e.rate),
+          gain: precise(e.gain),
+          pan: precise(e.pan),
           ...(input.reports.some((r) => isReport(r) && sameClip(r, clip)) && { reported: true as const }),
           ...muted(e.key, e.time, e.time + e.duration),
         };
@@ -228,6 +306,21 @@ export function makeComposition(input: CompositionInput): Composition {
     })),
     reports: input.reports.filter(isReport),
     clipNotes: input.reports.filter((r) => !isReport(r)),
+    ...(performance && {
+      performance: {
+        sampleRate: performance.sampleRate,
+        soundVersion: input.soundVersion,
+        beds: performance.beds
+          .filter((b) => present.has(b.key))
+          .map((b) => ({
+            key: b.key,
+            loops: b.loops.map((m): Point => [at(m.time), round(m.offset)]),
+            frequency: points(b.frequency),
+            level: points(b.level),
+          })),
+        mixes,
+      },
+    }),
   };
 }
 

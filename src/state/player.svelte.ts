@@ -20,14 +20,17 @@ import {
   type ClipReport,
 } from './activity';
 import {
+  addMix,
   extendSpans,
   hasNewBed,
   makeComposition,
   mutedParts,
   parseComposition,
+  restartMixes,
   restartMutes,
   updateMutes,
   type BedSpan,
+  type MixSnapshot,
   type MuteSpan,
   type Note,
 } from './timeline';
@@ -143,6 +146,8 @@ export class Player {
   private bedsAt = 0;
   /** When each voice was muted, by its group, a focus on others or the main Mute, for the timeline. */
   mutes: MuteSpan[] = $state.raw([]);
+  /** The mix over time, for playing the session again. */
+  private mixes: MixSnapshot[] = [];
   /** Voice keys muted now by their group or a focus on others. */
   private hushed: Set<string> = $state.raw(new Set());
   /** Notes on the timeline. Kept for this session only, like the calls they are about. */
@@ -216,6 +221,7 @@ export class Player {
     if (now < this.clearedAt) {
       this.clearedAt = 0;
       this.mutes = restartMutes(this.mutes, 0);
+      this.mixes = restartMixes(this.mixes, 0);
     }
     const list = started(calls, now, Infinity).filter((e) => e.time >= this.clearedAt);
     if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
@@ -340,6 +346,9 @@ export class Player {
       mutes: this.mutes,
       notes: this.notes,
       reports: this.reports,
+      mixes: this.mixes,
+      performance: (from) => this.engine.performance(from),
+      soundVersion: __SOUND_VERSION__,
       now,
       label: (key, sound) => this.keyLabel(key, sound),
       soundOf: (id) => SOUNDS_BY_ID.get(id),
@@ -383,6 +392,7 @@ export class Player {
     this.calls = [];
     this.beds = [];
     this.mutes = restartMutes(this.mutes, this.clearedAt);
+    this.mixes = restartMixes(this.mixes, this.clearedAt);
     this.notes = [];
     this.focused = null;
     this.clears++;
@@ -630,6 +640,7 @@ export class Player {
     for (const v of wanted) this.engine.setVoice(v.key, v.sound, v.mix);
     this.hushed = new Set(wanted.filter((v) => v.mix.muted).map((v) => v.key));
     this.recordMutes();
+    this.mixes = addMix(this.mixes, this.groups, this.solo, this.engine.now());
     this.autoPause(wanted.some((v) => this.engine.canPlay(v.sound)));
   }
 
