@@ -96,6 +96,8 @@ const FOCUS_MS = 3000;
 const TICK_MS = 100;
 /** Playing from a call or note starts this much before it, as the sound fades in. */
 const LEAD_IN = 2;
+/** The playhead let go this close to where a live session is stays there. */
+const SCRUB_SLACK = 0.5;
 const SOUNDS_BY_ID = new Map(ENGINE_SOUNDS.map((s) => [s.id, s]));
 
 function readStorage(key: string): string | null {
@@ -123,13 +125,15 @@ function readReports(): ClipReport[] {
   }
 }
 
-/** A recorded session being played again. Its calls, beds and mixes are on the timeline from the start. */
+/** A session being played again: a recorded one, or this one after going back in it. Its calls, beds and mixes are on the timeline from the start. */
 interface Session {
   /** Playing time at which it goes live. */
   end: number;
   soundVersion: string;
   /** Every group in it, whether or not it is in the mix at the moment. */
   groups: GroupState[];
+  /** What was selected when going back, which its last mix still is. */
+  selection?: Pick<MixState, 'mode' | 'savedId' | 'base'>;
 }
 
 export class Player {
@@ -284,7 +288,9 @@ export class Player {
     this.shown = mix;
     this.groups = mix.groups;
     this.solo = mix.solo;
-    this.mode = this.savedId = this.base = null;
+    const last = mix === this.mixes[this.mixes.length - 1];
+    const { mode = null, savedId = null, base = null } = (last && this.session?.selection) || {};
+    Object.assign(this, { mode, savedId, base });
     this.hushed = new Set(engineVoices(mix.groups, mix.solo).filter((v) => v.mix.muted).map((v) => v.key));
   }
 
@@ -301,9 +307,36 @@ export class Player {
     this.mixes = this.mixes.filter((m) => m.time <= now);
   }
 
-  /** Plays the session from a little before `time`. */
+  /** Plays the timeline from a little before `time`. */
   playFrom(time: number) {
-    return this.jump(Math.max(0, time - LEAD_IN));
+    return this.jump(time - LEAD_IN);
+  }
+
+  /** Moves the playhead; what was paused stays paused. */
+  scrubTo(time: number) {
+    // Letting go at the playhead of a live session leaves it live.
+    if (!this.session && time > this.engine.now() - SCRUB_SLACK) return Promise.resolve();
+    return this.jump(time, false);
+  }
+
+  /** Goes back in what has played so far: it becomes a session, which goes live again at its end. */
+  private rewind(): boolean {
+    this.followSession();
+    if (this.session) return true;
+    this.recordBeds();
+    if (!this.engine.rewind(toVoices(this.mixes))) return false;
+    const { mode, savedId, base } = this;
+    this.session = {
+      end: this.engine.now(),
+      soundVersion: __SOUND_VERSION__,
+      groups: allGroups(this.mixes),
+      selection: { mode, savedId, base },
+    };
+    // The main Mute is the listener's own, and not played again.
+    this.mutes = mutesOf(this.mixes);
+    this.ownMutes = false;
+    this.shown = null;
+    return true;
   }
 
   /** Leaves the rest of the session out and plays on live from its end. */
@@ -311,15 +344,16 @@ export class Player {
     return this.jump(this.session?.end ?? 0);
   }
 
-  private async jump(time: number) {
-    if (!this.session) return;
+  private async jump(to: number, play = true) {
+    if (!this.rewind()) return;
+    const time = Math.min(this.session!.end, Math.max(this.clearedAt, to));
     this.error = this.notice = '';
     this.autoPaused = false;
     // What the listener muted stays so further back too.
     if (this.ownMutes && time < this.engine.now()) this.muteSession(time);
     try {
       await this.engine.seek(time);
-      await this.engine.play();
+      if (play) await this.engine.play();
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     }
@@ -519,6 +553,7 @@ export class Player {
   clearTimeline() {
     this.takeOver();
     this.clearedAt = this.engine.now();
+    this.engine.forget(this.clearedAt);
     this.calls = [];
     this.beds = [];
     this.mutes = restartMutes(this.mutes, this.clearedAt);

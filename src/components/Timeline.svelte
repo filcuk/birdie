@@ -6,6 +6,7 @@
   // and dragging along it one on a section. Any note can be a report too. Download
   // saves it all as a composition (with the mix and reports), and Load plays one
   // again: it is shown whole, dimmed from the playhead on, and goes live at its end.
+  // Dragging the playhead by its handle (scrubbing) goes back in what has played the same way.
   import { tick, untrack } from 'svelte';
   import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
   import type { CallEvent } from '../audio/engine';
@@ -25,7 +26,7 @@
   const AHEAD = 48;
   /** Shortest a call is drawn, so a chirp can still be pressed. */
   const MIN_CALL = 8;
-  const SESSION_HINT = 'A recording. Change the mix to go live.';
+  const SESSION_HINT = 'Playing again. Change the mix to go live.';
   const HINT = 'Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.';
 
   interface Row {
@@ -58,6 +59,10 @@
   let editing: number | null = $state(null);
   /** Section being dragged out on the time bar. */
   let draft: { from: number; to: number } | null = $state(null);
+  /** Where the playhead is being dragged to, until playing goes on from there. */
+  let scrub: number | null = $state(null);
+  /** The pointer dragging it, from the left of the view, and how far off the playhead it took hold. */
+  let grip: { x: number; off: number; from: number; followed: boolean; moved: boolean } | null = $state.raw(null);
   let copied = $state(false);
   /** Asking whether to clear the timeline with its notes, or the list of notes and reports. */
   let confirming: 'timeline' | 'list' | 'load' | null = $state(null);
@@ -69,7 +74,9 @@
   const x = (t: number) => (t - start) * PPS;
   /** Playing time at the right edge: the playhead, unless there is something further on. */
   const end = $derived(player.notes.reduce((t, n) => Math.max(t, n.end ?? n.time), Math.max(clock, player.session?.end ?? 0)));
-  const ahead = $derived(end > clock);
+  /** Where the playhead is shown. */
+  const head = $derived(scrub ?? clock);
+  const ahead = $derived(end > head);
   const width = $derived(Math.max(0, x(end)) + AHEAD);
   /** Middle of the lanes on screen, where the playhead stays while there is something ahead of it. */
   const middle = $derived((viewWidth + LABEL) / 2);
@@ -80,9 +87,11 @@
   const pinned = $derived.by(() => {
     if (!following) return false;
     if (!ahead) return LABEL + width > viewWidth;
-    const left = LABEL + x(clock) - middle;
+    const left = LABEL + x(head) - middle;
     return left > 0 && left < LABEL + width - viewWidth;
   });
+  /** The playhead's place in the view, for its handle; behind the names or out of view it has none. */
+  const handle = $derived(pinned ? (ahead ? middle : viewWidth - AHEAD) : LABEL + x(head) - scrolled);
 
   /** The stretch to draw; hours of calls at once would be slow. */
   const from = $derived(drawFrom(start + scrolled / PPS));
@@ -147,6 +156,7 @@
       frame = requestAnimationFrame(loop);
       const now = player.engine.now();
       if (now !== clock) clock = now;
+      if (grip?.moved) pull();
       if (following && scroller) keepUp();
     };
     frame = requestAnimationFrame(loop);
@@ -158,7 +168,7 @@
 
   /** Moves the view to the playhead: in the middle, or at the right edge if nothing is ahead of it. */
   function keepUp() {
-    scroller.scrollLeft = ahead ? LABEL + x(clock) - middle : scroller.scrollWidth;
+    scroller.scrollLeft = ahead ? LABEL + x(head) - middle : scroller.scrollWidth;
     autoLeft = scroller.scrollLeft;
   }
 
@@ -271,6 +281,77 @@
     if (!keep) return;
     if (section && section.from !== section.to) addNote(Math.min(section.from, section.to), Math.max(section.from, section.to));
     else addNote(time);
+  }
+
+  /** Pixels from the edge of the lanes within which a dragged playhead scrolls the view, and how fast at most. */
+  const EDGE = 40;
+  const EDGE_SPEED = 24;
+  /** Seconds an arrow key moves the playhead, and how long to wait for the next press. */
+  const KEY_STEP = 5;
+  const KEY_WAIT = 300;
+  /** Counts moves of the playhead, so only the latest shows it where it is again. */
+  let scrubs = 0;
+  let keyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const inTimeline = (t: number) => Math.min(Math.max(clock, player.session?.end ?? 0), Math.max(start, t));
+  const pointerX = (e: PointerEvent) => e.clientX - scroller.getBoundingClientRect().left;
+
+  function grabHead(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    clearTimeout(keyTimer);
+    scrubs++;
+    grip = { x: pointerX(e), off: pointerX(e) - handle, from: pointerX(e), followed: following, moved: false };
+  }
+
+  function dragHead(e: PointerEvent) {
+    if (!grip) return;
+    const at = pointerX(e);
+    if (!grip.moved && Math.abs(at - grip.from) < 3) return;
+    grip = { ...grip, x: at, moved: true };
+    // The view holds still under the pointer.
+    following = false;
+    pull();
+  }
+
+  /** Puts the playhead under the pointer; near an edge the view scrolls on. */
+  function pull() {
+    const { x: at, off } = grip!;
+    const over = Math.min(0, at - LABEL - EDGE) + Math.max(0, at - viewWidth + EDGE);
+    if (over) scroller.scrollLeft += Math.max(-1, Math.min(1, over / EDGE)) * EDGE_SPEED;
+    const place = Math.min(viewWidth, Math.max(LABEL, at - off));
+    scrub = inTimeline(start + (place - LABEL + scroller.scrollLeft) / PPS);
+  }
+
+  function dropHead(keep: boolean) {
+    if (!grip) return;
+    const { moved, followed } = grip;
+    grip = null;
+    if (keep && moved && scrub !== null) return void moveHead(scrub);
+    scrub = null;
+    if (followed) following = true;
+  }
+
+  /** Plays on from `time`, showing the playhead there while the sound fades over. */
+  async function moveHead(time: number) {
+    const mine = ++scrubs;
+    scrub = time;
+    following = true;
+    await player.scrubTo(time);
+    if (mine !== scrubs) return;
+    clock = player.engine.now();
+    scrub = null;
+  }
+
+  function keyHead(e: KeyboardEvent) {
+    const time = { ArrowLeft: head - KEY_STEP, ArrowRight: head + KEY_STEP, Home: start, End: Infinity }[e.key];
+    if (time === undefined || grip) return;
+    e.preventDefault();
+    scrubs++;
+    const to = (scrub = inTimeline(time));
+    following = true;
+    clearTimeout(keyTimer);
+    keyTimer = setTimeout(() => void moveHead(to), KEY_WAIT);
   }
 
   /** Notes cannot be brought back, so ask before clearing those. */
@@ -409,7 +490,7 @@
         Clear
       </button>
       {#if player.session}
-        <button title="Skip to the end of the recording and play on live" onclick={() => player.playOn()}>Continue</button>
+        <button title="Skip to the end and play on live" onclick={() => player.playOn()}>Continue</button>
       {/if}
       <button title="Play a downloaded timeline again" onclick={() => fileInput.click()}>Load</button>
       <button
@@ -530,8 +611,8 @@
           </div>
         {/each}
 
-        {#if player.session && ahead}
-          <span class="ahead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>
+        {#if (player.session || scrub !== null) && ahead}
+          <span class="ahead" style:left="{LABEL + x(head)}px" aria-hidden="true"></span>
         {/if}
         {#each player.notes as n (n.id)}
           {#if n.end === undefined}
@@ -541,7 +622,7 @@
           {/if}
         {/each}
         {#if draft}{@render section(Math.min(draft.from, draft.to), Math.max(draft.from, draft.to))}{/if}
-        {#if !pinned}<span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>{/if}
+        {#if !pinned}<span class="playhead" style:left="{LABEL + x(head)}px" aria-hidden="true"></span>{/if}
       </div>
     </div>
     {#if pinned}
@@ -552,14 +633,36 @@
         aria-hidden="true"
       ></span>
     {/if}
+    <!-- Over the view rather than in it, so it stays in hand while the view scrolls. -->
+    {#if hasContent}
+      <div
+        class={['handle', { held: grip !== null, away: handle < LABEL || handle > viewWidth }]}
+        style:left="{handle}px"
+        role="slider"
+        tabindex="0"
+        aria-label="Playhead"
+        aria-valuemin={Math.round(start)}
+        aria-valuemax={Math.round(Math.max(clock, player.session?.end ?? 0))}
+        aria-valuenow={Math.round(head)}
+        aria-valuetext={clockText(head)}
+        title="Drag to play from another moment"
+        onpointerdown={grabHead}
+        onpointermove={dragHead}
+        onpointerup={() => dropHead(true)}
+        onpointercancel={() => dropHead(false)}
+        onkeydown={keyHead}
+      >
+        {#if scrub !== null}<span class="time">{clockText(head)}</span>{/if}
+      </div>
+    {/if}
   </div>
 
   <TimelineMap
     {rows}
     notes={player.notes}
     {start}
-    {clock}
-    end={player.session ? end : clock}
+    clock={head}
+    end={player.session || scrub !== null ? end : head}
     total={Math.max(width, viewWidth - LABEL) / PPS}
     view={(viewWidth - LABEL) / PPS}
     left={scrolled / PPS}
@@ -676,9 +779,10 @@
   ></textarea>
 {/snippet}
 
-<!-- Only a recording can be played from somewhere else. -->
 {#snippet fromHere(time: number)}
-  {#if player.session}<button title="Play the recording from here" onclick={() => (toNow(), player.playFrom(time))}>From here</button>{/if}
+  {#if hasContent && time < Math.max(clock, player.session?.end ?? 0)}
+    <button title="Play again from here" onclick={() => (toNow(), player.playFrom(time))}>From here</button>
+  {/if}
 {/snippet}
 
 {#snippet reportButton(on: boolean, toggle: () => void)}
@@ -967,6 +1071,42 @@
   .playhead {
     z-index: 1;
     border-left: 2px solid var(--accent);
+  }
+  /* The playhead's grip on the time bar, wider to press than it looks. */
+  .handle {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    width: 1.75rem;
+    height: 1.75rem;
+    transform: translateX(calc(-50% + 1px));
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .handle::before {
+    content: '';
+    position: absolute;
+    inset: 0 0.5rem 0.75rem;
+    border-radius: 0 0 0.375rem 0.375rem;
+    background: var(--accent);
+  }
+  .handle.held::before {
+    inset-inline: 0.375rem;
+  }
+  .handle.away:not(:focus-visible) {
+    visibility: hidden;
+  }
+  .handle .time {
+    position: absolute;
+    top: 0.15rem;
+    right: 100%;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.3rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
   /* What is still to come in a recording. */
   .ahead {

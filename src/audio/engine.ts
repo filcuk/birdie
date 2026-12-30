@@ -1111,6 +1111,36 @@ export class AudioEngine {
     this.anchor = { ...this.anchor, playing: Math.min(replay.length, Math.max(0, position)) };
   }
 
+  /**
+   * Makes a session of what has played so far, so that seek() can go back in it; the sounds
+   * stay ready. `voices` is the mix over time, up to now. Returns whether there was anything.
+   */
+  rewind(voices: VoiceStep[]): boolean {
+    this.endReplay();
+    if (this.replay) return true;
+    const length = this.now();
+    if (!this.ctx || this._state === 'loading' || length <= 0 || !voices.length) return false;
+    this.replay = {
+      length,
+      sampleRate: this.ctx.sampleRate,
+      calls: this.history.filter((e) => e.time <= length),
+      beds: this.log.since(voices[0].time),
+      voices,
+    };
+    // Calls sounding now have played: they stay on the timeline when cut off to go back.
+    for (const ch of this.channels.values()) for (const item of ch.queued) if (item.time <= length) item.replayed = true;
+    this.cued = false;
+    this.setVolumes();
+    return true;
+  }
+
+  /** Lets go of what was over before playing time `time`; it cannot be played again. */
+  forget(time: number) {
+    if (this.replay) return;
+    this.history = this.history.filter((e) => e.time + e.duration > time);
+    this.log.load(this.log.since(time));
+  }
+
   /** Whether a session is loaded and has not gone live yet, by reaching its end or being taken over. */
   isReplaying(): boolean {
     this.endReplay();
@@ -1159,7 +1189,7 @@ export class AudioEngine {
       const voice = voices.flatMap((s) => s.voices).find((v) => v.key === key);
       if (!voice || this.defs.get(voice.sound)?.type !== 'bed') return time;
       const loops = beds.find((b) => b.key === key)?.loops ?? [];
-      return time === 0 && loops[0]?.time <= 0 ? time : (loops.find((m) => m.time >= time)?.time ?? length);
+      return time === voices[0].time && loops[0]?.time <= time ? time : (loops.find((m) => m.time >= time)?.time ?? length);
     };
     const gains = (s: VoiceStep) => new Map(s.voices.map((v) => [v.key, voiceGain(v.mix)]));
     this.volumes = envelopes(voices.map((s) => ({ time: s.time, gains: gains(s) })), REPLAY_FADES, heardFrom);
