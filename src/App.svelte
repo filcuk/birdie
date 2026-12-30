@@ -176,6 +176,11 @@
       scale: none;
     }
   }
+  /* Every modal dims and softly blurs the page behind it. */
+  :global(dialog::backdrop) {
+    background: rgb(0 0 0 / 0.35);
+    backdrop-filter: blur(4px);
+  }
   :global(.visually-hidden) {
     position: absolute;
     width: 1px;

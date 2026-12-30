@@ -76,29 +76,35 @@
       border-radius: 1rem;
     }
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
+  /* Title in the middle, balanced by an empty column the width of the close button. */
   header {
     position: sticky;
     top: 0;
-    display: flex;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 2.5rem 1fr 2.5rem;
     align-items: center;
-    justify-content: space-between;
-    padding: 0.25rem 0;
+    padding: 0.75rem 0 0.5rem;
     background: var(--surface-1);
   }
   h2 {
+    grid-column: 2;
     margin: 0;
     font-size: 1.2rem;
+    text-align: center;
   }
   .close {
-    width: 2.75rem;
-    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
     border: none;
-    background: transparent;
+    border-radius: 50%;
+    background: var(--surface-2);
     color: var(--text-secondary);
-    font-size: 1.5rem;
+    font-size: 1.4rem;
+    line-height: 1;
   }
   h3 {
     margin: 0.75rem 0 0.1rem;

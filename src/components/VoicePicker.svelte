@@ -77,9 +77,6 @@
       border-radius: 1rem;
     }
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
   header {
     position: sticky;
     top: 0;

@@ -252,9 +252,6 @@
       border-radius: 1rem;
     }
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
   h2 {
     margin: 0;
     font-size: 1.15rem;
