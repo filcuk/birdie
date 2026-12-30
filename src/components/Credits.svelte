@@ -147,6 +147,14 @@
   a {
     color: var(--accent);
   }
+  @media (hover: hover) {
+    a:hover {
+      color: var(--text-primary);
+    }
+  }
+  a:active {
+    color: var(--text-primary);
+  }
   .list {
     display: flex;
     flex-wrap: wrap;

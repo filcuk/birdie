@@ -100,6 +100,7 @@
     border-radius: 0.5rem;
     background: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-weight: 600;
   }
   h3 {
@@ -158,10 +159,12 @@
     background: color-mix(in srgb, var(--cat) 12%, var(--surface-1));
     color: var(--text-primary);
     text-align: left;
+    /* Its own colours below, in place of the shared film (App.svelte). */
+    --state: 0%;
     transition:
-      background 0.12s ease-out,
+      background-color 0.12s ease-out,
       border-color 0.12s ease-out,
-      transform 0.12s ease-out;
+      scale 0.12s ease-out;
   }
   /* Not on touch screens, where the last tile tapped would stay lit. */
   @media (hover: hover) {
@@ -173,7 +176,6 @@
   .group:active {
     border-color: var(--cat);
     background: color-mix(in srgb, var(--cat) 32%, var(--surface-1));
-    transform: scale(0.97);
   }
   .group span {
     overflow: hidden;
@@ -194,9 +196,6 @@
   @media (prefers-reduced-motion: reduce) {
     .group {
       transition: none;
-    }
-    .group:active {
-      transform: none;
     }
     .group.added {
       animation: none;

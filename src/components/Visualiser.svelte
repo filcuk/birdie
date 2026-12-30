@@ -415,16 +415,12 @@
     color: var(--text-primary);
     font-size: inherit;
   }
-  .item:enabled:hover {
-    background: var(--surface-2);
-  }
   .item:disabled {
     cursor: default;
     color: var(--text-secondary);
   }
   /* Inverted like a voice playing alone (GroupCard). */
-  .item[aria-pressed='true'],
-  .item[aria-pressed='true']:hover {
+  .item[aria-pressed='true'] {
     background: var(--text-primary);
     color: var(--surface-1);
     font-weight: 600;

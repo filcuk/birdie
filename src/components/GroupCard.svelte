@@ -384,6 +384,7 @@
   .module button.active {
     background: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-weight: 600;
   }
   /* Laid over the module and the one beside it, right-aligned to the switch. */
@@ -432,12 +433,8 @@
   .module:not(.on) .channel-name {
     color: var(--text-secondary);
   }
-  .module .channel-name:enabled:hover {
-    background: var(--surface-3);
-  }
   /* Inverted rather than blue, so it does not run into the blue buttons. */
-  .module.soloed .channel-name,
-  .module.soloed .channel-name:enabled:hover {
+  .module.soloed .channel-name {
     background: var(--text-primary);
     color: var(--surface-1);
     font-weight: 600;

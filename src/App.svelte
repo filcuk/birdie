@@ -135,6 +135,40 @@
     font: inherit;
     cursor: pointer;
   }
+  /* Hover and press, shared by every button: a film of its own text colour over whatever
+     background it has (hence !important), and a slight shrink when pressed. A component can
+     set --shade (the film's colour; black on filled buttons, so white text stays readable),
+     --state (0% for no film) or --press (1 for no shrink). */
+  @property --state {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  :global(:where(button)) {
+    --film: color-mix(in srgb, var(--shade, currentColor) var(--state), transparent);
+    background-image: linear-gradient(var(--film), var(--film)) !important;
+    transition:
+      --state 0.12s ease-out,
+      scale 0.12s ease-out;
+  }
+  /* Not on touch screens, where the last button tapped would stay lit. */
+  @media (hover: hover) {
+    :global(:where(button:enabled:hover)) {
+      --state: 10%;
+    }
+  }
+  :global(:where(button:enabled:active)) {
+    --state: 20%;
+    scale: var(--press, 0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(:where(button)) {
+      transition: none;
+    }
+    :global(:where(button:enabled:active)) {
+      scale: none;
+    }
+  }
   :global(.visually-hidden) {
     position: absolute;
     width: 1px;
@@ -212,6 +246,7 @@
     border-radius: 1.75rem;
     background: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-size: 1.15rem;
     font-weight: 600;
   }

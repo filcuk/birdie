@@ -231,6 +231,7 @@
   .bar button[aria-pressed='true'] {
     background: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-weight: 600;
   }
   .groups {
@@ -263,6 +264,11 @@
     cursor: grab;
     user-select: none;
     -webkit-user-select: none;
+  }
+  @media (hover: hover) {
+    .tile:hover {
+      box-shadow: inset 0 0 0 1px var(--text-secondary);
+    }
   }
   .tile.held {
     z-index: 2;
@@ -298,6 +304,8 @@
     font-size: 1.5rem;
     line-height: 1;
     cursor: inherit;
+    /* The whole tile lifts instead (.held). */
+    --press: 1;
     /* The browser leaves touches here to us; everywhere else they scroll. */
     touch-action: none;
   }

@@ -644,6 +644,7 @@
   .tools button.on {
     background: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
   }
   /* Phones: the buttons share a row of their own below the title and hint. */
   @media (max-width: 36rem) {
@@ -712,17 +713,15 @@
   }
   button.name {
     padding: 0 0.5rem;
-  }
-  button.name:enabled:hover {
-    background: var(--surface-3);
+    /* Shrinking would let the lanes show at its edges. */
+    --press: 1;
   }
   button.name:disabled {
     cursor: default;
     color: var(--text-secondary);
   }
   /* Inverted like a voice playing alone (GroupCard). */
-  button.name.soloed,
-  button.name.soloed:hover {
+  button.name.soloed {
     background: var(--text-primary);
     color: var(--surface-1);
   }
@@ -759,6 +758,9 @@
     border: none;
     background: transparent;
     cursor: copy;
+    /* A strip to press or drag along, not a button to light up. */
+    --state: 0%;
+    --press: 1;
     /* A finger drags out a section here; elsewhere it scrolls the timeline. */
     touch-action: pan-y;
   }
@@ -802,10 +804,12 @@
   .note.reported {
     background: #c0392b;
     color: #ffffff;
+    --shade: #000;
   }
   .note.editing {
     background: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
   }
   .note-line,
   .playhead {
@@ -938,6 +942,7 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-weight: 600;
   }
   .quiet {
@@ -979,9 +984,6 @@
     font-size: 0.85rem;
     /* Holds the hidden text for screen readers. */
     position: relative;
-  }
-  .chip:hover {
-    background: var(--surface-3);
   }
   .chip.reported {
     box-shadow: inset 0 0 0 1.5px #c0392b;

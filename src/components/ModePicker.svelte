@@ -215,6 +215,7 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-weight: 600;
   }
   .chips .new:not(.active) {
@@ -223,6 +224,8 @@
   }
   .chips .new.active {
     cursor: default;
+    --state: 0%;
+    --press: 1;
   }
   p {
     margin: 0;
@@ -298,6 +301,7 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+    --shade: #000;
     font-weight: 600;
   }
   .actions button.danger {
