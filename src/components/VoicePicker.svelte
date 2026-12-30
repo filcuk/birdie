@@ -40,8 +40,8 @@
   <div class="categories">
     {#each CATEGORIES as c (c.id)}
       {const groups = GROUPS.filter((g) => g.category === c.id)}
-      <section style:--two={Math.min(2, groups.length)} style:--three={Math.min(3, groups.length)}>
-        <h3><span class="swatch" style="background: var(--cat-{c.id})" aria-hidden="true"></span>{c.name}</h3>
+      <section style:--cat="var(--cat-{c.id})" style:--two={Math.min(2, groups.length)} style:--three={Math.min(3, groups.length)}>
+        <h3><span class="swatch" aria-hidden="true"></span>{c.name}</h3>
         <div class="groups">
           {#each groups as g (g.id)}
             <button class={['group', { added: added === g.id }]} onclick={() => add(g.id)} title={g.name}>
@@ -113,6 +113,7 @@
     width: 0.8rem;
     height: 0.8rem;
     border-radius: 0.2rem;
+    background: var(--cat);
   }
   /* Tiles two across on a phone, three on wider screens. A category is as wide as its
      tiles need, so small ones share a row. */
@@ -151,11 +152,28 @@
     height: 5.6rem;
     overflow: hidden;
     padding: 0.45rem 0.65rem;
-    border: 1px solid var(--border);
+    /* Tinted in the category's colour; light enough for the text to stay readable. */
+    border: 1px solid color-mix(in srgb, var(--cat) 50%, var(--border));
     border-radius: 0.6rem;
-    background: var(--surface-2);
+    background: color-mix(in srgb, var(--cat) 12%, var(--surface-1));
     color: var(--text-primary);
     text-align: left;
+    transition:
+      background 0.12s ease-out,
+      border-color 0.12s ease-out,
+      transform 0.12s ease-out;
+  }
+  /* Not on touch screens, where the last tile tapped would stay lit. */
+  @media (hover: hover) {
+    .group:hover {
+      border-color: var(--cat);
+      background: color-mix(in srgb, var(--cat) 22%, var(--surface-1));
+    }
+  }
+  .group:active {
+    border-color: var(--cat);
+    background: color-mix(in srgb, var(--cat) 32%, var(--surface-1));
+    transform: scale(0.97);
   }
   .group span {
     overflow: hidden;
@@ -169,11 +187,17 @@
   }
   @keyframes added {
     from {
-      background: color-mix(in srgb, var(--accent) 35%, var(--surface-2));
-      border-color: var(--accent);
+      background: color-mix(in srgb, var(--cat) 45%, var(--surface-1));
+      border-color: var(--cat);
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .group {
+      transition: none;
+    }
+    .group:active {
+      transform: none;
+    }
     .group.added {
       animation: none;
     }
@@ -186,14 +210,15 @@
     overflow: hidden;
     font-size: 0.75rem;
     line-height: 1.3;
-    color: var(--text-secondary);
+    /* Stronger than usual secondary text, to stay readable on the hover and press tints. */
+    color: color-mix(in srgb, var(--text-secondary) 60%, var(--text-primary));
   }
   em {
     margin-top: auto;
     font-style: normal;
     font-size: 0.72rem;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--text-primary);
   }
   em.later {
     font-weight: 500;
