@@ -37,6 +37,10 @@ import {
   deleteSaved,
   edited,
   parseSaved,
+  importSaved,
+  mixFile,
+  mixFileName,
+  parseMixFile,
   currentVoice,
   RENAMED_VOICES,
   renameSaved,
@@ -511,6 +515,34 @@ describe('saved mix', () => {
     expect(parseSaved(JSON.stringify([{ name: 'no id' }, { id: 'a', name: '  ', groups: 3 }, { id: 'a' }]))).toEqual([
       { id: 'a', name: 'My mix', groups: [] },
     ]);
+  });
+
+  it('writes a mix to a file and reads it back', () => {
+    const groups = [{ ...robinMix()[0], muted: true }];
+    const read = parseMixFile(mixFile('  Evening  ', groups));
+    expect(read).toEqual({ name: 'Evening', groups: robinMix() });
+  });
+
+  it('turns away files that are not Birdie mixes', () => {
+    expect(parseMixFile('{oops')).toBeNull();
+    expect(parseMixFile(JSON.stringify({ groups: robinMix() }))).toBeNull();
+    expect(parseMixFile(JSON.stringify({ app: 'birdie', kind: 'mix', groups: [{ id: 'x', group: 'nope' }] }))).toBeNull();
+  });
+
+  it('adds an imported mix as a new saved mix and selects it', () => {
+    const list = [{ id: 'mix-1', name: 'Evening', groups: robinMix() }];
+    const before: MixState = { master: 50, groups: robinMix(), mode: null, savedId: null, base: null, custom: null };
+    const { mix, list: out } = importSaved(before, list, 'Evening', robinMix());
+    expect(out.map((m) => m.id)).toEqual(['mix-1', 'mix-2']);
+    expect(mix.savedId).toBe('mix-2');
+    // The unsaved mix it replaces is kept, as when choosing a saved mix.
+    expect(mix.custom?.groups).toEqual(robinMix());
+  });
+
+  it('names mix files after the mix', () => {
+    expect(mixFileName('Quiet  Morning!')).toBe('birdie-mix-quiet-morning.json');
+    expect(mixFileName('Café')).toBe('birdie-mix-cafe.json');
+    expect(mixFileName('★')).toBe('birdie-mix-mix.json');
   });
 
   function robinMix(): GroupState[] {

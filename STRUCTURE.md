@@ -50,7 +50,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/state
 
-- `mix.ts`: group copies, voice settings, modes, saved mixes, engine voice list, storing and loading
+- `mix.ts`: group copies, voice settings, modes, saved mixes, mix files, engine voice list, storing and loading
 - `activity.ts`: what is sounding, calls started so far, finding the call under a chart tap, clip reports
 - `timeline.ts`: bed spans, when voices were muted, notes, where the timeline starts, the mix over time, and compositions (making them, and reading them to play again)
 - `composition-file.ts`: compositions as compressed `.bit` files, packed and unpacked; used by the app and the lab
@@ -65,13 +65,14 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `GroupList.svelte`: the group cards, and the Manage mode: tiles the size of the cards, with remove and drag and drop
 - `GroupCard.svelte`: one group copy: volume and mute, a module per voice with one switch (press its name to isolate it; a call's settings open over the card), and the follow module
 - `VoicePicker.svelte`: adds groups; stays open for adding several
-- `ModePicker.svelte`: one scrolling row of mode, saved mix, Custom and New chips; the save, rename and delete dialog
+- `ModePicker.svelte`: one scrolling row of mode, saved mix, Custom and New chips; the save, rename, delete, export and import dialog
 - `Credits.svelte`: recordings and synthesised sounds
 - `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, a handle to scrub it, Replay for a pressed call, notes and reports on clips, moments and sections, composition download, load and replay, copyable list of marks
 - `TimelineMap.svelte`: the whole timeline in miniature below it, used as its scrollbar
 - `FollowWires.svelte`: the cables from each Follow module to the sound it follows in another card, lit by that sound's level
 - `columns.ts`: which column and row each group card goes in, reading down the columns and keeping categories together
 - `dialog.ts`: closing a dialog by pressing its background
+- `download.ts`: saving a file the app made (timelines, mixes)
 
 ## Other
 

@@ -14,6 +14,7 @@
   import { ACCENTS } from '../data/sounds';
   import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { COMPOSITION_EXTENSION, packComposition, unpackComposition } from '../state/composition-file';
+  import { downloadBlob } from './download';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { clockText, drawFrom, drawTo, isComposition, isKept, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
@@ -403,13 +404,7 @@
       player.error = 'Could not make the file.';
       return;
     }
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `birdie-timeline-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}${COMPOSITION_EXTENSION}`;
-    link.click();
-    // Some browsers start the download a moment later.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    downloadBlob(file, `birdie-timeline-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}${COMPOSITION_EXTENSION}`);
   }
 
   async function load(e: Event & { currentTarget: HTMLInputElement }) {

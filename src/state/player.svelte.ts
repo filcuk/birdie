@@ -53,6 +53,10 @@ import {
   edited,
   isCustom,
   parseSaved,
+  importSaved,
+  mixFile,
+  mixFileName,
+  parseMixFile,
   renameSaved,
   restoreCustom,
   saveMix,
@@ -755,6 +759,22 @@ export class Player {
 
   deleteSaved(id: string) {
     this.setSaved(deleteSaved(this.state(), this.savedMixes, id));
+  }
+
+  /** The current mix as a file to share, named after the saved mix or the one it came from. */
+  exportMix(): { name: string; text: string } {
+    const name = this.savedMix(this.savedId)?.name ?? this.savedMix(this.base)?.name ?? 'Custom mix';
+    return { name: mixFileName(name), text: mixFile(name, this.groups) };
+  }
+
+  /** Adds a mix file as a new saved mix and switches to it. False if the file is not a Birdie mix. */
+  importMix(text: string): boolean {
+    const read = parseMixFile(text);
+    if (!read) return false;
+    this.takeOver();
+    this.solo = [];
+    this.setSaved(importSaved(this.state(), this.savedMixes, read.name, read.groups));
+    return true;
   }
 
   private setSaved({ mix, list }: { mix: MixState; list: SavedMix[] }) {

@@ -191,6 +191,17 @@ export function deleteSaved(mix: MixState, list: SavedMix[], id: string): { mix:
   return { mix: out, list: list.filter((m) => m.id !== id) };
 }
 
+/** Adds a mix read from a file as a new saved mix and switches to it, like choosing it. */
+export function importSaved(
+  mix: MixState,
+  list: SavedMix[],
+  name: string,
+  groups: GroupState[],
+): { mix: MixState; list: SavedMix[] } {
+  const saved: SavedMix = { id: nextSavedId(list), name: cleanName(name), groups: cloneGroups(groups) };
+  return { list: [...list, saved], mix: applySaved(mix, saved) };
+}
+
 export const DEFAULT_MIX: MixState = {
   master: 80,
   groups: modeGroups(MODES_BY_ID.get('forest')!),
@@ -561,6 +572,35 @@ export function parseSaved(raw: string | null): SavedMix[] {
   } catch {
     return [];
   }
+}
+
+/** A mix as a file to share: plain JSON, marked as Birdie's so other files are turned away. */
+export function mixFile(name: string, groups: GroupState[]): string {
+  return JSON.stringify({ app: 'birdie', kind: 'mix', version: 1, name: cleanName(name), groups: cloneGroups(groups) }, null, 2);
+}
+
+/** Reads a mix file, dropping anything unknown; null if it is not a Birdie mix with at least one known group. */
+export function parseMixFile(text: string): { name: string; groups: GroupState[] } | null {
+  try {
+    const data = JSON.parse(text) as Record<string, unknown>;
+    if (data?.app !== 'birdie' || data.kind !== 'mix') return null;
+    const groups = parseGroups(data.groups).map(({ muted: _, ...g }) => g);
+    if (!groups.length) return null;
+    return { name: cleanName(typeof data.name === 'string' ? data.name : ''), groups };
+  } catch {
+    return null;
+  }
+}
+
+/** File name for a mix: `birdie-mix-quiet-morning.json`. */
+export function mixFileName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `birdie-mix-${slug || 'mix'}.json`;
 }
 
 export function serializeMix(mix: MixState): string {

@@ -8,6 +8,8 @@
   import { MODES } from '../data/modes';
   import { NAME_LENGTH } from '../state/mix';
   import { player } from '../state/player.svelte';
+  import { closeOnBackground } from './dialog';
+  import { downloadBlob } from './download';
 
   /** What the dialog is doing: saving the unsaved mix, editing the saved one, or confirming a delete. */
   let editing: 'save' | 'edit' | 'delete' | null = $state(null);
@@ -15,6 +17,7 @@
   let dialog: HTMLDialogElement;
   let input: HTMLInputElement | undefined = $state();
   let chips: HTMLDivElement;
+  let fileInput: HTMLInputElement;
 
   const current = $derived(player.savedMix(player.savedId));
   const base = $derived(player.savedMix(player.base));
@@ -79,6 +82,19 @@
     editing = null;
   }
 
+  function exportMix() {
+    const { name, text } = player.exportMix();
+    downloadBlob(new Blob([text], { type: 'application/json' }), name);
+  }
+
+  async function importMix(e: Event & { currentTarget: HTMLInputElement }) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!file) return;
+    editing = null;
+    if (!player.importMix(await file.text())) player.error = `“${file.name}” is not a Birdie mix.`;
+  }
+
   function saveChanges() {
     player.updateSaved();
     editing = null;
@@ -135,39 +151,54 @@
   <p>{description}</p>
 </section>
 
-<dialog bind:this={dialog} onclose={() => (editing = null)} aria-labelledby="mix-dialog-title">
-  {#if editing === 'delete' && current}
-    <h2 id="mix-dialog-title">Delete “{current.name}”?</h2>
-    <p>The sounds playing now stay as an unsaved mix.</p>
-    <div class="actions">
-      <button class="primary" onclick={remove}>Delete</button>
-      <button onclick={() => (editing = 'edit')}>Cancel</button>
-    </div>
-  {:else if editing}
-    <h2 id="mix-dialog-title">{editing === 'save' ? 'Save this mix' : 'Edit saved mix'}</h2>
-    {#if editing === 'save' && base}
-      <div class="actions">
-        <button class="primary" onclick={saveChanges}>Save changes to “{base.name}”</button>
+<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (editing = null)} aria-labelledby="mix-dialog-title">
+  {#if editing}
+    <!-- Title in the middle, like Credits; the close button stands in for Cancel. -->
+    <header>
+      <h2 id="mix-dialog-title">
+        {editing === 'delete' && current ? `Delete “${current.name}”?` : editing === 'save' ? 'Save this mix' : 'Edit saved mix'}
+      </h2>
+      <button class="close" onclick={() => (editing = null)} aria-label="Close">×</button>
+    </header>
+
+    {#if editing === 'delete' && current}
+      <p class="note">The sounds playing now stay as an unsaved mix.</p>
+      <div class="row end">
+        <button onclick={() => (editing = 'edit')}>Keep it</button>
+        <button class="destroy" onclick={remove}>Delete</button>
       </div>
-      <p>Or keep both:</p>
-    {/if}
-    <form onsubmit={submit}>
-      <label>
-        <span>{editing === 'save' ? 'Name for this mix' : 'Name'}</span>
-        <input bind:this={input} bind:value={name} maxlength={NAME_LENGTH} placeholder="My mix" autocomplete="off" />
-      </label>
-      <div class="actions">
-        <button type="submit" class={{ primary: !(editing === 'save' && base) }}>
-          {editing === 'edit' ? 'Rename' : base ? 'Save as new' : 'Save'}
-        </button>
+    {:else}
+      {#if editing === 'save' && base}
+        <button class="primary wide" onclick={saveChanges}>Save changes to “{base.name}”</button>
+        <p class="or"><span>or save as a new mix</span></p>
+      {/if}
+      <form onsubmit={submit}>
+        <label for="mix-name">Name</label>
+        <div class="field">
+          <input
+            id="mix-name"
+            bind:this={input}
+            bind:value={name}
+            maxlength={NAME_LENGTH}
+            placeholder="My mix"
+            autocomplete="off"
+          />
+          <button type="submit" class={{ primary: !(editing === 'save' && base) }}>
+            {editing === 'edit' ? 'Rename' : base ? 'Save new' : 'Save'}
+          </button>
+        </div>
+      </form>
+      <footer class="row">
+        <button title="Save this mix as a file to share or keep" onclick={exportMix}>Export</button>
+        <button title="Add a mix from a file as a new saved mix" onclick={() => fileInput.click()}>Import…</button>
         {#if editing === 'edit'}
-          <button type="button" class="danger" onclick={() => (editing = 'delete')}>Delete</button>
+          <button class="danger" onclick={() => (editing = 'delete')}>Delete</button>
         {/if}
-        <button type="button" onclick={() => (editing = null)}>Cancel</button>
-      </div>
-    </form>
+      </footer>
+    {/if}
   {/if}
 </dialog>
+<input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={importMix} />
 
 <style>
   .modes {
@@ -234,9 +265,9 @@
   }
   dialog {
     box-sizing: border-box;
-    width: min(28rem, 100vw);
+    width: min(26rem, 100vw);
     margin: auto auto 0;
-    padding: 1rem 1rem 1.5rem;
+    padding: 0 1.25rem 1.25rem;
     border: none;
     border-radius: 1rem 1rem 0 0;
     background: var(--surface-1);
@@ -244,7 +275,7 @@
   }
   dialog[open] {
     display: grid;
-    gap: 0.75rem;
+    gap: 1rem;
   }
   @media (min-width: 40rem) {
     dialog {
@@ -252,56 +283,129 @@
       border-radius: 1rem;
     }
   }
+  /* Balanced by an empty column the width of the close button, so the title is centred. */
+  header {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr 2.5rem;
+    align-items: center;
+    padding-top: 0.75rem;
+  }
   h2 {
+    grid-column: 2;
     margin: 0;
     font-size: 1.15rem;
+    text-align: center;
     overflow-wrap: anywhere;
+  }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .note {
+    text-align: center;
   }
   form {
     display: grid;
-    gap: 0.75rem;
+    gap: 0.3rem;
   }
   label {
-    display: grid;
-    gap: 0.2rem;
     font-size: 0.85rem;
     color: var(--text-secondary);
   }
-  input {
-    min-height: 2.75rem;
-    padding: 0 0.6rem;
+  /* The name and what to do with it, joined into one control. */
+  .field {
+    display: flex;
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: 0.6rem;
+    overflow: hidden;
     background: var(--surface-1);
+  }
+  .field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: none;
+    outline: none;
+    background: transparent;
     color: var(--text-primary);
     font-size: 1rem;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .actions button {
+  dialog button:not(.close) {
     min-height: 2.75rem;
-    max-width: 100%;
     padding: 0 1rem;
-    border: 1px solid var(--border);
+    border: none;
     border-radius: 0.5rem;
     background: var(--surface-2);
     color: var(--text-primary);
     font-size: 0.95rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .actions button.primary {
+  .field button {
+    flex: none;
+    border-radius: 0;
+    background: var(--surface-3);
+    font-weight: 600;
+  }
+  dialog button.primary {
     background: var(--accent);
-    border-color: var(--accent);
     color: var(--on-accent);
     --shade: #000;
     font-weight: 600;
   }
-  .actions button.danger {
-    color: #c0392b;
+  .wide {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* A rule with words in the middle. */
+  .or {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: -0.25rem 0;
+    font-size: 0.8rem;
+  }
+  .or::before,
+  .or::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--border);
+  }
+  /* What does not change the name: files on the left, Delete on its own at the right. */
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  footer {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .end {
+    justify-content: flex-end;
+  }
+  dialog button.danger {
+    margin-left: auto;
+    background: transparent;
+    color: var(--critical);
+  }
+  dialog button.destroy {
+    background: var(--critical);
+    color: #fff;
+    --shade: #000;
+    font-weight: 600;
   }
 </style>
