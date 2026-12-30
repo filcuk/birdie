@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MODES, MODES_BY_ID } from '../../../src/data/modes';
+  import { unpackComposition } from '../../../src/state/composition-file';
   import { engineVoices, modeGroups } from '../../../src/state/mix';
   import SessionTimeline from '../components/session/SessionTimeline.svelte';
   import { formatTime } from '../lib/dsp';
@@ -51,7 +52,8 @@
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    const parsed = parseComposition(await file.text());
+    const text = await unpackComposition(file);
+    const parsed = text === null ? null : parseComposition(text);
     if (!parsed) return (problem = `${file.name} is not a composition from the app.`);
     problem = '';
     local = { name: file.name, session: parsed };
@@ -98,7 +100,7 @@
     {/if}
     <label class="pick file">
       <span class="small soft">Open a composition</span>
-      <input type="file" accept=".json,application/json" onchange={open} />
+      <input type="file" accept=".bit,.json" onchange={open} />
     </label>
   </div>
   {#if mode}<p class="small soft">{mode.description} The mode's own settings; runs differ only in chance, as plays in the app do.</p>{/if}

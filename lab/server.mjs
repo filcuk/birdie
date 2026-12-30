@@ -4,6 +4,7 @@
 import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 const LAB = dirname(fileURLToPath(import.meta.url));
 const AUDIO = resolve(LAB, '..', 'input', 'rounds');
@@ -40,13 +41,24 @@ function references() {
   );
 }
 
+/** A composition file as text, like `unpackComposition` in the app; empty if it is damaged. */
+function compositionText(file) {
+  const bytes = readFileSync(file);
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.toString('utf8');
+  try {
+    return gunzipSync(bytes).toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
 /** Compositions downloaded from the app and dropped into input/compositions, as text. */
 function compositions() {
   if (!existsSync(COMPOSITIONS)) return [];
   return readdirSync(COMPOSITIONS)
-    .filter((f) => f.endsWith('.json'))
+    .filter((f) => /\.(bit|json)$/.test(f))
     .sort()
-    .map((name) => ({ name, text: readFileSync(join(COMPOSITIONS, name), 'utf8') }));
+    .map((name) => ({ name, text: compositionText(join(COMPOSITIONS, name)) }));
 }
 
 function everything() {

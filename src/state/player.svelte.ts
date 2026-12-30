@@ -323,7 +323,7 @@ export class Player {
     writeStorage(REPORTS_KEY, JSON.stringify(this.reports));
   }
 
-  /** The timeline, its notes, the reports and the mix as a composition file (JSON). */
+  /** The timeline, its notes, the reports and the mix as a composition, in JSON; `packComposition` makes it a file. */
   composition(): string {
     const now = this.engine.now();
     const rows = [...new Set([...this.groups.map((g) => g.id), ...this.calls.map((e) => groupOfKey(e.key))])];
@@ -342,10 +342,10 @@ export class Player {
       label: (key, sound) => this.keyLabel(key, sound),
       soundOf: (id) => SOUNDS_BY_ID.get(id),
     });
-    return JSON.stringify(composition, null, 1);
+    return JSON.stringify(composition);
   }
 
-  /** Recreates the mix in a composition file as an unsaved mix. Returns whether the file was one. */
+  /** Recreates the mix in a composition as an unsaved mix. Returns whether the text was one. */
   loadComposition(text: string): boolean {
     const loaded = parseComposition(text);
     if (!loaded) return false;

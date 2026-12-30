@@ -11,6 +11,7 @@
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { ACCENTS } from '../data/sounds';
   import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
+  import { COMPOSITION_EXTENSION, packComposition, unpackComposition } from '../state/composition-file';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { clockText, drawFrom, drawTo, isKept, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
@@ -290,11 +291,18 @@
   };
   const category = (id: string) => (VOICES_BY_ID.get(id) ?? ACCENTS.find((a) => a.id === id))?.category ?? 'wind';
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([player.composition()], { type: 'application/json' }));
+  async function download() {
+    let file: Blob;
+    try {
+      file = await packComposition(player.composition());
+    } catch {
+      player.error = 'Could not make the file.';
+      return;
+    }
+    const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `birdie-composition-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`;
+    link.download = `birdie-timeline-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}${COMPOSITION_EXTENSION}`;
     link.click();
     // Some browsers start the download a moment later.
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
@@ -304,7 +312,8 @@
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    player.error = player.loadComposition(await file.text()) ? '' : `“${file.name}” is not a Birdie composition.`;
+    const text = await unpackComposition(file);
+    player.error = text !== null && player.loadComposition(text) ? '' : `“${file.name}” is not a Birdie composition.`;
   }
 
   async function copy() {
@@ -343,11 +352,11 @@
       >
         Download
       </button>
+      <!-- Any file can be picked: Android knows no type for .bit and could hide them. -->
       <input
         bind:this={fileInput}
         class="visually-hidden"
         type="file"
-        accept=".json,application/json"
         tabindex="-1"
         aria-hidden="true"
         onchange={load}
