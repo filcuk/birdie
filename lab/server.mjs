@@ -206,7 +206,7 @@ async function handle(req, res) {
     const clip = /^\/(?:api\/clip|sounds)\/([a-z-]+)\/([a-z0-9-]+)\.ogg$/.exec(pathname);
     const clipFile = clip && join(CLIPS, clip[1], `${clip[2]}.ogg`);
     if (clipFile && existsSync(clipFile)) return sendAudio(req, res, clipFile);
-    const cand = /^\/api\/candidate\/([a-z-]+)\/(\d+(?:-clean)?)\.ogg$/.exec(pathname);
+    const cand = /^\/api\/candidate\/([a-z0-9-]+)\/(\d+(?:-clean)?)\.ogg$/.exec(pathname);
     const asked = cand && `${cand[1]}/${cand[2]}.ogg`;
     if (cand && candidates()[cand[1]]?.clips.some((c) => c.file === asked || c.cleaned === asked)) {
       return sendAudio(req, res, join(CANDIDATES, cand[1], `${cand[2]}.ogg`));

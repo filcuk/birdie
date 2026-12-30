@@ -458,6 +458,23 @@
     "birds-yellow-rumped-tinkerbird-song": {
       "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
       "verdict": "reject"
+    },
+    "birds-blackcap-song": {
+      "note": "Clip 4 is another sound. Unfortunately all of these have some other noises over the bird, sometimes people talking.",
+      "verdict": "reject"
+    },
+    "birds-blackcap-song-2": {
+      "clips": {
+        "birds-blackcap-song-2/6.ogg": "keep",
+        "birds-blackcap-song-2/7.ogg": "reject",
+        "birds-blackcap-song-2/8.ogg": "reject",
+        "birds-blackcap-song-2/5.ogg": "reject",
+        "birds-blackcap-song-2/4.ogg": "reject",
+        "birds-blackcap-song-2/3.ogg": "reject",
+        "birds-blackcap-song-2/2.ogg": "reject",
+        "birds-blackcap-song-2/1.ogg": "reject"
+      },
+      "note": "Some recorder tapping noises on 1 & 2, crowd noises on most of the rest. 6 is good"
     }
   }
 }

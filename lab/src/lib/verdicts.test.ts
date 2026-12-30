@@ -110,6 +110,7 @@ describe('candidate clip addresses', () => {
     const { clipUrl } = await import('./clips');
     expect(clipUrl('candidates/birds-cuckoo-call/1.ogg')).toBe('/api/candidate/birds-cuckoo-call/1.ogg');
     expect(clipUrl('candidates/birds-cuckoo-call/1-clean.ogg')).toBe('/api/candidate/birds-cuckoo-call/1-clean.ogg');
+    expect(clipUrl('candidates/birds-blackcap-song-2/3-clean.ogg')).toBe('/api/candidate/birds-blackcap-song-2/3-clean.ogg');
     expect(clipUrl('candidates/birds-cuckoo-call/../x.ogg')).toBeNull();
   });
 });
