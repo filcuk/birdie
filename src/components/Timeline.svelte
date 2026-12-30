@@ -14,6 +14,7 @@
   import { ACCENTS } from '../data/sounds';
   import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { COMPOSITION_EXTENSION, packComposition, unpackComposition } from '../state/composition-file';
+  import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
@@ -66,7 +67,17 @@
   let grip: { x: number; off: number; from: number; followed: boolean; moved: boolean } | null = $state.raw(null);
   let copied = $state(false);
   /** Asking whether to clear the timeline with its notes, or the list of notes and reports. */
-  let confirming: 'timeline' | 'list' | 'load' | null = $state(null);
+  let confirming: 'list' | 'load' | null = $state(null);
+  /** The dialog asking how much of the timeline to clear. */
+  let clearing = $state(false);
+  let clearDialog: HTMLDialogElement | undefined = $state();
+  $effect(() => {
+    if (!clearDialog) return;
+    if (clearing && !clearDialog.open) clearDialog.showModal();
+    if (!clearing && clearDialog.open) clearDialog.close();
+  });
+  /** What Clear unused would take off, by name. */
+  const unusedNames = $derived(clearing ? [...player.unused].map((key) => player.keyLabel(key, voiceOfKey(key))) : []);
   /** A composition waiting for an answer, as it replaces the timeline. */
   let pending = '';
 
@@ -355,11 +366,21 @@
     keyTimer = setTimeout(() => void moveHead(to), KEY_WAIT);
   }
 
-  /** Notes cannot be brought back, so ask before clearing those. */
+  /** Always asks: everything, or only what is no longer in use. */
   function askClear() {
     closeDetail();
-    if (keptNotes.length) confirming = 'timeline';
-    else clear();
+    clearing = true;
+  }
+
+  function clearUnused() {
+    clearing = false;
+    closeDetail();
+    player.clearUnused();
+  }
+
+  function clearAll() {
+    clearing = false;
+    clear();
   }
 
   function askClearList() {
@@ -369,8 +390,7 @@
   }
 
   function confirmClear() {
-    if (confirming === 'timeline') clear();
-    else if (confirming === 'load') open(pending);
+    if (confirming === 'load') open(pending);
     else player.clearMarks();
     pending = '';
     confirming = null;
@@ -668,11 +688,7 @@
   {#if confirming}
     <div class="detail" role="group" aria-label={confirming === 'load' ? 'Load' : 'Clear'}>
       <span class="what">
-        {confirming === 'timeline'
-          ? 'Clear the timeline and the notes on it?'
-          : confirming === 'load'
-            ? 'Load this in place of the timeline and the notes on it?'
-            : 'Clear all notes and reports?'}
+        {confirming === 'load' ? 'Load this in place of the timeline and the notes on it?' : 'Clear all notes and reports?'}
       </span>
       <div class="actions">
         <button class="primary" onclick={confirmClear}>{confirming === 'load' ? 'Load' : 'Clear'}</button>
@@ -761,6 +777,35 @@
     </section>
   {/if}
 </section>
+
+<dialog bind:this={clearDialog} {@attach closeOnBackground} onclose={() => (clearing = false)} aria-labelledby="clear-title">
+  {#if clearing}
+    <header>
+      <h2 id="clear-title">Clear the timeline?</h2>
+      <button class="close" onclick={() => (clearing = false)} aria-label="Close">×</button>
+    </header>
+    <dl>
+      <dt>Clear unused</dt>
+      <dd>
+        {#if unusedNames.length}
+          Takes off what is no longer in the mix or is switched off: {unusedNames.join(', ')}. The rest and the notes stay.
+        {:else}
+          Nothing to take off: every sound on the timeline is still in the mix and switched on.
+        {/if}
+      </dd>
+      <dt>Clear all</dt>
+      <dd>
+        Empties the timeline and the chart{keptNotes.length
+          ? `, with the ${keptNotes.length === 1 ? 'note' : `${keptNotes.length} notes`} on it, which cannot be brought back`
+          : ''}. Notes on clips stay.
+      </dd>
+    </dl>
+    <div class="choices">
+      <button disabled={!unusedNames.length} onclick={clearUnused}>Clear unused</button>
+      <button class="destroy" onclick={clearAll}>Clear all</button>
+    </div>
+  {/if}
+</dialog>
 
 {#snippet noteField(text: string, placeholder: string, set: (text: string) => void)}
   <textarea
@@ -1294,5 +1339,90 @@
   }
   small {
     color: var(--text-secondary);
+  }
+  /* The Clear dialog: laid out like the mix dialog (ModePicker). */
+  dialog {
+    box-sizing: border-box;
+    width: min(26rem, 100vw);
+    margin: auto auto 0;
+    padding: 0 1.25rem 1.25rem;
+    border: none;
+    border-radius: 1rem 1rem 0 0;
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  dialog[open] {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 40rem) {
+    dialog {
+      margin: auto;
+      border-radius: 1rem;
+    }
+  }
+  dialog header {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr 2.5rem;
+    align-items: center;
+    padding-top: 0.75rem;
+  }
+  dialog h2 {
+    grid-column: 2;
+    margin: 0;
+    font-size: 1.15rem;
+    text-align: center;
+  }
+  dialog .close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  dl {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0 0 0.5rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .choices button {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: var(--surface-2);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+  }
+  .choices button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .choices .destroy {
+    background: var(--critical);
+    color: #fff;
+    --shade: #000;
+    font-weight: 600;
   }
 </style>

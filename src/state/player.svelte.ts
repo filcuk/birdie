@@ -34,6 +34,7 @@ import {
   restartMutes,
   toReplay,
   toVoices,
+  unusedKeys,
   updateMutes,
   type BedSpan,
   type MixSnapshot,
@@ -188,6 +189,8 @@ export class Player {
   private noteId = 0;
   /** Playing time at which the timeline was last cleared; earlier calls are left out. */
   clearedAt = $state(0);
+  /** Voices taken off by Clear unused, and when: their calls from before then stay off the timeline. */
+  private forgotten = new Map<string, number>();
   /** Counts clears, so the chart knows to empty itself too. */
   clears = $state(0);
   /** Clips reported or noted. Kept on the device, as clips stay the same from session to session. */
@@ -252,13 +255,16 @@ export class Player {
     for (const key of this.hushed) active.delete(key);
     if (active.size !== this.active.size || [...active].some((v) => !this.active.has(v))) this.active = active;
     // The clock starts from 0 again when the engine is rebuilt.
-    if (now < this.clearedAt) {
+    if (now < this.clearedAt || [...this.forgotten.values()].some((t) => now < t)) {
       this.clearedAt = 0;
+      this.forgotten.clear();
       this.mutes = restartMutes(this.mutes, 0);
       this.mixes = restartMixes(this.mixes, 0);
     }
     // A session is shown whole, also what is still to come.
-    const list = started(calls, Math.max(now, this.session?.end ?? 0), Infinity).filter((e) => e.time >= this.clearedAt);
+    const list = started(calls, Math.max(now, this.session?.end ?? 0), Infinity).filter(
+      (e) => e.time >= this.clearedAt && e.time >= (this.forgotten.get(e.key) ?? 0),
+    );
     if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
     this.recordBeds();
   }
@@ -514,6 +520,7 @@ export class Player {
     this.autoPaused = false;
     this.ownMutes = false;
     this.clearedAt = 0;
+    this.forgotten.clear();
     this.clears++;
     this.focused = null;
     this.beds = score.spans;
@@ -553,9 +560,31 @@ export class Player {
     this.notes = this.notes.filter((n) => n.id !== id);
   }
 
+  /** Voices on the timeline whose group has left the mix or that are switched off. */
+  get unused(): Set<string> {
+    return unusedKeys(new Set([...this.calls.map((e) => e.key), ...this.beds.map((s) => s.key)]), this.groups);
+  }
+
+  /**
+   * Takes the voices no longer in use off the timeline (see `unused`), keeping the rest and
+   * the notes. One switched on again later starts afresh from then.
+   */
+  clearUnused() {
+    this.takeOver();
+    const unused = this.unused;
+    if (!unused.size) return;
+    const now = this.engine.now();
+    // The engine's log of calls is read again every tick, so what is dropped has to be remembered.
+    for (const key of unused) this.forgotten.set(key, now);
+    this.calls = this.calls.filter((e) => !unused.has(e.key));
+    this.beds = this.beds.filter((s) => !unused.has(s.key));
+    if (this.focused && unused.has(this.focused.slice(0, this.focused.lastIndexOf(':')))) this.focused = null;
+  }
+
   /** Empties the timeline (calls, beds and notes) and the chart. Reports stay; they have their own Clear. */
   clearTimeline() {
     this.takeOver();
+    this.forgotten.clear();
     this.clearedAt = this.engine.now();
     this.engine.forget(this.clearedAt);
     this.calls = [];

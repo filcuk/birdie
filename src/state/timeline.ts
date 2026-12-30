@@ -6,10 +6,23 @@ import type { CallEvent, Replay, VoiceStep } from '../audio/engine';
 import { since, type BedLog } from '../audio/performance';
 import { ENGINE_SOUNDS, type Sound } from '../data/sounds';
 import { isReport, makeReport, oneLine, sameClip, type ClipReport } from './activity';
-import { currentVoice, engineVoices, groupKeys, groupOfKey, parseMix, voiceKey, voiceOfKey, type GroupState } from './mix';
+import { currentVoice, engineVoices, groupKeys, groupOfKey, isOn, parseMix, voiceKey, voiceOfKey, type GroupState } from './mix';
 
 /** Seconds of the timeline added to or taken off what is drawn at a time. */
 const DRAW_STEP = 30;
+
+/**
+ * Voices on the timeline that are no longer in use: their group has left the mix, or
+ * they are switched off in it. Clear unused takes these off and keeps the rest.
+ */
+export function unusedKeys(keys: Iterable<string>, groups: readonly GroupState[]): Set<string> {
+  const out = new Set<string>();
+  for (const key of keys) {
+    const group = groups.find((g) => g.id === groupOfKey(key));
+    if (!group || !isOn(group.channels[voiceOfKey(key)])) out.add(key);
+  }
+  return out;
+}
 
 /** A stretch of playing time during which a bed was heard. */
 export interface BedSpan {

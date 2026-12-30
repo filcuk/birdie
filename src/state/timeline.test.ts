@@ -3,7 +3,7 @@ import type { CallEvent } from '../audio/engine';
 import { SOUNDS } from '../data/sounds';
 import { PerformanceLog } from '../audio/performance';
 import { makeReport } from './activity';
-import { addGroup, groupKeys, setGroupLevel, serializeMix, DEFAULT_MIX } from './mix';
+import { addGroup, groupKeys, setGroupLevel, serializeMix, DEFAULT_MIX, type GroupState } from './mix';
 import {
   addMix,
   clockText,
@@ -23,11 +23,22 @@ import {
   overrideMutes,
   parseComposition,
   toReplay,
+  unusedKeys,
   type CompositionInput,
 } from './timeline';
 
 const playable = new Set(SOUNDS.map((s) => s.id));
 const canPlay = (id: string) => playable.has(id);
+
+describe('unused voices', () => {
+  it('finds voices whose group left the mix or that are switched off', () => {
+    const groups: GroupState[] = [
+      { id: 'wind#1', group: 'wind', level: 60, position: 0, channels: { 'wind-breeze': 'moderate', 'wind-gusts': 'off' } },
+    ];
+    const keys = ['wind#1/wind-breeze', 'wind#1/wind-gusts', 'wind#1/wind-howling', 'birds-robin#1/birds-robin-song'];
+    expect([...unusedKeys(keys, groups)]).toEqual(keys.slice(1));
+  });
+});
 
 describe('bed spans', () => {
   it('grow while a bed is heard and start again after it stopped', () => {
