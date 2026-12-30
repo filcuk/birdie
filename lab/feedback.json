@@ -448,9 +448,6 @@
       "note": "Even on cleaned there's distinct noise of city/traffic",
       "verdict": "reject"
     },
-    "birds-oystercatcher-call": {
-      "note": "I should be able to hear and consider these myself, otherwise how can I decide to keep or reject"
-    },
     "birds-black-cuckoo-call": {
       "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
       "verdict": "reject"
@@ -594,6 +591,22 @@
     },
     "birds-mistle-thrush-song": {
       "verdict": "keep"
+    },
+    "birds-oystercatcher-call": {
+      "clips": {
+        "birds-oystercatcher-call/1.ogg": "reject"
+      },
+      "note": "I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-song-thrush-song": {
+      "clips": {
+        "birds-song-thrush-song/1.ogg": "reject",
+        "birds-song-thrush-song/2.ogg": "reject",
+        "birds-song-thrush-song/4.ogg": "clean",
+        "birds-song-thrush-song/5.ogg": "clean",
+        "birds-song-thrush-song/7.ogg": "clean",
+        "birds-song-thrush-song/8.ogg": "clean"
+      }
     }
   }
 }

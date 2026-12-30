@@ -642,14 +642,12 @@ export class Player {
     this.master = value;
     this.muted = false;
     this.engine.setMaster(value);
-    this.recordMutes();
     this.save();
   }
 
   toggleMuted() {
     this.muted = !this.muted;
     this.engine.setMaster(this.muted ? 0 : this.master);
-    this.recordMutes();
     this.save();
   }
 
@@ -875,10 +873,13 @@ export class Player {
     this.autoPause(wanted.some((v) => this.engine.canPlay(v.sound)));
   }
 
-  /** Notes on the timeline what is muted from now on. */
+  /**
+   * Notes on the timeline what is muted from now on: group mutes and isolation. The main Mute is
+   * like switching the speaker off, so it is never on the timeline.
+   */
   private recordMutes() {
     if (this.session) return;
-    this.mutes = updateMutes(this.mutes, this.muted ? new Set(this.engine.keys()) : this.hushed, this.engine.now());
+    this.mutes = updateMutes(this.mutes, this.hushed, this.engine.now());
   }
 
   /** Pauses when the mix has nothing playable switched on, and resumes once it has again. */
