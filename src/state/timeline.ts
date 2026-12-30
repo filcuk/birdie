@@ -4,7 +4,7 @@
 
 import type { CallEvent } from '../audio/engine';
 import type { Sound } from '../data/sounds';
-import { makeReport, sameClip, type ClipReport } from './activity';
+import { isReport, makeReport, oneLine, sameClip, type ClipReport } from './activity';
 import { groupOfKey, parseMix, voiceOfKey, type GroupState } from './mix';
 
 /** Seconds of playing time the timeline keeps, the same as the engine's call history. */
@@ -26,12 +26,19 @@ export interface MuteSpan {
   end: number;
 }
 
-/** A note pinned to a moment of playing time. */
+/** A note or report pinned to a moment or section of playing time. */
 export interface Note {
   id: number;
   time: number;
+  /** End of the section; missing for a moment. */
+  end?: number;
   text: string;
+  /** Reported as something wrong, with or without text. */
+  reported?: boolean;
 }
+
+/** Whether there is anything in a note worth keeping. */
+export const isKept = (note: Note) => !!note.reported || !!note.text.trim();
 
 /**
  * Extends the spans of beds heard at `now` and starts new ones, dropping spans
@@ -96,6 +103,18 @@ export function clockText(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** When a note is, "1:05" or "1:05–1:12". */
+export const noteTime = (note: Pick<Note, 'time' | 'end'>) =>
+  clockText(note.time) + (note.end === undefined ? '' : `–${clockText(note.end)}`);
+
+/** Plain-text list of the notes on the timeline, in order, like `reportText`. */
+export const notesText = (notes: readonly Note[]) =>
+  notes
+    .filter(isKept)
+    .sort((a, b) => a.time - b.time)
+    .map((n) => `Timeline ${noteTime(n)}${n.text.trim() ? `: ${oneLine(n.text)}` : ''}${n.reported ? ' [reported]' : ''}`)
+    .join('\n');
+
 export const COMPOSITION_KIND = 'birdie-composition';
 
 export interface Composition {
@@ -130,8 +149,11 @@ export interface Composition {
     end: number;
     muted?: { start: number; end: number }[];
   }[];
-  notes: { time: number; text: string }[];
+  notes: { time: number; end?: number; text: string; reported?: true }[];
+  /** Clips reported, with their notes. */
   reports: ClipReport[];
+  /** Clips with a note alone. */
+  clipNotes?: ClipReport[];
 }
 
 export interface CompositionInput {
@@ -155,7 +177,7 @@ const round = (x: number) => Math.round(x * 100) / 100;
 
 /** The timeline as a composition, its times counted from the earliest thing on it. */
 export function makeComposition(input: CompositionInput): Composition {
-  const notes = input.notes.filter((n) => n.text.trim());
+  const notes = input.notes.filter(isKept);
   const start = Math.min(
     input.now,
     ...input.calls.map((e) => e.time),
@@ -187,7 +209,7 @@ export function makeComposition(input: CompositionInput): Composition {
           file: clip.file,
           time: at(e.time),
           duration: round(e.duration),
-          ...(input.reports.some((r) => sameClip(r, clip)) && { reported: true as const }),
+          ...(input.reports.some((r) => isReport(r) && sameClip(r, clip)) && { reported: true as const }),
           ...muted(e.key, e.time, e.time + e.duration),
         };
       }),
@@ -199,8 +221,14 @@ export function makeComposition(input: CompositionInput): Composition {
       end: at(s.end),
       ...muted(s.key, s.start, s.end),
     })),
-    notes: [...notes].sort((a, b) => a.time - b.time).map((n) => ({ time: at(n.time), text: n.text.trim() })),
-    reports: [...input.reports],
+    notes: [...notes].sort((a, b) => a.time - b.time).map((n) => ({
+      time: at(n.time),
+      ...(n.end !== undefined && { end: at(n.end) }),
+      text: n.text.trim(),
+      ...(n.reported && { reported: true as const }),
+    })),
+    reports: input.reports.filter(isReport),
+    clipNotes: input.reports.filter((r) => !isReport(r)),
   };
 }
 

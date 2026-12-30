@@ -140,6 +140,7 @@ export function parseComposition(text: string): Composition | null {
     beds: Array.isArray(o.beds) ? o.beds.filter((b) => b && finite(b.start) && finite(b.end)) : [],
     notes: Array.isArray(o.notes) ? o.notes.filter((n) => n && finite(n.time)) : [],
     reports: Array.isArray(o.reports) ? o.reports : [],
+    clipNotes: Array.isArray(o.clipNotes) ? o.clipNotes : [],
   };
 }
 

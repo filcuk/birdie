@@ -97,7 +97,10 @@
       </g>
     {/each}
     {#each notes as n (n.id)}
-      <line class="note" x1={n.time} x2={n.time} y1="0" y2={Math.max(1, rows.length)} />
+      {#if n.end !== undefined}
+        <rect class="note-section" x={n.time} y="0" width={n.end - n.time} height={Math.max(1, rows.length)} />
+      {/if}
+      <line class={['note', { reported: n.reported }]} x1={n.time} x2={n.time} y1="0" y2={Math.max(1, rows.length)} />
     {/each}
     <line class="playhead" x1={clock} x2={clock} y1="0" y2={Math.max(1, rows.length)} />
   </svg>
@@ -163,6 +166,13 @@
   .note {
     stroke: var(--text-primary);
     stroke-width: 1px;
+  }
+  .note.reported {
+    stroke: #c0392b;
+  }
+  .note-section {
+    fill: var(--text-primary);
+    opacity: 0.2;
   }
   .playhead {
     stroke: var(--accent);

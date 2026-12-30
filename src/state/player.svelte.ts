@@ -10,10 +10,13 @@ import { ACCENTS, ENGINE_SOUNDS } from '../data/sounds';
 import {
   eventAt,
   eventId,
+  isReport,
   makeReport,
+  markClip,
   sameClip,
   sounding,
   started,
+  type ClipRef,
   type ClipReport,
 } from './activity';
 import {
@@ -146,7 +149,8 @@ export class Player {
   clearedAt = $state(0);
   /** Counts clears, so the chart knows to empty itself too. */
   clears = $state(0);
-  reports: ClipReport[] = $state(readReports());
+  /** Clips reported or noted. Kept on the device, as clips stay the same from session to session. */
+  reports: ClipReport[] = $state.raw(readReports());
   /** `key:time` of the call being replayed, if any. */
   replaying: string | null = $state(null);
   /** Paused by the app because nothing playable is on; resumes when something is added. */
@@ -250,8 +254,7 @@ export class Player {
   }
 
   /** Replays a call on its own, pausing the mix and heard even if muted; a second tap stops it. */
-  async replay(event: CallEvent) {
-    const id = eventId(event);
+  async replay(event: ClipRef, id: string) {
     if (this.replaying === id) {
       this.engine.stopAudition();
       return;
@@ -283,16 +286,27 @@ export class Player {
     else if (group) this.toggleGroupMuted(group);
   }
 
-  isReported(event: CallEvent) {
-    return this.reports.some((r) => sameClip(r, { voice: event.sound, clip: event.clip + 1 }));
+  /** What is marked on a clip, if anything. */
+  marked(clip: ClipRef): ClipReport | undefined {
+    return this.reports.find((r) => sameClip(r, { voice: clip.sound, clip: clip.clip + 1 }));
   }
 
-  /** Flags a clip as needing attention, or unflags it. */
-  toggleReport(event: CallEvent) {
-    const report = makeReport(SOUNDS_BY_ID.get(event.sound), event, Date.now());
-    this.reports = this.reports.some((r) => sameClip(r, report))
-      ? this.reports.filter((r) => !sameClip(r, report))
-      : [...this.reports, report];
+  isReported(clip: ClipRef) {
+    const mark = this.marked(clip);
+    return !!mark && isReport(mark);
+  }
+
+  /** Flags a clip as needing attention, or unflags it. Its note stays. */
+  toggleReport(clip: ClipRef) {
+    this.mark(clip, { reported: !this.isReported(clip) });
+  }
+
+  setClipNote(clip: ClipRef, note: string) {
+    this.mark(clip, { note });
+  }
+
+  private mark(clip: ClipRef, change: Parameters<typeof markClip>[2]) {
+    this.reports = markClip(this.reports, makeReport(SOUNDS_BY_ID.get(clip.sound), clip, Date.now()), change);
     writeStorage(REPORTS_KEY, JSON.stringify(this.reports));
   }
 
@@ -327,9 +341,9 @@ export class Player {
     return true;
   }
 
-  /** Pins an empty note to a moment of playing time and returns it. */
-  addNote(time: number): Note {
-    const note = { id: ++this.noteId, time, text: '' };
+  /** Pins an empty note to a moment of playing time, or a section up to `end`, and returns it. */
+  addNote(time: number, end?: number): Note {
+    const note: Note = { id: ++this.noteId, time, ...(end !== undefined && { end }), text: '' };
     this.notes.push(note);
     return this.notes.at(-1)!;
   }
@@ -337,6 +351,11 @@ export class Player {
   setNote(id: number, text: string) {
     const note = this.notes.find((n) => n.id === id);
     if (note) note.text = text;
+  }
+
+  toggleNoteReport(id: number) {
+    const note = this.notes.find((n) => n.id === id);
+    if (note) note.reported = !note.reported;
   }
 
   removeNote(id: number) {
@@ -354,7 +373,9 @@ export class Player {
     this.clears++;
   }
 
-  clearReports() {
+  /** Removes every note and report, on clips and on the timeline. */
+  clearMarks() {
+    this.notes = [];
     this.reports = [];
     writeStorage(REPORTS_KEY, '[]');
   }

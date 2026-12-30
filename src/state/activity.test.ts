@@ -5,6 +5,7 @@ import {
   eventAt,
   eventId,
   makeReport,
+  markClip,
   reportText,
   sameClip,
   sounding,
@@ -38,6 +39,27 @@ describe('started', () => {
     const events = [ev('a', 0), ev('b', 1), ev('c', 2), ev('d', 10)];
     expect(started(events, 2.5, 2).map((e) => e.sound)).toEqual(['c', 'b']);
     expect(started(events, 2.5, 10).map((e) => e.sound)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('marking clips', () => {
+  const blank = makeReport(undefined, { sound: 'frogs-croak', clip: 0 }, 1);
+
+  it('keeps a note, a report or both, and drops a clip with neither', () => {
+    const noted = markClip([], blank, { note: 'too loud' });
+    expect(noted).toEqual([{ ...blank, note: 'too loud', reported: false }]);
+    const both = markClip(noted, blank, { reported: true });
+    expect(both).toEqual([{ ...blank, note: 'too loud' }]);
+    const reported = markClip(both, blank, { note: ' ' });
+    expect(reported).toEqual([blank]);
+    expect(markClip(reported, blank, { reported: false })).toEqual([]);
+  });
+
+  it('leaves other clips alone, and lists notes in one line', () => {
+    const other = makeReport(undefined, { sound: 'frogs-croak', clip: 1 }, 2);
+    const list = markClip([blank, other], blank, { reported: false, note: 'nice\none' });
+    expect(list[1]).toBe(other);
+    expect(reportText(list)).toBe('frogs-croak clip 1 ((synthesised)): nice one [note only]\nfrogs-croak clip 2 ((synthesised))');
   });
 });
 

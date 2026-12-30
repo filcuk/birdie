@@ -7,6 +7,7 @@ import {
   clockText,
   extendSpans,
   mutedParts,
+  notesText,
   restartMutes,
   updateMutes,
   makeComposition,
@@ -163,6 +164,21 @@ describe('compositions', () => {
     const c = makeComposition(input({ mutes }));
     expect(c.calls[0].muted).toEqual([{ start: 11, end: 12.35 }]);
     expect(c.beds[0].muted).toEqual([{ start: 5, end: 10 }]);
+  });
+
+  it('tells sections, reports without text and notes on clips apart', () => {
+    const notes = [
+      { id: 1, time: 30, end: 35, text: 'odd' },
+      { id: 2, time: 25, text: '', reported: true },
+      { id: 3, time: 26, text: '' },
+    ];
+    const reports = [{ ...makeReport(undefined, call, 1), note: 'nice', reported: false as const }];
+    const c = makeComposition(input({ notes, reports }));
+    expect(c.notes).toEqual([{ time: 5, text: '', reported: true }, { time: 10, end: 15, text: 'odd' }]);
+    expect(c.reports).toEqual([]);
+    expect(c.clipNotes).toEqual(reports);
+    expect(c.calls[0].reported).toBeUndefined();
+    expect(notesText(notes)).toBe('Timeline 0:25 [reported]\nTimeline 0:30–0:35: odd');
   });
 
   it('load back as the same mix', () => {

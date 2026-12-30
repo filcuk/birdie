@@ -63,6 +63,7 @@
   const secs = (x: number) => (x < 10 ? `${x.toFixed(1)} s` : formatTime(x));
   const toggle = () => (mine && sessionPlayer.playing ? sessionPlayer.stop() : session && sessionPlayer.play(session, mine ? sessionPlayer.position : 0));
   const reported = $derived(session?.reports ?? []);
+  const clipNotes = $derived(session?.clipNotes ?? []);
 </script>
 
 <h2>Sessions</h2>
@@ -160,13 +161,24 @@
     <p class="small soft">Gaps run from one call's start to the next of the same voice. A bout is a run of calls each starting within 8 s of the last one ending.</p>
   </section>
 
-  {#if session.notes.length || reported.length}
+  {#if session.notes.length || reported.length || clipNotes.length}
     <section class="card">
       {#if session.notes.length}
         <h3>Notes from the app</h3>
         <ol>
-          {#each session.notes as n, i (i)}<li><button onclick={() => sessionPlayer.play(session, Math.max(0, n.time - 3))}>{formatTime(n.time)}</button> {n.text}</li>{/each}
+          {#each session.notes as n, i (i)}<li><button onclick={() => sessionPlayer.play(session, Math.max(0, n.time - 3))}>{formatTime(n.time)}{n.end === undefined ? '' : `–${formatTime(n.end)}`}</button> {n.text}{n.reported ? ' (reported)' : ''}</li>{/each}
         </ol>
+      {/if}
+      {#if clipNotes.length}
+        <h3>Notes on clips</h3>
+        <ul>
+          {#each clipNotes as r, i (i)}
+            <li>
+              {#if r.file !== '(synthesised)'}<button onclick={() => sessionPlayer.playClip(r.file)}>Hear</button>{/if}
+              {r.voice} clip {r.clip} “{r.note}”
+            </li>
+          {/each}
+        </ul>
       {/if}
       {#if reported.length}
         <h3>Reported clips</h3>
@@ -174,7 +186,7 @@
           {#each reported as r, i (i)}
             <li>
               {#if r.file !== '(synthesised)'}<button onclick={() => sessionPlayer.playClip(r.file)}>Hear</button>{/if}
-              {r.voice} clip {r.clip}{r.source ? `: ${r.source} at ${r.sourceStart} s` : ''}
+              {r.voice} clip {r.clip}{r.source ? `: ${r.source} at ${r.sourceStart} s` : ''}{r.note ? ` “${r.note}”` : ''}
             </li>
           {/each}
         </ul>

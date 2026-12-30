@@ -22,6 +22,7 @@ export function started(events: readonly CallEvent[], now: number, limit: number
   return out;
 }
 
+/** What the user marked on a clip: a report that something is wrong with it, a note, or both. */
 export interface ClipReport {
   /** Sound (voice) ID; the same clip reported from two robins is one report. */
   voice: string;
@@ -31,10 +32,37 @@ export interface ClipReport {
   /** Source recording and where the clip starts in it, when the clip is recorded. */
   source?: string;
   sourceStart?: number;
+  /** When it was first marked. */
   reportedAt: number;
+  note?: string;
+  /** False for a note alone; missing means reported. */
+  reported?: false;
 }
 
-export function makeReport(sound: Sound | undefined, event: CallEvent, reportedAt: number): ClipReport {
+/** A clip of a sound; `clip` counts from 0, as in the engine. */
+export type ClipRef = Pick<CallEvent, 'sound' | 'clip'>;
+
+export const isReport = (r: ClipReport) => r.reported !== false;
+
+/**
+ * Changes the note or the report flag of one clip. `blank` describes the clip, should it
+ * not be marked yet. A clip left with neither goes from the list.
+ */
+export function markClip(
+  list: readonly ClipReport[],
+  blank: ClipReport,
+  change: { note?: string; reported?: boolean },
+): ClipReport[] {
+  const old = list.find((r) => sameClip(r, blank));
+  const note = change.note ?? old?.note ?? '';
+  const reported = change.reported ?? (old ? isReport(old) : false);
+  const { note: _, reported: __, ...clip } = old ?? blank;
+  const next: ClipReport = { ...clip, ...(note.trim() && { note }), ...(!reported && { reported: false as const }) };
+  if (!note.trim() && !reported) return list.filter((r) => r !== old);
+  return old ? list.map((r) => (r === old ? next : r)) : [...list, next];
+}
+
+export function makeReport(sound: Sound | undefined, event: ClipRef, reportedAt: number): ClipReport {
   const clip = event.clip + 1;
   if (!sound || sound.type !== 'call' || !sound.files.length) {
     return { voice: event.sound, clip, file: '(synthesised)', reportedAt };
@@ -52,12 +80,16 @@ export function makeReport(sound: Sound | undefined, event: CallEvent, reportedA
 export const sameClip = (a: Pick<ClipReport, 'voice' | 'clip'>, b: Pick<ClipReport, 'voice' | 'clip'>) =>
   a.voice === b.voice && a.clip === b.clip;
 
+/** Text on a single line, for lists. */
+export const oneLine = (text: string) => text.trim().replace(/\s+/g, ' ');
+
 /** Plain-text list for pasting into a chat or issue. */
 export function reportText(reports: readonly ClipReport[]): string {
   return reports
     .map((r) => {
       const where = r.source !== undefined ? ` — ${r.source} at ${r.sourceStart} s` : '';
-      return `${r.voice} clip ${r.clip} (${r.file})${where}`;
+      const note = r.note ? `: ${oneLine(r.note)}` : '';
+      return `${r.voice} clip ${r.clip} (${r.file})${where}${note}${isReport(r) ? '' : ' [note only]'}`;
     })
     .join('\n');
 }

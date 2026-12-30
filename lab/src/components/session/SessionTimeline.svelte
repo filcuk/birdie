@@ -112,7 +112,7 @@
       {#each session.notes as note, i (i)}
         {#if note.time >= from && note.time < from + STRIP}
           <line class="note" x1={x(note.time, from)} x2={x(note.time, from)} y1={TOP - 6} y2={height - 16} />
-          <g role="note" onpointerenter={(e) => show(e, [`Note at ${formatTime(note.time)}`, note.text])} onpointerleave={() => (tip = null)}>
+          <g role="note" onpointerenter={(e) => show(e, [`${note.reported ? 'Reported' : 'Note'} at ${formatTime(note.time)}${note.end === undefined ? '' : `–${formatTime(note.end)}`}`, ...(note.text ? [note.text] : [])])} onpointerleave={() => (tip = null)}>
             <rect class="flag" x={x(note.time, from)} y="0" width="16" height="12" rx="2" />
             <text class="flagtext" x={x(note.time, from) + 8} y="9.5" text-anchor="middle">{i + 1}</text>
           </g>

@@ -2,17 +2,18 @@
   // What has played, laid out like an audio editor: a row per group, each call a
   // coloured block in its voice's lane, beds as a faint band while heard. It
   // scrolls sideways and follows the playhead until scrolled away. Pressing a call
-  // offers Replay and Report; pressing the time bar pins a note there. Download
+  // offers Replay, Report and a note on its clip; pressing the time bar pins a note there,
+  // and dragging along it one on a section. Any note can be a report too. Download
   // saves it all as a composition (with the mix and reports), and Load brings the
   // mix of one back.
   import { tick, untrack } from 'svelte';
   import type { CallEvent } from '../audio/engine';
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { ACCENTS } from '../data/sounds';
-  import { eventId, reportText } from '../state/activity';
+  import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { clockText, timelineStart, type BedSpan } from '../state/timeline';
+  import { clockText, isKept, notesText, noteTime, timelineStart, type BedSpan, type Note } from '../state/timeline';
   import TimelineMap from './TimelineMap.svelte';
 
   /** Pixels per second of playing time, and the width of the names column. */
@@ -47,10 +48,14 @@
   /** Keeps the playhead in view until the user scrolls away. */
   let following = $state(true);
   let selected: string | null = $state(null);
+  /** A clip picked from the list of notes and reports, whether or not it is on the timeline. */
+  let picked: ClipRef | null = $state.raw(null);
   let editing: number | null = $state(null);
+  /** Section being dragged out on the time bar. */
+  let draft: { from: number; to: number } | null = $state(null);
   let copied = $state(false);
-  /** Asking whether to clear the notes too. */
-  let confirming = $state(false);
+  /** Asking whether to clear the timeline with its notes, or the list of notes and reports. */
+  let confirming: 'timeline' | 'list' | null = $state(null);
 
   const start = $derived(timelineStart(clock, player.notes, player.clearedAt));
   const x = (t: number) => (t - start) * PPS;
@@ -91,7 +96,16 @@
 
   const selectedCall = $derived(player.calls.find((e) => eventId(e) === selected));
   const editingNote = $derived(player.notes.find((n) => n.id === editing));
-  const writtenNotes = $derived(player.notes.filter((n) => n.text.trim()).length);
+  /** The clip shown below the timeline: a call pressed there, or one picked from the list. */
+  const target = $derived.by(() => {
+    if (selectedCall) {
+      const { sound, clip } = selectedCall;
+      return { id: eventId(selectedCall), clip: { sound, clip }, label: player.eventLabel(selectedCall), call: selectedCall };
+    }
+    if (!picked) return undefined;
+    return { id: `clip:${picked.sound}:${picked.clip}`, clip: picked, label: soundLabel(picked.sound), call: undefined };
+  });
+  const keptNotes = $derived(player.notes.filter(isKept).sort((a, b) => a.time - b.time));
   const hasContent = $derived(player.calls.length > 0 || player.beds.length > 0);
 
   // The playhead moves smoothly, and the view follows it.
@@ -156,70 +170,115 @@
     if (!id) return;
     const call = untrack(() => player.calls.find((e) => eventId(e) === id));
     if (!call) return;
+    untrack(closeDetail);
     selected = id;
-    editing = null;
     reveal(call.time);
   });
 
-  function pickCall(e: CallEvent) {
-    const id = eventId(e);
-    selected = selected === id ? null : id;
+  /** Closes whatever is open below the timeline; a note with nothing in it is not worth keeping. */
+  function closeDetail() {
+    if (editingNote && !isKept(editingNote)) player.removeNote(editingNote.id);
     editing = null;
-    confirming = false;
-  }
-
-  async function addNote(time: number) {
-    const note = player.addNote(Math.min(clock, Math.max(start, time)));
     selected = null;
-    confirming = false;
-    editing = note.id;
-    await tick();
-    noteInput?.focus();
+    picked = null;
+    confirming = null;
   }
 
-  function addNoteAt(e: MouseEvent & { currentTarget: HTMLElement }) {
-    const box = e.currentTarget.getBoundingClientRect();
-    void addNote(start + (e.clientX - box.left) / PPS);
+  function pickCall(e: CallEvent) {
+    const open = selected === eventId(e);
+    closeDetail();
+    if (!open) selected = eventId(e);
+  }
+
+  function pickClip(r: ClipReport) {
+    const open = picked?.sound === r.voice && picked.clip === r.clip - 1;
+    closeDetail();
+    if (!open) picked = { sound: r.voice, clip: r.clip - 1 };
   }
 
   async function editNote(id: number) {
-    selected = null;
-    confirming = false;
+    // Not the note itself, which may still be empty.
+    if (editing !== id) closeDetail();
     editing = id;
     await tick();
     noteInput?.focus();
   }
 
-  /** Closes the note; an empty one is not worth keeping. */
-  function closeNote() {
-    if (editingNote && !editingNote.text.trim()) player.removeNote(editingNote.id);
-    editing = null;
+  function addNote(time: number, end?: number) {
+    const clamp = (t: number) => Math.min(clock, Math.max(start, t));
+    closeDetail();
+    void editNote(player.addNote(clamp(time), end === undefined ? undefined : clamp(end)).id);
   }
 
-  /** Written notes cannot be brought back, so ask before clearing those. */
+  /** A press on the time bar: a moment, or a section once it is dragged far enough. */
+  let press: { time: number; clientX: number; followed: boolean } | null = null;
+
+  /** Playing time under the pointer; the bar may have scrolled since the press. */
+  function timeAt(e: PointerEvent & { currentTarget: HTMLElement }) {
+    const time = start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / PPS;
+    return Math.min(clock, Math.max(start, time));
+  }
+
+  function pressBar(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    press = { time: timeAt(e), clientX: e.clientX, followed: following };
+  }
+
+  function dragBar(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (!press) return;
+    if (!draft && Math.abs(e.clientX - press.clientX) < (e.pointerType === 'mouse' ? 4 : 8)) return;
+    // The view holds still under the pointer.
+    following = false;
+    draft = { from: press.time, to: timeAt(e) };
+  }
+
+  function releaseBar(keep: boolean) {
+    if (!press) return;
+    const { time, followed } = press;
+    const section = draft;
+    press = null;
+    draft = null;
+    if (followed) following = true;
+    if (!keep) return;
+    if (section && section.from !== section.to) addNote(Math.min(section.from, section.to), Math.max(section.from, section.to));
+    else addNote(time);
+  }
+
+  /** Notes cannot be brought back, so ask before clearing those. */
   function askClear() {
-    selected = null;
-    closeNote();
-    if (writtenNotes) confirming = true;
+    closeDetail();
+    if (keptNotes.length) confirming = 'timeline';
     else clear();
   }
 
+  function askClearList() {
+    closeDetail();
+    if (keptNotes.length || player.reports.some((r) => r.note)) confirming = 'list';
+    else player.clearMarks();
+  }
+
+  function confirmClear() {
+    if (confirming === 'timeline') clear();
+    else player.clearMarks();
+    confirming = null;
+  }
+
   function clear() {
-    confirming = false;
-    selected = null;
-    editing = null;
+    closeDetail();
     player.clearTimeline();
     following = true;
     autoLeft = 0;
   }
 
+  const noteLabel = (n: Note) => `${n.reported ? 'Reported' : 'Note'}${n.text.trim() ? `: ${n.text}` : ''}`;
   const mutedIn = (e: CallEvent) => player.mutedParts(e.key, e.time, e.time + e.duration);
   const callLabel = (e: CallEvent) =>
     `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}${mutedIn(e).length ? ', muted' : ''}`;
   const lane = (row: Row, e: CallEvent) => Math.max(0, row.lanes.indexOf(isAccent(e.sound) ? ACCENT_LANE : e.sound));
 
-  /** Label for a reported clip, which belongs to a sound rather than a group copy. */
-  const reportLabel = (id: string) => {
+  /** Label for a clip in the list, which belongs to a sound rather than a group copy. */
+  const soundLabel = (id: string) => {
     const voice = VOICES_BY_ID.get(id);
     return voice ? voiceLabel(voice) : (ACCENTS.find((a) => a.id === id)?.name ?? id);
   };
@@ -244,7 +303,7 @@
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(reportText(player.reports));
+      await navigator.clipboard.writeText([reportText(player.reports), notesText(player.notes)].filter(Boolean).join('\n'));
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {
@@ -305,7 +364,17 @@
       <div class="row ruler">
         <div class="name">Notes</div>
         <div class="lane" style:width="{width}px">
-          <button class="note-bar" tabindex="-1" aria-label="Add a note here" onclick={addNoteAt}></button>
+          <button
+            class="note-bar"
+            tabindex="-1"
+            aria-label="Add a note"
+            title="Press to add a note, drag for a section"
+            onpointerdown={pressBar}
+            onpointermove={dragBar}
+            onpointerup={() => releaseBar(true)}
+            onpointercancel={() => releaseBar(false)}
+            onclick={(e) => e.detail === 0 && addNote(clock)}
+          ></button>
           {#each ticks as t (t)}
             <span class={['tick', { major: t % 30 === 0 }]} style:left="{x(t)}px">
               {#if t % 30 === 0}<span>{clockText(t)}</span>{/if}
@@ -313,13 +382,14 @@
           {/each}
           {#each player.notes as n (n.id)}
             <button
-              class={['note', { editing: editing === n.id }]}
+              class={['note', { editing: editing === n.id, reported: n.reported }]}
               style:left="{x(n.time)}px"
-              title={n.text || 'Empty note'}
-              aria-label="Note at {clockText(n.time)}: {n.text || 'empty'}"
+              style:--section="{((n.end ?? n.time) - n.time) * PPS}px"
+              title={noteLabel(n)}
+              aria-label="{noteTime(n)}, {noteLabel(n)}"
               onclick={() => editNote(n.id)}
             >
-              {n.text || '…'}
+              {n.text || (n.reported ? '!' : '…')}
             </button>
           {/each}
         </div>
@@ -358,6 +428,7 @@
                   'call',
                   {
                     reported: player.isReported(e),
+                    noted: !!player.marked(e)?.note,
                     selected: selected === id,
                     playing: player.replaying === id,
                   },
@@ -378,8 +449,13 @@
       {/each}
 
       {#each player.notes as n (n.id)}
-        <span class="note-line" style:left="{LABEL + x(n.time)}px" aria-hidden="true"></span>
+        {#if n.end === undefined}
+          <span class="note-line" style:left="{LABEL + x(n.time)}px" aria-hidden="true"></span>
+        {:else}
+          {@render section(n.time, n.end)}
+        {/if}
       {/each}
+      {#if draft}{@render section(Math.min(draft.from, draft.to), Math.max(draft.from, draft.to))}{/if}
       <span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>
     </div>
   </div>
@@ -397,79 +473,115 @@
   />
 
   {#if confirming}
-    <div class="detail" role="group" aria-label="Clear the timeline">
-      <span class="what">Clear the timeline and {writtenNotes === 1 ? 'its note' : `its ${writtenNotes} notes`}?</span>
+    <div class="detail" role="group" aria-label="Clear">
+      <span class="what">
+        {confirming === 'timeline' ? 'Clear the timeline and the notes on it?' : 'Clear all notes and reports?'}
+      </span>
       <div class="actions">
-        <button class="primary" onclick={clear}>Clear</button>
-        <button onclick={() => (confirming = false)}>Cancel</button>
+        <button class="primary" onclick={confirmClear}>Clear</button>
+        <button onclick={() => (confirming = null)}>Cancel</button>
       </div>
     </div>
   {:else if editingNote}
     {const note = $derived(editingNote)}
-    <div class="detail note-editor">
-      <label>
-        <span>Note at {clockText(note.time)}</span>
-        <textarea
-          bind:this={noteInput}
-          rows="2"
-          placeholder="For example: calls bunch up here"
-          value={note.text}
-          oninput={(e) => player.setNote(note.id, e.currentTarget.value)}
-          onkeydown={(e) => e.key === 'Escape' && closeNote()}
-        ></textarea>
-      </label>
+    <div class="detail">
+      <span class="what">
+        {note.end === undefined ? 'Moment' : 'Section'}
+        <small>{noteTime(note)}</small>
+      </span>
+      {@render noteField(note.text, 'For example: calls bunch up here', (text) => player.setNote(note.id, text))}
       <div class="actions">
-        <button class="primary" onclick={closeNote}>Done</button>
-        <button onclick={() => reveal(note.time)}>Show</button>
-        <button class="quiet" onclick={() => (player.removeNote(note.id), (editing = null))}>Delete</button>
+        {@render reportButton(!!note.reported, () => player.toggleNoteReport(note.id))}
+        <button onclick={() => reveal(((note.end ?? note.time) + note.time) / 2)}>Show</button>
+        <button onclick={() => (player.removeNote(note.id), closeDetail())}>Delete</button>
+        <button class="primary" onclick={closeDetail}>Done</button>
       </div>
     </div>
-  {:else if selectedCall}
-    {const e = $derived(selectedCall)}
-    <div class="detail" style:--cat="var(--cat-{category(e.sound)})">
+  {:else if target}
+    {const { id, clip, label, call } = $derived(target)}
+    <div class="detail" style:--cat="var(--cat-{category(clip.sound)})">
       <span class="swatch" aria-hidden="true"></span>
       <span class="what">
-        {player.eventLabel(e)}
-        <small>clip {e.clip + 1} · at {clockText(e.time)}{mutedIn(e).length ? ' · muted' : ''}</small>
+        {label}
+        <small>
+          clip {clip.clip + 1}{call ? ` · at ${clockText(call.time)}` : ''}{call && mutedIn(call).length ? ' · muted' : ''}
+        </small>
       </span>
+      {@render noteField(player.marked(clip)?.note ?? '', 'Note about this clip', (text) => player.setClipNote(clip, text))}
       <div class="actions">
         <button
-          class={{ on: player.replaying === eventId(e) }}
-          aria-pressed={player.replaying === eventId(e)}
-          onclick={() => player.replay(e)}
+          class={{ on: player.replaying === id }}
+          aria-pressed={player.replaying === id}
+          disabled={player.status === 'stopped'}
+          title={player.status === 'stopped' ? 'Press Play first' : undefined}
+          onclick={() => player.replay(clip, id)}
         >
-          {player.replaying === eventId(e) ? 'Stop' : 'Replay'}
+          {player.replaying === id ? 'Stop' : 'Replay'}
         </button>
-        {#if player.isMuted(e.key)}
-          <button title="Let this sound be heard" onclick={() => player.unmute(e.key)}>Unmute</button>
+        {#if call && player.isMuted(call.key)}
+          <button title="Let this sound be heard" onclick={() => player.unmute(call.key)}>Unmute</button>
         {/if}
-        <button class={{ on: player.isReported(e) }} aria-pressed={player.isReported(e)} onclick={() => player.toggleReport(e)}>
-          {player.isReported(e) ? 'Reported' : 'Report'}
-        </button>
-        <button class="quiet" aria-label="Close" onclick={() => (selected = null)}>×</button>
+        {@render reportButton(player.isReported(clip), () => player.toggleReport(clip))}
+        <button class="primary" onclick={closeDetail}>Done</button>
       </div>
     </div>
   {/if}
 
-  {#if player.reports.length}
-    <section class="reports">
-      <h3>Reported clips ({player.reports.length})</h3>
+  {#if player.reports.length || keptNotes.length}
+    <section class="marks">
+      <h3>Notes and reports ({player.reports.length + keptNotes.length})</h3>
       <ul>
+        {#each keptNotes as n (n.id)}
+          <li>
+            <button class={['chip', { reported: n.reported }]} title={noteLabel(n)} onclick={() => editNote(n.id)}>
+              <span class="when">{noteTime(n)}</span>
+              {#if n.reported}<span class="visually-hidden">reported</span>{/if}
+              {#if n.text.trim()}<span class="said">{oneLine(n.text)}</span>{/if}
+            </button>
+          </li>
+        {/each}
         {#each player.reports as r (`${r.voice}:${r.clip}`)}
           <li>
-            <span class="swatch" style:background="var(--cat-{category(r.voice)})" aria-hidden="true"></span>
-            {reportLabel(r.voice)} · clip {r.clip}
-            {#if r.sourceStart !== undefined}<small>at {r.sourceStart} s in source</small>{/if}
+            <button
+              class={['chip', { reported: isReport(r) }]}
+              title={r.sourceStart === undefined ? r.note : `${r.note ? `${r.note}\n` : ''}At ${r.sourceStart} s in its source`}
+              onclick={() => pickClip(r)}
+            >
+              <span class="swatch" style:background="var(--cat-{category(r.voice)})" aria-hidden="true"></span>
+              <span class="when">{soundLabel(r.voice)} · clip {r.clip}</span>
+              {#if isReport(r)}<span class="visually-hidden">reported</span>{/if}
+              {#if r.note}<span class="said">{oneLine(r.note)}</span>{/if}
+            </button>
           </li>
         {/each}
       </ul>
       <div class="actions">
-        <button onclick={copy}>{copied ? 'Copied' : 'Copy report'}</button>
-        <button class="quiet" onclick={() => player.clearReports()}>Clear</button>
+        <button onclick={copy}>{copied ? 'Copied' : 'Copy list'}</button>
+        <button class="quiet" onclick={askClearList}>Clear</button>
       </div>
     </section>
   {/if}
 </section>
+
+{#snippet noteField(text: string, placeholder: string, set: (text: string) => void)}
+  <textarea
+    bind:this={noteInput}
+    rows="1"
+    aria-label="Note"
+    {placeholder}
+    value={text}
+    oninput={(e) => set(e.currentTarget.value)}
+    onkeydown={(e) => e.key === 'Escape' && closeDetail()}
+  ></textarea>
+{/snippet}
+
+{#snippet reportButton(on: boolean, toggle: () => void)}
+  <button class={{ on }} aria-pressed={on} title="Mark as something wrong" onclick={toggle}>{on ? 'Reported' : 'Report'}</button>
+{/snippet}
+
+{#snippet section(from: number, to: number)}
+  <span class="note-section" style:left="{LABEL + x(from)}px" style:width="{(to - from) * PPS}px" aria-hidden="true"></span>
+{/snippet}
 
 <!-- Stripes over the parts of a call or bed that were muted; the last one reaches its edge. -->
 {#snippet mutedStripes(parts: { start: number; end: number }[], from: number, to: number)}
@@ -647,6 +759,8 @@
     border: none;
     background: transparent;
     cursor: copy;
+    /* A finger drags out a section here; elsewhere it scrolls the timeline. */
+    touch-action: pan-y;
   }
   .tick {
     position: absolute;
@@ -670,7 +784,9 @@
     position: absolute;
     top: 0.15rem;
     z-index: 1;
-    max-width: 9rem;
+    /* As wide as its section, if that is wider. */
+    min-width: var(--section);
+    max-width: max(9rem, var(--section));
     height: 1.35rem;
     padding: 0 0.4rem;
     border: none;
@@ -678,9 +794,14 @@
     background: var(--text-primary);
     color: var(--surface-1);
     font-size: 0.7rem;
+    text-align: left;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  .note.reported {
+    background: #c0392b;
+    color: #ffffff;
   }
   .note.editing {
     background: var(--accent);
@@ -696,6 +817,16 @@
   .note-line {
     border-left: 1px dashed var(--text-primary);
     opacity: 0.6;
+  }
+  .note-section {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    border: dashed var(--text-secondary);
+    border-width: 0 1px;
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    pointer-events: none;
   }
   .playhead {
     z-index: 1;
@@ -728,6 +859,18 @@
     background: repeating-linear-gradient(135deg, var(--surface-1) 0 3px, transparent 3px 5px);
     pointer-events: none;
   }
+  /* A dot for a note on the clip. */
+  .call.noted::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 0.3rem;
+    height: 0.3rem;
+    margin: auto;
+    border-radius: 50%;
+    background: var(--surface-1);
+    box-shadow: 0 0 0 1px var(--cat);
+  }
   .call.reported {
     box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3.5px #c0392b;
   }
@@ -748,22 +891,19 @@
   }
   .what {
     display: grid;
-    flex: 1;
-    min-width: 8rem;
+    flex: 0 1 auto;
+    min-width: 5rem;
     font-weight: 600;
   }
   .what small {
     font-weight: 400;
     color: var(--text-secondary);
   }
-  .note-editor label {
-    display: grid;
-    flex: 1 1 14rem;
-    gap: 0.2rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
   textarea {
+    flex: 1 1 14rem;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 2.25rem;
     padding: 0.4rem 0.6rem;
     border: 1px solid var(--border);
     border-radius: 0.5rem;
@@ -785,6 +925,10 @@
     background: var(--surface-1);
     color: var(--text-primary);
   }
+  .actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
   .actions button.on {
     background: var(--text-primary);
     border-color: var(--text-primary);
@@ -799,17 +943,17 @@
   .quiet {
     color: var(--text-secondary);
   }
-  .reports {
+  .marks {
     margin-top: 0.75rem;
     padding-top: 0.4rem;
     border-top: 1px solid var(--border);
   }
   h3 {
-    margin: 0.2rem 0;
+    margin: 0.2rem 0 0.35rem;
     font-size: 0.9rem;
   }
   /* Chips, side by side as far as they fit. */
-  .reports ul {
+  .marks ul {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
@@ -817,20 +961,47 @@
     padding: 0;
     list-style: none;
   }
-  .reports li {
+  .marks li {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .chip {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.25rem 0.6rem;
+    max-width: 100%;
+    min-height: 2rem;
+    padding: 0 0.6rem;
+    border: none;
     border-radius: 0.5rem;
     background: var(--surface-1);
+    color: var(--text-primary);
     font-size: 0.85rem;
+    /* Holds the hidden text for screen readers. */
+    position: relative;
   }
-  .reports li .swatch {
+  .chip:hover {
+    background: var(--surface-3);
+  }
+  .chip.reported {
+    box-shadow: inset 0 0 0 1.5px #c0392b;
+  }
+  .chip .swatch {
     width: 0.6rem;
     height: 0.6rem;
   }
-  .reports .actions {
+  .when {
+    flex: none;
+  }
+  .said {
+    min-width: 0;
+    max-width: 18rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-secondary);
+  }
+  .marks .actions {
     margin-top: 0.5rem;
   }
   small {
