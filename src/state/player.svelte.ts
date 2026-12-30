@@ -57,6 +57,7 @@ import {
   toggleCategorySolo,
   toggleGroupSolo,
   toggleSolo,
+  sortGroups,
   parseMix,
   removeGroup,
   serializeMix,
@@ -442,6 +443,16 @@ export class Player {
   move(id: string, to: number) {
     const groups = moveGroup(this.groups, id, to);
     if (groups !== this.groups) this.change(groups);
+  }
+
+  /** Whether the groups are in the order Add a sound lists them. */
+  get isSorted() {
+    return sortGroups(this.groups) === this.groups;
+  }
+
+  /** Puts the groups in the order Add a sound lists them. */
+  sort() {
+    if (!this.isSorted) this.change(sortGroups(this.groups));
   }
 
   setLevel(id: string, level: number) {

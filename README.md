@@ -13,10 +13,11 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything. Muted sounds play on unheard, so the timeline still shows them.
-- Each tile in a card is one voice, with a switch on the right. Continuous sounds (breeze, a stream) are off or on. Calls (a robin's song, a frog's croak) switch on at their last setting, and Off, Low, Mid and High open over the card for a few seconds so you can change how often they come; leave them and they close again.
+- Each tile in a card is one voice, with a switch on the right. Continuous sounds (breeze, a stream) are off or on. Calls (a robin's song, a frog's croak) open Off, Low, Mid and High over the card for a few seconds when you press the switch, so you can choose how often they come; leave them and they close again. One that was off comes back on at its last setting.
 - Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** above the Play button to hear everything again. Pressing a kind of sound under the chart (Birds, Wind, …), or a group's name on the Timeline, does the same for all of it.
 - Birds sing the way real ones do: a bird sings a few songs from one spot, then rests, and now and then a neighbour answers from elsewhere. Calls and frogs come a few at a time.
 - Some sounds react to each other: with Gusts on, leaves, branches and creaking wood move with each gust, and dripping follows the rain. Within one card they always follow; when the lead is in another card (leaves following the Wind card's gusts), switch off **Follow …** to let them go their own way.
+- **Sort** puts the cards in the order of the **+ Add a sound** list.
 - **Rearrange** hides what is inside the cards so you can drag them into another order by their handles, across columns too. Press **Done** when finished.
 - **+ Add a sound** opens the list of groups. Press as many as you like, the same one more than once too (for example a second robin from a different direction), then **Done**.
 - Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back. **+ New**, at the end of the row, starts an empty mix.

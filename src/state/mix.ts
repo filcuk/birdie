@@ -2,7 +2,7 @@
 // to engine voices, and saving/loading. No Svelte or Web Audio here.
 
 import type { EngineState, VoiceMix } from '../audio/engine';
-import { GROUPS_BY_ID, VOICES_BY_ID, type Group } from '../data/catalogue';
+import { CATEGORIES, GROUPS, GROUPS_BY_ID, VOICES_BY_ID, type Group } from '../data/catalogue';
 import { LINKS } from '../data/links';
 import { MODES_BY_ID, type Mode } from '../data/modes';
 
@@ -242,6 +242,16 @@ export function moveGroup(groups: GroupState[], id: string, to: number): GroupSt
   const out = groups.filter((g) => g.id !== id);
   out.splice(to, 0, groups[from]);
   return out;
+}
+
+/** Catalogue group IDs in the order Add a sound lists them. */
+const LISTED = CATEGORIES.flatMap((c) => GROUPS.filter((g) => g.category === c.id).map((g) => g.id));
+
+/** Puts groups in the order Add a sound lists them, copies by number. Returns the same list if they already are. */
+export function sortGroups(groups: GroupState[]): GroupState[] {
+  const copy = (g: GroupState) => Number(g.id.split('#')[1]) || 0;
+  const out = [...groups].sort((a, b) => LISTED.indexOf(a.group) - LISTED.indexOf(b.group) || copy(a) - copy(b));
+  return out.every((g, i) => g === groups[i]) ? groups : out;
 }
 
 /** Sets a group's volume. Moving the slider also unmutes it. */

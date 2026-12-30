@@ -187,6 +187,8 @@
   }
   .chips button {
     flex: none;
+    /* Keeps the hidden text for screen readers inside the row, or it widens the page. */
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The groups in the mix. "Rearrange" swaps each card for a tile of the same size
+  // The groups in the mix, below a bar to add, sort and rearrange them. "Rearrange" swaps each card for a tile of the same size
   // and place with only its name, so the layout does not jump and the tiles can be
   // dragged in any direction, across columns too.
   import { tick } from 'svelte';
@@ -8,6 +8,9 @@
   import type { GroupState } from '../state/mix';
   import { player } from '../state/player.svelte';
   import GroupCard, { rowSpan } from './GroupCard.svelte';
+
+  /** Opens the list of sounds to add. */
+  const { onadd }: { onadd: () => void } = $props();
 
   /** Distance from the screen edge where dragging scrolls the page, and pixels per frame. */
   const EDGE = 110;
@@ -137,14 +140,24 @@
   }
 </script>
 
-{#if canRearrange}
-  <div class="bar">
-    {#if rearranging}<span>Drag the cards by their handles to change the order.</span>{/if}
+<div class="bar">
+  {#if rearranging && canRearrange}
+    {const hint = 'Drag the cards by their handles to change the order.'}
+    <span title={hint}>{hint}</span>
+  {:else}
+    <button class="add" onclick={onadd}>+ Add a sound</button>
+    {#if canRearrange}
+      <button title="Put the cards in the order of the Add a sound list" disabled={player.isSorted} onclick={() => player.sort()}>
+        Sort
+      </button>
+    {/if}
+  {/if}
+  {#if canRearrange}
     <button aria-pressed={rearranging} onclick={() => (rearranging = !rearranging)}>
       {rearranging ? 'Done' : 'Rearrange'}
     </button>
-  </div>
-{/if}
+  {/if}
+</div>
 
 {#if rearranging && canRearrange}
   <ul class={['groups', 'cards', { dragging: drag }]} bind:this={list}>
@@ -186,21 +199,34 @@
   .bar {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
+    /* Lets the hint clip rather than widen the page. */
+    min-width: 0;
+    gap: 0.5rem;
     font-size: 0.85rem;
     color: var(--text-secondary);
   }
   .bar span {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .bar button {
+    flex: none;
     min-height: 2.25rem;
-    padding: 0 0.9rem;
+    padding: 0 0.75rem;
     border: none;
     border-radius: 0.5rem;
     background: var(--surface-3);
     color: var(--text-primary);
+  }
+  .bar .add {
+    margin-right: auto;
+  }
+  .bar button:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .bar button[aria-pressed='true'] {
     background: var(--accent);

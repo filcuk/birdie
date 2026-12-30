@@ -9,8 +9,8 @@
 <script lang="ts">
   // One group in the mix: a single volume, and a module per voice (channel). Modules
   // slot into a grid like devices in a rack, each one unit high with a single switch.
-  // Switching a call on brings back its last setting and lays its settings over the
-  // card for a moment, so it can be changed with one more press.
+  // Pressing a call's switch lays its settings over the card for a moment; if it was
+  // off, that also brings back its last setting.
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
   import { BED_ON, FREQUENCIES, FREQUENCY_LABELS, FREQUENCY_SHORT, follows, groupLeaders, isOn, voiceKey, type Frequency, type GroupState } from '../state/mix';
   import MuteButton from './MuteButton.svelte';
@@ -45,17 +45,11 @@
     timer = setTimeout(() => (expanded = null), ms);
   }
 
-  function toggle(id: string, kind: 'bed' | 'call', on: boolean) {
-    if (on) {
-      player.setChannel(group.id, id, 'off');
-      if (expanded === id) expanded = null;
-      return;
-    }
-    player.setChannel(group.id, id, kind === 'call' ? player.lastSetting(group.id, id) : BED_ON);
-    if (kind === 'call') {
-      expanded = id;
-      collapseLater();
-    }
+  /** A call that is on stays as it is; Off is one of the settings. */
+  function openOptions(id: string, on: boolean) {
+    if (!on) player.setChannel(group.id, id, player.lastSetting(group.id, id));
+    expanded = id;
+    collapseLater();
   }
 
   function pick(id: string, f: Frequency) {
@@ -196,15 +190,26 @@
         <span class="dot" aria-hidden="true"></span>
         <span class="channel-label">{name}</span>
       </button>
-      <button
-        class={['switch', { active: on }]}
-        role="switch"
-        aria-checked={on}
-        aria-label="{label} {name}{kind === 'call' && on ? `, ${FREQUENCY_LABELS[setting]}` : ''}"
-        onclick={() => toggle(id, kind, on)}
-      >
-        {on ? (kind === 'call' ? FREQUENCY_SHORT[setting] : 'On') : 'Off'}
-      </button>
+      {#if kind === 'call'}
+        <button
+          class={['switch', { active: on }]}
+          aria-expanded={expanded === id}
+          aria-label="{label} {name}, {FREQUENCY_LABELS[setting]}"
+          onclick={() => openOptions(id, on)}
+        >
+          {FREQUENCY_SHORT[setting]}
+        </button>
+      {:else}
+        <button
+          class={['switch', { active: on }]}
+          role="switch"
+          aria-checked={on}
+          aria-label="{label} {name}"
+          onclick={() => player.setChannel(group.id, id, on ? 'off' : BED_ON)}
+        >
+          {on ? 'On' : 'Off'}
+        </button>
+      {/if}
     </div>
     {#if kind === 'call' && expanded === id}
       <div
@@ -286,6 +291,12 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+  /* Room for the tails of g, p and y, without making the card taller. */
+  .category,
+  .name {
+    margin-bottom: -0.2em;
+    padding-bottom: 0.2em;
   }
   .category {
     font-size: 0.7rem;
@@ -412,7 +423,7 @@
     padding: 0 0.4rem;
     background: transparent;
     font-size: 0.85rem;
-    line-height: 1.1;
+    line-height: 1.4;
     text-align: left;
   }
   .channel-name:disabled {

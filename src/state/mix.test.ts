@@ -20,6 +20,7 @@ import { MODES } from '../data/modes';
 import {
   categoryKeys,
   soloParts,
+  sortGroups,
   groupKeys,
   toggleGroupSolo,
   isBlank,
@@ -171,6 +172,16 @@ describe('engine voices', () => {
   it('leaves out channels that are off', () => {
     const groups = setChannel(robin(), 'birds-robin#1', 'birds-robin-song', 'off');
     expect(engineVoices(groups)).toEqual([]);
+  });
+});
+
+describe('sorting', () => {
+  it('follows the Add a sound list, copies by number', () => {
+    const add = (list: GroupState[], id: string) => addGroup(list, id, canPlay);
+    const mixed = moveGroup(['birds-robin', 'water-running', 'birds-robin', 'birds-blackbird', 'wind'].reduce(add, []), 'birds-robin#2', 0);
+    const sorted = sortGroups(mixed);
+    expect(sorted.map((g) => g.id)).toEqual(['wind#1', 'water-running#1', 'birds-blackbird#1', 'birds-robin#1', 'birds-robin#2']);
+    expect(sortGroups(sorted)).toBe(sorted);
   });
 });
 

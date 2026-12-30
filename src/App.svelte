@@ -71,8 +71,7 @@
   <Visualiser />
 
   <section class="mix">
-    <GroupList />
-    <button class="add" onclick={() => (picking = true)}>+ Add a sound</button>
+    <GroupList onadd={() => (picking = true)} />
   </section>
 
   <Timeline />
@@ -271,14 +270,6 @@
   .mix {
     display: grid;
     gap: 0.5rem;
-  }
-  .add {
-    min-height: 3rem;
-    border: 2px dashed var(--border);
-    border-radius: 0.75rem;
-    background: transparent;
-    color: var(--text-primary);
-    font-size: 1rem;
   }
   /* Tablets and desktops: room for several columns of cards. */
   @media (min-width: 48rem) {
