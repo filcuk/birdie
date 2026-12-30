@@ -465,7 +465,7 @@
     },
     "birds-blackcap-song-2": {
       "clips": {
-        "birds-blackcap-song-2/6.ogg": "keep",
+        "birds-blackcap-song-2/6.ogg": "clean",
         "birds-blackcap-song-2/7.ogg": "reject",
         "birds-blackcap-song-2/8.ogg": "reject",
         "birds-blackcap-song-2/5.ogg": "reject",
@@ -475,6 +475,113 @@
         "birds-blackcap-song-2/1.ogg": "reject"
       },
       "note": "Some recorder tapping noises on 1 & 2, crowd noises on most of the rest. 6 is good"
+    },
+    "birds-chaffinch-song": {
+      "clips": {
+        "birds-chaffinch-song/6.ogg": "reject",
+        "birds-chaffinch-song/7.ogg": "reject",
+        "birds-chaffinch-song/8.ogg": "reject"
+      },
+      "note": "1-5 would be ok, the background noise is quite distant and should be possible to filter out - do we not have a better technique? Some small local AI?\n6-8 is the recorder talking."
+    },
+    "birds-chaffinch-song-2": {
+      "clips": {
+        "birds-chaffinch-song-2/7.ogg": "reject",
+        "birds-chaffinch-song-2/2.ogg": "reject",
+        "birds-chaffinch-song-2/8.ogg": "clean",
+        "birds-chaffinch-song-2/6.ogg": "clean",
+        "birds-chaffinch-song-2/5.ogg": "clean",
+        "birds-chaffinch-song-2/4.ogg": "clean",
+        "birds-chaffinch-song-2/3.ogg": "clean",
+        "birds-chaffinch-song-2/1.ogg": "clean"
+      },
+      "note": "2 & 8 have I assume woodpecker on there, otherwise good"
+    },
+    "birds-chiffchaff-song": {
+      "verdict": "reject",
+      "note": "Too noisy, possibly wind noise, some distortion"
+    },
+    "birds-chiffchaff-song-2": {
+      "clips": {
+        "birds-chiffchaff-song-2/6.ogg": "reject",
+        "birds-chiffchaff-song-2/5.ogg": "reject",
+        "birds-chiffchaff-song-2/2.ogg": "reject",
+        "birds-chiffchaff-song-2/1.ogg": "reject"
+      },
+      "note": "I don't want to reject these, but again there are noises that I feel could be cleaned if using a better method/technique"
+    },
+    "birds-chough-call": {
+      "clips": {
+        "birds-chough-call/1.ogg": "keep",
+        "birds-chough-call/2.ogg": "keep",
+        "birds-chough-call/3.ogg": "keep",
+        "birds-chough-call/4.ogg": "keep",
+        "birds-chough-call/5.ogg": "keep",
+        "birds-chough-call/6.ogg": "keep",
+        "birds-chough-call/7.ogg": "keep",
+        "birds-chough-call/8.ogg": "keep"
+      }
+    },
+    "birds-cuckoo-call": {
+      "clips": {
+        "birds-cuckoo-call/1.ogg": "keep",
+        "birds-cuckoo-call/3.ogg": "keep",
+        "birds-cuckoo-call/6.ogg": "keep",
+        "birds-cuckoo-call/7.ogg": "keep",
+        "birds-cuckoo-call/8.ogg": "reject",
+        "birds-cuckoo-call/5.ogg": "reject",
+        "birds-cuckoo-call/4.ogg": "reject",
+        "birds-cuckoo-call/2.ogg": "reject"
+      },
+      "note": "Rejected have other birds audible on background"
+    },
+    "birds-cuckoo-call-2": {
+      "clips": {
+        "birds-cuckoo-call-2/1.ogg": "reject",
+        "birds-cuckoo-call-2/2.ogg": "reject",
+        "birds-cuckoo-call-2/3.ogg": "keep",
+        "birds-cuckoo-call-2/4.ogg": "reject",
+        "birds-cuckoo-call-2/5.ogg": "reject",
+        "birds-cuckoo-call-2/6.ogg": "reject",
+        "birds-cuckoo-call-2/7.ogg": "reject",
+        "birds-cuckoo-call-2/8.ogg": "reject"
+      },
+      "note": "Rejected have other birds audible on background"
+    },
+    "birds-curlew-call": {
+      "clips": {
+        "birds-curlew-call/1.ogg": "keep"
+      }
+    },
+    "birds-curlew-call-2": {
+      "clips": {
+        "birds-curlew-call-2/4.ogg": "clean",
+        "birds-curlew-call-2/1.ogg": "reject",
+        "birds-curlew-call-2/2.ogg": "reject",
+        "birds-curlew-call-2/3.ogg": "reject",
+        "birds-curlew-call-2/5.ogg": "reject"
+      }
+    },
+    "birds-woodpecker-call": {
+      "clips": {
+        "birds-woodpecker-call/3.ogg": "keep",
+        "birds-woodpecker-call/1.ogg": "reject",
+        "birds-woodpecker-call/2.ogg": "reject",
+        "birds-woodpecker-call/5.ogg": "reject",
+        "birds-woodpecker-call/4.ogg": "reject"
+      },
+      "note": "Unfortunately 4 cleaned still has lot of background noise, if it could be cleaned better we could keep it. The rest are other noises."
+    },
+    "birds-woodpecker-drumming": {
+      "verdict": "reject",
+      "note": "Unfortunately includes other birds"
+    },
+    "birds-great-tit-chirp": {
+      "note": "All of these sound clipped at the end.",
+      "verdict": "reject"
+    },
+    "birds-herring-gull-call": {
+      "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
     }
   }
 }

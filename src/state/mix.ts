@@ -217,7 +217,14 @@ export function defaultChannels(group: Group, playable: (voice: string) => boole
   return first ? { [first.id]: 'moderate' } : {};
 }
 
-/** Adds a new copy of a catalogue group, placed somewhere between left and right. */
+/** Whether a catalogue group has at least one voice that can be played; others cannot be added. */
+export const canAdd = (groupId: string, playable: (voice: string) => boolean) =>
+  !!GROUPS_BY_ID.get(groupId)?.voices.some((v) => playable(v.id));
+
+/**
+ * Adds a new copy of a catalogue group, placed somewhere between left and right.
+ * A group with nothing playable yet is not added.
+ */
 export function addGroup(
   groups: GroupState[],
   groupId: string,
@@ -225,7 +232,7 @@ export function addGroup(
   rng: () => number = Math.random,
 ): GroupState[] {
   const group = GROUPS_BY_ID.get(groupId);
-  if (!group) return groups;
+  if (!group || !canAdd(groupId, playable)) return groups;
   const used = groups
     .filter((g) => g.group === groupId)
     .map((g) => Number(g.id.split('#')[1]) || 0);
@@ -596,12 +603,20 @@ export function mixFile(name: string, groups: GroupState[]): string {
   return JSON.stringify({ app: 'birdie', kind: 'mix', version: 1, name: cleanName(name), groups: cloneGroups(groups) }, null, 2);
 }
 
-/** Reads a mix file, dropping anything unknown; null if it is not a Birdie mix with at least one known group. */
-export function parseMixFile(text: string): { name: string; groups: GroupState[] } | null {
+/**
+ * Reads a mix file, dropping anything unknown and groups with nothing playable; null if it is
+ * not a Birdie mix with at least one such group left.
+ */
+export function parseMixFile(
+  text: string,
+  playable: (voice: string) => boolean = () => true,
+): { name: string; groups: GroupState[] } | null {
   try {
     const data = JSON.parse(text) as Record<string, unknown>;
     if (data?.app !== 'birdie' || data.kind !== 'mix') return null;
-    const groups = parseGroups(data.groups).map(({ muted: _, ...g }) => g);
+    const groups = parseGroups(data.groups)
+      .filter((g) => canAdd(g.group, playable))
+      .map(({ muted: _, ...g }) => g);
     if (!groups.length) return null;
     return { name: cleanName(typeof data.name === 'string' ? data.name : ''), groups };
   } catch {

@@ -30,6 +30,7 @@ import {
   loadGroups,
   toggleCategorySolo,
   addGroup,
+  canAdd,
   applyMode,
   applySaved,
   autoPauseAction,
@@ -131,6 +132,12 @@ describe('groups', () => {
 
   it('ignores unknown groups', () => {
     expect(addGroup([], 'nope', canPlay)).toEqual([]);
+  });
+
+  it('does not add a group with nothing playable yet', () => {
+    expect(canAdd('human-crowd', canPlay)).toBe(false);
+    expect(canAdd('birds-robin', canPlay)).toBe(true);
+    expect(addGroup([], 'human-crowd', canPlay)).toEqual([]);
   });
 
   it('starts new groups with their first playable voice on', () => {
@@ -539,6 +546,13 @@ describe('saved mix', () => {
     const groups = [{ ...robinMix()[0], muted: true }];
     const read = parseMixFile(mixFile('  Evening  ', groups));
     expect(read).toEqual({ name: 'Evening', groups: robinMix() });
+  });
+
+  it('drops groups with nothing playable from an imported mix', () => {
+    const crowd = { id: 'human-crowd#1', group: 'human-crowd', level: 50, position: 0, channels: {} };
+    const text = mixFile('Evening', [...robinMix(), crowd]);
+    expect(parseMixFile(text, canPlay)?.groups).toEqual(robinMix());
+    expect(parseMixFile(mixFile('Crowd', [crowd]), canPlay)).toBeNull();
   });
 
   it('turns away files that are not Birdie mixes', () => {

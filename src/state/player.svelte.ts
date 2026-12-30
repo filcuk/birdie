@@ -801,7 +801,7 @@ export class Player {
 
   /** Adds a mix file as a new saved mix and switches to it. False if the file is not a Birdie mix. */
   importMix(text: string): boolean {
-    const read = parseMixFile(text);
+    const read = parseMixFile(text, (v) => this.canPlay(v));
     if (!read) return false;
     this.takeOver();
     this.solo = [];

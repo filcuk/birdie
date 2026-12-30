@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import { CATEGORIES, GROUPS, type Group } from '../data/catalogue';
   import { makingsOf, type Making } from '../data/sounds';
+  import { canAdd } from '../state/mix';
   import { player } from '../state/player.svelte';
   import MakingIcon, { MAKING_TEXT } from './MakingIcon.svelte';
   import { closeOnBackground } from './dialog';
@@ -17,7 +18,8 @@
   });
 
   const count = (id: string) => player.groups.filter((g) => g.group === id).length;
-  const playable = (g: Group) => g.voices.some((v) => player.canPlay(v.id));
+  /** Groups with nothing playable yet are listed, but cannot be added. */
+  const playable = (g: Group) => canAdd(g.id, (v) => player.canPlay(v));
   /** How the group's playable voices are made, one icon each. */
   const makings = (g: Group) => makingsOf(g.voices.filter((v) => player.canPlay(v.id)).map((v) => v.id));
   /** Short enough for one line on a phone; each icon's tooltip says it in full. */
@@ -65,7 +67,12 @@
           {#each byOrigin(groups) as [origin, list] (origin)}
             {#if origin}<h4>{origin}</h4>{/if}
             {#each list as g (g.id)}
-              <button class={['group', { added: added === g.id }]} onclick={() => add(g.id)} title={g.name}>
+              <button
+                class={['group', { added: added === g.id }]}
+                disabled={!playable(g)}
+                onclick={() => add(g.id)}
+                title={playable(g) ? g.name : `${g.name}: no sounds yet`}
+              >
                 <span class="title">
                   <span class="name">{g.name}</span>
                   {#each makings(g) as m (m)}<MakingIcon kind={m} />{/each}
@@ -214,12 +221,12 @@
   }
   /* Not on touch screens, where the last tile tapped would stay lit. */
   @media (hover: hover) {
-    .group:hover {
+    .group:enabled:hover {
       border-color: var(--cat);
       background: color-mix(in srgb, var(--cat) 22%, var(--surface-1));
     }
   }
-  .group:active {
+  .group:enabled:active {
     border-color: var(--cat);
     background: color-mix(in srgb, var(--cat) 32%, var(--surface-1));
   }
@@ -278,6 +285,13 @@
     font-size: 0.72rem;
     font-weight: 600;
     color: var(--text-primary);
+  }
+  /* Listed so it is known to be coming, but it cannot be added yet. */
+  .group:disabled {
+    cursor: default;
+    opacity: 0.55;
+    border-color: var(--border);
+    background: var(--surface-2);
   }
   em.later {
     font-weight: 500;
