@@ -43,7 +43,7 @@ Checks to run on a real device before a release:
 
 ## Icons
 
-Edit `design/icon.svg`, check it in `design/icon-preview.html`, then run `npm run icons`.
+Edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids and classes the script relies on (`#bg`, `#art`, `#light`, `.feather`, `.line`).
 
 ## Recordings
 

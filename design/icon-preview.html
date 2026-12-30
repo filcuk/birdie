@@ -3,201 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Birdie icon concepts</title>
+<title>Birdie icon preview</title>
 <style>
-  :root { --page: #f3f1ec; --ink: #222; --card: #fff; --line: #0001; }
-  body.dark { --page: #16181a; --ink: #eee; --card: #222528; --line: #fff1; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: var(--page); color: var(--ink); }
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #f3f1ec; color: #222; }
   h1 { margin: 0 0 4px; font-size: 22px; }
   h2 { margin: 0 0 12px; font-size: 17px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 24px; }
-  button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-  button.on { outline: 2px solid #e8a33d; }
-  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
-  section { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 20px; border: 1px solid var(--line); }
+  section { background: #fff; border-radius: 14px; padding: 18px; margin: 20px 0; border: 1px solid #0001; }
   .row { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-end; }
   figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   figcaption { font-size: 11px; opacity: .65; text-align: center; white-space: nowrap; }
-  .tile svg { display: block; }
-  .ios { border-radius: 22.5%; overflow: hidden; }
-  .circle { border-radius: 50%; overflow: hidden; }
-  .squircle { border-radius: 30%; overflow: hidden; }
-  canvas.px { image-rendering: pixelated; }
-  .mocks { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 18px; }
-  .tab { display: flex; align-items: center; gap: 8px; width: 220px; padding: 8px 12px; border-radius: 10px 10px 0 0; background: #dfe1e5; color: #222; font-size: 13px; }
-  .tab.darktab { background: #35363a; color: #eee; }
+  img, canvas { display: block; }
+  .ios { border-radius: 22.5%; }
+  .circle { border-radius: 50%; }
+  .squircle { border-radius: 30%; }
+  canvas { image-rendering: pixelated; }
   .home { display: flex; gap: 18px; padding: 18px; border-radius: 18px; background: linear-gradient(160deg, #6a8caf, #2c3e50); }
-  .home figure figcaption { color: #fff; opacity: .9; font-size: 11px; }
+  .home figcaption { color: #fff; opacity: .9; }
+  .scheme { padding: 14px; border-radius: 12px; }
+  .scheme.light { background: #ffffff; color: #191919; color-scheme: light; border: 1px solid #0002; }
+  .scheme.dark { background: #191919; color: #efefef; color-scheme: dark; }
+  .scheme figcaption { color: inherit; }
+  .tab { display: flex; align-items: center; gap: 8px; width: 220px; padding: 8px 12px; border-radius: 10px 10px 0 0; font-size: 13px; }
+  .light .tab { background: #dfe1e5; }
+  .dark .tab { background: #35363a; }
+  .title { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.5rem; }
 </style>
 </head>
 <body>
-<h1>Birdie icon concepts</h1>
-<div>Drafts for review. Each concept is shown from favicon to PWA sizes, as crisp vectors and as real-size pixels (zoomed ×4).</div>
+<h1>Birdie icon preview</h1>
+<div>The icons generated in <code>public/</code> by <code>npm run icons</code>. Small sizes are also drawn at their real pixels, zoomed ×4.
+The favicon picks light or dark colours from the colour scheme of what shows it; Firefox applies that per image, other browsers may show the system's colours in both.</div>
 
-<div class="bar" id="palettes"></div>
-<div class="bar"><button id="theme">Toggle dark page</button></div>
+<section>
+  <h2>Install icons (with the tile)</h2>
+  <div class="row">
+    <figure><img class="ios" src="../public/icon-512.png" width="256" height="256" alt=""><figcaption>PWA 512 (shown at 256)</figcaption></figure>
+    <figure><img class="ios" src="../public/icon-192.png" width="96" height="96" alt=""><figcaption>PWA 192 (shown at 96)</figcaption></figure>
+    <figure><img class="ios" src="../public/apple-touch-icon.png" width="60" height="60" alt=""><figcaption>iOS 60 (180@3x)</figcaption></figure>
+    <figure><img class="circle" src="../public/icon-maskable-512.png" width="72" height="72" alt=""><figcaption>Android circle</figcaption></figure>
+    <figure><img class="squircle" src="../public/icon-maskable-512.png" width="72" height="72" alt=""><figcaption>Android squircle</figcaption></figure>
+    <div class="home">
+      <figure><img class="circle" src="../public/icon-maskable-192.png" width="56" height="56" alt=""><figcaption>Birdie</figcaption></figure>
+      <figure><img class="ios" src="../public/icon-192.png" width="56" height="56" alt=""><figcaption>Birdie</figcaption></figure>
+    </div>
+  </div>
+</section>
 
-<div id="concepts"></div>
+<section>
+  <h2>Favicon and app title (no tile)</h2>
+  <div class="row" id="schemes"></div>
+</section>
 
 <script>
-const palettes = {
-  Forest: { bg: '#2f5d50', fg: '#f4ead5', accent: '#e8a33d' },
-  Night:  { bg: '#1f2a44', fg: '#f1ede4', accent: '#f2b84b' },
-  Dawn:   { bg: '#f6e3c8', fg: '#3b2f2a', accent: '#d9603b' },
-  Pond:   { bg: '#2c6e7f', fg: '#eaf4f0', accent: '#f0c05a' },
-};
-
-const concepts = [
-  {
-    name: 'Paw slapping a feather',
-    draw: p => {
-      const paw = `
-        <path d="M-72,30 C-82,-22 -36,-48 0,-48 C36,-48 82,-22 72,30 C64,66 30,62 0,54 C-30,62 -64,66 -72,30Z"/>
-        <ellipse cx="-88" cy="-62" rx="25" ry="32" transform="rotate(-25 -88 -62)"/>
-        <ellipse cx="-33" cy="-106" rx="26" ry="34"/>
-        <ellipse cx="33" cy="-106" rx="26" ry="34"/>
-        <ellipse cx="88" cy="-62" rx="25" ry="32" transform="rotate(25 88 -62)"/>`;
-      return `
-      <g transform="translate(235,234) rotate(45) scale(1.35)">
-        <path d="M0,-165 C62,-120 72,40 0,135 C-72,40 -62,-120 0,-165Z" fill="${p.accent}"/>
-        <path d="M0,-100 L45,-132 M0,85 L-34,62" stroke="${p.bg}" stroke-width="9" stroke-linecap="round"/>
-        <path d="M0,-150 L0,185" stroke="${p.fg}" stroke-width="9" stroke-linecap="round"/>
-      </g>
-      <g transform="translate(323,340) rotate(-15) scale(.9)">
-        <g fill="${p.bg}" stroke="${p.bg}" stroke-width="40" stroke-linejoin="round">${paw}</g>
-        <g fill="${p.fg}">${paw}</g>
-      </g>`;
-    },
-  },
-  {
-    name: 'Open beak with sound',
-    draw: p => `
-      <path d="M150,175 Q150,128 197,138 Q180,156 186,170Z" fill="${p.fg}"/>
-      <circle cx="175" cy="265" r="100" fill="${p.fg}"/>
-      <circle cx="205" cy="235" r="15" fill="${p.bg}"/>
-      <path d="M268,212 L355,243 L285,256Z" fill="${p.accent}"/>
-      <path d="M288,270 L350,298 L268,304Z" fill="${p.accent}"/>
-      <path d="M363,208.5 A95,95 0 0 1 363,317.5 M395.6,185.6 A135,135 0 0 1 395.6,340.4"
-            fill="none" stroke="${p.accent}" stroke-width="22" stroke-linecap="round"/>`,
-  },
-  {
-    name: 'Singing bird outline',
-    draw: p => `
-      <g fill="none" stroke="${p.fg}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="300" cy="200" r="55"/>
-        <path d="M258,228 C185,235 140,300 160,350 C178,392 258,392 300,355 C336,323 348,285 335,245"/>
-        <path d="M168,355 L105,398 L190,378"/>
-        <path d="M205,300 C245,288 285,305 300,335"/>
-        <path d="M350,180 L400,152 M355,202 L404,196"/>
-        <path d="M245,388 L240,420 M275,382 L278,420 M130,420 L395,420"/>
-      </g>
-      <circle cx="318" cy="190" r="10" fill="${p.fg}"/>
-      <g fill="${p.accent}" stroke="${p.accent}" stroke-width="10" stroke-linecap="round">
-        <ellipse cx="362" cy="104" rx="17" ry="13" transform="rotate(-20 362 104)" stroke="none"/>
-        <path d="M376,100 L376,50 L404,60" fill="none"/>
-      </g>`,
-  },
-];
-
-// Builds a standalone SVG string. `scale` shrinks content into the maskable safe zone; `rx` rounds the tile.
-function svg(concept, p, { scale = 1, rx = 0 } = {}) {
-  const t = scale === 1 ? '' : `transform="translate(256 256) scale(${scale}) translate(-256 -256)"`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">` +
-    `<rect width="512" height="512" rx="${rx}" fill="${p.bg}"/><g ${t}>${concept.draw(p)}</g></svg>`;
-}
-
-function vector(markup, size, cls = '') {
-  return `<div class="tile ${cls}" style="width:${size}px;height:${size}px">${markup.replace('width="512" height="512"', `width="${size}" height="${size}"`)}</div>`;
-}
-
 // Rasterises at the true pixel size, then shows it zoomed so blur and lost detail are visible.
-function pixels(markup, size, zoom) {
+function pixels(src, size, zoom) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  c.className = 'px';
   c.style.width = c.style.height = size * zoom + 'px';
   const img = new Image();
   img.onload = () => c.getContext('2d').drawImage(img, 0, 0, size, size);
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+  img.src = src;
   return c;
 }
 
 function fig(inner, caption) {
   const f = document.createElement('figure');
-  if (typeof inner === 'string') f.innerHTML = inner; else f.append(inner);
+  f.append(inner);
   const cap = document.createElement('figcaption');
   cap.textContent = caption;
   f.append(cap);
   return f;
 }
 
-let current = 'Pond';
-
-function render() {
-  const p = palettes[current];
-  const root = document.getElementById('concepts');
-  root.innerHTML = '';
-  concepts.forEach((c, i) => {
-    const fav = svg(c, p, { rx: 96 });
-    const full = svg(c, p);
-    const mask = svg(c, p, { scale: .8 });
-
-    const s = document.createElement('section');
-    s.innerHTML = `<h2>${i + 1}. ${c.name}</h2>`;
-
-    const row = document.createElement('div');
-    row.className = 'row';
-    row.append(
-      fig(pixels(fav, 16, 4), '16 px ×4'),
-      fig(pixels(fav, 32, 4), '32 px ×4'),
-      fig(vector(fav, 16), 'favicon 16'),
-      fig(vector(fav, 32), 'favicon 32'),
-      fig(vector(fav, 48), '48'),
-      fig(vector(full, 60, 'ios'), 'iOS 60 (180@3x)'),
-      fig(vector(mask, 72, 'circle'), 'Android circle'),
-      fig(vector(mask, 72, 'squircle'), 'Android squircle'),
-      fig(vector(full, 192, 'ios'), 'PWA 192'),
-      fig(vector(full, 256, 'ios'), 'PWA 512 (shown at 256)'),
-    );
-    s.append(row);
-
-    const mocks = document.createElement('div');
-    mocks.className = 'mocks';
-    const tab = (dark) => {
-      const t = document.createElement('div');
-      t.className = 'tab' + (dark ? ' darktab' : '');
-      t.append(pixels(fav, 16, 1));
-      t.append(' Birdie – cat soundscape');
-      return t;
-    };
-    const home = document.createElement('div');
-    home.className = 'home';
-    home.append(
-      fig(vector(mask, 56, 'circle'), 'Birdie'),
-      fig(vector(full, 56, 'ios'), 'Birdie'),
-    );
-    const copy = document.createElement('button');
-    copy.textContent = 'Copy SVG';
-    copy.onclick = () => navigator.clipboard.writeText(full).then(() => copy.textContent = 'Copied');
-    mocks.append(tab(false), tab(true), home, copy);
-    s.append(mocks);
-
-    root.append(s);
-  });
+function icon(src, size) {
+  const img = new Image(size, size);
+  img.src = src;
+  img.alt = '';
+  return img;
 }
 
-const bar = document.getElementById('palettes');
-for (const [name, p] of Object.entries(palettes)) {
-  const b = document.createElement('button');
-  b.innerHTML = `<span class="swatch" style="background:${p.bg}"></span><span class="swatch" style="background:${p.accent}"></span> ${name}`;
-  b.onclick = () => { current = name; [...bar.children].forEach(x => x.classList.toggle('on', x === b)); render(); };
-  if (name === current) b.classList.add('on');
-  bar.append(b);
+for (const scheme of ['light', 'dark']) {
+  const box = document.createElement('div');
+  box.className = `scheme ${scheme} row`;
+  const tab = document.createElement('div');
+  tab.className = 'tab';
+  tab.append(icon('../public/icon.svg', 16), 'Birdie');
+  const title = document.createElement('h1');
+  title.className = 'title';
+  title.append(icon('../public/icon.svg', 32), 'Birdie');
+  box.append(
+    fig(tab, `${scheme} tab`),
+    fig(title, 'app title'),
+    fig(icon('../public/icon.svg', 96), '96'),
+    fig(pixels('../public/icon.svg', 32, 4), 'svg 32 px ×4'),
+    fig(pixels('../public/icon.svg', 16, 4), 'svg 16 px ×4'),
+  );
+  document.getElementById('schemes').append(box);
 }
-document.getElementById('theme').onclick = () => document.body.classList.toggle('dark');
-
-render();
+const ico = document.createElement('div');
+ico.className = 'scheme light row';
+ico.append(fig(icon('../public/favicon.ico', 16), 'favicon.ico 16'), fig(icon('../public/favicon.ico', 32), '32'), fig(icon('../public/favicon.ico', 48), '48'));
+document.getElementById('schemes').append(ico);
 </script>
 </body>
 </html>
