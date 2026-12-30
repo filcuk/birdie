@@ -82,8 +82,9 @@
   <h2>Candidates</h2>
   <p class="soft">
     Recordings proposed for the app, cut the way its clips are. Nothing reaches the app until you keep a bird. Listen for what the description says, for a second species and for voices; keep or
-    reject each clip, then the bird. Every clip is listed; ▲ marks those under the {candidates[0].bar} dB above background the app's clips need. Cleaned is the same clip with the recording's steady
-    background (hiss, hum, distant traffic) reduced: up to 20 dB, never touching the bird. Keep cleaned if it sounds better and still natural. {decided} of {candidates.length} birds decided.
+    reject each clip, then the bird. Every clip is listed; ▲ marks those under the {candidates[0].bar} dB above background the app's clips need. Cleaned is the same clip with the background reduced by
+    up to 25 dB: the noise is followed as it swells and fades (traffic, wind), and frequencies well outside the bird's band are turned down. Keep cleaned if it
+    sounds better and still natural. {decided} of {candidates.length} birds decided.
   </p>
   {#each candidates as c (c.voice)}
     {const v = $derived(verdictOf(c.voice))}
@@ -99,6 +100,7 @@
         Recorded by {c.recordist}, {c.recorded}. <a href={c.url} target="_blank" rel="noopener">Source</a>, {c.licence}{#if c.shelfmark}, British Library {c.shelfmark}{/if}.
       </p>
       {#if c.listen}<p class="small"><strong>Listen for:</strong> {c.listen}</p>{/if}
+      {#if c.cleanBand && (c.cleanBand[0] > 0 || c.cleanBand[1] < 24000)}<p class="small soft">Cleaned keeps {(c.cleanBand[0] / 1000).toFixed(1)} to {(c.cleanBand[1] / 1000).toFixed(1)} kHz.</p>{/if}
       {#if c.doubts}<p class="small warn">▲ {c.doubts}</p>{/if}
       {#if c.clips.length}
         <div class="scroll">

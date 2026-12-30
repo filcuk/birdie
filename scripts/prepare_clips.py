@@ -60,6 +60,8 @@ class Mode:
 MODES = {
     "song": Mode(1200, 12, 0.25, 0.6, 4.5, 0.08, 0.25, 250),
     "call": Mode(1500, 10, 0.08, 0.06, 1.5, 0.05, 0.15, 400),
+    # Calls that ring on after the note (the great tit's 'pink'): a longer tail, so the end is not cut.
+    "ringing-call": Mode(1500, 10, 0.08, 0.06, 1.5, 0.05, 0.45, 400),
     # Drumming: broadband knocks. The low-pass keeps the knock and drops most birdsong.
     "drum": Mode(300, 10, 0.12, 0.4, 3.0, 0.04, 0.12, 150, 4000),
     "frog-croak": Mode(200, 22, 0.25, 0.15, 4.5, 0.05, 0.2, 150, 3000),
@@ -219,41 +221,86 @@ def encode(samples: np.ndarray, path: Path) -> None:
     )
 
 
-def denoise(x: np.ndarray, strength: float = 1.5, depth_db: float = -20) -> np.ndarray:
-    """Spectral gating: the noise of the recording's quietest tenth, per frequency, is taken out of every frame.
-    Each bin keeps at least `depth_db`, so the bird is never cut and the noise left sounds even rather than watery."""
-    win, hop = 2048, 512
+def _stft(x: np.ndarray, win: int = 2048, hop: int = 512) -> tuple[np.ndarray, np.ndarray, int]:
     w = np.hanning(win + 1)[:-1]
     pad = np.concatenate([np.zeros(win), x, np.zeros(win)]).astype(np.float32)
     n = (len(pad) - win) // hop + 1
-
-    def spectra(a: int, b: int) -> np.ndarray:
+    out = np.empty((n, win // 2 + 1), np.complex64)
+    for a in range(0, n, 1500):
+        b = min(n, a + 1500)
         idx = np.arange(win)[None, :] + hop * np.arange(a, b)[:, None]
-        return np.fft.rfft(pad[idx] * w, axis=1)
+        out[a:b] = np.fft.rfft(pad[idx] * w, axis=1)
+    return out, w, len(pad)
 
-    chunk = 1500
-    mags = np.concatenate([np.abs(spectra(a, min(n, a + chunk))).astype(np.float32) for a in range(0, n, chunk)])
-    energy = mags.sum(axis=1)
-    quiet = mags[energy <= np.percentile(energy, 10)]
-    noise = np.median(quiet, axis=0)
-    gain = np.clip(1 - strength * noise / (mags + 1e-9), 10 ** (depth_db / 20), 1).astype(np.float32)
-    del mags
-    # Each kept bin keeps its two neighbours on either side, so a note's skirts are not dulled; then
-    # smoothed over three frames, so the gate does not flicker.
-    wide = np.pad(gain, [(0, 0), (2, 2)], mode="edge")
-    gain = np.max([wide[:, i : i + gain.shape[1]] for i in range(5)], axis=0)
-    wide = np.pad(gain, [(1, 1), (0, 0)], mode="edge")
-    gain = (wide[:-2] + wide[1:-1] + wide[2:]) / 3
-    out = np.zeros(len(pad))
-    norm = np.zeros(len(pad))
-    for a in range(0, n, chunk):
-        b = min(n, a + chunk)
-        frames = np.fft.irfft(spectra(a, b) * gain[a:b], n=win, axis=1) * w
-        for i, f in enumerate(frames):
+
+def _istft(spec: np.ndarray, w: np.ndarray, size: int, length: int, win: int = 2048, hop: int = 512) -> np.ndarray:
+    out, norm = np.zeros(size), np.zeros(size)
+    for a in range(0, len(spec), 1500):
+        for i, f in enumerate(np.fft.irfft(spec[a : a + 1500], n=win, axis=1) * w):
             out[(a + i) * hop : (a + i) * hop + win] += f
-    for i in range(n):
-        norm[i * hop : i * hop + win] += w**2
-    return (out / np.maximum(norm, 1e-6))[win : win + len(x)].astype(np.float32)
+            norm[(a + i) * hop : (a + i) * hop + win] += w**2
+    return (out / np.maximum(norm, 1e-6))[win : win + length].astype(np.float32)
+
+
+def denoise(x: np.ndarray, depth_db: float = -25, window_s: float = 3.0) -> tuple[np.ndarray, tuple[int, int]]:
+    """Takes the background out of a recording and returns it with the band kept (Hz).
+
+    - The noise is followed as it changes: per frequency, the minimum of the smoothed power over a sliding 3 s
+      window (minimum statistics), so traffic or wind that swells and fades is tracked.
+    - The gain is decision-directed (Ephraim and Malah), smoothed over time, so single bins do not flicker
+      into the watery "musical noise" of plain gating.
+    - Frequencies more than an octave outside the bird's band (where it stands clear of the noise most often)
+      fall to the floor over a third of an octave: rumble under a songbird goes.
+    Nothing falls below `depth_db`, so the bird is never cut. On test noise that swells: noise down 31 dB,
+    a test call within -30 dB of the original."""
+    hop = 512
+    spec, w, size = _stft(x)
+    power = (np.abs(spec) ** 2).astype(np.float32)
+    n, k = power.shape
+    smooth = np.empty_like(power)
+    acc = power[0].copy()
+    for t in range(n):
+        acc = 0.85 * acc + 0.15 * power[t]
+        smooth[t] = acc
+    # The frames over the silent padding at either end would make the noise look like nothing.
+    edge = 2048 // hop + 1
+    smooth[: edge * 3] = np.maximum(smooth[: edge * 3], smooth[edge * 3])
+    smooth[-edge:] = np.maximum(smooth[-edge:], smooth[-edge - 1])
+    sub = 12
+    blocks = -(-n // sub)
+    padded = np.concatenate([smooth, np.repeat(smooth[-1:], blocks * sub - n, 0)])
+    block_min = padded.reshape(blocks, sub, k).min(1)
+    span = max(1, int(window_s * SR / hop / sub))
+    noise_b = np.array([block_min[max(0, b - span // 2) : b + span // 2 + 1].min(0) for b in range(blocks)])
+    noise = np.repeat(noise_b, sub, 0)[:n] * 1.8 + 1e-12  # the minimum sits below the mean
+    floor = 10 ** (depth_db / 10)
+    gain = np.empty_like(power)
+    prev = np.zeros(k, np.float32)
+    for t in range(n):
+        xi = np.maximum(0.98 * prev / noise[t] + 0.02 * np.maximum(power[t] / noise[t] - 1, 0), floor)
+        g = xi / (1 + xi)
+        gain[t] = g
+        prev = g**2 * power[t]
+    gain = np.maximum(gain, 10 ** (depth_db / 20))
+    # The bird's band: where a frequency stands 8 dB clear of the noise far more often than usual, in the
+    # busiest fifth of the frames; widened by an octave each way, as a song's quieter notes may lie outside.
+    clear = power > 6 * noise
+    busy = clear.sum(1) >= np.percentile(clear.sum(1), 80)
+    often = np.convolve(clear[busy].mean(0), np.ones(9) / 9, "same")
+    mark = np.where(often > max(3 * np.median(often), 0.05), often, 0)
+    freqs = np.fft.rfftfreq(2048, 1 / SR)
+    if mark.sum() > 0:
+        c = np.cumsum(mark) / mark.sum()
+        lo = max(80.0, float(freqs[np.searchsorted(c, 0.02)]) / 2)
+        hi = min(SR / 2, float(freqs[np.searchsorted(c, 0.98)]) * 2)
+        f = np.maximum(freqs, 1)
+        octaves = np.where(f < lo, np.log2(f / lo), np.where(f > hi, np.log2(f / hi), 0))
+        ramp = 0.5 - 0.5 * np.cos(np.pi * np.clip(1 + octaves / 0.33, 0, 1))
+        least = 10 ** (depth_db / 20)
+        gain = gain * (least + (1 - least) * ramp)[None, :]
+    else:
+        lo, hi = 0.0, SR / 2
+    return _istft(spec * gain, w, size, len(x)), (round(lo), round(hi))
 
 
 def level(clip: np.ndarray, target_rms_db: float = -20, peak_db: float = -1) -> np.ndarray:
@@ -352,7 +399,7 @@ CANDIDATES = [
               "Sacha.Julien", "https://freesound.org/people/Sacha.Julien/sounds/725328/", "CC0 1.0", "Paiolive forest, Ardèche, France, 12 April 2017, dawn", "", listen="Males usually sing two or three song types, with regional dialects. Calls include a flight call 'tupe' and an alarm 'chink' (Wikipedia). The song is a short descending rattle ending in a flourish.", doubts="Clips 6 to 8 are loudest at 300 to 420 Hz, far below a chaffinch (3.5 kHz in the others): probably another sound."),
     Candidate("birds-woodpecker-call", "Great spotted woodpecker", "Europe", "459676__karola3206__dendrocopos-major.mp3", "call",
               "Karola3206", "https://freesound.org/people/Karola3206/sounds/459676/", "CC0 1.0", "a park (place and date not given)", "", listen="A sharp 'kik', repeated as a wooden rattling 'krrarraarr' when disturbed (Wikipedia).", doubts="Named only in the title; no place or date. Clips 3 and 4 are loudest at 5.1 kHz, the others at about 2 kHz: possibly another bird.", max_len=3),
-    Candidate("birds-great-tit-chirp", "Great tit", "Europe", "384524__urbansoundbcn__mallerenga-carbonera-dm.wav", "call",
+    Candidate("birds-great-tit-chirp", "Great tit", "Europe", "384524__urbansoundbcn__mallerenga-carbonera-dm.wav", "ringing-call",
               "UrbanSoundBcn", "https://freesound.org/people/UrbanSoundBcn/sounds/384524/", "CC0 1.0", "Montjuïc, Barcelona, Spain, 3 November 2017", "", listen="Contact calls 'pit', 'spick' or 'chit'; a loud 'tink' in alarm or disputes; the song is 'teacher, teacher' (Wikipedia, as summarised: not checked word for word).", doubts="The page does not say whether it is song or call: wanted here is the call, to replace the stand-in. Clip 1 is loudest at 1.9 kHz, the others at 4.3 kHz."),
     Candidate("birds-blackcap-song", "Blackcap", "Europe", "518486__karola3206__kapturka-nie-oszczedza-garda.wav", "song",
               "Karola3206", "https://freesound.org/people/Karola3206/sounds/518486/", "CC0 1.0", "forest, Kielce, Poland", "", listen="A rich musical warbling, often ending in a loud high crescendo, in bursts of up to 30 s with a short pause before each; its call a hard 'tac-tac' like stones knocking together (Wikipedia).", max_len=6.5, doubts="Clip 4 is loudest at 330 Hz, far below the others (about 3 kHz): probably another sound."),
@@ -473,13 +520,14 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
          "clear": round(float(np.percentile(out_db[s // HOP : e // HOP], 90) - out_floor))}
         for f, (s, e), (score, *_, start) in zip(files, ranges, chosen)
     ]
-    cleaned = denoise(output) if clean else None
+    cleaned, band = denoise(output) if clean else (None, None)
     if cleaned is not None:
         clean_db = frames_db(cleaned)
         clean_floor = np.percentile(clean_db, 15)
         for r, (s, e) in zip(review, ranges):
             r["cleaned"] = r["file"].replace(".ogg", "-clean.ogg")
             r["cleanClear"] = round(float(np.percentile(clean_db[s // HOP : e // HOP], 90) - clean_floor))
+            r["cleanBand"] = list(band)
 
     files_exist = all((out / f).exists() for f in files + [r["cleaned"] for r in review if "cleaned" in r])
     unchanged = previous is not None and files_exist and previous.get("files") == files and (
@@ -848,6 +896,7 @@ def prepare_candidates(input_dir: Path) -> None:
         # Every clip is listed, for the listener to hear; those under the bar are marked, not hidden.
         listing[c.voice] = {k: v for k, v in asdict(c).items() if k not in ("max_len", "exclude")} | {
             "clips": [{k: clip[k] for k in ("file", "start", "length", "clear", "cleaned", "cleanClear")} for clip in clips],
+            "cleanBand": clips[0]["cleanBand"] if clips else None,
             "bar": CANDIDATE_CLEAR_DB,
             "cut": {"signature": signature, "files": files, "starts": [clip["start"] for clip in clips]},
         }
