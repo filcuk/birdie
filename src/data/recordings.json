@@ -233,6 +233,371 @@
       }
     ]
   },
+  "birds-mistle-thrush-song": {
+    "signature": "13668bb1df18ead5",
+    "files": [
+      "sounds/birds-mistle-thrush-song/1.ogg",
+      "sounds/birds-mistle-thrush-song/2.ogg",
+      "sounds/birds-mistle-thrush-song/3.ogg",
+      "sounds/birds-mistle-thrush-song/4.ogg",
+      "sounds/birds-mistle-thrush-song/5.ogg",
+      "sounds/birds-mistle-thrush-song/6.ogg",
+      "sounds/birds-mistle-thrush-song/7.ogg",
+      "sounds/birds-mistle-thrush-song/8.ogg"
+    ],
+    "starts": [
+      0.14,
+      7.52,
+      9.93,
+      30.52,
+      33.18,
+      36.3,
+      46.85,
+      55.06
+    ],
+    "source": "Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg",
+    "credits": [
+      {
+        "author": "Richard Ranft, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-black-redstart-song": {
+    "signature": "42427c910470cca9",
+    "files": [
+      "sounds/birds-black-redstart-song/1.ogg",
+      "sounds/birds-black-redstart-song/2.ogg",
+      "sounds/birds-black-redstart-song/3.ogg",
+      "sounds/birds-black-redstart-song/4.ogg",
+      "sounds/birds-black-redstart-song/5.ogg",
+      "sounds/birds-black-redstart-song/6.ogg"
+    ],
+    "starts": [
+      5.31,
+      11.24,
+      19.61,
+      36.51,
+      46.46,
+      72.4
+    ],
+    "source": "Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg",
+    "credits": [
+      {
+        "author": "Julian Burcher, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-chough-call": {
+    "signature": "cc93e4927c69f7b3",
+    "files": [
+      "sounds/birds-chough-call/1.ogg",
+      "sounds/birds-chough-call/2.ogg",
+      "sounds/birds-chough-call/3.ogg",
+      "sounds/birds-chough-call/4.ogg",
+      "sounds/birds-chough-call/5.ogg",
+      "sounds/birds-chough-call/6.ogg",
+      "sounds/birds-chough-call/7.ogg",
+      "sounds/birds-chough-call/8.ogg"
+    ],
+    "starts": [
+      6.68,
+      8.45,
+      13.07,
+      14.72,
+      17.45,
+      25.78,
+      27.14,
+      32.18
+    ],
+    "source": "Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg",
+    "credits": [
+      {
+        "author": "Victor C. Lewis, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-chiffchaff-song": {
+    "signature": "34da5d7aeb0e9f0a",
+    "files": [
+      "sounds/birds-chiffchaff-song/1.ogg",
+      "sounds/birds-chiffchaff-song/2.ogg",
+      "sounds/birds-chiffchaff-song/3.ogg",
+      "sounds/birds-chiffchaff-song/4.ogg",
+      "sounds/birds-chiffchaff-song/5.ogg"
+    ],
+    "starts": [
+      6.7,
+      13.4,
+      20.51,
+      27.82,
+      34.74
+    ],
+    "source": "681378__naturenotesuk__common-chiffchaff-singing-in-the-rain.wav",
+    "credits": [
+      {
+        "author": "naturenotesuk",
+        "source": "https://freesound.org/people/naturenotesuk/sounds/681378/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-cuckoo-call": {
+    "signature": "4b389868ede9ed48",
+    "files": [
+      "sounds/birds-cuckoo-call/1.ogg",
+      "sounds/birds-cuckoo-call/2.ogg",
+      "sounds/birds-cuckoo-call/3.ogg",
+      "sounds/birds-cuckoo-call/4.ogg"
+    ],
+    "starts": [
+      0.44,
+      5.73,
+      20.98,
+      22.47
+    ],
+    "source": "72699__benboncan__cuckoo.wav",
+    "credits": [
+      {
+        "author": "Benboncan",
+        "source": "https://freesound.org/people/Benboncan/sounds/72699/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-curlew-call": {
+    "signature": "38ed5bf606f48469",
+    "files": [
+      "sounds/birds-curlew-call/1.ogg",
+      "sounds/birds-curlew-call/2.ogg",
+      "sounds/birds-curlew-call/3.ogg",
+      "sounds/birds-curlew-call/4.ogg"
+    ],
+    "starts": [
+      0.29,
+      18.72,
+      37.34,
+      57.71
+    ],
+    "source": "565300__klankbeeld__curlew-river-scheldenl-751am-210303_0264.wav",
+    "credits": [
+      {
+        "author": "klankbeeld",
+        "source": "https://freesound.org/people/klankbeeld/sounds/565300/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-marsh-warbler-song": {
+    "signature": "cb0b336ed74fc5dd",
+    "files": [
+      "sounds/birds-marsh-warbler-song/1.ogg",
+      "sounds/birds-marsh-warbler-song/2.ogg",
+      "sounds/birds-marsh-warbler-song/3.ogg",
+      "sounds/birds-marsh-warbler-song/4.ogg",
+      "sounds/birds-marsh-warbler-song/5.ogg",
+      "sounds/birds-marsh-warbler-song/6.ogg",
+      "sounds/birds-marsh-warbler-song/7.ogg",
+      "sounds/birds-marsh-warbler-song/8.ogg"
+    ],
+    "starts": [
+      0.17,
+      6.85,
+      16.55,
+      26.12,
+      35.02,
+      44.44,
+      53.2,
+      56.65
+    ],
+    "source": "580680__klankbeeld__march-warbler-denoise-1149am-210702_0300.wav",
+    "credits": [
+      {
+        "author": "klankbeeld",
+        "source": "https://freesound.org/people/klankbeeld/sounds/580680/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-song-thrush-song": {
+    "signature": "c82aa1436a2d733e",
+    "files": [
+      "sounds/birds-song-thrush-song/1.ogg",
+      "sounds/birds-song-thrush-song/2.ogg",
+      "sounds/birds-song-thrush-song/3.ogg",
+      "sounds/birds-song-thrush-song/4.ogg",
+      "sounds/birds-song-thrush-song/5.ogg",
+      "sounds/birds-song-thrush-song/6.ogg",
+      "sounds/birds-song-thrush-song/7.ogg",
+      "sounds/birds-song-thrush-song/8.ogg"
+    ],
+    "starts": [
+      2.03,
+      13.53,
+      50.55,
+      139.7,
+      251.64,
+      272.26,
+      312.06,
+      316.43
+    ],
+    "source": "117103__inchadney__song-thrush.wav",
+    "credits": [
+      {
+        "author": "inchadney",
+        "source": "https://freesound.org/people/inchadney/sounds/117103/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-tawny-owl-call": {
+    "signature": "3ad919553c852b59",
+    "files": [
+      "sounds/birds-tawny-owl-call/1.ogg",
+      "sounds/birds-tawny-owl-call/2.ogg",
+      "sounds/birds-tawny-owl-call/3.ogg",
+      "sounds/birds-tawny-owl-call/4.ogg",
+      "sounds/birds-tawny-owl-call/5.ogg",
+      "sounds/birds-tawny-owl-call/6.ogg",
+      "sounds/birds-tawny-owl-call/7.ogg",
+      "sounds/birds-tawny-owl-call/8.ogg"
+    ],
+    "starts": [
+      17.75,
+      20.37,
+      37.34,
+      40.5,
+      92.04,
+      98.2,
+      105.91,
+      116.73
+    ],
+    "source": "116663__benboncan__a-parliament-of-tawny-owls.wav",
+    "credits": [
+      {
+        "author": "Benboncan",
+        "source": "https://freesound.org/people/Benboncan/sounds/116663/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-chaffinch-song": {
+    "signature": "fa3389ff17538a71",
+    "files": [
+      "sounds/birds-chaffinch-song/1.ogg",
+      "sounds/birds-chaffinch-song/2.ogg",
+      "sounds/birds-chaffinch-song/3.ogg",
+      "sounds/birds-chaffinch-song/4.ogg",
+      "sounds/birds-chaffinch-song/5.ogg"
+    ],
+    "starts": [
+      0.59,
+      10.08,
+      19.54,
+      28.24,
+      37.85
+    ],
+    "source": "725328__sachajulien__common-chaffinch-fringilla-coelebs-song.wav",
+    "credits": [
+      {
+        "author": "Sacha.Julien",
+        "source": "https://freesound.org/people/Sacha.Julien/sounds/725328/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "birds-white-browed-robin-chat-song": {
+    "signature": "287b2a531dc5d65d",
+    "files": [
+      "sounds/birds-white-browed-robin-chat-song/1.ogg",
+      "sounds/birds-white-browed-robin-chat-song/2.ogg",
+      "sounds/birds-white-browed-robin-chat-song/3.ogg",
+      "sounds/birds-white-browed-robin-chat-song/4.ogg",
+      "sounds/birds-white-browed-robin-chat-song/5.ogg"
+    ],
+    "starts": [
+      3.23,
+      13.41,
+      19.96,
+      28.4,
+      33.33
+    ],
+    "source": "White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg",
+    "credits": [
+      {
+        "author": "A.R. Gregory, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-red-chested-cuckoo-call": {
+    "signature": "cbc6b4929d2a6482",
+    "files": [
+      "sounds/birds-red-chested-cuckoo-call/1.ogg",
+      "sounds/birds-red-chested-cuckoo-call/2.ogg",
+      "sounds/birds-red-chested-cuckoo-call/3.ogg",
+      "sounds/birds-red-chested-cuckoo-call/4.ogg",
+      "sounds/birds-red-chested-cuckoo-call/5.ogg",
+      "sounds/birds-red-chested-cuckoo-call/6.ogg",
+      "sounds/birds-red-chested-cuckoo-call/7.ogg",
+      "sounds/birds-red-chested-cuckoo-call/8.ogg"
+    ],
+    "starts": [
+      1.67,
+      5.94,
+      11.22,
+      14.58,
+      17.17,
+      19.69,
+      22.26,
+      25.59
+    ],
+    "source": "Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg",
+    "credits": [
+      {
+        "author": "A.R. Gregory, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "birds-black-headed-gonolek-song": {
+    "signature": "130008adcc837f8a",
+    "files": [
+      "sounds/birds-black-headed-gonolek-song/1.ogg",
+      "sounds/birds-black-headed-gonolek-song/2.ogg",
+      "sounds/birds-black-headed-gonolek-song/3.ogg",
+      "sounds/birds-black-headed-gonolek-song/4.ogg",
+      "sounds/birds-black-headed-gonolek-song/5.ogg",
+      "sounds/birds-black-headed-gonolek-song/6.ogg",
+      "sounds/birds-black-headed-gonolek-song/7.ogg",
+      "sounds/birds-black-headed-gonolek-song/8.ogg"
+    ],
+    "starts": [
+      19.39,
+      27.25,
+      35.16,
+      39.43,
+      45.1,
+      48.48,
+      55.34,
+      73.46
+    ],
+    "source": "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg",
+    "credits": [
+      {
+        "author": "A.R. Gregory, British Library",
+        "source": "https://commons.wikimedia.org/wiki/File:Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
   "frogs-croak": {
     "signature": "4414d39c4dd81aa8",
     "files": [

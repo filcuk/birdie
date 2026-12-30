@@ -43,8 +43,11 @@ describe('voice IDs', () => {
       'birds-great-tit-song', 'birds-great-tit-chirp',
       'birds-chaffinch-song', 'birds-chaffinch-chirp',
       'birds-wren-song', 'birds-wren-chirp',
-      'birds-barn-owl-call',
+      'birds-mistle-thrush-song', 'birds-song-thrush-song', 'birds-black-redstart-song', 'birds-chiffchaff-song',
+      'birds-marsh-warbler-song', 'birds-cuckoo-call', 'birds-chough-call', 'birds-curlew-call',
+      'birds-barn-owl-call', 'birds-tawny-owl-call',
       'birds-woodpecker-drumming', 'birds-woodpecker-call',
+      'birds-white-browed-robin-chat-song', 'birds-red-chested-cuckoo-call', 'birds-black-headed-gonolek-song',
     ]);
     expect(birds.some((v) => v.name === 'Chirp')).toBe(false);
     expect(new Set(VOICES.map((v) => v.id)).size).toBe(VOICES.length);

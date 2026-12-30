@@ -381,16 +381,24 @@
   .legend,
   .empty {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.35rem;
     margin-top: 0.4rem;
     font-size: 0.9rem;
     color: var(--text-primary);
   }
+  /* One row; the rest scrolls sideways, edge to edge on a phone, like the mix chips (ModePicker). */
+  .legend {
+    margin: 0.2rem -1rem 0;
+    padding: 0.2rem 1rem 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
   .empty {
     color: var(--text-secondary);
   }
   .item {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;

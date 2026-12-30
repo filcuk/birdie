@@ -38,6 +38,8 @@ export interface Candidate {
   clips: CandidateClip[];
   /** dB above the background a clip needs for the app; those under it are marked, not hidden. */
   bar: number;
+  /** The band the cleaning keeps (Hz); frequencies well outside it are turned down. */
+  cleanBand?: [number, number] | null;
 }
 
 export interface CandidateVerdict {

@@ -45,6 +45,8 @@ export const MODES: Mode[] = [
       },
       { group: 'birds-wren', level: 45, position: 0.15, channels: { 'birds-wren-song': 'low' } },
       { group: 'birds-great-tit', level: 45, position: 0.65, channels: { 'birds-great-tit-song': 'low' } },
+      { group: 'birds-chaffinch', level: 40, position: -0.2, channels: { 'birds-chaffinch-song': 'low' } },
+      { group: 'birds-song-thrush', level: 40, position: -0.75, channels: { 'birds-song-thrush-song': 'low' } },
     ],
   },
   {
@@ -57,6 +59,8 @@ export const MODES: Mode[] = [
       { group: 'frogs', level: 55, position: -0.3, channels: { 'frogs-croak': 'moderate', 'frogs-chirp': 'low' } },
       { group: 'frogs', level: 45, position: 0.5, channels: { 'frogs-croak': 'low', 'frogs-bellow': 'low' } },
       { group: 'birds-wren', level: 40, position: 0.6, channels: { 'birds-wren-song': 'low', 'birds-wren-chirp': 'low' } },
+      // Sings from the tall plants by the water.
+      { group: 'birds-marsh-warbler', level: 35, position: 0.2, channels: { 'birds-marsh-warbler-song': 'low' } },
       { group: 'birds-blackbird', level: 40, position: -0.6, channels: { 'birds-blackbird-song': 'low' } },
     ],
   },
@@ -86,6 +90,7 @@ export const MODES: Mode[] = [
         channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
       },
       { group: 'birds-blackbird', level: 35, position: 0.2, channels: { 'birds-blackbird-song': 'low' } },
+      { group: 'birds-cuckoo', level: 30, position: 0.8, channels: { 'birds-cuckoo-call': 'low' } },
     ],
   },
   {
@@ -107,6 +112,8 @@ export const MODES: Mode[] = [
         channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
       },
       { group: 'birds-wren', level: 35, position: 0.6, channels: { 'birds-wren-song': 'low' } },
+      // Its recording was made in the rain.
+      { group: 'birds-chiffchaff', level: 35, position: -0.1, channels: { 'birds-chiffchaff-song': 'low' } },
     ],
   },
   {
@@ -133,6 +140,8 @@ export const MODES: Mode[] = [
         position: -0.6,
         channels: { 'birds-blackbird-song': 'low', 'birds-blackbird-chirp': 'low' },
       },
+      // The 'stormcock' sings through wind and rain from the treetops.
+      { group: 'birds-mistle-thrush', level: 40, position: 0.2, channels: { 'birds-mistle-thrush-song': 'low' } },
     ],
   },
   {
@@ -147,6 +156,29 @@ export const MODES: Mode[] = [
       // Grasshoppers sing in the sun and fall quiet at dusk; a barn owl screeches over the fields instead.
       { group: 'birds-barn-owl', level: 30, position: 0.7, channels: { 'birds-barn-owl-call': 'low' } },
       { group: 'birds-blackbird', level: 30, position: 0.4, channels: { 'birds-blackbird-song': 'low' } },
+      { group: 'birds-tawny-owl', level: 28, position: -0.3, channels: { 'birds-tawny-owl-call': 'low' } },
+    ],
+  },
+  {
+    id: 'african-woodland',
+    name: 'African woodland',
+    description: 'Warm wind in the leaves of a Kenyan woodland, a robin-chat singing and gonoleks duetting.',
+    groups: [
+      { group: 'wind', level: 30, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'trees', level: 35, position: 0, channels: { 'trees-rustling-leaves': 'moderate' } },
+      {
+        group: 'birds-white-browed-robin-chat',
+        level: 55,
+        position: -0.4,
+        channels: { 'birds-white-browed-robin-chat-song': 'moderate' },
+      },
+      {
+        group: 'birds-black-headed-gonolek',
+        level: 45,
+        position: 0.5,
+        channels: { 'birds-black-headed-gonolek-song': 'low' },
+      },
+      { group: 'birds-red-chested-cuckoo', level: 40, position: 0.1, channels: { 'birds-red-chested-cuckoo-call': 'low' } },
     ],
   },
 ];

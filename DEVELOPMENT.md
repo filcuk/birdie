@@ -40,6 +40,7 @@ Checks to run on a real device before a release:
 - Drag the playhead back by its handle with a finger: it plays from there, and goes live again where it left off.
 - Load a downloaded timeline, play it and lock the screen shortly before its end: it goes live without a gap.
 - Playback recovers after a phone call or another app takes audio.
+- Pause, scroll to the bottom, press a sound on the timeline, then Done: the playback panel stays.
 - Left/right placement is audible on headphones.
 - In airplane mode the installed app starts and plays.
 
@@ -53,14 +54,14 @@ For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design
 
 1. Propose recordings with link, author and licence (CC0, CC BY or public domain only) and get approval.
 2. Download the originals into `input/sources/<kind>/` (gitignored; Freesound needs a login). See `input/` below.
-3. Add a `Source` entry in `scripts/prepare_clips.py`: voice ID, file, mode, author, URL, licence. Modes set detection and filters: `song`, `call` and `drum`, plus ones tuned for a single recording such as `frog-croak`. To pick ranges by hand, list them in `cuts`.
+3. Add a `Source` entry in `scripts/prepare_clips.py`: voice ID, file, mode, author, URL, licence. Modes set detection and filters: `song`, `call` and `drum`, plus ones tuned for a single recording such as `frog-croak`. To pick ranges by hand, list them in `cuts`. For a kept candidate, `keep` lists the clip numbers the listener kept and `clean` ships the cleaned versions.
 4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes `public/sounds/<voice>/`, `src/data/recordings.json` and `input/review.html`, which shows how far each clip stands above the background.
 5. The script prints every phrase it drops for being longer than `max_len`; raise `max_len` for that source if whole songs are dropped.
 6. Listen in `input/review.html` or on the lab's Clips page (`#clips`, which measures each clip's background and counts reports from `input/compositions/`), or flag clips with Report on the app's timeline. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
 ### Candidates
 
-Recordings proposed for the app are listed as `CANDIDATES` in `scripts/prepare_clips.py`, with licence, recordist, link, British Library ID, what to listen for (from a published description) and doubts. Download them into `input/sources/candidates/`, then run `python -I scripts/prepare_clips.py input --candidates`. It cuts them the way the app's clips are cut into `input/candidates/<voice>/`, each with a noise-reduced `<n>-clean.ogg` beside it, and lists them in `input/candidates/candidates.json`. It writes nothing to `src/` or `public/`; candidates not downloaded yet are reported and skipped. The lab's Clips page lists every clip, marks those under 25 dB above the background, and takes Keep, Keep cleaned or Reject per clip and Keep or Reject per bird. A kept bird becomes a `Source` only after that.
+Recordings proposed for the app are listed as `CANDIDATES` in `scripts/prepare_clips.py`, with licence, recordist, link, British Library ID, what to listen for (from a published description) and doubts. Download them into `input/sources/candidates/`, then run `python -I scripts/prepare_clips.py input --candidates`. It cuts them the way the app's clips are cut into `input/candidates/<voice>/`, each with a noise-reduced `<n>-clean.ogg` beside it (see Recordings in `DESIGN.md`), and lists them in `input/candidates/candidates.json`. It writes nothing to `src/` or `public/`; candidates not downloaded yet are reported and skipped. The lab's Clips page lists every clip, marks those under 25 dB above the background, and takes Keep, Keep cleaned or Reject per clip and Keep or Reject per bird. A kept bird becomes a `Source` only after that: move its file to `input/sources/birds/`, take it out of `CANDIDATES` and give the `Source` the same mode and `max_len`, so the clip numbers match.
 
 On Commons, most British Library recordings of European birds are CC BY-SA 4.0, which the policy does not allow; the CC BY 4.0 ones carry permission ticket 2016091410010407. The packs in `input/packs/` say only "© The British Library Board", so a species found only there cannot be used.
 

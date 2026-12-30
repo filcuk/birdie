@@ -445,20 +445,41 @@
       "verdict": "keep"
     },
     "birds-black-redstart-song": {
-      "note": "Even on cleaned there's distinct noise of city/traffic",
-      "verdict": "reject"
+      "note": "6 & 7 have another bird overlapping.",
+      "verdict": "keep",
+      "clips": {
+        "birds-black-redstart-song/6.ogg": "reject",
+        "birds-black-redstart-song/7.ogg": "reject",
+        "birds-black-redstart-song/8.ogg": "clean",
+        "birds-black-redstart-song/5.ogg": "clean",
+        "birds-black-redstart-song/4.ogg": "clean",
+        "birds-black-redstart-song/3.ogg": "clean",
+        "birds-black-redstart-song/2.ogg": "clean",
+        "birds-black-redstart-song/1.ogg": "clean"
+      }
     },
     "birds-black-cuckoo-call": {
-      "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
+      "note": "Full of other bird noises",
       "verdict": "reject"
     },
     "birds-yellow-rumped-tinkerbird-song": {
-      "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
-      "verdict": "reject"
+      "verdict": "reject",
+      "clips": {
+        "birds-yellow-rumped-tinkerbird-song/1.ogg": "reject",
+        "birds-yellow-rumped-tinkerbird-song/2.ogg": "reject"
+      },
+      "note": "Full of other bird noises"
     },
     "birds-blackcap-song": {
-      "note": "Clip 4 is another sound. Unfortunately all of these have some other noises over the bird, sometimes people talking.",
-      "verdict": "reject"
+      "note": "Clip 4 is another sound. Clip 2 cleaned still has audible people speaking, but it's not bad enough to reject.",
+      "verdict": "keep",
+      "clips": {
+        "birds-blackcap-song/1.ogg": "reject",
+        "birds-blackcap-song/2.ogg": "clean",
+        "birds-blackcap-song/3.ogg": "reject",
+        "birds-blackcap-song/4.ogg": "reject",
+        "birds-blackcap-song/5.ogg": "clean"
+      }
     },
     "birds-blackcap-song-2": {
       "clips": {
@@ -471,15 +492,22 @@
         "birds-blackcap-song-2/2.ogg": "reject",
         "birds-blackcap-song-2/1.ogg": "reject"
       },
-      "note": "Some recorder tapping noises on 1 & 2, crowd noises on most of the rest. 6 is good"
+      "note": "Some recorder tapping noises on 1 & 2, crowd noises on most of the rest. 6 is good",
+      "verdict": "reject"
     },
     "birds-chaffinch-song": {
       "clips": {
         "birds-chaffinch-song/6.ogg": "reject",
         "birds-chaffinch-song/7.ogg": "reject",
-        "birds-chaffinch-song/8.ogg": "reject"
+        "birds-chaffinch-song/8.ogg": "reject",
+        "birds-chaffinch-song/1.ogg": "clean",
+        "birds-chaffinch-song/2.ogg": "clean",
+        "birds-chaffinch-song/3.ogg": "clean",
+        "birds-chaffinch-song/4.ogg": "clean",
+        "birds-chaffinch-song/5.ogg": "clean"
       },
-      "note": "1-5 would be ok, the background noise is quite distant and should be possible to filter out - do we not have a better technique? Some small local AI?\n6-8 is the recorder talking."
+      "note": "6-8 is the recorder talking.",
+      "verdict": "keep"
     },
     "birds-chaffinch-song-2": {
       "clips": {
@@ -492,7 +520,8 @@
         "birds-chaffinch-song-2/3.ogg": "clean",
         "birds-chaffinch-song-2/1.ogg": "clean"
       },
-      "note": "2 & 8 have I assume woodpecker on there, otherwise good"
+      "note": "2 & 8 have I assume woodpecker on there, otherwise good",
+      "verdict": "keep"
     },
     "birds-chiffchaff-song": {
       "verdict": "reject",
@@ -500,74 +529,81 @@
     },
     "birds-chiffchaff-song-2": {
       "clips": {
-        "birds-chiffchaff-song-2/6.ogg": "reject",
-        "birds-chiffchaff-song-2/5.ogg": "reject",
-        "birds-chiffchaff-song-2/2.ogg": "reject",
-        "birds-chiffchaff-song-2/1.ogg": "reject"
+        "birds-chiffchaff-song-2/6.ogg": "clean",
+        "birds-chiffchaff-song-2/5.ogg": "clean",
+        "birds-chiffchaff-song-2/2.ogg": "clean",
+        "birds-chiffchaff-song-2/1.ogg": "reject",
+        "birds-chiffchaff-song-2/3.ogg": "clean",
+        "birds-chiffchaff-song-2/4.ogg": "clean"
       },
-      "note": "I don't want to reject these, but again there are noises that I feel could be cleaned if using a better method/technique"
+      "verdict": "keep"
     },
     "birds-chough-call": {
       "clips": {
-        "birds-chough-call/1.ogg": "keep",
-        "birds-chough-call/2.ogg": "keep",
-        "birds-chough-call/3.ogg": "keep",
-        "birds-chough-call/4.ogg": "keep",
-        "birds-chough-call/5.ogg": "keep",
-        "birds-chough-call/6.ogg": "keep",
-        "birds-chough-call/7.ogg": "keep",
-        "birds-chough-call/8.ogg": "keep"
-      }
+        "birds-chough-call/1.ogg": "clean",
+        "birds-chough-call/2.ogg": "clean",
+        "birds-chough-call/3.ogg": "clean",
+        "birds-chough-call/4.ogg": "clean",
+        "birds-chough-call/5.ogg": "clean",
+        "birds-chough-call/6.ogg": "clean",
+        "birds-chough-call/7.ogg": "clean",
+        "birds-chough-call/8.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-cuckoo-call": {
       "clips": {
-        "birds-cuckoo-call/1.ogg": "keep",
-        "birds-cuckoo-call/3.ogg": "keep",
-        "birds-cuckoo-call/6.ogg": "keep",
-        "birds-cuckoo-call/7.ogg": "keep",
+        "birds-cuckoo-call/1.ogg": "clean",
+        "birds-cuckoo-call/3.ogg": "clean",
+        "birds-cuckoo-call/6.ogg": "clean",
+        "birds-cuckoo-call/7.ogg": "clean",
         "birds-cuckoo-call/8.ogg": "reject",
         "birds-cuckoo-call/5.ogg": "reject",
         "birds-cuckoo-call/4.ogg": "reject",
         "birds-cuckoo-call/2.ogg": "reject"
       },
-      "note": "Rejected have other birds audible on background"
+      "note": "Rejected have other birds audible on background",
+      "verdict": "keep"
     },
     "birds-cuckoo-call-2": {
       "clips": {
         "birds-cuckoo-call-2/1.ogg": "reject",
         "birds-cuckoo-call-2/2.ogg": "reject",
-        "birds-cuckoo-call-2/3.ogg": "keep",
+        "birds-cuckoo-call-2/3.ogg": "clean",
         "birds-cuckoo-call-2/4.ogg": "reject",
         "birds-cuckoo-call-2/5.ogg": "reject",
         "birds-cuckoo-call-2/6.ogg": "reject",
         "birds-cuckoo-call-2/7.ogg": "reject",
         "birds-cuckoo-call-2/8.ogg": "reject"
       },
-      "note": "Rejected have other birds audible on background"
+      "note": "Rejected have other birds audible on background",
+      "verdict": "keep"
     },
     "birds-curlew-call": {
       "clips": {
-        "birds-curlew-call/1.ogg": "keep"
-      }
+        "birds-curlew-call/1.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-curlew-call-2": {
       "clips": {
         "birds-curlew-call-2/4.ogg": "clean",
-        "birds-curlew-call-2/1.ogg": "reject",
-        "birds-curlew-call-2/2.ogg": "reject",
+        "birds-curlew-call-2/1.ogg": "clean",
+        "birds-curlew-call-2/2.ogg": "clean",
         "birds-curlew-call-2/3.ogg": "reject",
-        "birds-curlew-call-2/5.ogg": "reject"
-      }
+        "birds-curlew-call-2/5.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-woodpecker-call": {
       "clips": {
-        "birds-woodpecker-call/3.ogg": "keep",
-        "birds-woodpecker-call/1.ogg": "reject",
-        "birds-woodpecker-call/2.ogg": "reject",
+        "birds-woodpecker-call/3.ogg": "clean",
+        "birds-woodpecker-call/1.ogg": "clean",
+        "birds-woodpecker-call/2.ogg": "clean",
         "birds-woodpecker-call/5.ogg": "reject",
-        "birds-woodpecker-call/4.ogg": "reject"
+        "birds-woodpecker-call/4.ogg": "clean"
       },
-      "note": "Unfortunately 4 cleaned still has lot of background noise, if it could be cleaned better we could keep it. The rest are other noises."
+      "verdict": "keep"
     },
     "birds-woodpecker-drumming": {
       "verdict": "reject",
@@ -575,28 +611,70 @@
     },
     "birds-great-tit-chirp": {
       "note": "All of these sound clipped at the end.",
-      "verdict": "reject"
+      "verdict": "keep",
+      "clips": {
+        "birds-great-tit-chirp/1.ogg": "reject",
+        "birds-great-tit-chirp/2.ogg": "reject",
+        "birds-great-tit-chirp/3.ogg": "reject",
+        "birds-great-tit-chirp/4.ogg": "reject",
+        "birds-great-tit-chirp/5.ogg": "reject",
+        "birds-great-tit-chirp/6.ogg": "reject",
+        "birds-great-tit-chirp/7.ogg": "clean",
+        "birds-great-tit-chirp/8.ogg": "clean"
+      }
     },
     "birds-herring-gull-call": {
-      "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
+      "clips": {
+        "birds-herring-gull-call/1.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-herring-gull-call-2": {
-      "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
+      "note": "There's a weird click in the middle of the clean clip",
+      "clips": {
+        "birds-herring-gull-call-2/1.ogg": "reject"
+      },
+      "verdict": "reject"
     },
     "birds-marsh-warbler-song": {
       "clips": {
-        "birds-marsh-warbler-song/2.ogg": "keep"
+        "birds-marsh-warbler-song/2.ogg": "clean",
+        "birds-marsh-warbler-song/1.ogg": "clean",
+        "birds-marsh-warbler-song/3.ogg": "clean",
+        "birds-marsh-warbler-song/4.ogg": "clean",
+        "birds-marsh-warbler-song/5.ogg": "clean",
+        "birds-marsh-warbler-song/6.ogg": "clean",
+        "birds-marsh-warbler-song/7.ogg": "clean",
+        "birds-marsh-warbler-song/8.ogg": "clean"
       },
-      "note": "Wow that's a unique sound. I would like to review again if we can implement a better cleaning technique"
+      "note": "Wow that's a unique sound.",
+      "verdict": "keep"
     },
     "birds-mistle-thrush-song": {
-      "verdict": "keep"
+      "verdict": "keep",
+      "clips": {
+        "birds-mistle-thrush-song/1.ogg": "clean",
+        "birds-mistle-thrush-song/2.ogg": "clean",
+        "birds-mistle-thrush-song/3.ogg": "clean",
+        "birds-mistle-thrush-song/4.ogg": "clean",
+        "birds-mistle-thrush-song/5.ogg": "clean",
+        "birds-mistle-thrush-song/6.ogg": "clean",
+        "birds-mistle-thrush-song/7.ogg": "clean",
+        "birds-mistle-thrush-song/8.ogg": "clean"
+      }
     },
     "birds-oystercatcher-call": {
       "clips": {
-        "birds-oystercatcher-call/1.ogg": "reject"
+        "birds-oystercatcher-call/1.ogg": "reject",
+        "birds-oystercatcher-call/2.ogg": "clean",
+        "birds-oystercatcher-call/3.ogg": "reject",
+        "birds-oystercatcher-call/5.ogg": "reject",
+        "birds-oystercatcher-call/8.ogg": "clean",
+        "birds-oystercatcher-call/6.ogg": "reject",
+        "birds-oystercatcher-call/7.ogg": "reject",
+        "birds-oystercatcher-call/4.ogg": "reject"
       },
-      "note": "I would like to review again if we can implement a better cleaning technique"
+      "note": "Most of these are poorly clipped (perhaps they always overlap on the recording?"
     },
     "birds-song-thrush-song": {
       "clips": {
@@ -605,40 +683,82 @@
         "birds-song-thrush-song/4.ogg": "clean",
         "birds-song-thrush-song/5.ogg": "clean",
         "birds-song-thrush-song/7.ogg": "clean",
-        "birds-song-thrush-song/8.ogg": "clean"
-      }
+        "birds-song-thrush-song/8.ogg": "clean",
+        "birds-song-thrush-song/3.ogg": "clean",
+        "birds-song-thrush-song/6.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-song-thrush-song-2": {
-      "note": "Cleaned background noise remains but distorted"
+      "note": "Cleaned background noise remains but distorted",
+      "clips": {
+        "birds-song-thrush-song-2/1.ogg": "reject"
+      },
+      "verdict": "reject"
     },
     "birds-song-thrush-song-3": {
-      "note": "I would like to review again if we can implement a better cleaning technique"
+      "clips": {
+        "birds-song-thrush-song-3/1.ogg": "clean",
+        "birds-song-thrush-song-3/2.ogg": "clean",
+        "birds-song-thrush-song-3/3.ogg": "clean",
+        "birds-song-thrush-song-3/4.ogg": "clean",
+        "birds-song-thrush-song-3/5.ogg": "clean",
+        "birds-song-thrush-song-3/6.ogg": "clean",
+        "birds-song-thrush-song-3/7.ogg": "clean",
+        "birds-song-thrush-song-3/8.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-tawny-owl-call": {
-      "note": "I would like to review again if we can implement a better cleaning technique"
+      "clips": {
+        "birds-tawny-owl-call/6.ogg": "reject",
+        "birds-tawny-owl-call/1.ogg": "clean",
+        "birds-tawny-owl-call/2.ogg": "clean",
+        "birds-tawny-owl-call/3.ogg": "clean",
+        "birds-tawny-owl-call/4.ogg": "clean",
+        "birds-tawny-owl-call/5.ogg": "clean",
+        "birds-tawny-owl-call/7.ogg": "clean",
+        "birds-tawny-owl-call/8.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-tawny-owl-call-2": {
       "clips": {
-        "birds-tawny-owl-call-2/1.ogg": "keep",
-        "birds-tawny-owl-call-2/2.ogg": "keep",
-        "birds-tawny-owl-call-2/3.ogg": "keep",
-        "birds-tawny-owl-call-2/4.ogg": "keep",
-        "birds-tawny-owl-call-2/5.ogg": "keep",
-        "birds-tawny-owl-call-2/6.ogg": "keep",
-        "birds-tawny-owl-call-2/7.ogg": "keep",
-        "birds-tawny-owl-call-2/8.ogg": "keep"
+        "birds-tawny-owl-call-2/1.ogg": "clean",
+        "birds-tawny-owl-call-2/2.ogg": "clean",
+        "birds-tawny-owl-call-2/3.ogg": "clean",
+        "birds-tawny-owl-call-2/4.ogg": "clean",
+        "birds-tawny-owl-call-2/5.ogg": "clean",
+        "birds-tawny-owl-call-2/6.ogg": "clean",
+        "birds-tawny-owl-call-2/7.ogg": "clean",
+        "birds-tawny-owl-call-2/8.ogg": "clean"
       },
       "verdict": "keep"
     },
     "birds-turtle-dove-call": {
-      "note": "Full of other bird noises"
+      "note": "Full of other bird noises",
+      "verdict": "reject"
     },
     "birds-black-headed-gonolek-song": {
-      "verdict": "keep"
+      "verdict": "keep",
+      "clips": {
+        "birds-black-headed-gonolek-song/1.ogg": "clean",
+        "birds-black-headed-gonolek-song/2.ogg": "clean",
+        "birds-black-headed-gonolek-song/3.ogg": "clean",
+        "birds-black-headed-gonolek-song/4.ogg": "clean",
+        "birds-black-headed-gonolek-song/5.ogg": "clean",
+        "birds-black-headed-gonolek-song/6.ogg": "clean",
+        "birds-black-headed-gonolek-song/7.ogg": "clean",
+        "birds-black-headed-gonolek-song/8.ogg": "clean"
+      }
     },
     "birds-black-headed-oriole-song": {
       "note": "Full of other bird noises",
-      "verdict": "reject"
+      "verdict": "reject",
+      "clips": {
+        "birds-black-headed-oriole-song/1.ogg": "reject",
+        "birds-black-headed-oriole-song/2.ogg": "reject"
+      }
     },
     "birds-common-bulbul-song": {
       "note": "Full of other bird noises",
@@ -648,13 +768,21 @@
       "note": "No clips?"
     },
     "birds-grey-capped-warbler-song": {
-      "note": "Cleaned still has a lot of background noise"
+      "note": "Full of other bird and insect noises",
+      "clips": {
+        "birds-grey-capped-warbler-song/1.ogg": "reject",
+        "birds-grey-capped-warbler-song/2.ogg": "clean"
+      },
+      "verdict": "reject"
     },
     "birds-hadada-ibis-call": {
       "clips": {
-        "birds-hadada-ibis-call/3.ogg": "reject"
+        "birds-hadada-ibis-call/3.ogg": "reject",
+        "birds-hadada-ibis-call/1.ogg": "clean",
+        "birds-hadada-ibis-call/2.ogg": "clean"
       },
-      "note": "There's buzzing noise, like insects"
+      "note": "There's buzzing noise, like insects",
+      "verdict": "keep"
     },
     "birds-joyful-greenbul-song": {
       "clips": {
@@ -665,24 +793,29 @@
         "birds-joyful-greenbul-song/5.ogg": "reject",
         "birds-joyful-greenbul-song/6.ogg": "reject"
       },
-      "note": "Other birds mixed in"
+      "note": "Other birds mixed in",
+      "verdict": "keep"
     },
     "birds-red-chested-cuckoo-call": {
       "clips": {
-        "birds-red-chested-cuckoo-call/1.ogg": "keep",
-        "birds-red-chested-cuckoo-call/4.ogg": "keep",
-        "birds-red-chested-cuckoo-call/5.ogg": "keep",
-        "birds-red-chested-cuckoo-call/6.ogg": "keep",
-        "birds-red-chested-cuckoo-call/7.ogg": "keep",
-        "birds-red-chested-cuckoo-call/8.ogg": "keep"
-      }
+        "birds-red-chested-cuckoo-call/1.ogg": "clean",
+        "birds-red-chested-cuckoo-call/4.ogg": "clean",
+        "birds-red-chested-cuckoo-call/5.ogg": "clean",
+        "birds-red-chested-cuckoo-call/6.ogg": "clean",
+        "birds-red-chested-cuckoo-call/7.ogg": "clean",
+        "birds-red-chested-cuckoo-call/8.ogg": "clean",
+        "birds-red-chested-cuckoo-call/2.ogg": "clean",
+        "birds-red-chested-cuckoo-call/3.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "birds-slate-coloured-boubou-song": {
       "clips": {
-        "birds-slate-coloured-boubou-song/1.ogg": "keep",
+        "birds-slate-coloured-boubou-song/1.ogg": "clean",
         "birds-slate-coloured-boubou-song/2.ogg": "clean",
         "birds-slate-coloured-boubou-song/3.ogg": "clean"
-      }
+      },
+      "verdict": "keep"
     },
     "birds-spotted-morning-thrush-song": {
       "clips": {
@@ -690,7 +823,8 @@
         "birds-spotted-morning-thrush-song/1.ogg": "clean",
         "birds-spotted-morning-thrush-song/2.ogg": "clean",
         "birds-spotted-morning-thrush-song/3.ogg": "reject"
-      }
+      },
+      "verdict": "keep"
     },
     "birds-white-browed-robin-chat-song": {
       "clips": {
@@ -700,7 +834,16 @@
         "birds-white-browed-robin-chat-song/4.ogg": "keep",
         "birds-white-browed-robin-chat-song/5.ogg": "keep",
         "birds-white-browed-robin-chat-song/6.ogg": "keep"
-      }
+      },
+      "verdict": "keep"
+    },
+    "birds-grey-headed-kingfisher-call": {
+      "note": "Full of other bird and insect noises",
+      "clips": {
+        "birds-grey-headed-kingfisher-call/1.ogg": "clean",
+        "birds-grey-headed-kingfisher-call/2.ogg": "clean"
+      },
+      "verdict": "reject"
     }
   }
 }
