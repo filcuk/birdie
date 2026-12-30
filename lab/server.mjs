@@ -44,7 +44,7 @@ function references() {
   );
 }
 
-/** A composition file as text, like `unpackComposition` in the app; empty if it is damaged. */
+/** A composition file as text, like `unpackText` in the app; empty if it is damaged. */
 function compositionText(file) {
   const bytes = readFileSync(file);
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.toString('utf8');

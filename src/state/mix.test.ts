@@ -572,9 +572,9 @@ describe('saved mix', () => {
   });
 
   it('names mix files after the mix', () => {
-    expect(mixFileName('Quiet  Morning!')).toBe('birdie-mix-quiet-morning.json');
-    expect(mixFileName('Café')).toBe('birdie-mix-cafe.json');
-    expect(mixFileName('★')).toBe('birdie-mix-mix.json');
+    expect(mixFileName('Quiet  Morning!')).toBe('birdie-mix-quiet-morning.bim');
+    expect(mixFileName('Café')).toBe('birdie-mix-cafe.bim');
+    expect(mixFileName('★')).toBe('birdie-mix-mix.bim');
   });
 
   function robinMix(): GroupState[] {

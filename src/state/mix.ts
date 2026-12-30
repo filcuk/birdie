@@ -5,6 +5,7 @@ import type { EngineState, VoiceMix } from '../audio/engine';
 import { CATEGORIES, GROUPS, GROUPS_BY_ID, VOICES_BY_ID, type Group } from '../data/catalogue';
 import { LINKS } from '../data/links';
 import { MODES_BY_ID, type Mode } from '../data/modes';
+import { MIX_EXTENSION } from './packed-file';
 
 export const FREQUENCIES = ['off', 'low', 'moderate', 'frequent'] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -624,7 +625,7 @@ export function parseMixFile(
   }
 }
 
-/** File name for a mix: `birdie-mix-quiet-morning.json`. */
+/** File name for a mix: `birdie-mix-quiet-morning.bim`. */
 export function mixFileName(name: string): string {
   const slug = name
     .toLowerCase()
@@ -632,7 +633,7 @@ export function mixFileName(name: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return `birdie-mix-${slug || 'mix'}.json`;
+  return `birdie-mix-${slug || 'mix'}${MIX_EXTENSION}`;
 }
 
 export function serializeMix(mix: MixState): string {

@@ -14,7 +14,7 @@
   import { GROUPS_BY_ID, VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { ACCENTS } from '../data/sounds';
   import { eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
-  import { COMPOSITION_EXTENSION, packComposition, unpackComposition } from '../state/composition-file';
+  import { COMPOSITION_EXTENSION, packText, unpackText } from '../state/packed-file';
   import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
@@ -425,7 +425,7 @@
   async function download() {
     let file: Blob;
     try {
-      file = await packComposition(player.composition());
+      file = await packText(player.composition());
     } catch {
       player.error = 'Could not make the file.';
       return;
@@ -437,7 +437,7 @@
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    const text = await unpackComposition(file);
+    const text = await unpackText(file);
     closeDetail();
     if (text === null || !isComposition(text)) {
       player.error = `“${file.name}” is not a Birdie composition.`;

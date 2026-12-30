@@ -582,6 +582,18 @@
     },
     "birds-herring-gull-call": {
       "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
+    },
+    "birds-herring-gull-call-2": {
+      "note": "I'd like to keep this but instead of the background noise being cleaned it sounds distorted"
+    },
+    "birds-marsh-warbler-song": {
+      "clips": {
+        "birds-marsh-warbler-song/2.ogg": "keep"
+      },
+      "note": "Wow that's a unique sound. I would like to review again if we can implement a better cleaning technique"
+    },
+    "birds-mistle-thrush-song": {
+      "verdict": "keep"
     }
   }
 }

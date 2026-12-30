@@ -474,7 +474,7 @@ export class Player {
     writeStorage(REPORTS_KEY, JSON.stringify(this.reports));
   }
 
-  /** The timeline, its notes, the reports and the mix as a composition, in JSON; `packComposition` makes it a file. */
+  /** The timeline, its notes, the reports and the mix as a composition, in JSON; `packText` makes it a file. */
   composition(): string {
     // A session is saved whole, wherever it is playing.
     const { session } = this;

@@ -11,6 +11,7 @@
   import { player } from '../state/player.svelte';
   import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
+  import { packText, unpackText } from '../state/packed-file';
 
   /** What the dialog is doing: saving the unsaved mix, editing the saved one, or confirming a delete. */
   let editing: 'save' | 'edit' | 'delete' | null = $state(null);
@@ -100,9 +101,13 @@
     editing = null;
   }
 
-  function exportMix() {
+  async function exportMix() {
     const { name, text } = player.exportMix();
-    downloadBlob(new Blob([text], { type: 'application/json' }), name);
+    try {
+      downloadBlob(await packText(text), name);
+    } catch {
+      player.error = 'Could not save the mix.';
+    }
   }
 
   async function importMix(e: Event & { currentTarget: HTMLInputElement }) {
@@ -110,7 +115,8 @@
     e.currentTarget.value = '';
     if (!file) return;
     editing = null;
-    if (!player.importMix(await file.text())) player.error = `“${file.name}” is not a Birdie mix.`;
+    const text = await unpackText(file);
+    if (text === null || !player.importMix(text)) player.error = `“${file.name}” is not a Birdie mix.`;
   }
 
   function saveChanges() {
@@ -219,7 +225,8 @@
     {/if}
   {/if}
 </dialog>
-<input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={importMix} />
+<!-- Any file can be picked: Android knows no type for .bim and could hide them. Older .json mixes read too. -->
+<input bind:this={fileInput} type="file" hidden onchange={importMix} />
 
 <style>
   .modes {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { MODES, MODES_BY_ID } from '../../../src/data/modes';
-  import { unpackComposition } from '../../../src/state/composition-file';
+  import { unpackText } from '../../../src/state/packed-file';
   import { engineVoices, modeGroups } from '../../../src/state/mix';
   import SessionTimeline from '../components/session/SessionTimeline.svelte';
   import { formatTime } from '../lib/dsp';
@@ -54,7 +54,7 @@
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    const text = await unpackComposition(file);
+    const text = await unpackText(file);
     const parsed = text === null ? null : parseComposition(text);
     if (!parsed) return (problem = `${file.name} is not a composition from the app.`);
     problem = '';
