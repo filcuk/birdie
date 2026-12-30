@@ -4,6 +4,7 @@
   // blank mix. The selected saved or unsaved mix shows a pen; pressing it again
   // opens its actions (save, rename, delete) in a dialog. Below the chips, what the
   // current mix is.
+  import CloseButton from './CloseButton.svelte';
   import { tick } from 'svelte';
   import { MODES } from '../data/modes';
   import { mixCategories, modeGroups, NAME_LENGTH } from '../state/mix';
@@ -178,7 +179,7 @@
       <h2 id="mix-dialog-title">
         {editing === 'delete' && current ? `Delete “${current.name}”?` : editing === 'save' ? 'Save this mix' : 'Edit saved mix'}
       </h2>
-      <button class="close" onclick={() => (editing = null)} aria-label="Close">×</button>
+      <CloseButton onclick={() => (editing = null)} />
     </header>
 
     {#if editing === 'delete' && current}
@@ -331,19 +332,6 @@
     text-align: center;
     overflow-wrap: anywhere;
   }
-  .close {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--text-secondary);
-    font-size: 1.4rem;
-    line-height: 1;
-  }
   .note {
     text-align: center;
   }
@@ -378,7 +366,7 @@
     color: var(--text-primary);
     font-size: 1rem;
   }
-  dialog button:not(.close) {
+  dialog button {
     min-height: 2.75rem;
     padding: 0 1rem;
     border: none;

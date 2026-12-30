@@ -1,6 +1,7 @@
 <script lang="ts">
   // Who made the sounds, side by side like film credits: each author with links to
   // their recordings and the licence, then which sounds are synthesised.
+  import CloseButton from './CloseButton.svelte';
   import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { creditsByAuthor, creditsFor, SOUNDS } from '../data/sounds';
   import { closeOnBackground } from './dialog';
@@ -35,7 +36,7 @@
 <dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-labelledby="credits-title">
   <header>
     <h2 id="credits-title">Credits</h2>
-    <button class="close" onclick={() => (open = false)} aria-label="Close">×</button>
+    <CloseButton onclick={() => (open = false)} />
   </header>
 
   <h3>Recordings</h3>
@@ -59,7 +60,7 @@
   </p>
 
   <h3>Icons</h3>
-  <p class="intro">Speaker icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, ISC licence.</p>
+  <p class="intro">Speaker and close icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, ISC licence.</p>
 </dialog>
 
 <style>
@@ -95,19 +96,6 @@
     margin: 0;
     font-size: 1.2rem;
     text-align: center;
-  }
-  .close {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--text-secondary);
-    font-size: 1.4rem;
-    line-height: 1;
   }
   h3 {
     margin: 0.75rem 0 0.1rem;

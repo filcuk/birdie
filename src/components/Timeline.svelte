@@ -7,6 +7,7 @@
   // saves it all as a composition (with the mix and reports), and Load plays one
   // again: it is shown whole, dimmed from the playhead on, and goes live at its end.
   // Dragging the playhead by its handle (scrubbing) goes back in what has played the same way.
+  import CloseButton from './CloseButton.svelte';
   import { tick, untrack } from 'svelte';
   import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
   import type { CallEvent } from '../audio/engine';
@@ -782,7 +783,7 @@
   {#if clearing}
     <header>
       <h2 id="clear-title">Clear the timeline?</h2>
-      <button class="close" onclick={() => (clearing = false)} aria-label="Close">×</button>
+      <CloseButton onclick={() => (clearing = false)} />
     </header>
     <dl>
       <dt>Clear unused</dt>
@@ -1372,19 +1373,6 @@
     margin: 0;
     font-size: 1.15rem;
     text-align: center;
-  }
-  dialog .close {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--text-secondary);
-    font-size: 1.4rem;
-    line-height: 1;
   }
   dl {
     display: grid;
