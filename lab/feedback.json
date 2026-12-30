@@ -445,7 +445,8 @@
       "verdict": "keep"
     },
     "birds-black-redstart-song": {
-      "note": "I should be able to hear and consider these myself, otherwise how can I decide to keep or reject"
+      "note": "Even on cleaned there's distinct noise of city/traffic",
+      "verdict": "reject"
     },
     "birds-oystercatcher-call": {
       "note": "I should be able to hear and consider these myself, otherwise how can I decide to keep or reject"

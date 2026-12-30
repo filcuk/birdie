@@ -104,3 +104,12 @@ describe('the other lab pages with candidates in the feedback', () => {
     expect(roundFeedback(withKey, last)).toEqual(roundFeedback(without, last));
   });
 });
+
+describe('candidate clip addresses', () => {
+  it('reach both versions of a clip', async () => {
+    const { clipUrl } = await import('./clips');
+    expect(clipUrl('candidates/birds-cuckoo-call/1.ogg')).toBe('/api/candidate/birds-cuckoo-call/1.ogg');
+    expect(clipUrl('candidates/birds-cuckoo-call/1-clean.ogg')).toBe('/api/candidate/birds-cuckoo-call/1-clean.ogg');
+    expect(clipUrl('candidates/birds-cuckoo-call/../x.ogg')).toBeNull();
+  });
+});

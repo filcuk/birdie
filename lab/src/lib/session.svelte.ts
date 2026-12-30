@@ -3,6 +3,7 @@
 // played as they fall in time: the recorded clips, each at its group's level and position, without
 // beds and synthesised calls.
 
+import { clipUrl } from './clips';
 import { gainForSlider } from '../../../src/audio/curves';
 import { AudioEngine, type EngineState } from '../../../src/audio/engine';
 import { ENGINE_SOUNDS } from '../../../src/data/sounds';
@@ -11,11 +12,6 @@ import { scoreOf, type Composition } from './orchestra';
 import { deck } from './deck.svelte';
 import { audioContext } from './tracks';
 
-/** Address of a recorded clip, from its path under `public/`, or under `input/` for a candidate (`candidates/…`). */
-export const clipUrl = (file: string) => {
-  const m = /^(sounds|candidates)\/([a-z-]+)\/(\d+)\.ogg$/.exec(file);
-  return m ? `/api/${m[1] === 'sounds' ? 'clip' : 'candidate'}/${m[2]}/${m[3]}.ogg` : null;
-};
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
 
