@@ -881,7 +881,16 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    background: repeating-linear-gradient(135deg, var(--surface-1) 0 3px, transparent 3px 5px);
+    /* A small tile, not a repeating gradient: that is laid out over the whole box, so the
+       stripes shifted as a bed grew. Two stripes across the diagonal meet up at the edges. */
+    background: linear-gradient(
+        135deg,
+        var(--surface-1) 0 30%,
+        transparent 30% 50%,
+        var(--surface-1) 50% 80%,
+        transparent 80%
+      )
+      0 0 / 7px 7px;
     pointer-events: none;
   }
   /* A dot for a note on the clip. */
