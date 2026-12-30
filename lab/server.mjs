@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 const LAB = dirname(fileURLToPath(import.meta.url));
 const AUDIO = resolve(LAB, '..', 'input', 'rounds');
 const REFERENCE = resolve(LAB, '..', 'input', 'reference');
+const COMPOSITIONS = process.env.LAB_COMPOSITIONS ?? resolve(LAB, '..', 'input', 'compositions');
+const CLIPS = resolve(LAB, '..', 'public', 'sounds');
 const TYPES = { '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.mp3': 'audio/mpeg' };
 const FEEDBACK = process.env.LAB_FEEDBACK ?? join(LAB, 'feedback.json');
 /** Files the agent writes; the page reloads its data when they change. Feedback is the page's own. */
@@ -38,6 +40,15 @@ function references() {
   );
 }
 
+/** Compositions downloaded from the app and dropped into input/compositions, as text. */
+function compositions() {
+  if (!existsSync(COMPOSITIONS)) return [];
+  return readdirSync(COMPOSITIONS)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((name) => ({ name, text: readFileSync(join(COMPOSITIONS, name), 'utf8') }));
+}
+
 function everything() {
   const { sounds, rounds } = json(join(LAB, 'rounds.json'));
   const audio = Object.fromEntries(rounds.map(({ n }) => {
@@ -55,6 +66,7 @@ function everything() {
     references: references(),
     ranges: ranges(),
     questions: json(join(LAB, 'questions.json')).questions ?? [],
+    compositions: compositions(),
   };
 }
 
@@ -159,6 +171,10 @@ async function handle(req, res) {
     const audio = /^\/api\/audio\/(\d+)\/([a-z-]+)\.ogg$/.exec(pathname);
     const file = audio && join(AUDIO, audio[1], `${audio[2]}.ogg`);
     if (file && existsSync(file)) return sendAudio(req, res, file);
+    // The app's recorded clips, as it plays them.
+    const clip = /^\/api\/clip\/([a-z-]+)\/(\d+)\.ogg$/.exec(pathname);
+    const clipFile = clip && join(CLIPS, clip[1], `${clip[2]}.ogg`);
+    if (clipFile && existsSync(clipFile)) return sendAudio(req, res, clipFile);
     // Only names the listing has, so no path can lead out of the folder.
     const ref = /^\/api\/reference\/([^/]+)\/([^/]+)$/.exec(pathname);
     if (ref) {
@@ -175,11 +191,11 @@ export function labApi() {
   return {
     name: 'birdie-lab-api',
     configureServer(server) {
-      server.watcher.add([...WATCHED, AUDIO]);
+      server.watcher.add([...WATCHED, AUDIO, COMPOSITIONS]);
       let timer;
       const changed = (file) => {
         const path = resolve(file);
-        if (!WATCHED.includes(path) && !path.startsWith(AUDIO)) return;
+        if (!WATCHED.includes(path) && !path.startsWith(AUDIO) && !path.startsWith(COMPOSITIONS)) return;
         // A round writes many files at once: tell the page once they are done.
         clearTimeout(timer);
         timer = setTimeout(() => server.ws.send({ type: 'custom', event: 'lab:data' }), 400);

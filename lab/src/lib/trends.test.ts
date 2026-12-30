@@ -24,6 +24,7 @@ function lab(): LabData {
     references: {},
     ranges: {},
     questions: [],
+    compositions: [],
   };
 }
 

@@ -111,6 +111,8 @@ export interface LabData {
   /** The critic's 10th to 90th percentile of the real recordings, by kind and check. */
   ranges: Record<string, Record<string, [number, number]>>;
   questions: Question[];
+  /** Compositions downloaded from the app, put in `input/compositions/`, as text. */
+  compositions: { name: string; text: string }[];
 }
 
 export const latestRound = (data: LabData) => data.rounds.at(-1)!.n;

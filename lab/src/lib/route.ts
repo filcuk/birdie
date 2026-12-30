@@ -1,5 +1,5 @@
 // Pages of the lab, from the address: #round/7, #sounds, #sound/<id>, #view/<id>/7+6+stream~187293.wav
-// (and a moment or stretch after it: /12.5 or /12.5-15), #questions, #notes.
+// (and a moment or stretch after it: /12.5 or /12.5-15), #questions, #sessions, #clips, #notes.
 
 import { parseSource, sourceKey, type Source } from './model';
 
@@ -9,6 +9,8 @@ export type Route =
   | { page: 'sound'; id: string }
   | { page: 'view'; id: string; sources: Source[]; moment?: Moment }
   | { page: 'questions' }
+  | { page: 'sessions' }
+  | { page: 'clips' }
   | { page: 'notes' };
 
 /** A moment in seconds, or a stretch. */
@@ -38,6 +40,8 @@ export function parseRoute(hash: string, rounds: number[], sounds: string[]): Ro
   if (view === 'sounds') return { page: 'sounds' };
   if (view === 'notes') return { page: 'notes' };
   if (view === 'questions') return { page: 'questions' };
+  if (view === 'sessions') return { page: 'sessions' };
+  if (view === 'clips') return { page: 'clips' };
   const n = Number(arg);
   return { page: 'round', n: view === 'round' && rounds.includes(n) ? n : Math.max(...rounds) };
 }

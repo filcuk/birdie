@@ -35,6 +35,7 @@ function lab(): LabData {
     references: { stream: ['1.wav', '2.wav'] },
     ranges: {},
     questions: [],
+    compositions: [],
   };
 }
 

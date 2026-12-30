@@ -1,10 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { deck } from './lib/deck.svelte';
+  import { sessionPlayer } from './lib/session.svelte';
   import { lab, load, saver } from './lib/lab.svelte';
   import { href, parseRoute, type Route } from './lib/route';
   import NotesView from './views/NotesView.svelte';
   import QuestionsView from './views/QuestionsView.svelte';
+  import SessionsView from './views/SessionsView.svelte';
+  import ClipsView from './views/ClipsView.svelte';
   import { openQuestions } from './lib/collab';
   import RoundView from './views/RoundView.svelte';
   import SoundsView from './views/SoundsView.svelte';
@@ -39,6 +42,7 @@
     const solo = (e: Event) => {
       for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause();
       deck.pause();
+      sessionPlayer.stop();
     };
     addEventListener('hashchange', show);
     addEventListener('pagehide', leave);
@@ -64,6 +68,8 @@
     {/each}
     <a href="#sounds" aria-current={route.page === 'sounds' || route.page === 'sound' ? 'page' : undefined}>All sounds</a>
     <a href="#questions" aria-current={route.page === 'questions' ? 'page' : undefined}>Questions{asked ? ` (${asked})` : ''}</a>
+    <a href="#sessions" aria-current={route.page === 'sessions' ? 'page' : undefined}>Sessions</a>
+    <a href="#clips" aria-current={route.page === 'clips' ? 'page' : undefined}>Clips</a>
     <a href="#notes" aria-current={route.page === 'notes' ? 'page' : undefined}>Lessons</a>
   </nav>
   <main>
@@ -75,6 +81,10 @@
       {#key route.id}<SoundView id={route.id} />{/key}
     {:else if route.page === 'view'}
       {#key route.id}<ViewerView id={route.id} sources={route.sources} moment={route.moment} />{/key}
+    {:else if route.page === 'sessions'}
+      <SessionsView />
+    {:else if route.page === 'clips'}
+      <ClipsView />
     {:else if route.page === 'questions'}
       <QuestionsView />
     {:else}

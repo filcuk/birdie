@@ -438,3 +438,24 @@ export function matchGains(levels: (number | null)[]): number[] {
   const target = Math.min(...known);
   return levels.map((l) => (l === null || !known.length ? 0 : target - l));
 }
+
+/**
+ * How far a call stands above the noise around it: the level of its loud moments (the 95th
+ * percentile of 20 ms frames) and of the background (the 10th), in dB. A small gap means the
+ * clip carries a lot of background: wind, traffic or hiss.
+ */
+export function background(samples: Float32Array, rate: number): { call: number; floor: number; gap: number } {
+  const size = Math.max(1, Math.round(rate * 0.02));
+  const levels: number[] = [];
+  for (let i = 0; i + size <= samples.length; i += size) {
+    let sum = 0;
+    for (let j = i; j < i + size; j++) sum += samples[j] * samples[j];
+    levels.push(db(Math.sqrt(sum / size)));
+  }
+  if (!levels.length) return { call: -Infinity, floor: -Infinity, gap: 0 };
+  levels.sort((a, b) => a - b);
+  const at = (p: number) => levels[Math.min(levels.length - 1, Math.floor(p * levels.length))];
+  const call = at(0.95);
+  const floor = at(0.1);
+  return { call, floor, gap: call - floor };
+}

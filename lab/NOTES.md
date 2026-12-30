@@ -44,6 +44,7 @@ The current round can be rendered again with the same number until the listener 
 - `feedback.json`: ratings (1 bad to 5 perfect), notes, `done` marks, pinned notes and answers. Written by the portal. Ratings start with round 5; earlier notes come from chat, and their `done` marks were read out of the wording.
 - `scores.json`: written by `judge_sounds.py`.
 - `critic.json`: the lesson checks per round, written by `scripts/critic.py`. The portal shows failed checks and the agent's own rating beside each change.
+- `input/compositions/`: compositions downloaded from the app's timeline (calls, notes, reports, the mix), read by the lab's Sessions and Clips pages. They name the browser, so they stay on the listener's computer.
 - `input/rounds/`, `input/reference/`, `input/venv/`: audio, real recordings and Python setup. Gitignored, so only on the listener's computer. Old rounds can be rendered again from the commits in `rounds.json`.
 
 ## Lessons
@@ -90,4 +91,5 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 - Creaking wood (agent: 3) is still the weakest. If the deep part sounds like a throat or snoring, give more of the low end to the wind rumble and less to the periodic bass; if the press still sounds too smooth, make the pushes stronger.
 - Campfire (agent: 4): if it is too busy or ticky, thin the 24 cracks a second; if the licks do not sound like flames, try longer, lower puffs.
 - Rustling leaves (agent: 4): the new sizzle is the risk. If it sounds like rain or static, lower `contacts` in `air.ts`.
-- Birdsong now comes in bouts with answers (`src/audio/scheduler.ts`). Listen in the app, not the lab: whether bouts are too long or too short, and whether answers come too often.
+- Birdsong now comes in bouts with answers (`src/audio/scheduler.ts`). The lab's Sessions page plays a mode out with the app's own scheduler and measures it (gaps, bouts, overlaps, silences); compositions the listener downloads from the app and puts in `input/compositions/` show there too, with their notes and reports. Check a change to timing there before asking the listener to hear it in the app; the calls alone can be heard in the lab, the beds only in the app. Forest at its own settings, run 1: 15 calls a minute, a call sounding 47 % of the time, two at once 11 %, the longest quiet 33 s.
+- Recorded clips: the Clips page measures how far each call stands above its background. Wren song (median 16 dB), robin song clip 7 (14 dB) and bumblebee clip 2 (18 dB) are the noisiest, against 30 to 45 dB for most. If the listener hears noise in them, drop them with `exclude` or propose a cleaner recording.

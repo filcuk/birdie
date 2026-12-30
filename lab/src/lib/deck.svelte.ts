@@ -62,6 +62,8 @@ class Deck {
     const track = this.track;
     if (!track) return;
     for (const audio of document.querySelectorAll('audio')) audio.pause();
+    // Anything else playing in the lab stops: one sound at a time.
+    dispatchEvent(new Event('lab:deck-play'));
     void audioContext().resume();
     let from = this.position;
     if (this.loop && (from < this.loop[0] || from >= this.loop[1])) from = this.loop[0];

@@ -25,6 +25,7 @@ function lab(): LabData {
     notes: '',
     references: {},
     ranges: {},
+    compositions: [],
     questions: [ask(), ask({ id: 'q2', round: 1 }), ask({ id: 'bad', options: [{ key: 'x', source: '7' }] })],
   };
 }
@@ -65,6 +66,8 @@ describe('collaboration', () => {
     expect(href(route)).toBe('#view/a/1/2-3.5');
     expect(parseRoute(href(route), [0, 1], ['a'])).toEqual(route);
     expect(parseRoute('#questions', [0], ['a'])).toEqual({ page: 'questions' });
+    expect(parseRoute('#sessions', [0], ['a'])).toEqual({ page: 'sessions' });
+    expect(href({ page: 'clips' })).toBe('#clips');
   });
 
   it("has agents' questions the lab can show", () => {
