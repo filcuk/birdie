@@ -35,7 +35,6 @@
   const leaderNames = $derived(leaders.map((l) => player.keyLabel(l.key, l.voice)).join(', '));
   const leaderCategory = $derived(leaders.length ? VOICES_BY_ID.get(leaders[0].voice)?.category : undefined);
   const following = $derived(follows(group));
-  const later = $derived(catalogue.voices.filter((v) => !player.canPlay(v.id)).map((v) => v.name));
 
   /** The call whose settings are laid over the card. */
   let expanded: string | null = $state(null);
@@ -118,16 +117,13 @@
       {#if showCategory}<span class="category" title={category.name}>{category.name}</span>{/if}
       <span class="name" title={label}>{label}</span>
     </span>
-    <div class="level">
-      <LevelSlider
-        value={group.level}
-        label="Volume for {label}"
-        muted={group.muted}
-        read={() => [player.engine.peakOf(keys)]}
-        onchange={(value) => player.setLevel(group.id, value)}
-      />
-      <output class={{ muted: group.muted }}>{group.level}</output>
-    </div>
+    <LevelSlider
+      value={group.level}
+      label="Volume for {label}"
+      muted={group.muted}
+      read={() => [player.engine.peakOf(keys)]}
+      onchange={(value) => player.setLevel(group.id, value)}
+    />
     <MuteButton muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
     <button class="remove" onclick={() => player.remove(group.id)} aria-label="Remove {label}">×</button>
   </div>
@@ -158,9 +154,6 @@
           </button>
         </div>
       </li>
-    {/if}
-    {#if later.length}
-      <li class="later">Coming later: {later.join(', ')}</li>
     {/if}
   </ul>
 </li>
@@ -271,13 +264,42 @@
     align-items: center;
     gap: 0.5rem;
   }
+  /* Lamps: the swatch and the dots are lenses that light up like small bulbs. --tint is how
+     much of the colour shows, --lit how bright the hot spot and glow are; both fade. */
+  @property --tint {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  @property --lit {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .swatch,
+  .dot {
+    --lamp: var(--cat);
+    --c: color-mix(in srgb, var(--lamp) var(--tint), var(--surface-3));
+    --hot: color-mix(in srgb, #fff calc(12% + var(--lit) * 0.7), var(--c));
+    --rim: color-mix(in srgb, var(--c), #000 25%);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.2),
+      0 0 0.45rem color-mix(in srgb, var(--lamp) var(--lit), transparent);
+    transition:
+      --tint 0.25s ease-out,
+      --lit 0.25s ease-out;
+  }
+  /* A bar, so its hot spot is a soft streak down the middle. */
   .swatch {
+    --tint: 45%;
     height: 1.7rem;
     border-radius: 0.2rem;
-    background: var(--cat);
+    background: radial-gradient(ellipse at 45% 40%, var(--hot) 0 10%, var(--c) 55%, var(--rim) 100%);
   }
   .group.active .swatch {
-    box-shadow: 0 0 0.5rem var(--cat);
+    --tint: 100%;
+    --lit: 100%;
+    transition-duration: 0.05s;
   }
   .names {
     display: grid;
@@ -318,27 +340,6 @@
     color: var(--text-secondary);
     font-size: 1.3rem;
     line-height: 1;
-  }
-  .level {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  output.muted {
-    opacity: 0.5;
-  }
-  output {
-    width: 1.8rem;
-    text-align: right;
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
-  }
-  /* On a phone the slider needs the room more than its number does. */
-  @media (max-width: 30rem) {
-    output {
-      display: none;
-    }
   }
   .rack {
     list-style: none;
@@ -438,40 +439,34 @@
   }
   .dot {
     flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
+    width: 0.55rem;
+    height: 0.55rem;
     border-radius: 50%;
-    background: var(--surface-3);
-    transition: background 0.25s ease-out;
+    background: radial-gradient(circle at 42% 38%, var(--hot) 0 18%, var(--c) 58%, var(--rim) 100%);
   }
   .on .dot {
-    background: color-mix(in srgb, var(--cat) 45%, var(--surface-3));
+    --tint: 45%;
   }
   .sounding .dot {
-    background: var(--cat);
-    box-shadow: 0 0 0.4rem var(--cat);
+    --tint: 100%;
+    --lit: 100%;
     transition-duration: 0.05s;
   }
   .follow .channel-name {
     font-size: 0.75rem;
   }
-  .follow.on .dot {
-    background: color-mix(in srgb, var(--lead) 45%, var(--surface-3));
+  .follow .dot {
+    --lamp: var(--lead);
   }
   /* Brighter as the sound it follows swells. */
   .follow.leading .dot {
-    background: color-mix(in srgb, var(--lead) calc(25% + var(--activity) * 0.75), var(--surface-3));
+    --tint: calc(25% + var(--activity) * 0.75);
+    --lit: var(--activity);
     transition-duration: 0.05s;
-  }
-  .later {
-    align-self: center;
-    padding: 0 0.3rem;
-    font-size: 0.7rem;
-    line-height: 1.2;
-    color: var(--text-secondary);
   }
   @media (prefers-reduced-motion: reduce) {
     .group,
+    .swatch,
     .dot {
       transition: none;
     }

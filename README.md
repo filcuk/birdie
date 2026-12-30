@@ -10,11 +10,11 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 2. Press **Play** and set the volume. These controls stay at the bottom of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 
-On a computer, **Pop out** beside Mute puts a small player on top of your other windows. In Chrome and Edge it has play, volume and mute. In Firefox it shows a preview instead: use Firefox's picture-in-picture button on it, and keep the preview open; that window can play and pause.
+On a computer, **Pop out** beside the speaker (mute) button puts a small player on top of your other windows. In Chrome and Edge it has play, volume and mute. In Firefox it shows a preview instead: use Firefox's picture-in-picture button on it, and keep the preview open; that window can play and pause.
 
 To change the mix:
 
-- Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything. Muted sounds play on unheard, so the timeline still shows them.
+- Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and the speaker button mutes it without changing anything else. The one next to the main volume mutes everything. Muted sounds play on unheard, so the timeline still shows them.
 - Each tile in a card is one voice, with a switch on the right. Continuous sounds (breeze, a stream) are off or on. Calls (a robin's song, a frog's croak) open Off, Low, Mid and High over the card for a few seconds when you press the switch, so you can choose how often they come; leave them and they close again. One that was off comes back on at its last setting.
 - Press the name of a sound that is switched on to hear only that one. Press more names to add them, and **Play all** above the Play button to hear everything again. Pressing a kind of sound under the chart (Birds, Wind, …), or a group's name on the Timeline, does the same for all of it.
 - Birds sing the way real ones do: a bird sings a few songs from one spot, then rests, and now and then a neighbour answers from elsewhere. Calls and frogs come a few at a time.
@@ -39,9 +39,8 @@ In Firefox on Android, open the menu and choose **Install** (or **Add to Home sc
 
 - **The sound stops when the screen locks.** Check that battery saving or "background restrictions" for the browser are off in Android's settings. Starting playback from the installed app can also help.
 - **No sound at all.** Check the phone's media volume and the Volume slider. If the app says *Paused: no sounds switched on*, switch on a voice or pick a mode.
-- **Some voices are listed as "Coming later".** These sounds are not made yet and stay silent.
 - **A clip sounds noisy or wrong.** Press it on the Timeline and then **Report**, then copy the report, or press **Download** and send the `.bit` file.
 
 ## Credits
 
-The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each author with their licence and links to their recordings. Wind, trees, water and the campfire are generated in the browser; rain is put together there from single recorded drops and short pieces of rain, so it never loops.
+The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each author with their licence and links to their recordings. Wind, trees, water and the campfire are generated in the browser; rain is put together there from single recorded drops and short pieces of rain, so it never loops. The speaker icons are from [Lucide](https://lucide.dev) (ISC licence).

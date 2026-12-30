@@ -57,6 +57,9 @@
   <p class="list">
     {#each names(synthesised.map((s) => s.id)) as line (line)}<span>{line}</span>{/each}
   </p>
+
+  <h3>Icons</h3>
+  <p class="intro">Speaker icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, ISC licence.</p>
 </dialog>
 
 <style>
