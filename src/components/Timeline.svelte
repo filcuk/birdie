@@ -18,6 +18,7 @@
   const LABEL = 104;
   /** Shortest a call is drawn, so a chirp can still be pressed. */
   const MIN_CALL = 8;
+  const HINT = 'Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.';
 
   interface Row {
     id: string;
@@ -211,16 +212,18 @@
 <section class="timeline" aria-labelledby="timeline-title">
   <header>
     <h2 id="timeline-title">Timeline</h2>
+    <!-- Kept when empty, so the buttons stay put once sounds appear. -->
+    <p class="hint" title={hasContent ? undefined : HINT}>{hasContent ? '' : HINT}</p>
     <div class="tools">
       <button
-        class={['to-now', { on: following }]}
+        class={{ on: following }}
         aria-pressed={following}
         title={following ? 'Following the playhead' : 'Follow the playhead again'}
         onclick={toNow}
       >
-        Now
+        Follow
       </button>
-      <button onclick={() => addNote(clock)} disabled={!hasContent}>+ Note</button>
+      <button title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>Note</button>
       <button onclick={() => fileInput.click()}>Load</button>
       <button
         onclick={download}
@@ -239,12 +242,6 @@
       />
     </div>
   </header>
-
-  {#if !hasContent}
-    <p class="empty">
-      Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.
-    </p>
-  {/if}
 
   <div
     class="scroller"
@@ -407,25 +404,35 @@
   }
   header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem 0.6rem;
-    min-height: 3rem;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0;
   }
   h2 {
     margin: 0;
     font-size: 1rem;
   }
+  .hint {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
   .tools {
     display: flex;
-    gap: 0.4rem;
+    flex: none;
+    gap: 0.5rem;
   }
+  /* Same shape as Rearrange (GroupList). */
   .tools button {
-    min-height: 2.5rem;
-    padding: 0 0.85rem;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
     border: none;
-    border-radius: 1.25rem;
+    border-radius: 0.5rem;
     background: var(--surface-3);
     color: var(--text-primary);
     font-size: 0.85rem;
@@ -434,10 +441,22 @@
     opacity: 0.5;
     cursor: default;
   }
-  .empty {
-    margin: 0 0 0.5rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+  .tools button.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  /* Phones: the buttons share a row of their own below the title and hint. */
+  @media (max-width: 36rem) {
+    header {
+      flex-wrap: wrap;
+    }
+    .tools {
+      flex: 1 0 100%;
+    }
+    .tools button {
+      flex: 1 1 auto;
+      padding: 0 0.5rem;
+    }
   }
   .scroller {
     overflow-x: auto;
@@ -614,11 +633,6 @@
     box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-primary);
     z-index: 1;
   }
-  .tools .to-now.on {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-  }
   .detail {
     display: flex;
     flex-wrap: wrap;
@@ -661,10 +675,10 @@
     gap: 0.5rem;
   }
   .actions button {
-    min-height: 2.5rem;
-    padding: 0 0.9rem;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
     border: 1px solid var(--border);
-    border-radius: 1.25rem;
+    border-radius: 0.5rem;
     background: var(--surface-1);
     color: var(--text-primary);
   }
