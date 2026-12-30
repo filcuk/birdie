@@ -12,13 +12,20 @@
 </script>
 
 <script lang="ts">
-  // Opens the miniplayer in a small window that stays on top of others. Only where the
-  // browser has Document Picture-in-Picture (desktop Chrome and Edge); otherwise nothing shows.
+  // Opens the miniplayer in a small window that stays on top of others. Where the browser
+  // has Document Picture-in-Picture (desktop Chrome and Edge) it is the real player; on other
+  // desktops (Firefox) a preview video is shown instead, for the browser's own
+  // picture-in-picture button. Touch screens get nothing (see popOutKind).
   import { mount, unmount } from 'svelte';
   import MiniPlayer from './MiniPlayer.svelte';
+  import PopOutVideo from './PopOutVideo.svelte';
+  import { popOutKind } from './miniplayer-canvas';
 
-  const pip = typeof window !== 'undefined' ? window.documentPictureInPicture : undefined;
+  const kind = typeof window !== 'undefined' ? popOutKind(window) : null;
+  const pip = kind === 'document' ? window.documentPictureInPicture : undefined;
   let popped: Window | null = $state(null);
+  /** Whether the preview video is shown (the 'video' kind). */
+  let previewing = $state(false);
 
   /** The page's styles, copied so the miniplayer looks the same. */
   function copyStyles(to: Document) {
@@ -47,6 +54,18 @@
 
 {#if pip}
   <button class={{ open: !!popped }} aria-pressed={!!popped} onclick={toggle}>Pop out</button>
+{:else if kind === 'video'}
+  <div class="anchor">
+    <button class={{ open: previewing }} aria-pressed={previewing} onclick={() => (previewing = !previewing)}>
+      Pop out
+    </button>
+    {#if previewing}
+      <div class="preview">
+        <PopOutVideo />
+        <p>Use the browser's picture-in-picture button on the picture. Keep this open while it is popped out.</p>
+      </div>
+    {/if}
+  </div>
 {/if}
 
 <style>
@@ -57,6 +76,26 @@
     border-radius: 0.4rem;
     background: var(--surface-3);
     color: var(--text-primary);
+    font-size: 0.8rem;
+  }
+  .anchor {
+    position: relative;
+  }
+  /* Above the button, over the page, so the playback panel does not grow. */
+  .preview {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.75rem);
+    width: 320px;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+    background: var(--surface-2);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+  }
+  .preview p {
+    margin: 0.4rem 0 0;
+    color: var(--text-secondary);
     font-size: 0.8rem;
   }
   .open {
