@@ -2,7 +2,8 @@
   // The whole timeline in miniature, in place of a scrollbar: every row's calls and
   // beds, the notes, and a frame around the part in view. Drag the frame, or press
   // anywhere on the map to go there. A long timeline is squeezed only so far; past that
-  // the map pans along with the view.
+  // the map pans along with the view. Rows are squeezed only so far too; past that the
+  // map gets taller.
   import type { CallEvent } from '../audio/engine';
   import { eventId } from '../state/activity';
   import { clockText, drawFrom, drawTo, type BedSpan, type Note } from '../state/timeline';
@@ -30,6 +31,8 @@
   const STEP = 5;
   /** Fewest pixels a second is squeezed into: about 15 minutes across a desktop window. */
   const MIN_PPS = 1.25;
+  /** Rows that fit the default height; the map grows by a row's height for each one more. */
+  const FIT_ROWS = 6;
 
   let frame: HTMLDivElement;
   /** Where in the frame it is held, in pixels, while dragging. */
@@ -87,6 +90,7 @@
 
 <div
   class={['map', { dragging: grip !== null }]}
+  style:--grow={Math.max(1, rows.length / FIT_ROWS)}
   bind:clientWidth={mapWidth}
   role="scrollbar"
   tabindex="0"
@@ -142,7 +146,8 @@
 <style>
   .map {
     position: relative;
-    height: 2.25rem;
+    /* The drawing's height, grown with the rows, and 0.25rem free above and below. */
+    height: calc(1.75rem * var(--grow) + 0.5rem);
     margin-top: 0.4rem;
     border-radius: 0.5rem;
     background: var(--surface-1);
