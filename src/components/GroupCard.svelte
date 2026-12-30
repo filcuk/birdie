@@ -18,8 +18,13 @@
   import { player } from '../state/player.svelte';
   import { displayLevel } from './visualiser';
 
-  /** `height` is bound by GroupList, so Manage can keep each card's shape. */
-  let { group, height = $bindable() }: { group: GroupState; height?: number } = $props();
+  /** `height` is bound by GroupList, so Manage can keep each card's shape; it also places the card (`column`, `row`). */
+  let {
+    group,
+    height = $bindable(),
+    column,
+    row,
+  }: { group: GroupState; height?: number; column?: number; row?: string } = $props();
 
   /** How long the settings stay open when left alone, and after one is picked. */
   const COLLAPSE_MS = 3000;
@@ -108,7 +113,9 @@
 
 <li
   class={['group', { active: player.isGroupActive(group.id) }]}
-  style="--cat: var(--cat-{catalogue.category}); grid-row: span {rowSpan(height ?? 0)}"
+  style:--cat="var(--cat-{catalogue.category})"
+  style:grid-column={column}
+  style:grid-row={row ?? `span ${rowSpan(height ?? 0)}`}
   bind:offsetHeight={height}
 >
   <div class="head">

@@ -8,6 +8,7 @@
   import type { GroupState } from '../state/mix';
   import { player } from '../state/player.svelte';
   import GroupCard, { rowSpan } from './GroupCard.svelte';
+  import { packColumns, type Place } from './columns';
 
   /** Opens the list of sounds to add. */
   const { onadd }: { onadd: () => void } = $props();
@@ -56,6 +57,27 @@
     return drag.order.map((id) => byId.get(id)!).filter(Boolean);
   });
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /** Columns the grid has room for; the CSS decides, and the cards are placed in them. */
+  let columns = $state(1);
+  $effect(() => {
+    const el = list;
+    if (!el) return;
+    const measure = () => (columns = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length || 1);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  });
+  const places = $derived.by(() => {
+    const out = packColumns(
+      shown.map((g) => ({ span: rowSpan(heights[g.id] ?? 0), category: GROUPS_BY_ID.get(g.group)?.category ?? '' })),
+      columns,
+    );
+    return new Map(shown.map((g, i) => [g.id, out[i]]));
+  });
+  const area = (place: Place | undefined, id: string) =>
+    place ? `${place.row} / span ${rowSpan(heights[id] ?? 0)}` : `span ${rowSpan(heights[id] ?? 0)}`;
 
   const labelOf = (group: GroupState) => player.labels.get(group.id) ?? group.group;
 
@@ -172,7 +194,8 @@
         class={['tile', { held: drag?.id === group.id, fixed: !canDrag }]}
         style:--cat="var(--cat-{GROUPS_BY_ID.get(group.group)?.category})"
         style:height={heights[group.id] ? `${heights[group.id]}px` : null}
-        style:grid-row="span {rowSpan(heights[group.id] ?? 0)}"
+        style:grid-column={places.get(group.id)?.column}
+        style:grid-row={area(places.get(group.id), group.id)}
         style:transform={drag?.id === group.id ? `translate(${drag.x - drag.grabX - drag.baseX}px, ${drag.y - drag.grabY - drag.baseY}px)` : null}
         bind:this={tiles[group.id]}
         animate:flip={{ duration: drag?.id === group.id || reduceMotion.matches ? 0 : 150 }}
@@ -197,9 +220,9 @@
     {/each}
   </ul>
 {:else}
-  <ul class="groups cards">
+  <ul class="groups cards" bind:this={list}>
     {#each player.groups as group (group.id)}
-      <GroupCard {group} bind:height={heights[group.id]} />
+      <GroupCard {group} column={places.get(group.id)?.column} row={area(places.get(group.id), group.id)} bind:height={heights[group.id]} />
     {/each}
   </ul>
 {/if}
@@ -252,7 +275,8 @@
     position: relative;
   }
   /* As many columns as fit. Rows are tiny and each card spans as many as it is tall
-     (see GroupCard), so a card slides up under the one above instead of lining up. */
+     (see GroupCard); `packColumns` puts each card in a column and on a row, reading down
+     each column so neighbours in the list stay together. */
   .cards {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
     grid-auto-rows: 4px;

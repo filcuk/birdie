@@ -69,6 +69,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `Credits.svelte`: recordings and synthesised sounds
 - `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, a handle to scrub it, Replay for a pressed call, notes and reports on clips, moments and sections, composition download, load and replay, copyable list of marks
 - `TimelineMap.svelte`: the whole timeline in miniature below it, used as its scrollbar
+- `columns.ts`: which column and row each group card goes in, reading down the columns and keeping categories together
 - `dialog.ts`: closing a dialog by pressing its background
 
 ## Other
