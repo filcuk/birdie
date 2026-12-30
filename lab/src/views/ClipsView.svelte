@@ -96,7 +96,7 @@
         </span>
       </div>
       <p class="small">
-        Recorded by {c.recordist}, {c.recorded}. <a href={c.url} target="_blank" rel="noopener">Source</a>, {c.licence}, British Library {c.shelfmark}.
+        Recorded by {c.recordist}, {c.recorded}. <a href={c.url} target="_blank" rel="noopener">Source</a>, {c.licence}{#if c.shelfmark}, British Library {c.shelfmark}{/if}.
       </p>
       {#if c.listen}<p class="small"><strong>Listen for:</strong> {c.listen}</p>{/if}
       {#if c.doubts}<p class="small warn">▲ {c.doubts}</p>{/if}
