@@ -1,7 +1,8 @@
 <script lang="ts">
   // The whole timeline in miniature, in place of a scrollbar: every row's calls and
   // beds, the notes, and a frame around the part in view. Drag the frame, or press
-  // anywhere on the map to go there.
+  // anywhere on the map to go there. A long timeline is squeezed only so far; past that
+  // the map pans along with the view.
   import type { CallEvent } from '../audio/engine';
   import { eventId } from '../state/activity';
   import { clockText, type BedSpan, type Note } from '../state/timeline';
@@ -27,13 +28,20 @@
 
   /** Seconds an arrow key moves the view. */
   const STEP = 5;
+  /** Fewest pixels a second is squeezed into: about 15 minutes across a desktop window. */
+  const MIN_PPS = 1.25;
 
   let frame: HTMLDivElement;
   /** Where in the frame it is held, in pixels, while dragging. */
   let grip: number | null = $state(null);
+  /** Width of the map in pixels; 0 until it is measured. */
+  let mapWidth = $state(0);
 
   const range = $derived(Math.max(0, total - view));
   const position = $derived(range ? Math.min(1, left / range) : 0);
+  /** Seconds the map shows at once, and seconds it has panned past. */
+  const shown = $derived(mapWidth ? Math.min(total, mapWidth / MIN_PPS) : total);
+  const offset = $derived(position * (total - shown));
 
   function drag(e: PointerEvent & { currentTarget: HTMLElement }) {
     if (grip === null) return;
@@ -45,10 +53,18 @@
   function press(e: PointerEvent & { currentTarget: HTMLElement }) {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const box = frame.getBoundingClientRect();
-    const inside = e.clientX >= box.left && e.clientX <= box.right;
-    grip = inside ? e.clientX - box.left : box.width / 2;
-    if (!inside) drag(e);
+    const held = frame.getBoundingClientRect();
+    if (e.clientX >= held.left && e.clientX <= held.right) {
+      grip = e.clientX - held.left;
+      return;
+    }
+    // Centre the view on the moment pressed. The map may pan under the pointer, so the
+    // frame is held from where it ends up, which can be beside the pointer.
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = e.clientX - box.left;
+    const to = Math.min(range, Math.max(0, offset + (px / box.width) * shown - view / 2));
+    grip = px - (range ? to / range : 0) * (box.width - held.width);
+    onscrollto(to);
   }
 
   function key(e: KeyboardEvent) {
@@ -68,6 +84,7 @@
 
 <div
   class={['map', { dragging: grip !== null }]}
+  bind:clientWidth={mapWidth}
   role="scrollbar"
   tabindex="0"
   aria-label="Timeline map"
@@ -83,7 +100,7 @@
   onkeydown={key}
 >
   <!-- One unit is a second across and a row down; outlines keep short calls visible. -->
-  <svg viewBox="{start} 0 {Math.max(1, total)} {Math.max(1, rows.length)}" preserveAspectRatio="none" aria-hidden="true">
+  <svg viewBox="{start + offset} 0 {Math.max(1, shown)} {Math.max(1, rows.length)}" preserveAspectRatio="none" aria-hidden="true">
     {#each rows as row, i (row.id)}
       <g style:--cat="var(--cat-{row.category})">
         {#each row.beds as s (`${s.key}:${s.start}`)}
@@ -107,7 +124,7 @@
   <div
     class="frame"
     bind:this={frame}
-    style:--size="max(0.75rem, {Math.min(1, view / Math.max(1, total)) * 100}%)"
+    style:--size="max(0.75rem, {Math.min(1, view / Math.max(1, shown)) * 100}%)"
     style:--position={position}
   ></div>
 </div>
