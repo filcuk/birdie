@@ -32,11 +32,16 @@ export interface Voice {
   kind: VoiceKind;
 }
 
+/** Where a bird species lives; Add a sound lists birds by it once there is more than one. */
+export type Origin = 'Europe' | 'East Africa';
+
 export interface Group {
   id: string;
   category: CategoryId;
   name: string;
   voices: Voice[];
+  /** Birds only. */
+  origin?: Origin;
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -66,8 +71,10 @@ function group(category: CategoryId, name: string, id: string, voices: VoiceSpec
 const categoryGroup = (category: CategoryId, name: string, voices: VoiceSpec[]) =>
   group(category, name, category, voices);
 
-const bird = (species: string, voices: VoiceSpec[]) =>
-  group('birds', species, `birds-${slug(species)}`, voices);
+const bird = (species: string, origin: Origin, voices: VoiceSpec[]): Group => ({
+  ...group('birds', species, `birds-${slug(species)}`, voices),
+  origin,
+});
 
 /** A kind of sound within a category: Running water, Rain, City, … (IDs `water-running`, `human-city`). */
 const kind = (category: CategoryId, name: string, voices: VoiceSpec[]) =>
@@ -108,27 +115,27 @@ export const GROUPS: Group[] = [
     ['bed', 'Waterfall'],
     ['bed', 'Cascades'],
   ]),
-  bird('Blackbird', [
+  bird('Blackbird', 'Europe', [
     ['call', 'Song'],
     ['call', 'Alarm call', 'chirp'],
   ]),
-  bird('Robin', [
+  bird('Robin', 'Europe', [
     ['call', 'Song'],
     ['call', 'Alarm call', 'chirp'],
   ]),
-  bird('Great tit', [
+  bird('Great tit', 'Europe', [
     ['call', 'Song'],
     ['call', 'Call', 'chirp'],
   ]),
-  bird('Chaffinch', [
+  bird('Chaffinch', 'Europe', [
     ['call', 'Song'],
     ['call', 'Call', 'chirp'],
   ]),
-  bird('Wren', [
+  bird('Wren', 'Europe', [
     ['call', 'Song'],
     ['call', 'Alarm call', 'chirp'],
   ]),
-  bird('Woodpecker', [
+  bird('Woodpecker', 'Europe', [
     ['call', 'Drumming'],
     ['call', 'Call'],
   ]),

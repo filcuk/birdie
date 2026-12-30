@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { creditsByAuthor, creditsFor, SOUNDS, type CallSound, type Credit } from './sounds';
+import { creditsByAuthor, creditsFor, MAKING, makingOf, makingsOf, SOUNDS, type CallSound, type Credit } from './sounds';
+import { GROUPS } from './catalogue';
 
 const sound = (id: string, ...credits: Credit[]) => ({ id, type: 'call', files: ['x.ogg'], credits }) as unknown as CallSound;
 const credit = (author: string, source: string, licence = 'CC0 1.0'): Credit => ({ author, source, licence });
@@ -43,5 +44,31 @@ describe('voice IDs', () => {
     ]);
     expect(birds.some((v) => v.name === 'Chirp')).toBe(false);
     expect(new Set(VOICES.map((v) => v.id)).size).toBe(VOICES.length);
+  });
+});
+
+describe('how sounds are made', () => {
+  it('tells recordings, arranged pieces and synthesised sounds apart', () => {
+    expect(MAKING.get('birds-robin-song')).toBe('recorded');
+    expect(MAKING.get('trees-creaking-wood')).toBe('arranged');
+    expect(MAKING.get('water-rain-light-rain')).toBe('arranged');
+    expect(MAKING.get('water-rain-dripping')).toBe('arranged');
+    expect(MAKING.get('wind-breeze')).toBe('synthesised');
+    expect(MAKING.get('birds-great-tit-chirp')).toBe('synthesised');
+  });
+
+  it('credits a recording for every sound that uses one, and none for synthesised ones', () => {
+    for (const s of SOUNDS) expect(creditsFor(s).length > 0, s.id).toBe(makingOf(s) !== 'synthesised');
+  });
+
+  it('lists each way once, in a fixed order', () => {
+    expect(makingsOf(['wind-breeze', 'birds-robin-song', 'water-rain-dripping', 'birds-wren-song'])).toEqual(['recorded', 'arranged', 'synthesised']);
+    expect(makingsOf(['nothing'])).toEqual([]);
+  });
+});
+
+describe('bird origins', () => {
+  it('gives every bird a place, and nothing else one', () => {
+    for (const g of GROUPS) expect(g.origin !== undefined, g.id).toBe(g.category === 'birds');
   });
 });

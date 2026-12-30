@@ -44,6 +44,8 @@ export interface CallSound {
   credits: Credit[];
   /** Where each recorded clip came from, for reporting bad clips. */
   origin?: { file: string; starts: number[] };
+  /** The clips are put together from pieces of the recording (creaking wood), not cut from it whole. */
+  arranged?: boolean;
   generator: CallGenerator;
 }
 
@@ -57,6 +59,17 @@ export const MATERIAL: Record<MaterialName, { file: string; slot: number; credit
 
 export const materialFor = (sound: Sound): MaterialName[] =>
   (sound.type === 'bed' ? NEEDS[sound.generator] : sound.files.length ? [] : NEEDS[sound.generator.kind]) ?? [];
+
+/**
+ * How a sound is made: played from a real recording, arranged from pieces of real recordings, or
+ * synthesised. Worked out from the sound itself, so no list has to be kept.
+ */
+export type Making = 'recorded' | 'arranged' | 'synthesised';
+
+export function makingOf(sound: Sound): Making {
+  if (sound.type === 'call' && sound.files.length) return sound.arranged ? 'arranged' : 'recorded';
+  return materialFor(sound).length ? 'arranged' : 'synthesised';
+}
 
 /** Everyone whose recording is heard in a sound, without repeats. */
 export function creditsFor(sound: Sound): Credit[] {
@@ -138,6 +151,7 @@ interface Recording {
   starts: number[];
   source: string;
   credits: Credit[];
+  arranged?: boolean;
 }
 
 const recorded: CallSound[] = Object.entries(recordings as Record<string, Recording>).map(
@@ -149,6 +163,7 @@ const recorded: CallSound[] = Object.entries(recordings as Record<string, Record
     files: r.files,
     credits: r.credits,
     origin: { file: r.source, starts: r.starts },
+    ...(r.arranged && { arranged: true }),
     generator: { kind: 'chirp', baseFreq: 3000 },
   }),
 );
@@ -419,3 +434,12 @@ export const ACCENTS: AccentSound[] = [
 export const ENGINE_SOUNDS: Sound[] = [...SOUNDS, ...ACCENTS];
 
 export const PLAYABLE = new Set(SOUNDS.map((s) => s.id));
+
+/** How each playable voice is made, by ID. */
+export const MAKING = new Map(SOUNDS.map((s) => [s.id, makingOf(s)]));
+
+/** The ways the given voices are made, in a fixed order (recorded, arranged, synthesised), without repeats. */
+export const makingsOf = (ids: Iterable<string>): Making[] => {
+  const found = new Set([...ids].map((id) => MAKING.get(id)));
+  return (['recorded', 'arranged', 'synthesised'] as const).filter((m) => found.has(m));
+};

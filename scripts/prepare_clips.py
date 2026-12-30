@@ -653,6 +653,8 @@ def main() -> None:
             # Start of each clip in the source, so reports map onto `exclude`.
             "starts": [c["start"] for c in clips],
             "source": src.file,
+            # Put together from pieces rather than played as cut (the app shows it differently).
+            **({"arranged": True} if src.mode == "creak" else {}),
             "credits": [{"author": src.author, "source": src.url, "licence": src.licence}],
         }
         review[src.voice] = clips

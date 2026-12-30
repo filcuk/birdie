@@ -3,7 +3,9 @@
   // the same one several times, can be added in one go.
   import { tick } from 'svelte';
   import { CATEGORIES, GROUPS, type Group } from '../data/catalogue';
+  import { makingsOf, type Making } from '../data/sounds';
   import { player } from '../state/player.svelte';
+  import MakingIcon, { MAKING_TEXT } from './MakingIcon.svelte';
   import { closeOnBackground } from './dialog';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -16,6 +18,20 @@
 
   const count = (id: string) => player.groups.filter((g) => g.group === id).length;
   const playable = (g: Group) => g.voices.some((v) => player.canPlay(v.id));
+  /** How the group's playable voices are made, one icon each. */
+  const makings = (g: Group) => makingsOf(g.voices.filter((v) => player.canPlay(v.id)).map((v) => v.id));
+  /** Short enough for one line on a phone; each icon's tooltip says it in full. */
+  const KEY: [Making, string][] = [
+    ['recorded', 'Recorded'],
+    ['arranged', 'Arranged from recordings'],
+    ['synthesised', 'Synthesised'],
+  ];
+
+  /** Where the category's groups come from (birds), when there is more than one place. */
+  function byOrigin(groups: Group[]): [string, Group[]][] {
+    const origins = [...new Set(groups.map((g) => g.origin ?? ''))];
+    return origins.length > 1 ? origins.map((o) => [o, groups.filter((g) => (g.origin ?? '') === o)]) : [['', groups]];
+  }
 
   /** The tile just pressed, lit for a moment so each press is seen to count. */
   let added: string | null = $state(null);
@@ -37,22 +53,31 @@
     <h2 id="picker-title">Add a sound</h2>
     <button class="done" onclick={() => (open = false)}>Done</button>
   </header>
+  <p class="key">
+    {#each KEY as [m, text] (m)}<span title={MAKING_TEXT[m]}><MakingIcon kind={m} hidden />{text}</span>{/each}
+  </p>
   <div class="categories">
     {#each CATEGORIES as c (c.id)}
       {const groups = GROUPS.filter((g) => g.category === c.id)}
       <section style:--cat="var(--cat-{c.id})" style:--two={Math.min(2, groups.length)} style:--three={Math.min(3, groups.length)}>
         <h3><span class="swatch" aria-hidden="true"></span>{c.name}</h3>
         <div class="groups">
-          {#each groups as g (g.id)}
-            <button class={['group', { added: added === g.id }]} onclick={() => add(g.id)} title={g.name}>
-              <span>{g.name}</span>
-              <small>{g.voices.map((v) => v.name).join(', ')}</small>
-              {#if count(g.id)}
-                <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
-              {:else if !playable(g)}
-                <em class="later">Not yet</em>
-              {/if}
-            </button>
+          {#each byOrigin(groups) as [origin, list] (origin)}
+            {#if origin}<h4>{origin}</h4>{/if}
+            {#each list as g (g.id)}
+              <button class={['group', { added: added === g.id }]} onclick={() => add(g.id)} title={g.name}>
+                <span class="title">
+                  <span class="name">{g.name}</span>
+                  {#each makings(g) as m (m)}<MakingIcon kind={m} />{/each}
+                </span>
+                <small>{g.voices.map((v) => v.name).join(', ')}</small>
+                {#if count(g.id)}
+                  <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
+                {:else if !playable(g)}
+                  <em class="later">Not yet</em>
+                {/if}
+              </button>
+            {/each}
           {/each}
         </div>
       </section>
@@ -99,6 +124,30 @@
     color: var(--on-accent);
     --shade: #000;
     font-weight: 600;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.7rem;
+    /* Below the sticky header, never pulled up under it, where its top would be cut off. */
+    margin: 0 0 0.25rem;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    --making-size: 0.8rem;
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  /* A place, such as Europe, above its birds; across the whole row. */
+  h4 {
+    grid-column: 1 / -1;
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
   }
   h3 {
     display: flex;
@@ -174,7 +223,21 @@
     border-color: var(--cat);
     background: color-mix(in srgb, var(--cat) 32%, var(--surface-1));
   }
-  .group span {
+  /* Name and icons on one line; the name ends in an ellipsis before the icons are squeezed. */
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    --making-size: 0.75rem;
+  }
+  .title :global(.making) {
+    color: color-mix(in srgb, var(--text-secondary) 60%, var(--text-primary));
+  }
+  .name {
+    /* Pushes the icons to the right end of the line. */
+    margin-right: auto;
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

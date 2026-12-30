@@ -28,7 +28,9 @@
     type GroupState,
   } from '../state/mix';
   import LevelSlider from './LevelSlider.svelte';
+  import MakingIcon, { MAKING_TEXT } from './MakingIcon.svelte';
   import MuteButton from './MuteButton.svelte';
+  import { MAKING } from '../data/sounds';
   import { player } from '../state/player.svelte';
   import { displayLevel, NEW_SWING, swingStep } from './visualiser';
 
@@ -204,6 +206,7 @@
   {const soloed = $derived(player.solo.includes(key))}
   {const setting = $derived(group.channels[id] ?? 'off')}
   {const on = $derived(isOn(setting))}
+  {const making = $derived(MAKING.get(id))}
   <li
     class={[
       'module',
@@ -220,12 +223,14 @@
         class="channel-name"
         disabled={!on}
         aria-pressed={soloed}
-        aria-label="Play only {label} {name}"
+        aria-label="Play only {label} {name}{making ? ` (${MAKING_TEXT[making].toLowerCase()})` : ''}"
         title="Play only {name}"
         onclick={() => player.toggleSolo(key)}
       >
         <span class="dot" aria-hidden="true"></span>
         <span class="channel-label">{name}</span>
+        <!-- Part of the name button, so pointing at it or pressing it works as on the name. -->
+        {#if making}<MakingIcon kind={making} hidden />{/if}
       </button>
       {#if kind === 'call'}
         <button
@@ -478,6 +483,11 @@
   }
   .module:not(.on) .channel-name {
     color: var(--text-secondary);
+  }
+  /* Quiet beside the name: it says how the sound is made, it is not a control. */
+  .channel-name :global(.making) {
+    --making-size: 0.72rem;
+    opacity: 0.55;
   }
   /* Inverted rather than in the accent, so it does not run into the switches. */
   .module.soloed .channel-name {
