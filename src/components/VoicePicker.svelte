@@ -37,24 +37,27 @@
     <h2 id="picker-title">Add a sound</h2>
     <button class="done" onclick={() => (open = false)}>Done</button>
   </header>
-  {#each CATEGORIES as c (c.id)}
-    <section>
-      <h3><span class="swatch" style="background: var(--cat-{c.id})" aria-hidden="true"></span>{c.name}</h3>
-      <div class="groups">
-        {#each GROUPS.filter((g) => g.category === c.id) as g (g.id)}
-          <button class={['group', { added: added === g.id }]} onclick={() => add(g.id)} title={g.name}>
-            <span>{g.name}</span>
-            <small>{g.voices.map((v) => v.name).join(', ')}</small>
-            {#if count(g.id)}
-              <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
-            {:else if !playable(g)}
-              <em class="later">Not yet</em>
-            {/if}
-          </button>
-        {/each}
-      </div>
-    </section>
-  {/each}
+  <div class="categories">
+    {#each CATEGORIES as c (c.id)}
+      {const groups = GROUPS.filter((g) => g.category === c.id)}
+      <section style:--two={Math.min(2, groups.length)} style:--three={Math.min(3, groups.length)}>
+        <h3><span class="swatch" style="background: var(--cat-{c.id})" aria-hidden="true"></span>{c.name}</h3>
+        <div class="groups">
+          {#each groups as g (g.id)}
+            <button class={['group', { added: added === g.id }]} onclick={() => add(g.id)} title={g.name}>
+              <span>{g.name}</span>
+              <small>{g.voices.map((v) => v.name).join(', ')}</small>
+              {#if count(g.id)}
+                <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
+              {:else if !playable(g)}
+                <em class="later">Not yet</em>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      </section>
+    {/each}
+  </div>
 </dialog>
 
 <style>
@@ -111,11 +114,31 @@
     height: 0.8rem;
     border-radius: 0.2rem;
   }
-  /* Tiles in a grid: two across on a phone, more on wider screens. */
+  /* Tiles two across on a phone, three on wider screens. A category is as wide as its
+     tiles need, so small ones share a row. */
+  .categories {
+    --columns: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 0.4rem;
+  }
+  section {
+    --span: var(--two);
+    grid-column: span var(--span);
+    min-width: 0;
+  }
   .groups {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    grid-template-columns: repeat(var(--span), minmax(0, 1fr));
     gap: 0.4rem;
+  }
+  @media (min-width: 30rem) {
+    .categories {
+      --columns: 3;
+    }
+    section {
+      --span: var(--three);
+    }
   }
   /* Every tile the same size: one line of name, two of voices, one for the note. */
   .group {
