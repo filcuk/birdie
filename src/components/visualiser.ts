@@ -83,3 +83,28 @@ export function meterStep(bar: MeterBar, peak: number, seconds: number): MeterBa
 /** Height (0–1) of a dB value on the meter. */
 export const meterHeight = (db: number) =>
   Math.min(1, Math.max(0, (db - METER_MIN_DB) / (METER_MAX_DB - METER_MIN_DB)));
+
+/**
+ * The range a followed sound has moved in lately, which creeps inwards so it keeps up when
+ * the sound gets louder or quieter, and how strongly it is moving, eased so it swells and
+ * fades rather than flickers.
+ */
+export interface Swing {
+  low: number;
+  high: number;
+  activity: number;
+}
+export const NEW_SWING: Swing = { low: 1, high: 0, activity: 0.5 };
+
+/** Easing of the activity per step (20 a second): it still pulses, but takes the edge off single frames. */
+const SWING_RISE = 0.4;
+const SWING_FALL = 0.2;
+
+/** How strongly a followed sound moves now (0–1), scaled to its own recent range; 0.5 while it barely moves. */
+export function swingStep(swing: Swing, level: number): { swing: Swing; activity: number } {
+  const low = Math.min(level, swing.low + 0.002);
+  const high = Math.max(level, swing.high - 0.002);
+  const target = high - low > 0.02 ? (level - low) / (high - low) : 0.5;
+  const activity = smooth(swing.activity, target, SWING_RISE, SWING_FALL);
+  return { swing: { low, high, activity }, activity };
+}

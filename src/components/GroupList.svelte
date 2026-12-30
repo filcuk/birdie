@@ -9,6 +9,7 @@
   import { player } from '../state/player.svelte';
   import GroupCard, { rowSpan } from './GroupCard.svelte';
   import { packColumns, type Place } from './columns';
+  import FollowWires from './FollowWires.svelte';
 
   /** Opens the list of sounds to add. */
   const { onadd }: { onadd: () => void } = $props();
@@ -224,6 +225,7 @@
     {#each player.groups as group (group.id)}
       <GroupCard {group} column={places.get(group.id)?.column} row={area(places.get(group.id), group.id)} bind:height={heights[group.id]} />
     {/each}
+    <FollowWires {list} />
   </ul>
 {/if}
 

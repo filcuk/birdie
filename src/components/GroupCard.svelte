@@ -17,7 +17,7 @@
   import LevelSlider from './LevelSlider.svelte';
   import MuteButton from './MuteButton.svelte';
   import { player } from '../state/player.svelte';
-  import { displayLevel } from './visualiser';
+  import { displayLevel, NEW_SWING, swingStep } from './visualiser';
 
   /** `height` is bound by GroupList, so Manage can keep each card's shape; it also places the card (`column`, `row`). */
   let {
@@ -105,8 +105,7 @@
       return;
     }
     const keys = leaders.map((l) => l.key);
-    let low = 1;
-    let high = 0;
+    let swing = NEW_SWING;
     let frame = 0;
     let last = 0;
     const loop = (t: number) => {
@@ -115,10 +114,7 @@
       last = t;
       const levels = player.engine.levels();
       const level = Math.max(...keys.map((k) => displayLevel(levels.get(k) ?? 0)));
-      // The range creeps inwards, so it keeps up with a leader that gets louder or quieter.
-      low = Math.min(level, low + 0.002);
-      high = Math.max(level, high - 0.002);
-      activity = high - low > 0.02 ? (level - low) / (high - low) : 0.5;
+      ({ swing, activity } = swingStep(swing, level));
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
@@ -156,6 +152,7 @@
       <!-- The dot pulses with the sound being followed. -->
       <li
         class={['module', 'follow', { on: following, leading: following && activity > 0 }]}
+        data-follow={group.id}
         style="--lead: var(--cat-{leaderCategory ?? catalogue.category}); --activity: {Math.round(activity * 100)}%"
       >
         <div class="face">
@@ -190,6 +187,7 @@
       { on, sounding: player.active.has(key), soloed, hushed: player.solo.length > 0 && !soloed },
     ]}
     data-voice={id}
+    data-key={key}
     onpointerleave={kind === 'call' ? (e) => leaveModule(e, id) : undefined}
   >
     <div class="face">
@@ -470,9 +468,9 @@
   }
   /* Brighter as the sound it follows swells. */
   .follow.leading .dot {
-    --tint: calc(25% + var(--activity) * 0.75);
-    --lit: var(--activity);
-    transition-duration: 0.05s;
+    --tint: calc(30% + var(--activity) * 0.7);
+    --lit: calc(var(--activity) * 0.85);
+    transition-duration: 0.08s;
   }
   @media (prefers-reduced-motion: reduce) {
     .group,

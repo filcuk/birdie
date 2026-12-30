@@ -11,6 +11,8 @@ import {
   shade,
   SILENT_METER,
   smooth,
+  NEW_SWING,
+  swingStep,
 } from '../components/visualiser';
 import { softPeak } from '../audio/curves';
 import { GROUPS, GROUPS_BY_ID, VOICES, VOICES_BY_ID } from '../data/catalogue';
@@ -563,6 +565,18 @@ describe('visualiser helpers', () => {
 
   it('rises faster than it falls', () => {
     expect(smooth(0, 1)).toBeGreaterThan(1 - smooth(1, 0));
+  });
+
+  it('scales a followed sound to its own recent range, easing in and out', () => {
+    let swing = NEW_SWING;
+    expect(swingStep(swing, 0.4).activity).toBe(0.5);
+    swing = swingStep(swingStep(swing, 0.2).swing, 0.6).swing;
+    // One step moves only part of the way, so it does not flicker.
+    const once = swingStep(swing, 0.6).activity;
+    expect(once).toBeGreaterThan(swing.activity);
+    expect(once).toBeLessThan(0.95);
+    for (let i = 0; i < 60; i++) swing = swingStep(swing, 0.6).swing;
+    expect(swing.activity).toBeGreaterThan(0.9);
   });
 });
 
