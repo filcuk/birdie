@@ -2,6 +2,9 @@
 
 Usage: python -I scripts/prepare_clips.py <input-dir>
 
+Originals are looked up by file name anywhere under <input-dir>/sources and
+<input-dir>/packs. A missing or duplicated name stops the script before it writes.
+
 For each source below it finds phrases (song), calls, or drumming rolls by
 energy above the noise floor (or takes the ranges listed in `cuts`), picks the
 cleanest few, and writes:
@@ -217,10 +220,23 @@ def fade(clip: np.ndarray, fade_in: float = 0.015, fade_out: float = 0.06) -> np
     return clip
 
 
+SOURCE_DIRS = ("sources", "packs")
+
+
+def find_source(input_dir: Path, name: str) -> Path:
+    """The one file called `name` under <input-dir>/sources or packs; stops the script if it is missing or not unique."""
+    found = [p for d in SOURCE_DIRS for p in (input_dir / d).rglob(name) if p.is_file()]
+    if not found:
+        sys.exit(f"{name} not found under {' or '.join(str(input_dir / d) for d in SOURCE_DIRS)}")
+    if len(found) > 1:
+        sys.exit(f"{name} found more than once: " + ", ".join(str(f.relative_to(input_dir)) for f in found))
+    return found[0]
+
+
 def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
     """Picks clips; re-encodes only when they differ from the previous run (`previous` manifest entry)."""
     mode = MODES[src.mode]
-    path = input_dir / src.file
+    path = find_source(input_dir, src.file)
     analysis = decode(path, mode.analysis_highpass, mode.output_lowpass)
     output = decode(path, mode.output_highpass, mode.output_lowpass)
 
@@ -490,8 +506,9 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     code += str((PACE, UNEVEN, GRIND, BODY, WOODY))
     signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, code]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
-    knocks = find_knocks(decode(input_dir / src.file, mode.output_highpass, mode.output_lowpass), mode)
-    clips = arrange_creaks(knocks, find_groans(input_dir / src.file), src.count)
+    path = find_source(input_dir, src.file)
+    knocks = find_knocks(decode(path, mode.output_highpass, mode.output_lowpass), mode)
+    clips = arrange_creaks(knocks, find_groans(path), src.count)
     if not (previous and previous.get("signature") == signature and all((ROOT / "public" / f).exists() for f in files)):
         for f, clip in zip(files, clips):
             encode(level(clip, -17), ROOT / "public" / f)
@@ -576,14 +593,9 @@ MATERIALS = {
 
 def write_materials(input_dir: Path) -> None:
     """Writes public/sounds/material/<name>.ogg and src/data/material.json."""
-    known = json.loads(OUT_MATERIAL.read_text(encoding="utf-8")) if OUT_MATERIAL.exists() else {}
     out = {}
     for name, m in MATERIALS.items():
-        if not (input_dir / m.file).exists():
-            print(f"keep {name}: {m.file} not found")
-            out |= {name: known[name]} if name in known else {}
-            continue
-        x = m.cut(input_dir / m.file)
+        x = m.cut(find_source(input_dir, m.file))
         file = f"sounds/material/{name}.ogg"
         encode(x, ROOT / "public" / file)
         out[name] = {"file": file, "slot": m.slot,
@@ -618,11 +630,11 @@ def main() -> None:
         sys.exit(__doc__)
     input_dir = Path(sys.argv[1]).resolve()
     previous = json.loads(OUT_JSON.read_text(encoding="utf-8")) if OUT_JSON.exists() else {}
+    # Every original must be there, once, before anything is written: a skipped source would drop its voice.
+    for name in sorted({src.file for src in SOURCES} | {m.file for m in MATERIALS.values()}):
+        find_source(input_dir, name)
     manifest, review = {}, {}
     for src in SOURCES:
-        if not (input_dir / src.file).exists():
-            print(f"skip {src.voice}: {src.file} not found")
-            continue
         work = process_creaks if src.mode == "creak" else process
         files, clips, signature = work(src, input_dir, previous.get(src.voice))
         manifest[src.voice] = {
@@ -638,9 +650,7 @@ def main() -> None:
               f"lengths: {[c['length'] for c in clips]}")
     OUT_JSON.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     # Clip folders of voices no longer listed (removed or renamed) would only bloat the build.
-    # Only when every source was found, so a missing original never deletes its clips.
-    listed = {src.voice for src in SOURCES}
-    for voice_dir in OUT_AUDIO.iterdir() if listed <= manifest.keys() else []:
+    for voice_dir in OUT_AUDIO.iterdir():
         if voice_dir.is_dir() and voice_dir.name not in {*manifest, "material"}:
             print(f"remove stale {voice_dir.name}")
             shutil.rmtree(voice_dir)

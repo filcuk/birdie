@@ -50,14 +50,26 @@ Edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html
 ## Recordings
 
 1. Propose recordings with link, author and licence (CC0, CC BY or public domain only) and get approval.
-2. Download the originals into `input/` (gitignored; Freesound needs a login).
+2. Download the originals into `input/sources/<kind>/` (gitignored; Freesound needs a login). See `input/` below.
 3. Add a `Source` entry in `scripts/prepare_clips.py`: voice ID, file, mode, author, URL, licence. Modes set detection and filters: `song`, `call` and `drum`, plus ones tuned for a single recording such as `frog-croak`. To pick ranges by hand, list them in `cuts`.
 4. Run `python -I scripts/prepare_clips.py input`. It finds phrases, calls or drumming rolls above the noise floor, keeps the cleanest (up to 8), filters, levels to about -20 dBFS RMS, and writes `public/sounds/<voice>/`, `src/data/recordings.json` and `input/review.html`, which shows how far each clip stands above the background.
 5. Listen in `input/review.html` or on the lab's Clips page (`#clips`, which measures each clip's background and counts reports from `input/compositions/`), or flag clips with Report on the app's timeline. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
+The script finds each original by its file name anywhere under `input/sources/` or `input/packs/`, so files can move between folders without changing `Source.file`. A missing or duplicated name stops it before it writes anything.
+
 `creak` mode cuts the recording into knocks and stretches of bass groan and arranges them into sways, so its clips have no start time in the original.
 
 `MATERIALS` lists recordings that are cut into pieces for the synthesised rain and dripping; the app arranges them, so they are never looped.
+
+### `input/`
+
+Gitignored, on this computer only. Originals are moved here, never changed.
+
+- `sources/{birds,frogs,insects,trees,rain}/`: recordings in use
+- `sources/unused/`: downloaded but not used (chaffinch, woodpecker and others that background noise ruled out)
+- `packs/{bl-birds,bl-seaside,bl-wild-places}/`: sound packs as downloaded
+- `reference/`, `rounds/`, `compositions/`, `synth/`, `venv/`: lab audio, compositions and Python setup (see the sound lab and Synthesised sounds)
+- `review.html`: written by `prepare_clips.py`
 
 `drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between knocks is mostly dropped. Voices whose sources and settings have not changed are skipped. When every original is present, clip folders of voices no longer listed (removed or renamed) are deleted.
 

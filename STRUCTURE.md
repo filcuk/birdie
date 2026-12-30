@@ -13,7 +13,7 @@ design/         icon source and preview
 scripts/        icon generation, clip preparation and container image export
 docker/         web server config for the container image
 lab/            sound lab: rounds of sound work, feedback and notes for agents
-input/          original recordings clip review page and lab audio (gitignored)
+input/          originals (sources/, packs/), clip review page and lab audio (gitignored; layout in DEVELOPMENT.md)
 ```
 
 Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web Audio calls live only in `src/audio/engine.ts` and `src/audio/media-session.ts`.

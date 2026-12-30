@@ -45,7 +45,7 @@ The current round can be rendered again with the same number until the listener 
 - `scores.json`: written by `judge_sounds.py`.
 - `critic.json`: the lesson checks per round, written by `scripts/critic.py`. The portal shows failed checks and the agent's own rating beside each change.
 - `input/compositions/`: compositions downloaded from the app's timeline (calls, notes, reports, the mix; `.bit` is gzipped JSON, read it with `gzip -dc < file.bit`; older ones are plain `.json`), read by the lab's Sessions and Clips pages. They name the browser, so they stay on the listener's computer.
-- `input/rounds/`, `input/reference/`, `input/venv/`: audio, real recordings and Python setup. Gitignored, so only on the listener's computer. Old rounds can be rendered again from the commits in `rounds.json`.
+- `input/rounds/`, `input/reference/`, `input/venv/`: audio, real recordings and Python setup. `input/synth/` is scratch space for work between rounds. Originals of the app's recordings are in `input/sources/`, downloaded packs in `input/packs/`. Gitignored, so only on the listener's computer. Old rounds can be rendered again from the commits in `rounds.json`.
 
 ## Lessons
 
