@@ -84,6 +84,8 @@ What the listener heard, and what caused it:
 - **Pops too frequent**: spread evenly. Composed like birdsong they work: a few, then a cascade, then calm.
 - **White noise behind the trickle**: the film of flow, but also too many tiny bubbles, which blur into hiss.
 - **A waterfall somewhere nearby** (trickle, round 10): a steady hiss reaching the highs under quiet bubbles. The film of flow was the only steady layer; round 11 keeps it below about 2 kHz.
+- **Scraping on ceramic** (thin creaks, round 11): creaks slowed much less (1.3 to 1.6 instead of 2) carried 3 to 7 dB more between 800 Hz and 2 kHz than the same creaks as thick trunks. Slow them less only a little, and dull their highs to make up for it.
+- **Sloshing trickle** (round 11): with the film nearly gone, the bubbles' bursts stood bare. Even them out (`calm`; `swing` in the critic) rather than taking more away.
 - **Sizzling leaves** (round 8): the judge preferred them, the listener preferred round 5 "by far". A steady, plain hush is right.
 - **Background noise in a song**: check what `prepare_clips.py` dropped before looking for a new recording. The wren's clean songs were all longer than `max_len`, so only scraps of a distant bird were left.
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
@@ -95,12 +97,15 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Round 11 waits for the listener: creaking wood in three trunk sizes and the trickle's film of flow moved low, with three blind questions. Read the answers first.
+Round 12 waits for the listener: a fresh review of all 23 sounds, asked for because the overall quality has gone up. Only the trickle and creaking wood changed for it, with a blind question each. Read the ratings and answers first.
 
-- Round 10's answers: the campfire is "quite perfect" (leave it); creaking wood is "a hundred steps in the right direction" but always very deep, so round 11 adds thinner trees (`TRUNKS` in `scripts/prepare_clips.py`: how much each clip is slowed and how much bass it has; the thick ones are round 10's, unchanged).
-- Trickle: rendering its layers apart (an environment switch in a scratch copy of `trickle()`) showed the film of flow (`rush`) is its only steady layer. Removed, the model hears it much less as a stream, so round 11 only moves it to 900 Hz. That change is small (15 dB below the sound). If the listener still hears a waterfall, try thinning the bubbles next, and compare with round 2 (`r11-trickle-round2`).
+- Ratings now measure against a real recording (`scale` in round 12): 5 could pass for one, 4 is given away only by close listening, 3 is believable at times. A 4 today is not a 4 from before; a sound that drops from 5 to 3 has not become worse.
+- A sound without a round 12 rating has not been reviewed yet: leave it alone. Its old finished mark no longer counts, but nobody has asked for a change either.
+- Trickle: round 2's bubbles and pitch range, run more evenly, over a still film between rounds 9 and 10 in level. Against round 2 its `hiss` is about a third and its `swing` lower. If round 2 still wins, copy it exactly and only hold its film still.
+- Creaking wood (`TRUNKS` in `scripts/prepare_clips.py`): the three thick trunks are round 10's; the others are slowed 1.8 and 1.6 and dulled. If the sizes can no longer be told apart, give the thin ones their own knocks or another approved recording instead of slowing them less.
 - Campfire accents (`fireEvent` in `src/synth/fire.ts`; pace in `ACCENTS`): the lab plays them over the fire, close together; their pace can only be judged in the app.
 - If the campfire is too bare, bring flames back as short licks (round 7), not as steady noise.
-- Rustling leaves are back to round 5 and dripping is from round 7; neither has a rating since.
+- Rustling leaves are back to round 5 and dripping is from round 7; neither has been rated since, so round 12 is their first.
 - Birdsong now comes in bouts with answers (`src/audio/scheduler.ts`). The lab's Sessions page plays a mode out with the app's own scheduler and measures it (gaps, bouts, overlaps, silences); compositions the listener downloads from the app and puts in `input/compositions/` show there too, with their notes and reports. Check a change to timing there before asking the listener to hear it in the app; a simulated mode plays only its calls in the lab, while a downloaded composition plays whole, as it did in the app (older ones: calls only). Forest at its own settings, run 1: 15 calls a minute, a call sounding 47 % of the time, two at once 11 %, the longest quiet 33 s.
 - Recorded clips: the Clips page measures how far each call stands above its background. Robin song clip 7 (14 dB) and bumblebee clip 2 (18 dB) are the noisiest, against 30 to 45 dB for most. Wren song was too, until its whole songs replaced the scraps (2026-12-30). If the listener hears noise in them, drop them with `exclude` or propose a cleaner recording.
+- Asked for with round 11 and still open: reporting and noting recorded clips from the lab's Clips page, without exporting a composition.

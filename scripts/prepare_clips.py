@@ -659,11 +659,12 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
 # and how much of the grinding is heard through the log.
 PACE, UNEVEN, GRIND, BODY, WOODY = 0.55, 0.45, 0.5, 1.4, 1.0
 
-# Trees of different sizes, one per clip in turn: how much the gust is slowed (pitch and pace fall with it)
-# and how much deep bass it has. The thick trunk is round 10's creak, unchanged ("a hundred steps in the
-# right direction"); thinner, ordinary trees are slowed less, so they creak higher and quicker, with
-# lighter bass.
-THICK, REGULAR, THIN = (2.0, 2.2), (1.6, 1.1), (1.3, 0.45)
+# Trees of different sizes, one per clip in turn: how much the gust is slowed (pitch and pace fall with it),
+# how much deep bass it has, and where its highs are softened (Hz). The thick trunk is round 10's creak,
+# unchanged ("a hundred steps in the right direction"); thinner, ordinary trees are slowed less, so they
+# creak higher and quicker, with lighter bass. Slowed much less (1.3) and left bright, they sounded like
+# scraping on ceramic (round 11), so they are duller to make up for it.
+THICK, REGULAR, THIN = (2.0, 2.2, 2500), (1.8, 1.6, 1500), (1.6, 1.1, 1200)
 TRUNKS = [THICK, REGULAR, THIN, THICK, REGULAR, THICK, THIN, REGULAR]
 
 
@@ -764,7 +765,7 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
     # its knocks lower and longer, as in a slowed-down creak; a thin one is slowed less. Random numbers are
     # drawn the same way for every size, so the thick trunks stay exactly as they were.
     for n in range(count):
-        slow, depth = TRUNKS[n % len(TRUNKS)]
+        slow, depth, highs = TRUNKS[n % len(TRUNKS)]
         press, pause = rng.uniform(1.4, 2.4), rng.uniform(0.1, 0.35)
         release = 0 if n % 5 == 4 else rng.uniform(0.35, 0.7)
         low, high = rng.uniform(40, 55), rng.uniform(70, 105)
@@ -778,8 +779,7 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
             lift = rng.uniform(0.45, 0.7) * np.sin(np.pi * u ** rng.uniform(0.6, 0.9)) ** 1.5
             creak(out, press + pause, lift, low * 1.3, high * rng.uniform(0.95, 1.15), wood, rng.uniform(0.35, 0.5), 0.4 * depth / 2.2)
         out = np.interp(np.arange(int(len(out) * slow)) / slow, np.arange(len(out)), out)
-        # Slowed less, a thinner trunk keeps a little more of its brightness.
-        clips.append(soften(out, 2500 * (2 / slow) ** 0.5))
+        clips.append(soften(out, highs))
     return clips
 
 

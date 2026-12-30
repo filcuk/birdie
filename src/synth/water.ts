@@ -111,15 +111,15 @@ export function stream(t: Texture) {
  * pitch and strength. Nothing surges: noise that swells or changes colour under it is sloshing.
  */
 export function trickle(t: Texture) {
-  // The barest film of flow, held still: more is heard as white noise behind the trickle. Centred low, near
-  // 900 Hz: a steady hiss above 2 kHz was heard as a waterfall somewhere nearby (round 10).
-  rush(t, 900, 0.013, 0.1, { q: 0.7, depth: 0.12, gap: [2, 5], sweep: 0.08, flicker: 0.1 });
-  for (const [lo, hi, pan, level, perSecond] of [[650, 1500, -0.2, 0.058, 55], [1000, 2800, 0.2, 0.065, 78], [1700, 4200, 0, 0.05, 66]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.8, 2.5], shape: 1, rarity: 2.3, calm: 0.62, drift: 0.7 });
+  // A film of flow, held still. Louder is heard as white noise behind the trickle (0.026 was), a low one as a
+  // waterfall nearby (round 11), and with too little the bubbles' bursts stand bare and slosh.
+  rush(t, 1900, 0.02, 0.1, { q: 0.7, depth: 0.12, gap: [2, 5], sweep: 0.08, flicker: 0.1 });
+  // Round 2's many bubbles over their whole range of pitch, running more evenly.
+  for (const [lo, hi, pan, level, perSecond] of [[650, 1500, -0.2, 0.06, 70], [1000, 2800, 0.2, 0.065, 95], [1700, 4200, 0, 0.05, 80]]) {
+    babble(t, { pan, hz: [lo, hi], perSecond, level, gap: [0.5, 2], shape: 1, rarity: 2.2, calm: 0.75 });
   }
-  // Few enough to stay bubbles; at 200 a second they blur into hiss.
-  sparkle(t, 110, 0.026, [1800, 5500]);
-  t.space(0.08, 0.25, 2500);
+  sparkle(t, 220, 0.03, [1800, 6000]);
+  t.space(0.12, 0.25, 2500);
 }
 
 /** Shallow water chattering over stones: a few small falls, each with its own voice and rhythm. */

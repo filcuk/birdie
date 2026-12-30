@@ -355,6 +355,26 @@
       "want": 0.28
     }
   },
+  "12": {
+    "trees-creaking-wood": {
+      "bad": 0.28,
+      "closest unwanted": "radio static",
+      "margin": -0.03,
+      "ref": 0.47,
+      "spec": 2.73,
+      "want": 0.25
+    },
+    "water-running-trickle": {
+      "bad": 0.2,
+      "closest unwanted": "rain",
+      "highest spike": 18.33,
+      "margin": 0.08,
+      "ref": 0.82,
+      "spec": 8.88,
+      "spikes": 0.03,
+      "want": 0.28
+    }
+  },
   "2": {
     "trees-creaking-wood": {
       "bad": 0.23,

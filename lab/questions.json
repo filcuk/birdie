@@ -154,6 +154,30 @@
         { "key": "r2", "source": "2" }
       ],
       "blind": true
+    },
+    {
+      "id": "r12-trickle-round2",
+      "round": 12,
+      "sound": "water-running-trickle",
+      "ask": "Which is the better trickle: little sloshing, and no waterfall or white noise behind it?",
+      "why": "Round 12 has round 2's bubbles, run more evenly, over less flowing noise. If round 2 still wins, I will copy it exactly and only hold its flow still.",
+      "options": [
+        { "key": "r12", "source": "12" },
+        { "key": "r2", "source": "2" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r12-creak-ceramic",
+      "round": 12,
+      "sound": "trees-creaking-wood",
+      "ask": "Which sounds more like real trees, with no scraping on ceramic?",
+      "why": "Round 12 has thinner trees among the thick ones, deeper and duller than in round 11; round 10 has only thick trunks. If round 10 wins, I will look for a recording of a thinner tree rather than reshaping this one.",
+      "options": [
+        { "key": "r12", "source": "12" },
+        { "key": "r10", "source": "10" }
+      ],
+      "blind": true
     }
   ]
 }
