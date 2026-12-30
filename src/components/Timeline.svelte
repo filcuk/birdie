@@ -19,7 +19,7 @@
   import { downloadBlob } from './download';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { clockText, drawFrom, drawTo, isComposition, isKept, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
+  import { clockText, drawFrom, drawTo, isComposition, isKept, muteSegments, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
   import TimelineMap from './TimelineMap.svelte';
 
   /** Pixels per second of playing time, and the width of the names column. */
@@ -84,7 +84,12 @@
 
   /** Everything is kept until it is cleared. */
   const start = $derived(player.clearedAt);
-  const x = (t: number) => (t - start) * PPS;
+  /**
+   * To whole device pixels, so nothing sits between two and blurs or shimmers as the view
+   * moves and beds grow; the stripes of muted parts most of all.
+   */
+  const snap = (px: number) => Math.round(px * devicePixelRatio) / devicePixelRatio;
+  const x = (t: number) => snap((t - start) * PPS);
   /** Playing time at the right edge: the playhead, unless there is something further on. */
   const end = $derived(player.notes.reduce((t, n) => Math.max(t, n.end ?? n.time), Math.max(clock, player.session?.end ?? 0)));
   /** Where the playhead is shown. */
@@ -181,7 +186,7 @@
 
   /** Moves the view to the playhead: in the middle, or at the right edge if nothing is ahead of it. */
   function keepUp() {
-    scroller.scrollLeft = ahead ? LABEL + x(head) - middle : scroller.scrollWidth;
+    scroller.scrollLeft = ahead ? snap(LABEL + x(head) - middle) : scroller.scrollWidth;
     autoLeft = scroller.scrollLeft;
   }
 
@@ -594,10 +599,10 @@
                 <span
                   class="bed"
                   style:left="{x(s.start)}px"
-                  style:width="{Math.max(2, (s.end - s.start) * PPS)}px"
+                  style:width="{Math.max(2, x(s.end) - x(s.start))}px"
                   title={player.keyLabel(s.key, voiceOfKey(s.key))}
                 >
-                  {@render mutedStripes(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
+                  {@render segments(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
                 </span>
               {/each}
               {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from) as e (eventId(e))}
@@ -613,14 +618,14 @@
                     },
                   ]}
                   style:left="{x(e.time)}px"
-                  style:width="{Math.max(MIN_CALL, e.duration * PPS)}px"
+                  style:width="{Math.max(MIN_CALL, x(e.time + e.duration) - x(e.time))}px"
                   style:--lane={lane(row, e)}
                   aria-pressed={selected === id}
                   aria-label={callLabel(e)}
                   title={callLabel(e)}
                   onclick={() => pickCall(e)}
                 >
-                  {@render mutedStripes(mutedIn(e), e.time, e.time + e.duration)}
+                  {@render segments(mutedIn(e), e.time, e.time + e.duration)}
                 </button>
               {/each}
             </div>
@@ -834,14 +839,16 @@
   <span class="note-section" style:left="{LABEL + x(from)}px" style:width="{(to - from) * PPS}px" aria-hidden="true"></span>
 {/snippet}
 
-<!-- Stripes over the parts of a call or bed that were muted; the last one reaches its edge. -->
-{#snippet mutedStripes(parts: { start: number; end: number }[], from: number, to: number)}
-  {#each parts as p (p.start)}
+<!-- A call or bed in stretches heard and muted; the last one reaches its edge. --x is where
+     a stretch starts in the lane, so the stripes of every muted stretch line up. -->
+{#snippet segments(parts: { start: number; end: number }[], from: number, to: number)}
+  {#each muteSegments(parts, from, to) as p (p.start)}
     <span
-      class="muted"
-      style:left="{(p.start - from) * PPS}px"
+      class={['part', { muted: p.muted }]}
+      style:left="{x(p.start) - x(from)}px"
       style:right={p.end >= to ? '0' : null}
-      style:width={p.end >= to ? null : `${(p.end - p.start) * PPS}px`}
+      style:width={p.end >= to ? null : `${x(p.end) - x(p.start)}px`}
+      style:--x={x(p.start)}
     ></span>
   {/each}
 {/snippet}
@@ -1165,8 +1172,11 @@
     bottom: 0.15rem;
     border-radius: 0.2rem;
     overflow: hidden;
-    background: color-mix(in srgb, var(--cat) 18%, transparent);
     pointer-events: none;
+    /* See-through, so a bed heard beneath a muted one stays solid. */
+    --fill: color-mix(in srgb, var(--cat) 18%, transparent);
+    --stripe: color-mix(in srgb, var(--cat) 40%, transparent);
+    --y: 0.15rem;
   }
   /* One lane per call voice of the group, top to bottom. */
   .call {
@@ -1177,23 +1187,44 @@
     border: none;
     border-radius: 0.375rem;
     overflow: hidden;
-    background: var(--cat);
+    /* Opaque, so the stripes of a muted call do not run into the bed behind it. */
+    background: var(--surface-1);
+    /* Its own stacking, so the ring and the dot stay over its stretches. */
+    isolation: isolate;
+    --fill: var(--cat);
+    --stripe: var(--cat);
+    --y: calc(0.3rem + var(--lane) * 0.9rem);
   }
-  .muted {
+  /* A ring in its colour, over its stretches, so a muted call stands out from a striped bed behind it. */
+  .call::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--cat);
+    pointer-events: none;
+  }
+  .part {
     position: absolute;
     top: 0;
     bottom: 0;
-    /* A small tile, not a repeating gradient: that is laid out over the whole box, so the
-       stripes shifted as a bed grew. Two stripes across the diagonal meet up at the edges. */
-    background: linear-gradient(
-        135deg,
-        var(--surface-1) 0 30%,
-        transparent 30% 50%,
-        var(--surface-1) 50% 80%,
-        transparent 80%
-      )
-      0 0 / 7px 7px;
-    pointer-events: none;
+    background: var(--fill);
+  }
+  /* Muted: stripes in the sound's colour. The mask is one large tile laid from the start of
+     the lane (--x, --y), so stripes line up across calls and beds and stay put as a bed
+     grows; its size is a whole number of stripes (8px apart across), so it repeats without a
+     seam. Soft edges on the stops, as hard ones are jagged. */
+  .part.muted {
+    background: var(--stripe);
+    mask-image: repeating-linear-gradient(
+      135deg,
+      #000 0 1.6px,
+      transparent 2.4px 4.857px,
+      #000 5.657px
+    );
+    mask-size: 2048px 128px;
+    mask-position: calc(var(--x) * -1px) calc(var(--y) * -1);
   }
   /* A dot for a note on the clip. */
   .call.noted::after {

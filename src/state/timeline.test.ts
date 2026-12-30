@@ -12,6 +12,7 @@ import {
   extendSpans,
   hasNewBed,
   mutedParts,
+  muteSegments,
   notesText,
   restartMixes,
   restartMutes,
@@ -125,6 +126,26 @@ describe('mutes', () => {
     const spans = [{ key: song, start: 0, end: 11 }, { key: 'other', start: 0, end: 99 }, { key: song, start: 14, end: Infinity }];
     expect(mutedParts(spans, song, 10, 15)).toEqual([{ start: 10, end: 11 }, { start: 14, end: 15 }]);
     expect(mutedParts(spans, song, 11, 14)).toEqual([]);
+  });
+
+  it('cut a call into heard and muted stretches', () => {
+    const heard = (start: number, end: number) => ({ start, end, muted: false });
+    const muted = (start: number, end: number) => ({ start, end, muted: true });
+    expect(muteSegments([], 0, 10)).toEqual([heard(0, 10)]);
+    expect(muteSegments([{ start: 0, end: 10 }], 0, 10)).toEqual([muted(0, 10)]);
+    expect(muteSegments([{ start: 6, end: 8 }, { start: 2, end: 4 }], 0, 10)).toEqual([
+      heard(0, 2),
+      muted(2, 4),
+      heard(4, 6),
+      muted(6, 8),
+      heard(8, 10),
+    ]);
+    // Touching and overlapping parts are one stretch; parts outside are left out.
+    expect(muteSegments([{ start: 2, end: 4 }, { start: 4, end: 5 }, { start: 3, end: 6 }, { start: 12, end: 14 }], 0, 10)).toEqual([
+      heard(0, 2),
+      muted(2, 6),
+      heard(6, 10),
+    ]);
   });
 });
 

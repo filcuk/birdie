@@ -161,6 +161,38 @@ export const mutedParts = (spans: readonly MuteSpan[], key: string, start: numbe
     .filter((s) => s.key === key && s.start < end && s.end > start)
     .map((s) => ({ start: Math.max(s.start, start), end: Math.min(s.end, end) }));
 
+/** A stretch of a call or bed, heard or muted. */
+export interface MuteSegment {
+  start: number;
+  end: number;
+  muted: boolean;
+}
+
+/**
+ * `from` to `to` cut into stretches heard and muted, in order and without gaps, from the
+ * muted parts (as `mutedParts` gives them). Touching or overlapping parts become one.
+ */
+export function muteSegments(parts: readonly { start: number; end: number }[], from: number, to: number): MuteSegment[] {
+  const out: MuteSegment[] = [];
+  let at = from;
+  for (const p of [...parts].sort((a, b) => a.start - b.start)) {
+    const start = Math.max(p.start, from);
+    const end = Math.min(p.end, to);
+    if (end <= start) continue;
+    const last = out.at(-1);
+    if (last?.muted && start <= last.end) {
+      last.end = Math.max(last.end, end);
+      at = last.end;
+      continue;
+    }
+    if (start > at) out.push({ start: at, end: start, muted: false });
+    out.push({ start, end, muted: true });
+    at = end;
+  }
+  if (at < to) out.push({ start: at, end: to, muted: false });
+  return out;
+}
+
 /**
  * Where to start and stop drawing to show from `from` to `to`: some way outside it, and in
  * steps, so that what is drawn changes only now and then while the timeline moves.
