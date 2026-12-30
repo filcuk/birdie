@@ -29,6 +29,10 @@ export interface Round {
   changes: Record<string, string>;
   /** The agent's own rating of its changes. */
   self?: Record<string, SelfRating>;
+  /** A fresh start: the listener reviews every sound again, and finished marks from before no longer count. */
+  review?: boolean;
+  /** What each rating means, from this round on. */
+  scale?: Record<string, string>;
 }
 
 export interface SoundFeedback {
@@ -137,9 +141,22 @@ export function versionAt(data: LabData, n: number, id: string): number | undefi
 /** The last round before n where the listener said something about a sound. */
 export const lastSaid = (data: LabData, n: number, id: string) => data.rounds.findLast((r) => r.n < n && entryOf(data, r.n, id))?.n;
 
-/** The latest finished mark up to round n, and whether it still stands for the version playing then. */
+/** The latest round up to n that started a fresh review of every sound; 0 if none did. */
+export const reviewStart = (data: LabData, n: number) => data.rounds.findLast((r) => r.n <= n && r.review)?.n ?? 0;
+
+/** What each rating means in round n, if it was ever written down. */
+export const scaleAt = (data: LabData, n: number) => data.rounds.findLast((r) => r.n <= n && r.scale)?.scale;
+
+/** The listener has rated a sound in round n itself. */
+export const ratedIn = (data: LabData, n: number, id: string) => entryOf(data, n, id)?.rating !== undefined;
+
+/**
+ * The latest finished mark up to round n, and whether it still stands for the version playing then.
+ * Marks from before a fresh review do not count.
+ */
 export function finished(data: LabData, n: number, id: string): { stands: boolean } | null {
-  const marked = data.rounds.findLast((r) => r.n <= n && entryOf(data, r.n, id)?.done !== undefined);
+  const since = reviewStart(data, n);
+  const marked = data.rounds.findLast((r) => r.n >= since && r.n <= n && entryOf(data, r.n, id)?.done !== undefined);
   if (!marked || !entryOf(data, marked.n, id)!.done) return null;
   return { stands: marked.n >= (versionAt(data, n, id) ?? 0) };
 }
@@ -152,10 +169,12 @@ export function stateOf(data: LabData, id: string): SoundState {
   if (retired) return { kind: 'retired', label: retired, attention: false };
   const latest = latestRound(data);
   const version = versionAt(data, latest, id) ?? 0;
+  const review = reviewStart(data, latest);
   const mark = finished(data, latest, id);
   if (mark?.stands) return { kind: 'finished', label: 'Finished', attention: false };
   if (mark) return { kind: 'waiting', label: `Changed in round ${version}, after you marked it finished`, attention: true };
-  if (data.rounds.some((r) => r.n >= version && entryOf(data, r.n, id))) return { kind: 'open', label: 'Open', attention: false };
+  if (data.rounds.some((r) => r.n >= Math.max(version, review) && entryOf(data, r.n, id))) return { kind: 'open', label: 'Open', attention: false };
+  if (review && review >= version) return { kind: 'waiting', label: 'Waiting for your review', attention: true };
   return { kind: 'waiting', label: `No feedback since it changed in round ${version}`, attention: true };
 }
 

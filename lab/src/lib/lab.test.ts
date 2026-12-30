@@ -5,7 +5,9 @@ import {
   failedChecks,
   finished,
   lastSaid,
+  ratedIn,
   parseSource,
+  scaleAt,
   soundsIn,
   sourceKey,
   sourceLabel,
@@ -71,6 +73,29 @@ describe('lab model', () => {
     expect(soundsIn(data, 0)).toEqual({ changed: ['a', 'old'], unchanged: [] });
     expect(soundsIn(data, 2)).toEqual({ changed: ['b'], unchanged: ['a'] });
     expect(failedChecks(data, 2, 'b')).toEqual(['hiss high']);
+  });
+
+  it('starts afresh at a review round, leaving earlier rounds as they were', () => {
+    const data = lab();
+    data.rounds.push({ n: 3, commit: null, date: '', title: 'Review', summary: '', changes: {}, review: true, scale: { 5: 'real' } });
+    expect(finished(data, 2, 'a')).toEqual({ stands: true });
+    expect(finished(data, 3, 'a')).toBeNull();
+    expect(stateOf(data, 'a')).toEqual({ kind: 'waiting', label: 'Waiting for your review', attention: true });
+    // The sound itself is still the old version.
+    expect(versionAt(data, 3, 'a')).toBe(1);
+    expect([scaleAt(data, 2), scaleAt(data, 3)]).toEqual([undefined, { 5: 'real' }]);
+
+    data.feedback[3] = { note: '', sounds: { a: { rating: 4 } } };
+    expect([ratedIn(data, 3, 'a'), ratedIn(data, 3, 'b')]).toEqual([true, false]);
+    expect(stateOf(data, 'a').kind).toBe('open');
+    data.feedback[3].sounds.a.done = true;
+    expect(stateOf(data, 'a').kind).toBe('finished');
+
+    // The review and its scale hold for the rounds after it.
+    data.rounds.push({ n: 4, commit: null, date: '', title: 'Four', summary: '', changes: { b: 'softer' } });
+    expect(finished(data, 4, 'a')).toEqual({ stands: true });
+    expect(stateOf(data, 'b').label).toBe('No feedback since it changed in round 4');
+    expect(scaleAt(data, 4)).toEqual({ 5: 'real' });
   });
 });
 

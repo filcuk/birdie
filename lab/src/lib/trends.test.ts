@@ -56,6 +56,13 @@ describe('trends', () => {
     expect(stats.map((s) => s.finished)).toEqual([0, 1, 1]);
   });
 
+  it('counts no finished marks from before a fresh review', () => {
+    const data = lab();
+    data.rounds.push({ n: 3, commit: null, date: '', title: 'Review', summary: '', changes: {}, review: true });
+    expect(tally(data)).toEqual({ finished: 0, open: 0, waiting: 2, retired: 1 });
+    expect(roundStats(data).map((s) => s.finished)).toEqual([0, 1, 1, 0]);
+  });
+
   it('pairs ratings with the measures of the version heard', () => {
     const data = lab();
     expect(pairs(data, 'margin').map((p) => [p.id, p.n, p.version, p.x, p.rating])).toEqual([

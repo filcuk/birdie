@@ -12,6 +12,7 @@
   const stats = $derived(roundStats(data));
   const rounds = $derived(data.rounds.map((r) => r.n));
   const c = $derived(colours());
+  const rescaled = $derived(data.rounds.filter((r) => r.scale).map((r) => r.n));
   let hover = $state<number | null>(null);
 
   const tiles = $derived([
@@ -60,7 +61,8 @@
     ticks={[0, 5, 10, 15, 20].filter((v) => v <= Math.max(...stats.map((s) => s.playing)))}
     bind:hover
   />
-  <p class="small soft">The average only counts the sounds you rated in that round, so a round of hard cases reads lower.</p>
+  <p class="small soft">The average only counts the sounds you rated in that round, so a round of hard cases reads lower.{#if rescaled.length}
+      {' '}Ratings mean something stricter from round {rescaled.join(' and again from round ')} on, so averages and the correlations below do not compare across it.{/if}</p>
   <details>
     <summary class="small">As a table</summary>
     <table class="small">
