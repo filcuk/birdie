@@ -38,6 +38,7 @@ import {
   edited,
   parseSaved,
   importSaved,
+  mixCategories,
   mixFile,
   mixFileName,
   parseMixFile,
@@ -178,6 +179,23 @@ describe('engine voices', () => {
   it('leaves out channels that are off', () => {
     const groups = setChannel(robin(), 'birds-robin#1', 'birds-robin-song', 'off');
     expect(engineVoices(groups)).toEqual([]);
+  });
+});
+
+describe('mix categories', () => {
+  const of = (...groups: string[]) => groups.map((group) => ({ group }));
+
+  it('lists the categories in catalogue order, with their share of the groups', () => {
+    expect(mixCategories(of('birds-robin', 'wind', 'birds-blackbird', 'birds-wren'))).toEqual([
+      { category: 'wind', share: 0.25 },
+      { category: 'birds', share: 0.75 },
+    ]);
+  });
+
+  it('keeps only the largest categories', () => {
+    const groups = of('wind', 'trees', 'water-running', 'birds-robin', 'birds-wren');
+    expect(mixCategories(groups, 2).map((c) => c.category)).toEqual(['wind', 'birds']);
+    expect(mixCategories([])).toEqual([]);
   });
 });
 

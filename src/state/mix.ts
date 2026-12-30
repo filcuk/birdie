@@ -265,6 +265,23 @@ export function sortGroups(groups: GroupState[]): GroupState[] {
   return out.every((g, i) => g === groups[i]) ? groups : out;
 }
 
+/**
+ * The categories a mix holds, in the order Add a sound lists them, each with its share of
+ * the groups. Only the `limit` largest are kept (ties to the earlier one), so a mix of
+ * everything does not turn into a rainbow.
+ */
+export function mixCategories(groups: readonly { group: string }[], limit = 4): { category: string; share: number }[] {
+  const counts = new Map<string, number>();
+  for (const g of groups) {
+    const category = GROUPS_BY_ID.get(g.group)?.category;
+    if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  const order = CATEGORIES.map((c) => c.id).filter((id) => counts.has(id));
+  const kept = [...order].sort((a, b) => counts.get(b)! - counts.get(a)!).slice(0, limit);
+  const total = kept.reduce((n, id) => n + counts.get(id)!, 0);
+  return order.filter((id) => kept.includes(id)).map((category) => ({ category, share: counts.get(category)! / total }));
+}
+
 /** Sets a group's volume. Moving the slider also unmutes it. */
 export function setGroupLevel(groups: GroupState[], id: string, level: number): GroupState[] {
   return groups.map((g) => (g.id === id ? { ...g, level, muted: undefined } : g));

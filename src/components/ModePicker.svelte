@@ -6,7 +6,7 @@
   // current mix is.
   import { tick } from 'svelte';
   import { MODES } from '../data/modes';
-  import { NAME_LENGTH } from '../state/mix';
+  import { mixCategories, modeGroups, NAME_LENGTH } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
@@ -24,6 +24,23 @@
   const blank = $derived(player.isBlank);
   /** An unsaved mix with something in it is selected. */
   const custom = $derived(player.isCustom && !blank);
+
+  /**
+   * A soft gradient of the categories a mix holds, each centred on its share, for the
+   * chip's background. Mixed into transparent, so the hover film still shows through.
+   */
+  function tint(groups: readonly { group: string }[]): string | undefined {
+    const cats = mixCategories(groups, 3);
+    if (!cats.length) return undefined;
+    let at = 0;
+    const stops = cats.map(({ category, share }) => {
+      const mid = (at + share / 2) * 100;
+      at += share;
+      return `color-mix(in srgb, var(--cat-${category}) var(--strength), transparent) ${mid.toFixed(0)}%`;
+    });
+    return `linear-gradient(in oklab to right, ${stops.length > 1 ? stops.join(', ') : `${stops[0]}, ${stops[0]}`})`;
+  }
+  const modeTints = new Map(MODES.map((m) => [m.id, tint(modeGroups(m))]));
 
   const description = $derived.by(() => {
     if (player.mode) return MODES.find((m) => m.id === player.mode)?.description;
@@ -108,6 +125,7 @@
         role="radio"
         aria-checked={player.mode === m.id}
         class={{ active: player.mode === m.id }}
+        style:--mix-tint={modeTints.get(m.id)}
         onclick={() => player.applyMode(m.id)}
       >
         {m.name}
@@ -119,6 +137,7 @@
         role="radio"
         aria-checked={selected}
         class={{ active: selected }}
+        style:--mix-tint={tint(m.groups)}
         title={selected ? `Rename or delete “${m.name}”` : m.name}
         onclick={() => (selected ? open('edit') : player.applySaved(m.id))}
       >
@@ -131,6 +150,7 @@
         role="radio"
         aria-checked={custom}
         class={{ active: custom }}
+        style:--mix-tint={tint(custom ? player.groups : (player.custom?.groups ?? []))}
         title={custom ? 'Save this mix' : undefined}
         onclick={() => (custom ? open('save') : player.restoreCustom())}
       >
@@ -242,11 +262,25 @@
     flex: none;
     font-size: 0.95rem;
   }
+  /* Tinted with the categories in the mix (--mix-tint), on a layer under the text. */
+  .chips button {
+    --strength: 20%;
+    isolation: isolate;
+  }
+  .chips button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--mix-tint, none);
+    pointer-events: none;
+  }
+  /* Chosen: the same colours, stronger, ringed in the accent. */
   .chips button.active {
-    background: var(--accent);
+    --strength: 32%;
     border-color: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
+    box-shadow: inset 0 0 0 1px var(--accent);
     font-weight: 600;
   }
   .chips .new:not(.active) {
