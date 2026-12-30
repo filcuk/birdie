@@ -19,6 +19,8 @@
   /** Pixels per second of playing time, and the width of the names column. */
   const PPS = 16;
   const LABEL = 104;
+  /** Pixels kept free to the right of the playhead. */
+  const AHEAD = 48;
   /** Shortest a call is drawn, so a chirp can still be pressed. */
   const MIN_CALL = 8;
   const HINT = 'Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.';
@@ -59,7 +61,12 @@
 
   const start = $derived(timelineStart(clock, player.notes, player.clearedAt));
   const x = (t: number) => (t - start) * PPS;
-  const width = $derived(Math.max(0, x(clock)) + 48);
+  const width = $derived(Math.max(0, x(clock)) + AHEAD);
+  /**
+   * While the view follows, the playhead is drawn over it rather than in it: scrolling
+   * moves in whole pixels and playing time does not, so the line would jitter.
+   */
+  const pinned = $derived(following && LABEL + width > viewWidth);
 
   const rows = $derived.by((): Row[] => {
     const ids = player.groups.map((g) => g.id);
@@ -349,115 +356,118 @@
     </div>
   </header>
 
-  <div
-    class="scroller"
-    id="timeline-view"
-    bind:this={scroller}
-    bind:clientWidth={viewWidth}
-    onscroll={onScroll}
-    role="region"
-    aria-label="Timeline, scrolls sideways"
-    style:--label="{LABEL}px"
-  >
-    <div class="canvas" style:width="{LABEL + width}px">
-      <!-- Pressing the bar pins a note to that moment. -->
-      <div class="row ruler">
-        <div class="name">Notes</div>
-        <div class="lane" style:width="{width}px">
-          <button
-            class="note-bar"
-            tabindex="-1"
-            aria-label="Add a note"
-            title="Press to add a note, drag for a section"
-            onpointerdown={pressBar}
-            onpointermove={dragBar}
-            onpointerup={() => releaseBar(true)}
-            onpointercancel={() => releaseBar(false)}
-            onclick={(e) => e.detail === 0 && addNote(clock)}
-          ></button>
-          {#each ticks as t (t)}
-            <span class={['tick', { major: t % 30 === 0 }]} style:left="{x(t)}px">
-              {#if t % 30 === 0}<span>{clockText(t)}</span>{/if}
-            </span>
-          {/each}
-          {#each player.notes as n (n.id)}
-            <button
-              class={['note', { editing: editing === n.id, reported: n.reported }]}
-              style:left="{x(n.time)}px"
-              style:--section="{((n.end ?? n.time) - n.time) * PPS}px"
-              title={noteLabel(n)}
-              aria-label="{noteTime(n)}, {noteLabel(n)}"
-              onclick={() => editNote(n.id)}
-            >
-              {n.text || (n.reported ? '!' : '…')}
-            </button>
-          {/each}
-        </div>
-      </div>
-
-      {#each rows as row (row.id)}
-        <div class={['row', { removed: row.removed }]} style:--cat="var(--cat-{row.category})" style:--lanes={Math.max(1, row.lanes.length)}>
-          <!-- Pressing the name plays only this group, like a voice's name on its card. -->
-          {const keys = $derived(groupKeys(player.groups, row.id))}
-          <button
-            class={['name', { soloed: allSoloed(player.solo, keys) }]}
-            disabled={!keys.length}
-            aria-pressed={allSoloed(player.solo, keys)}
-            aria-label="Play only {row.label}"
-            title={keys.length ? `Play only ${row.label}` : `${row.label}: nothing switched on`}
-            onclick={() => player.toggleGroupSolo(row.id)}
-          >
-            <span class="swatch" aria-hidden="true"></span>
-            <span class="label">{row.label}</span>
-          </button>
+  <div class="viewport">
+    <div
+      class="scroller"
+      id="timeline-view"
+      bind:this={scroller}
+      bind:clientWidth={viewWidth}
+      onscroll={onScroll}
+      role="region"
+      aria-label="Timeline, scrolls sideways"
+      style:--label="{LABEL}px"
+    >
+      <div class="canvas" style:width="{LABEL + width}px">
+        <!-- Pressing the bar pins a note to that moment. -->
+        <div class="row ruler">
+          <div class="name">Notes</div>
           <div class="lane" style:width="{width}px">
-            {#each row.beds as s (`${s.key}:${s.start}`)}
-              <span
-                class="bed"
-                style:left="{x(s.start)}px"
-                style:width="{Math.max(2, (s.end - s.start) * PPS)}px"
-                title={player.keyLabel(s.key, voiceOfKey(s.key))}
-              >
-                {@render mutedStripes(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
+            <button
+              class="note-bar"
+              tabindex="-1"
+              aria-label="Add a note"
+              title="Press to add a note, drag for a section"
+              onpointerdown={pressBar}
+              onpointermove={dragBar}
+              onpointerup={() => releaseBar(true)}
+              onpointercancel={() => releaseBar(false)}
+              onclick={(e) => e.detail === 0 && addNote(clock)}
+            ></button>
+            {#each ticks as t (t)}
+              <span class={['tick', { major: t % 30 === 0 }]} style:left="{x(t)}px">
+                {#if t % 30 === 0}<span>{clockText(t)}</span>{/if}
               </span>
             {/each}
-            {#each row.calls as e (eventId(e))}
-              {const id = $derived(eventId(e))}
+            {#each player.notes as n (n.id)}
               <button
-                class={[
-                  'call',
-                  {
-                    reported: player.isReported(e),
-                    noted: !!player.marked(e)?.note,
-                    selected: selected === id,
-                    playing: player.replaying === id,
-                  },
-                ]}
-                style:left="{x(e.time)}px"
-                style:width="{Math.max(MIN_CALL, e.duration * PPS)}px"
-                style:--lane={lane(row, e)}
-                aria-pressed={selected === id}
-                aria-label={callLabel(e)}
-                title={callLabel(e)}
-                onclick={() => pickCall(e)}
+                class={['note', { editing: editing === n.id, reported: n.reported }]}
+                style:left="{x(n.time)}px"
+                style:--section="{((n.end ?? n.time) - n.time) * PPS}px"
+                title={noteLabel(n)}
+                aria-label="{noteTime(n)}, {noteLabel(n)}"
+                onclick={() => editNote(n.id)}
               >
-                {@render mutedStripes(mutedIn(e), e.time, e.time + e.duration)}
+                {n.text || (n.reported ? '!' : '…')}
               </button>
             {/each}
           </div>
         </div>
-      {/each}
 
-      {#each player.notes as n (n.id)}
-        {#if n.end === undefined}
-          <span class="note-line" style:left="{LABEL + x(n.time)}px" aria-hidden="true"></span>
-        {:else}
-          {@render section(n.time, n.end)}
-        {/if}
-      {/each}
-      {#if draft}{@render section(Math.min(draft.from, draft.to), Math.max(draft.from, draft.to))}{/if}
-      <span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>
+        {#each rows as row (row.id)}
+          <div class={['row', { removed: row.removed }]} style:--cat="var(--cat-{row.category})" style:--lanes={Math.max(1, row.lanes.length)}>
+            <!-- Pressing the name plays only this group, like a voice's name on its card. -->
+            {const keys = $derived(groupKeys(player.groups, row.id))}
+            <button
+              class={['name', { soloed: allSoloed(player.solo, keys) }]}
+              disabled={!keys.length}
+              aria-pressed={allSoloed(player.solo, keys)}
+              aria-label="Play only {row.label}"
+              title={keys.length ? `Play only ${row.label}` : `${row.label}: nothing switched on`}
+              onclick={() => player.toggleGroupSolo(row.id)}
+            >
+              <span class="swatch" aria-hidden="true"></span>
+              <span class="label">{row.label}</span>
+            </button>
+            <div class="lane" style:width="{width}px">
+              {#each row.beds as s (`${s.key}:${s.start}`)}
+                <span
+                  class="bed"
+                  style:left="{x(s.start)}px"
+                  style:width="{Math.max(2, (s.end - s.start) * PPS)}px"
+                  title={player.keyLabel(s.key, voiceOfKey(s.key))}
+                >
+                  {@render mutedStripes(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
+                </span>
+              {/each}
+              {#each row.calls as e (eventId(e))}
+                {const id = $derived(eventId(e))}
+                <button
+                  class={[
+                    'call',
+                    {
+                      reported: player.isReported(e),
+                      noted: !!player.marked(e)?.note,
+                      selected: selected === id,
+                      playing: player.replaying === id,
+                    },
+                  ]}
+                  style:left="{x(e.time)}px"
+                  style:width="{Math.max(MIN_CALL, e.duration * PPS)}px"
+                  style:--lane={lane(row, e)}
+                  aria-pressed={selected === id}
+                  aria-label={callLabel(e)}
+                  title={callLabel(e)}
+                  onclick={() => pickCall(e)}
+                >
+                  {@render mutedStripes(mutedIn(e), e.time, e.time + e.duration)}
+                </button>
+              {/each}
+            </div>
+          </div>
+        {/each}
+
+        {#each player.notes as n (n.id)}
+          {#if n.end === undefined}
+            <span class="note-line" style:left="{LABEL + x(n.time)}px" aria-hidden="true"></span>
+          {:else}
+            {@render section(n.time, n.end)}
+          {/if}
+        {/each}
+        {#if draft}{@render section(Math.min(draft.from, draft.to), Math.max(draft.from, draft.to))}{/if}
+        {#if !pinned}<span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>{/if}
+      </div>
     </div>
+    {#if pinned}<span class="playhead" style:right="{AHEAD - 2}px" aria-hidden="true"></span>{/if}
   </div>
 
   <TimelineMap
@@ -660,6 +670,9 @@
       flex: 1 1 auto;
       padding: 0 0.4rem;
     }
+  }
+  .viewport {
+    position: relative;
   }
   .scroller {
     overflow-x: auto;
