@@ -5,12 +5,15 @@ import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, st
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
+import { applyVerdict, publicListing, roundsOnly } from './src/lib/verdicts.ts';
 
 const LAB = dirname(fileURLToPath(import.meta.url));
 const AUDIO = resolve(LAB, '..', 'input', 'rounds');
 const REFERENCE = resolve(LAB, '..', 'input', 'reference');
 const COMPOSITIONS = process.env.LAB_COMPOSITIONS ?? resolve(LAB, '..', 'input', 'compositions');
 const CLIPS = resolve(LAB, '..', 'public', 'sounds');
+/** Recordings proposed for the app, cut by `prepare_clips.py --candidates`. */
+const CANDIDATES = process.env.LAB_CANDIDATES ?? resolve(LAB, '..', 'input', 'candidates');
 const TYPES = { '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.mp3': 'audio/mpeg' };
 const FEEDBACK = process.env.LAB_FEEDBACK ?? join(LAB, 'feedback.json');
 /** Files the agent writes; the page reloads its data when they change. Feedback is the page's own. */
@@ -61,8 +64,12 @@ function compositions() {
     .map((name) => ({ name, text: compositionText(join(COMPOSITIONS, name)) }));
 }
 
+/** The candidates and their details, as cut; empty when there are none. */
+const candidates = () => json(join(CANDIDATES, 'candidates.json'));
+
 function everything() {
   const { sounds, rounds } = json(join(LAB, 'rounds.json'));
+  const all = json(FEEDBACK);
   const audio = Object.fromEntries(rounds.map(({ n }) => {
     const dir = join(AUDIO, String(n));
     return [n, existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.ogg')).map((f) => f.slice(0, -4)) : []];
@@ -73,7 +80,10 @@ function everything() {
     audio,
     scores: json(join(LAB, 'scores.json')),
     critic: json(join(LAB, 'critic.json')),
-    feedback: json(FEEDBACK),
+    // The rounds only; the verdicts on candidates come separately.
+    feedback: roundsOnly(all),
+    candidates: publicListing(candidates()),
+    verdicts: all.candidates ?? {},
     notes: readFileSync(join(LAB, 'NOTES.md'), 'utf8'),
     references: references(),
     ranges: ranges(),
@@ -100,7 +110,12 @@ function cleanPin(pin, sounds) {
  * Saves one entry: the note on a round; the rating, note and done mark of one sound in it; one
  * pinned note; or the answer to one of the agent's questions.
  */
-function save({ round, sound, rating, done, note, pin, answer }) {
+function save({ round, sound, rating, done, note, pin, answer, candidate }) {
+  if (candidate !== undefined) {
+    const all = json(FEEDBACK);
+    applyVerdict(all, candidates(), candidate);
+    return write(all);
+  }
   const { sounds, rounds } = json(join(LAB, 'rounds.json'));
   if (!rounds.some((r) => r.n === round) || (sound !== undefined && !Object.hasOwn(sounds, sound))) throw new Error('Unknown round or sound');
   const text = String(note ?? '').trim().slice(0, 10_000);
@@ -135,7 +150,11 @@ function save({ round, sound, rating, done, note, pin, answer }) {
     if (Object.keys(kept).length) entry.sounds[sound] = kept;
     else delete entry.sounds[sound];
   }
-  // Written beside it first, so a crash cannot leave half a file.
+  write(all);
+}
+
+/** Written beside it first, so a crash cannot leave half a file. */
+function write(all) {
   writeFileSync(`${FEEDBACK}.tmp`, `${JSON.stringify(all, null, 2)}\n`);
   renameSync(`${FEEDBACK}.tmp`, FEEDBACK);
 }
@@ -187,6 +206,11 @@ async function handle(req, res) {
     const clip = /^\/(?:api\/clip|sounds)\/([a-z-]+)\/([a-z0-9-]+)\.ogg$/.exec(pathname);
     const clipFile = clip && join(CLIPS, clip[1], `${clip[2]}.ogg`);
     if (clipFile && existsSync(clipFile)) return sendAudio(req, res, clipFile);
+    const cand = /^\/api\/candidate\/([a-z-]+)\/(\d+(?:-clean)?)\.ogg$/.exec(pathname);
+    const asked = cand && `${cand[1]}/${cand[2]}.ogg`;
+    if (cand && candidates()[cand[1]]?.clips.some((c) => c.file === asked || c.cleaned === asked)) {
+      return sendAudio(req, res, join(CANDIDATES, cand[1], `${cand[2]}.ogg`));
+    }
     // Only names the listing has, so no path can lead out of the folder.
     const ref = /^\/api\/reference\/([^/]+)\/([^/]+)$/.exec(pathname);
     if (ref) {
@@ -203,11 +227,11 @@ export function labApi() {
   return {
     name: 'birdie-lab-api',
     configureServer(server) {
-      server.watcher.add([...WATCHED, AUDIO, COMPOSITIONS]);
+      server.watcher.add([...WATCHED, AUDIO, COMPOSITIONS, CANDIDATES]);
       let timer;
       const changed = (file) => {
         const path = resolve(file);
-        if (!WATCHED.includes(path) && !path.startsWith(AUDIO) && !path.startsWith(COMPOSITIONS)) return;
+        if (!WATCHED.includes(path) && ![AUDIO, COMPOSITIONS, CANDIDATES].some((dir) => path.startsWith(dir))) return;
         // A round writes many files at once: tell the page once they are done.
         clearTimeout(timer);
         timer = setTimeout(() => server.ws.send({ type: 'custom', event: 'lab:data' }), 400);

@@ -9,7 +9,8 @@
   import { GROUPS_BY_ID, VOICES_BY_ID } from '../../../src/data/catalogue';
   import { SOUNDS } from '../../../src/data/sounds';
   import { background, formatDb, formatTime } from '../lib/dsp';
-  import { lab } from '../lib/lab.svelte';
+  import { changeCandidateNote, changeVerdict, lab } from '../lib/lab.svelte';
+  import type { ClipVerdict, Verdict } from '../lib/verdicts';
   import { parseComposition } from '../lib/orchestra';
   import { clipBuffer, sessionPlayer } from '../lib/session.svelte';
 
@@ -66,8 +67,75 @@
     return noisyFirst ? [...rows].sort((a, b) => (a.m?.gap ?? Infinity) - (b.m?.gap ?? Infinity)) : rows;
   };
   const noisy = (m?: Measured) => m !== undefined && m.length >= SHORTEST_SECONDS && m.gap < NOISY_DB;
+  /** Recordings proposed for the app, waiting for the listener: European birds first, then by name. */
+  const near = (origin: string) => (origin === 'Europe' ? 0 : 1);
+  const candidates = $derived(Object.values(data.candidates ?? {}).sort((a, b) => near(a.origin) - near(b.origin) || a.species.localeCompare(b.species)));
+  const verdictOf = (voice: string) => data.verdicts?.[voice] ?? {};
+  const decided = $derived(candidates.filter((c) => verdictOf(c.voice).verdict).length);
+  /** Pressing the verdict already given takes it back. */
+  const toggle = <V extends ClipVerdict>(voice: string, current: V | undefined, v: V, clip?: string) => changeVerdict(voice, current === v ? null : v, clip);
+
   const flagged = $derived(voices.flatMap((v) => v.files.filter((f) => noisy(measured[f])).map((f) => ({ id: v.id, file: f }))));
 </script>
+
+{#if candidates.length}
+  <h2>Candidates</h2>
+  <p class="soft">
+    Recordings proposed for the app, cut the way its clips are. Nothing reaches the app until you keep a bird. Listen for what the description says, for a second species and for voices; keep or
+    reject each clip, then the bird. Every clip is listed; ▲ marks those under the {candidates[0].bar} dB above background the app's clips need. Cleaned is the same clip with the recording's steady
+    background (hiss, hum, distant traffic) reduced: up to 20 dB, never touching the bird. Keep cleaned if it sounds better and still natural. {decided} of {candidates.length} birds decided.
+  </p>
+  {#each candidates as c (c.voice)}
+    {const v = $derived(verdictOf(c.voice))}
+    <section class={['card', 'candidate', v.verdict]}>
+      <div class="bar">
+        <h3>{c.species} <span class="soft small">{c.origin}</span></h3>
+        <span class="verdict" role="group" aria-label={`Verdict on ${c.species}`}>
+          <button aria-pressed={v.verdict === 'keep'} onclick={() => toggle(c.voice, v.verdict, 'keep')}>Keep</button>
+          <button aria-pressed={v.verdict === 'reject'} onclick={() => toggle(c.voice, v.verdict, 'reject')}>Reject</button>
+        </span>
+      </div>
+      <p class="small">
+        Recorded by {c.recordist}, {c.recorded}. <a href={c.url} target="_blank" rel="noopener">Source</a>, {c.licence}, British Library {c.shelfmark}.
+      </p>
+      {#if c.listen}<p class="small"><strong>Listen for:</strong> {c.listen}</p>{/if}
+      {#if c.doubts}<p class="small warn">▲ {c.doubts}</p>{/if}
+      {#if c.clips.length}
+        <div class="scroll">
+          <table class="small">
+            <thead>
+              <tr><th scope="col">Clip</th><th scope="col">Hear</th><th scope="col">Cleaned</th><th scope="col">Length</th><th scope="col">Above background</th><th scope="col">Starts in source</th><th scope="col">Verdict</th></tr>
+            </thead>
+            <tbody>
+              {#each c.clips as clip, i (clip.file)}
+                {const said = $derived(v.clips?.[clip.file])}
+                <tr class={[said, clip.clear < c.bar && 'quiet']}>
+                  <th scope="row">{i + 1}</th>
+                  <td><button onclick={() => sessionPlayer.playClip(`candidates/${clip.file}`)} aria-label={`Hear clip ${i + 1} of ${c.species}`}>Hear</button></td>
+                  <td><button onclick={() => sessionPlayer.playClip(`candidates/${clip.cleaned}`)} aria-label={`Hear clip ${i + 1} of ${c.species}, cleaned`}>Cleaned</button></td>
+                  <td>{formatTime(clip.length, 2)}</td>
+                  <td>{#if clip.clear < c.bar}<span class="warn">▲ {clip.clear} dB</span>{:else}{clip.clear} dB{/if} <span class="soft">({clip.cleanClear} cleaned)</span></td>
+                  <td>{clip.start} s</td>
+                  <td class="verdict">
+                    <button aria-pressed={said === 'keep'} aria-label={`Keep clip ${i + 1}`} onclick={() => toggle(c.voice, said, 'keep', clip.file)}>Keep</button>
+                    <button aria-pressed={said === 'clean'} aria-label={`Keep clip ${i + 1} cleaned`} onclick={() => toggle(c.voice, said, 'clean', clip.file)}>Keep cleaned</button>
+                    <button aria-pressed={said === 'reject'} aria-label={`Reject clip ${i + 1}`} onclick={() => toggle(c.voice, said, 'reject', clip.file)}>Reject</button>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <p class="small warn">No clip found.</p>
+      {/if}
+      <label class="small note">
+        Note
+        <textarea value={v.note ?? ''} oninput={(e) => changeCandidateNote(c.voice, e.currentTarget.value)} placeholder="What you heard: another bird, a voice, not like the species…"></textarea>
+      </label>
+    </section>
+  {/each}
+{/if}
 
 <h2>Recorded clips</h2>
 <p class="soft">
@@ -154,5 +222,36 @@
 
   td button {
     padding: 0;
+  }
+
+  .candidate.keep {
+    border-left: 4px solid var(--accent);
+  }
+
+  .candidate.reject {
+    opacity: 0.7;
+  }
+
+  .verdict {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+
+  .verdict button[aria-pressed='true'] {
+    font-weight: 600;
+    outline: 2px solid currentColor;
+  }
+
+  tr.reject {
+    opacity: 0.55;
+  }
+
+  .note {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .note textarea {
+    min-height: 3rem;
   }
 </style>

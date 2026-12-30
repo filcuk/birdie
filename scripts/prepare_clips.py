@@ -1,6 +1,11 @@
 """Cut approved recordings into short, levelled clips for the app.
 
 Usage: python -I scripts/prepare_clips.py <input-dir>
+       python -I scripts/prepare_clips.py <input-dir> --candidates
+
+With --candidates it cuts the recordings in CANDIDATES instead, for the listener to judge in the
+lab's Clips page, into <input-dir>/candidates/<voice>/ with candidates.json beside them, and
+writes nothing to src/ or public/.
 
 Originals are looked up by file name anywhere under <input-dir>/sources and
 <input-dir>/packs. A missing or duplicated name stops the script before it writes.
@@ -64,6 +69,8 @@ MODES = {
     "bullfrog": Mode(150, 20, 0.15, 0.5, 2.0, 0.08, 0.25, 100, 3500),
     # Single knocks, put together again by arrange_creaks().
     "creak": Mode(90, 22, 0, 0, 0, 0.006, 0.18, 90, 5000),
+    # Low voices (doves, turacos, ibises): the usual 1200 Hz analysis filter would miss them.
+    "low-song": Mode(350, 12, 0.25, 0.4, 4.5, 0.08, 0.25, 150),
     # Used with `cuts`: only the output filters matter.
     "grasshopper": Mode(1500, 10, 0.1, 0.1, 6.0, 0, 0, 1500),
     "bumblebee": Mode(150, 10, 0.1, 0.1, 9.0, 0, 0, 120, 9000),
@@ -207,6 +214,43 @@ def encode(samples: np.ndarray, path: Path) -> None:
     )
 
 
+def denoise(x: np.ndarray, strength: float = 1.5, depth_db: float = -20) -> np.ndarray:
+    """Spectral gating: the noise of the recording's quietest tenth, per frequency, is taken out of every frame.
+    Each bin keeps at least `depth_db`, so the bird is never cut and the noise left sounds even rather than watery."""
+    win, hop = 2048, 512
+    w = np.hanning(win + 1)[:-1]
+    pad = np.concatenate([np.zeros(win), x, np.zeros(win)]).astype(np.float32)
+    n = (len(pad) - win) // hop + 1
+
+    def spectra(a: int, b: int) -> np.ndarray:
+        idx = np.arange(win)[None, :] + hop * np.arange(a, b)[:, None]
+        return np.fft.rfft(pad[idx] * w, axis=1)
+
+    chunk = 1500
+    mags = np.concatenate([np.abs(spectra(a, min(n, a + chunk))).astype(np.float32) for a in range(0, n, chunk)])
+    energy = mags.sum(axis=1)
+    quiet = mags[energy <= np.percentile(energy, 10)]
+    noise = np.median(quiet, axis=0)
+    gain = np.clip(1 - strength * noise / (mags + 1e-9), 10 ** (depth_db / 20), 1).astype(np.float32)
+    del mags
+    # Each kept bin keeps its two neighbours on either side, so a note's skirts are not dulled; then
+    # smoothed over three frames, so the gate does not flicker.
+    wide = np.pad(gain, [(0, 0), (2, 2)], mode="edge")
+    gain = np.max([wide[:, i : i + gain.shape[1]] for i in range(5)], axis=0)
+    wide = np.pad(gain, [(1, 1), (0, 0)], mode="edge")
+    gain = (wide[:-2] + wide[1:-1] + wide[2:]) / 3
+    out = np.zeros(len(pad))
+    norm = np.zeros(len(pad))
+    for a in range(0, n, chunk):
+        b = min(n, a + chunk)
+        frames = np.fft.irfft(spectra(a, b) * gain[a:b], n=win, axis=1) * w
+        for i, f in enumerate(frames):
+            out[(a + i) * hop : (a + i) * hop + win] += f
+    for i in range(n):
+        norm[i * hop : i * hop + win] += w**2
+    return (out / np.maximum(norm, 1e-6))[win : win + len(x)].astype(np.float32)
+
+
 def level(clip: np.ndarray, target_rms_db: float = -20, peak_db: float = -1) -> np.ndarray:
     active = clip[np.abs(clip) > np.abs(clip).max() * 0.05]
     rms = np.sqrt(np.mean(active**2)) if len(active) else 1e-6
@@ -224,6 +268,86 @@ def fade(clip: np.ndarray, fade_in: float = 0.015, fade_out: float = 0.06) -> np
     return clip
 
 
+@dataclass
+class Candidate:
+    """A recording proposed for the app, waiting for the listener's verdict. Details come from its file page."""
+
+    voice: str
+    species: str
+    origin: str
+    file: str
+    mode: str
+    recordist: str
+    url: str
+    licence: str
+    recorded: str
+    # The recording's own ID at the British Library (from the file name; the page's shelfmark field is unreliable).
+    shelfmark: str
+    # What the species sounds like, from a published description, to check the clips against.
+    listen: str = ""
+    doubts: str = ""
+    max_len: float | None = None
+    exclude: list[float] = field(default_factory=list)
+
+
+BL = "CC BY 4.0"
+COMMONS = "https://commons.wikimedia.org/wiki/File:"
+# British Library wildlife recordings on Wikimedia Commons, CC BY 4.0 with a permission ticket
+# (2016091410010407), except where `doubts` says otherwise. Most of the library's European birds there are
+# CC BY-SA 4.0, which the recordings policy does not allow.
+CANDIDATES = [
+    Candidate("birds-mistle-thrush-song", "Mistle thrush", "Europe", "Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg", "song",
+              "Richard Ranft", COMMONS + "Mistle_Thrush_(Turdus_viscivorus)_(W1CDR0000636_BD11).ogg", BL, "West Sussex, England, 14 February 1993", "W1CDR0000636 BD11", listen="Loud, far-carrying fluted whistles, 'chewee-trewuu … trureetruuruu', repeated three to six times; slower and less varied than its relatives. Its call is a dry 'krrrr' like a football rattle (Wikipedia)."),
+    Candidate("birds-black-redstart-song", "Black redstart", "Europe", "Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg", "song",
+              "Julian Burcher", COMMONS + "Black_Redstart_(Phoenicurus_ochruros)_(W1CDR0000253_BD17).ogg", BL, "London, England, 21 June 1996", "W1CDR0000253 BD17", listen="A rattling song and a 'tick' call (Wikipedia; it says no more)."),
+    Candidate("birds-turtle-dove-call", "Turtle dove", "Europe", "European_Turtle_Dove_(Streptopelia_turtur)_(W_STREPTOPELIA_TURTUR_R2_C3).ogg", "low-song",
+              "Rex Ashby", COMMONS + "European_Turtle_Dove_(Streptopelia_turtur)_(W_STREPTOPELIA_TURTUR_R2_C3).ogg", BL, "Hampshire, England, 13 March 1987", "W STREPTOPELIA TURTUR R2 C3", listen="A deep, vibrating, purring 'turrr, turrr' (Wikipedia).",
+              doubts="Recorded in March, before turtle doves usually return from Africa (late April)."),
+    Candidate("birds-oystercatcher-call", "Oystercatcher", "Europe", "Eurasian_Oystercatcher_(Haematopus_ostralegus)_(W_HAEMATOPUS_OSTRALEGUS_R4_C7).ogg", "call",
+              "William Sinclair", COMMONS + "Eurasian_Oystercatcher_(Haematopus_ostralegus)_(W_HAEMATOPUS_OSTRALEGUS_R4_C7).ogg", BL, "Loch Fleet, Scotland, 4 June 1991", "W HAEMATOPUS OSTRALEGUS R4 C7", listen="A distinctive loud piping (Wikipedia)."),
+    Candidate("birds-chough-call", "Chough", "Europe", "Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg", "call",
+              "Victor C. Lewis", COMMONS + "Chough_(Pyrrhocorax_pyrrhocorax)_(W_PYRRHOCORAX_PYRRHOCORAX_R1_C17).ogg", BL, "Cardiganshire, Wales, 20 May 1978", "W PYRRHOCORAX PYRRHOCORAX R1 C17", listen="A loud, ringing 'chee-ow', clearer and louder than a jackdaw's (Wikipedia)."),
+    Candidate("birds-barn-owl-call", "Barn owl", "Europe", "Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg", "song",
+              "Victor C. Lewis", COMMONS + "Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg", BL, "Cardiganshire, Wales, 2 August 1988", "W TYTO ALBA R1 C16", listen="No hoot: a piercing, long-drawn-out 'shree' scream (Wikipedia).",
+              doubts="A screech, not a song: it may frighten more than soothe."),
+    Candidate("birds-white-browed-robin-chat-song", "White-browed robin-chat", "East Africa", "White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "White-browed_Robin_Chat_(Cossypha_heuglini)_(022A-WA03044X0023-0007M0).ogg", BL, "Chepareria, Kenya, 30 April 1974", "022A-WA03044X0023-0007M0", listen="Melodious; starts quiet and grows louder, phrases like 'pip-pip-uree' or 'tirrootirree' repeated more than ten times; pairs may duet. Alarm 'takata-kata-kata' (Wikipedia)."),
+    Candidate("birds-common-bulbul-song", "Common bulbul", "East Africa", "Dark-capped_Bulbul_(Pycnonotus_tricolor_layardi)_(022A-WA03044X0003-0013M0).oga", "song",
+              "A.R. Gregory", COMMONS + "Dark-capped_Bulbul_(Pycnonotus_tricolor_layardi)_(022A-WA03044X0003-0013M0).oga", BL, "35 km north of Mombasa, Kenya, 1968", "022A-WA03044X0003-0013M0", listen="A loud 'doctor-quick doctor-quick be-quick be-quick' (Wikipedia).",
+              doubts="The British Library calls it Garden Bulbul (Pycnonotus barbatus); Commons renamed it Dark-capped Bulbul, P. tricolor layardi, "
+                     "a southern African form. Near Mombasa it is P. barbatus, so the original name is kept. Its page has no permission ticket."),
+    Candidate("birds-black-cuckoo-call", "Black cuckoo", "East Africa", "Black_Cuckoo_(Cuculus_clamosus)_(022A-WA03044X0014-0013M0).ogg", "low-song",
+              "A.R. Gregory", COMMONS + "Black_Cuckoo_(Cuculus_clamosus)_(022A-WA03044X0014-0013M0).ogg", BL, "Mtembur area, Kenya, 3 May 1971", "022A-WA03044X0014-0013M0", listen="Wikipedia gives no description of its voice: judge by ear against other recordings of the species."),
+    Candidate("birds-red-chested-cuckoo-call", "Red-chested cuckoo", "East Africa", "Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Red-chested_Cuckoo_(Cuculus_solitarius)_(022A-WA03044X0017-0013M0).ogg", BL, "Kitale, Kenya, 30 April 1971", "022A-WA03044X0017-0013M0", listen="Named 'piet-my-vrou' in Afrikaans after its call; highly vocal (Wikipedia gives no more)."),
+    Candidate("birds-grey-capped-warbler-song", "Grey-capped warbler", "East Africa", "Grey-capped_Warbler_(Eminia_lepida)_(022A-WA03044X0023-0016M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Grey-capped_Warbler_(Eminia_lepida)_(022A-WA03044X0023-0016M0).ogg", BL, "Chepareria, Kenya, 30 April 1974", "022A-WA03044X0023-0016M0", listen="A loud, varied series of trills and whistles lasting 6 to 20 seconds; in duets the female adds a dry trill of up to 7 notes a second (Wikipedia).", max_len=20),
+    Candidate("birds-yellow-rumped-tinkerbird-song", "Yellow-rumped tinkerbird", "East Africa", "Yellow-rumped_Tinkerbird_(Pogoniulus_bilineatus)_(022A-WA03044X0025-0010M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Yellow-rumped_Tinkerbird_(Pogoniulus_bilineatus)_(022A-WA03044X0025-0010M0).ogg", BL, "Saiwa Swamp, Kenya, 2 May 1974", "022A-WA03044X0025-0010M0", listen="Wikipedia gives no description of its voice: judge by ear against other recordings of the species."),
+    Candidate("birds-black-headed-gonolek-song", "Black-headed gonolek", "East Africa", "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg", BL, "Kongelai, Kenya, 28 April 1974", "022A-WA03044X0020-0017M0", listen="The male gives a loud, clear, bell-like note and the female answers almost at once with a harsh, grating one (Wikipedia).",
+              doubts="A duet of a pair, so two birds in one clip, as the species sings."),
+    Candidate("birds-slate-coloured-boubou-song", "Slate-coloured boubou", "East Africa", "Slate-coloured_Boubou_(Laniarius_funebris)_(022A-WA03044X0020-0012M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Slate-coloured_Boubou_(Laniarius_funebris)_(022A-WA03044X0020-0012M0).ogg", BL, "near Kitale, Kenya, 28 April 1974", "022A-WA03044X0020-0012M0", listen="Duets; the male's calls include a noisy 'shhhhh', strong clicks and 'coco-weet' rising at the end; calls differ from region to region (Wikipedia).",
+              doubts="A duet of a pair, so two birds in one clip, as the species sings."),
+    Candidate("birds-black-headed-oriole-song", "Black-headed oriole", "East Africa", "Black-headed_Oriole_(Oriolus_larvatus)_(022A-WA03044X0032-0012M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Black-headed_Oriole_(Oriolus_larvatus)_(022A-WA03044X0032-0012M0).ogg", BL, "Masai Mara Game Reserve, Kenya, 21 May 1974", "022A-WA03044X0032-0012M0", listen="A liquid warble mixed with imitations and whistles (Wikipedia)."),
+    Candidate("birds-spotted-morning-thrush-song", "Spotted morning thrush", "East Africa", "Spotted_Morning_Thrush_(Cichladusa_guttata)_(022A-WA03044X0027-0006M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Spotted_Morning_Thrush_(Cichladusa_guttata)_(022A-WA03044X0027-0006M0).ogg", BL, "Magadi Road, southwest Kenya, 24 July 1974", "022A-WA03044X0027-0006M0", listen="Varied, with imitations; pairs duet for 8 to 20 seconds, the female filling the gaps between the male's notes (Wikipedia, as spotted palm thrush).", max_len=20),
+    Candidate("birds-joyful-greenbul-song", "Joyful greenbul", "East Africa", "Joyful_Greenbul_(Chlorocichla_laetissima)_(022A-WA03044X0015-0007M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Joyful_Greenbul_(Chlorocichla_laetissima)_(022A-WA03044X0015-0007M0).ogg", BL, "Kitale, Kenya, 2 May 1971", "022A-WA03044X0015-0007M0", listen="Wikipedia gives no description of its voice: judge by ear against other recordings of the species."),
+    Candidate("birds-great-blue-turaco-call", "Great blue turaco", "East Africa", "Great_Blue_Turaco_(Corythaeola_cristata)_(022A-WA03044X0043-0035M0).ogg", "low-song",
+              "A.R. Gregory", COMMONS + "Great_Blue_Turaco_(Corythaeola_cristata)_(022A-WA03044X0043-0035M0).ogg", BL, "Kakamega Forest, Kenya, 25 May 1975", "022A-WA03044X0043-0035M0", listen="Wikipedia gives no description of its voice: judge by ear against other recordings of the species."),
+    Candidate("birds-hadada-ibis-call", "Hadada ibis", "East Africa", "Hadada_Ibis_(Bostrychia_hagedash)_(022A-WA03044X0019-0013M0).ogg", "low-song",
+              "A.R. Gregory", COMMONS + "Hadada_Ibis_(Bostrychia_hagedash)_(022A-WA03044X0019-0013M0).ogg", BL, "near Kitale, Kenya, 26 April 1974", "022A-WA03044X0019-0013M0", listen="Extremely loud 'haa-haa-haa-de-dah', three or four notes, mostly in flight in the morning and evening (Wikipedia).",
+              doubts="Very loud and harsh; may startle."),
+    Candidate("birds-grey-headed-kingfisher-call", "Grey-headed kingfisher", "East Africa", "Grey-headed_Kingfisher_(Halcyon_leucocephala)_(022A-WA03044X0041-0008M0).ogg", "song",
+              "A.R. Gregory", COMMONS + "Grey-headed_Kingfisher_(Halcyon_leucocephala)_(022A-WA03044X0041-0008M0).ogg", BL, "Samburu Game Reserve, Kenya, 12 December 1974", "022A-WA03044X0041-0008M0", listen="A run of notes that rise, fall and rise again, growing more strident; warning call a series of sharp 'tchk' notes (Wikipedia)."),
+]
+# Below this a candidate clip stands too little above its background to keep.
+CANDIDATE_CLEAR_DB = 25
+
+
 SOURCE_DIRS = ("sources", "packs")
 
 
@@ -237,8 +361,11 @@ def find_source(input_dir: Path, name: str) -> Path:
     return found[0]
 
 
-def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[str], list[dict], str]:
-    """Picks clips; re-encodes only when they differ from the previous run (`previous` manifest entry)."""
+def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROOT / "public", prefix: str = "sounds/",
+            clean: bool = False) -> tuple[list[str], list[dict], str]:
+    """Picks clips; re-encodes only when they differ from the previous run (`previous` manifest entry).
+    Clips go to `out`/`prefix`<voice>/<n>.ogg, and `files` lists them relative to `out`. With `clean`, each also gets
+    a noise-reduced <n>-clean.ogg beside it, for the listener to compare (candidates only)."""
     mode = MODES[src.mode]
     path = find_source(input_dir, src.file)
     analysis = decode(path, mode.analysis_highpass, mode.output_lowpass)
@@ -281,10 +408,12 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
         for _, a, b, _ in chosen
     ]
     parts = {"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}
+    if clean:
+        parts["clean"] = inspect.getsource(denoise)
     if (src.fade_in, src.fade_out) != (0.015, 0.06):
         parts["fades"] = [src.fade_in, src.fade_out]
     signature = hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:16]
-    files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, len(chosen) + 1)]
+    files = [f"{prefix}{src.voice}/{n}.ogg" for n in range(1, len(chosen) + 1)]
     starts = [start for *_, start in chosen]
     # Level above the recording's quiet parts, as heard after the output filters.
     out_db = frames_db(output)
@@ -294,8 +423,15 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
          "clear": round(float(np.percentile(out_db[s // HOP : e // HOP], 90) - out_floor))}
         for f, (s, e), (score, *_, start) in zip(files, ranges, chosen)
     ]
+    cleaned = denoise(output) if clean else None
+    if cleaned is not None:
+        clean_db = frames_db(cleaned)
+        clean_floor = np.percentile(clean_db, 15)
+        for r, (s, e) in zip(review, ranges):
+            r["cleaned"] = r["file"].replace(".ogg", "-clean.ogg")
+            r["cleanClear"] = round(float(np.percentile(clean_db[s // HOP : e // HOP], 90) - clean_floor))
 
-    files_exist = all((ROOT / "public" / f).exists() for f in files)
+    files_exist = all((out / f).exists() for f in files + [r["cleaned"] for r in review if "cleaned" in r])
     unchanged = previous is not None and files_exist and previous.get("files") == files and (
         previous.get("signature") == signature
         # Older manifests had no signature: same clip starts means the same clips.
@@ -304,11 +440,13 @@ def process(src: Source, input_dir: Path, previous: dict | None) -> tuple[list[s
     if unchanged:
         return files, review, signature
 
-    voice_dir = OUT_AUDIO / src.voice
+    voice_dir = out / prefix / src.voice
     if voice_dir.exists():
         shutil.rmtree(voice_dir)
     for f, (s, e) in zip(files, ranges):
-        encode(fade(level(output[s:e]), src.fade_in, src.fade_out), ROOT / "public" / f)
+        encode(fade(level(output[s:e]), src.fade_in, src.fade_out), out / f)
+        if cleaned is not None:
+            encode(fade(level(cleaned[s:e]), src.fade_in, src.fade_out), out / f.replace(".ogg", "-clean.ogg"))
     return files, review, signature
 
 
@@ -644,7 +782,34 @@ def write_review(input_dir: Path, results: dict[str, list[dict]]) -> None:
     (input_dir / "review.html").write_text(page, encoding="utf-8")
 
 
+def prepare_candidates(input_dir: Path) -> None:
+    """Cuts every candidate into <input-dir>/candidates/<voice>/ and lists them with their details in candidates.json."""
+    out = input_dir / "candidates"
+    known = json.loads((out / "candidates.json").read_text(encoding="utf-8")) if (out / "candidates.json").exists() else {}
+    listing = {}
+    for c in CANDIDATES:
+        # A candidate not downloaded yet is only reported: nothing here reaches the app.
+        if not any(any((input_dir / d).rglob(c.file)) for d in SOURCE_DIRS):
+            print(f"{c.voice}: {c.file} not downloaded yet")
+            continue
+        src = Source(c.voice, c.file, c.mode, c.recordist, c.url, c.licence, max_len=c.max_len, exclude=c.exclude)
+        before = known.get(c.voice, {})
+        files, clips, signature = process(src, input_dir, before.get("cut"), out, "", clean=True)
+        # Every clip is listed, for the listener to hear; those under the bar are marked, not hidden.
+        listing[c.voice] = {k: v for k, v in asdict(c).items() if k not in ("max_len", "exclude")} | {
+            "clips": [{k: clip[k] for k in ("file", "start", "length", "clear", "cleaned", "cleanClear")} for clip in clips],
+            "bar": CANDIDATE_CLEAR_DB,
+            "cut": {"signature": signature, "files": files, "starts": [clip["start"] for clip in clips]},
+        }
+        print(f"{c.voice}: {sum(clip['clear'] >= CANDIDATE_CLEAR_DB for clip in clips)} of {len(clips)} clips at "
+              f"{CANDIDATE_CLEAR_DB} dB or more above background: {[clip['clear'] for clip in clips]}, "
+              f"cleaned {[clip['cleanClear'] for clip in clips]}, lengths {[clip['length'] for clip in clips]}")
+    (out / "candidates.json").write_text(json.dumps(listing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[2] == "--candidates":
+        return prepare_candidates(Path(sys.argv[1]).resolve())
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     input_dir = Path(sys.argv[1]).resolve()

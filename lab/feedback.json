@@ -418,5 +418,45 @@
         "note": "A is better, but it still sounds like there's a waterfall somewhere nearby."
       }
     }
+  },
+  "11": {
+    "note": "Give me a way to report/note on Recorded clips from within the lab, since I can listen to them there, I don't have to export a recording I catch on the player",
+    "sounds": {},
+    "answers": {
+      "r11-creak-sizes": {
+        "choice": "r11",
+        "note": "To answer your question, A sounds more like thinner trees, but it also becomes to sound more like scraping on ceramic for some. B is deeper overall, but sounds better."
+      },
+      "r11-trickle-waterfall": {
+        "choice": "r11"
+      },
+      "r11-trickle-round2": {
+        "choice": "r2",
+        "note": "A has a bit of that effect and a lot of sloshing, that doesn't really belong to a trickle (A is the worse one here)."
+      }
+    }
+  },
+  "candidates": {
+    "birds-barn-owl-call": {
+      "clips": {
+        "birds-barn-owl-call/1.ogg": "keep",
+        "birds-barn-owl-call/2.ogg": "keep"
+      },
+      "verdict": "keep"
+    },
+    "birds-black-redstart-song": {
+      "note": "I should be able to hear and consider these myself, otherwise how can I decide to keep or reject"
+    },
+    "birds-oystercatcher-call": {
+      "note": "I should be able to hear and consider these myself, otherwise how can I decide to keep or reject"
+    },
+    "birds-black-cuckoo-call": {
+      "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
+      "verdict": "reject"
+    },
+    "birds-yellow-rumped-tinkerbird-song": {
+      "note": "Unfortunately too noisy - is there any way for us to isolate the sound, so that we don't have to discard so many samples?",
+      "verdict": "reject"
+    }
   }
 }

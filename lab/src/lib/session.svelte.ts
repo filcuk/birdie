@@ -11,10 +11,10 @@ import { scoreOf, type Composition } from './orchestra';
 import { deck } from './deck.svelte';
 import { audioContext } from './tracks';
 
-/** Address of a recorded clip, from its path under `public/`. */
+/** Address of a recorded clip, from its path under `public/`, or under `input/` for a candidate (`candidates/…`). */
 export const clipUrl = (file: string) => {
-  const m = /^sounds\/([a-z-]+)\/(\d+)\.ogg$/.exec(file);
-  return m ? `/api/clip/${m[1]}/${m[2]}.ogg` : null;
+  const m = /^(sounds|candidates)\/([a-z-]+)\/(\d+)\.ogg$/.exec(file);
+  return m ? `/api/${m[1] === 'sounds' ? 'clip' : 'candidate'}/${m[2]}/${m[3]}.ogg` : null;
 };
 
 const buffers = new Map<string, Promise<AudioBuffer>>();

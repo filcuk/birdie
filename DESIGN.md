@@ -67,6 +67,7 @@ Decisions to respect when contributing.
 - CC0, CC BY or public domain only. Each recording is proposed with its link, author and licence, and added only after approval. Credits are shown in the app, gathered by author (`creditsByAuthor` in `src/data/sounds.ts`) and set side by side like film credits; every recording keeps its link and licence.
 - Clips are cut automatically from the originals (`scripts/prepare_clips.py`): mono Opus, levelled to about -20 dBFS RMS, up to 8 per voice. Clip output is deterministic, so rerunning the script leaves unchanged voices alone.
 - Never generate or invent icons, images or sounds that stand in for final assets.
+- New recordings are first cut as candidates (`prepare_clips.py --candidates`) and judged by the listener on the lab's Clips page; only kept birds become sources. A candidate clip can be kept as cut or cleaned: the recording's steady background reduced by at most 20 dB per frequency, which leaves the bird's own sound as it was.
 
 ### Faithful birds
 

@@ -164,6 +164,9 @@ def calibrate(root, rounds_dir):
     stored = versions(rounds_dir)
     rows = []
     for n, entry in feedback.items():
+        # Rounds only: `candidates` holds the listener's verdicts on new recordings.
+        if not n.isdigit():
+            continue
         for sound, said in entry["sounds"].items():
             if "rating" not in said or sound not in SOUNDS:
                 continue

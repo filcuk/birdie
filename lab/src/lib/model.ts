@@ -1,6 +1,8 @@
 // What the lab knows, as written by agents (rounds, scores, critic) and the listener (feedback),
 // and the questions every page asks of it. Pure, so it can be tested.
 
+import type { Candidate, CandidateVerdict } from './verdicts';
+
 export const RATINGS: Record<number, string> = { 1: 'Bad', 2: 'Poor', 3: 'Getting there', 4: 'Good', 5: 'Perfect' };
 
 export interface SoundInfo {
@@ -113,6 +115,10 @@ export interface LabData {
   questions: Question[];
   /** Compositions downloaded from the app, put in `input/compositions/`, as text. */
   compositions: { name: string; text: string }[];
+  /** Recordings proposed for the app, by voice ID (`input/candidates/`). */
+  candidates: Record<string, Candidate>;
+  /** The listener's verdicts on them, kept in feedback.json under `candidates`. */
+  verdicts: Record<string, CandidateVerdict>;
 }
 
 export const latestRound = (data: LabData) => data.rounds.at(-1)!.n;

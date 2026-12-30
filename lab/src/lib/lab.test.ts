@@ -36,6 +36,8 @@ function lab(): LabData {
     ranges: {},
     questions: [],
     compositions: [],
+    candidates: {},
+    verdicts: {},
   };
 }
 

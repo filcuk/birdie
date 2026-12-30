@@ -3,6 +3,8 @@
 import type { Answer, LabData, Pin, SoundFeedback } from './model';
 import { roundFeedback } from './model';
 import { postFeedback, Saver } from './saver';
+import type { CandidateChange, CandidateVerdict, ClipVerdict } from './verdicts';
+import { applyVerdict } from './verdicts';
 
 export const lab = $state<{ data: LabData | null; error: string; status: string }>({ data: null, error: '', status: '' });
 
@@ -26,7 +28,26 @@ export async function load() {
 export async function reload() {
   if (!lab.data) return load();
   const fresh = await fetchData();
-  lab.data = { ...fresh, feedback: lab.data.feedback };
+  lab.data = { ...fresh, feedback: lab.data.feedback, verdicts: lab.data.verdicts };
+}
+
+/** Applies a change on the page the way the server will, then saves it. */
+function changeCandidate(change: CandidateChange, key: string) {
+  const all: Record<string, unknown> = { candidates: $state.snapshot(lab.data!.verdicts) };
+  applyVerdict(all, lab.data!.candidates, change);
+  lab.data!.verdicts = (all.candidates ?? {}) as Record<string, CandidateVerdict>;
+  saver.save(`candidate/${change.voice}/${key}`, () => ({ candidate: change }));
+}
+
+/** The listener's verdict on a candidate bird (`clip` unset) or on one of its clips; `null` clears it. */
+export function changeVerdict(voice: string, verdict: ClipVerdict | null, clip?: string) {
+  changeCandidate({ voice, verdict, ...(clip !== undefined && { clip }) }, clip ?? '');
+}
+
+/** Kept as typed on the page (the server trims it), so a space being typed is not taken away. */
+export function changeCandidateNote(voice: string, note: string) {
+  lab.data!.verdicts = { ...lab.data!.verdicts, [voice]: { ...lab.data!.verdicts[voice], note } };
+  saver.save(`candidate/${voice}/note`, () => ({ candidate: { voice, note: lab.data!.verdicts[voice]?.note ?? '' } }));
 }
 
 /** Changes the listener's feedback on one sound and saves it. */

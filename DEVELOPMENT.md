@@ -56,6 +56,12 @@ Edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html
 5. The script prints every phrase it drops for being longer than `max_len`; raise `max_len` for that source if whole songs are dropped.
 6. Listen in `input/review.html` or on the lab's Clips page (`#clips`, which measures each clip's background and counts reports from `input/compositions/`), or flag clips with Report on the app's timeline. Each report gives the source file and the clip's start time in it; add that time to the source's `exclude` list and rerun.
 
+### Candidates
+
+Recordings proposed for the app are listed as `CANDIDATES` in `scripts/prepare_clips.py`, with licence, recordist, link, British Library ID, what to listen for (from a published description) and doubts. Download them into `input/sources/candidates/`, then run `python -I scripts/prepare_clips.py input --candidates`. It cuts them the way the app's clips are cut into `input/candidates/<voice>/`, each with a noise-reduced `<n>-clean.ogg` beside it, and lists them in `input/candidates/candidates.json`. It writes nothing to `src/` or `public/`; candidates not downloaded yet are reported and skipped. The lab's Clips page lists every clip, marks those under 25 dB above the background, and takes Keep, Keep cleaned or Reject per clip and Keep or Reject per bird. A kept bird becomes a `Source` only after that.
+
+On Commons, most British Library recordings of European birds are CC BY-SA 4.0, which the policy does not allow; the CC BY 4.0 ones carry permission ticket 2016091410010407. The packs in `input/packs/` say only "© The British Library Board", so a species found only there cannot be used.
+
 The script finds each original by its file name anywhere under `input/sources/` or `input/packs/`, so files can move between folders without changing `Source.file`. A missing or duplicated name stops it before it writes anything.
 
 `creak` mode cuts the recording into knocks and stretches of bass groan and arranges them into sways, so its clips have no start time in the original.
@@ -67,10 +73,12 @@ The script finds each original by its file name anywhere under `input/sources/` 
 Gitignored, on this computer only. Originals are moved here, never changed.
 
 - `sources/{birds,frogs,insects,trees,rain}/`: recordings in use
+- `sources/candidates/`: recordings proposed for review (see Candidates)
 - `sources/unused/`: downloaded but not used (chaffinch, woodpecker and others that background noise ruled out)
 - `packs/{bl-birds,bl-seaside,bl-wild-places}/`: sound packs as downloaded
 - `reference/`, `rounds/`, `compositions/`, `synth/`, `venv/`: lab audio, compositions and Python setup (see the sound lab and Synthesised sounds)
 - `review.html`: written by `prepare_clips.py`
+- `candidates/`: candidate clips and `candidates.json`, written by `prepare_clips.py --candidates`
 
 `drum` mode keeps only noise-like, strongly periodic stretches and low-passes at 4 kHz, so birdsong between knocks is mostly dropped. Voices whose sources and settings have not changed are skipped. When every original is present, clip folders of voices no longer listed (removed or renamed) are deleted.
 
@@ -86,7 +94,7 @@ The lab is where the listener and agents work on the sounds together: rounds of 
 
 Everything you enter (ratings, notes, finished marks, pinned notes, answers) is saved to `lab/feedback.json` as you go. Commit it with the round.
 
-To try it out without touching the real files, set `LAB_PORT`, `LAB_FEEDBACK` (another file to save to) or `LAB_COMPOSITIONS` (another folder of compositions).
+To try it out without touching the real files, set `LAB_PORT`, `LAB_FEEDBACK` (another file to save to), `LAB_COMPOSITIONS` (another folder of compositions) or `LAB_CANDIDATES` (another folder of candidates). A second lab beside a running one needs `--bypass-lock`.
 
 ### Pages
 
@@ -95,7 +103,7 @@ To try it out without touching the real files, set `LAB_PORT`, `LAB_FEEDBACK` (a
 - **A sound** (`#sound/<id>`): its ratings over the rounds (yours and the agent's) and the judge's scores of each version, with a panel for the round you point at, then its whole history.
 - **Questions** (`#questions`): the agent's questions, from `lab/questions.json`. Listen to each option at the same moment, matched in loudness and looped round the stretch asked about, stop to start again from the beginning, then choose one, no difference or can't tell, and add a note. Blind questions letter the options in a fixed shuffled order and show which was which once you choose.
 - **Sessions** (`#sessions`): how a whole mode's calls fall in time. A mode is played out without sound by the app's own scheduler (`src/audio/scheduler.ts`, with gusts gating creaks as in the engine) for 10 to 60 minutes; the same run number gives the same result. Compositions downloaded from the app's timeline show the same way: put them (`.bit`, or `.json` from earlier versions) in `input/compositions/` or open one from the page. A `.bit` file is gzipped JSON; `gzip -dc < file.bit` prints it. Each has a timeline in five-minute strips with a row per voice, notes and reported clips; the share of time with a call sounding or overlapping and the longest silence; and per voice the calls a minute, gaps and bouts. Play from any moment, or click a recorded call to hear it alone. A composition plays whole, as it did in the app, through the app's own engine, and stops at its end. Simulated modes, and compositions from before the app kept what that takes, play only their recorded calls, each at its group's level and position.
-- **Clips** (`#clips`): every recorded clip with its length, how far the call stands above its background (flagged under 20 dB), its start in the source and how often it was reported in the compositions.
+- **Clips** (`#clips`): first the candidates, recordings proposed for the app: each bird with its source, licence, what to listen for and doubts, its clips to hear as cut and cleaned, and Keep or Reject per clip and per bird. Then every recorded clip with its length, how far the call stands above its background (flagged under 20 dB), its start in the source and how often it was reported in the compositions.
 - **Lessons** (`#notes`): `lab/NOTES.md`.
 
 ### Viewer
