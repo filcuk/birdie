@@ -16,7 +16,11 @@ import {
   restartMixes,
   restartMutes,
   updateMutes,
+  allGroups,
   makeComposition,
+  mixAt,
+  mutesOf,
+  overrideMutes,
   parseComposition,
   toReplay,
   type CompositionInput,
@@ -132,6 +136,23 @@ describe('mixes over time', () => {
     const mixes = addMix([], live, [], 0);
     live[0].level = 1;
     expect(mixes[0].groups).toEqual(groups);
+  });
+
+  it('takes other mutes from a moment on, leaving the rest as it was', () => {
+    const song = groupKeys(groups, 'birds-robin#1')[0];
+    const mutedMix = groups.map((g) => ({ ...g, muted: true }));
+    const mixes = [{ time: 0, groups: at(10), solo: [] }, { time: 5, groups: mutedMix, solo: [] }, { time: 9, groups: at(30), solo: [song] }];
+    expect(mixAt(mixes, 7)).toBe(mixes[1]);
+    expect(mutesOf(mixes)).toEqual([{ key: song, start: 5, end: 9 }]);
+    const own = overrideMutes(mixes, 7, new Set(), []);
+    expect(own.map((m) => m.time)).toEqual([0, 5, 7, 9]);
+    expect(own.slice(0, 2)).toEqual(mixes.slice(0, 2));
+    expect(own[2]).toEqual({ time: 7, groups, solo: [] });
+    expect(own[3]).toEqual({ time: 9, groups: at(30), solo: [] });
+    expect(mutesOf(own)).toEqual([{ key: song, start: 5, end: 7 }]);
+    // At the time of a change, there is one mix and not two.
+    expect(overrideMutes(mixes, 5, new Set(['birds-robin#1']), []).map((m) => m.time)).toEqual([0, 5, 9]);
+    expect(allGroups(mixes)).toEqual(at(30));
   });
 
   it('starts again from the present mix', () => {
@@ -285,6 +306,9 @@ describe('compositions', () => {
       const score = read(full)!;
       expect(score).toMatchObject({ length: 60, sampleRate: 44100, soundVersion: 'abc', calls: [call], beds: log.since(0) });
       expect(score.mixes).toEqual(full.performance!.mixes);
+      expect(score.spans).toEqual([{ key: breeze, start: 0, end: 60 }]);
+      expect(score.notes).toEqual([{ time: 40, text: 'too busy here' }]);
+      expect(score.skipped).toBe(0);
     });
 
     it('play the mixes as live ones do', () => {
@@ -312,6 +336,7 @@ describe('compositions', () => {
         performance: { ...p, beds: [null, { key: breeze, loops: 'x', frequency: [[5, 400], [2, 300], [6, -1], 'x'], level: null }] },
       })!;
       expect(odd.calls).toEqual([]);
+      expect(odd.skipped).toBe(3);
       expect(odd.beds).toEqual([{ key: breeze, loops: [], frequency: [{ time: 5, value: 400 }], level: [] }]);
     });
   });

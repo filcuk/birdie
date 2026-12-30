@@ -21,13 +21,19 @@ import {
 } from './activity';
 import {
   addMix,
+  allGroups,
   extendSpans,
   hasNewBed,
   makeComposition,
+  mixAt,
   mutedParts,
+  mutesOf,
+  overrideMutes,
   parseComposition,
   restartMixes,
   restartMutes,
+  toReplay,
+  toVoices,
   updateMutes,
   type BedSpan,
   type MixSnapshot,
@@ -88,6 +94,8 @@ const SAVED_KEY = 'birdie.saved.v1';
 /** How long a call stays highlighted on the timeline after picking it on the chart. */
 const FOCUS_MS = 3000;
 const TICK_MS = 100;
+/** Playing from a call or note starts this much before it, as the sound fades in. */
+const LEAD_IN = 2;
 const SOUNDS_BY_ID = new Map(ENGINE_SOUNDS.map((s) => [s.id, s]));
 
 function readStorage(key: string): string | null {
@@ -115,6 +123,15 @@ function readReports(): ClipReport[] {
   }
 }
 
+/** A recorded session being played again. Its calls, beds and mixes are on the timeline from the start. */
+interface Session {
+  /** Playing time at which it goes live. */
+  end: number;
+  soundVersion: string;
+  /** Every group in it, whether or not it is in the mix at the moment. */
+  groups: GroupState[];
+}
+
 export class Player {
   status: EngineState = $state('stopped');
   master = $state(80);
@@ -136,6 +153,14 @@ export class Player {
   /** Last setting of each voice before it was switched off, by voice key. */
   private lastSettings = new Map<string, Frequency>();
   error = $state('');
+  /** Something to know that is not an error. */
+  notice = $state('');
+  /** The recorded session being played again, until it goes live. */
+  session: Session | null = $state.raw(null);
+  /** The recorded mix shown now. */
+  private shown: MixSnapshot | null = null;
+  /** Whether the listener muted or isolated something in the session, in place of what was recorded. */
+  private ownMutes = false;
   /** Voice keys heard right now: beds that are on, and calls mid-clip. Not those muted by their group or a focus. */
   active: Set<string> = $state(new Set());
   /** Calls that have started, newest first, as far back as the engine remembers. */
@@ -170,7 +195,7 @@ export class Player {
   private focusTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** "Robin", "Robin 2", … by group ID. */
-  readonly labels = $derived(groupLabels(this.groups));
+  readonly labels = $derived(groupLabels(this.session?.groups ?? this.groups));
 
   readonly engine: AudioEngine;
 
@@ -207,6 +232,7 @@ export class Player {
    * beds that start (they may still be loading when the screen is locked).
    */
   private tick() {
+    this.followSession();
     if (document.visibilityState !== 'visible') {
       this.recordBeds(true);
       return;
@@ -223,7 +249,8 @@ export class Player {
       this.mutes = restartMutes(this.mutes, 0);
       this.mixes = restartMixes(this.mixes, 0);
     }
-    const list = started(calls, now, Infinity).filter((e) => e.time >= this.clearedAt);
+    // A session is shown whole, also what is still to come.
+    const list = started(calls, Math.max(now, this.session?.end ?? 0), Infinity).filter((e) => e.time >= this.clearedAt);
     if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
     this.recordBeds();
   }
@@ -231,12 +258,81 @@ export class Player {
   /** Brings the bed spans up to date, or with `onlyNew` just when a bed has started. */
   private recordBeds(onlyNew = false) {
     // Beds are heard only while playing, and the clock stands still while paused.
-    if (this.status !== 'playing') return;
+    if (this.status !== 'playing' || this.session) return;
     const heard = this.engine.keys().filter((key) => this.engine.isBedActive(key));
     if (onlyNew && !hasNewBed(this.beds, heard, this.bedsAt)) return;
     const now = this.engine.now();
     this.beds = extendSpans(this.beds, heard, now, this.bedsAt);
     this.bedsAt = now;
+  }
+
+  /** Shows the mix a session has at this moment, and carries on live once it is over. */
+  private followSession() {
+    if (!this.session) return;
+    if (this.engine.isReplaying()) return this.showMix(mixAt(this.mixes, this.engine.now()));
+    const { end } = this.session;
+    this.showMix(this.mixes[this.mixes.length - 1]);
+    this.session = null;
+    this.bedsAt = end;
+    this.sync();
+    this.save();
+  }
+
+  /** Shows a recorded mix; the engine knows it already. */
+  private showMix(mix: MixSnapshot) {
+    if (mix === this.shown) return;
+    this.shown = mix;
+    this.groups = mix.groups;
+    this.solo = mix.solo;
+    this.mode = this.savedId = this.base = null;
+    this.hushed = new Set(engineVoices(mix.groups, mix.solo).filter((v) => v.mix.muted).map((v) => v.key));
+  }
+
+  /** Drops the rest of a session, before the mix is changed: it goes on live from here. */
+  private takeOver() {
+    this.followSession();
+    if (!this.session) return;
+    const now = this.engine.now();
+    this.engine.takeOver();
+    this.session = null;
+    this.beds = this.beds.filter((s) => s.start <= now).map((s) => ({ ...s, end: Math.min(s.end, now) }));
+    this.bedsAt = now;
+    this.mutes = this.mutes.filter((s) => s.start < now).map((s) => (s.end > now ? { ...s, end: Infinity } : s));
+    this.mixes = this.mixes.filter((m) => m.time <= now);
+  }
+
+  /** Plays the session from a little before `time`. */
+  playFrom(time: number) {
+    return this.jump(Math.max(0, time - LEAD_IN));
+  }
+
+  /** Leaves the rest of the session out and plays on live from its end. */
+  playOn() {
+    return this.jump(this.session?.end ?? 0);
+  }
+
+  private async jump(time: number) {
+    if (!this.session) return;
+    this.error = this.notice = '';
+    this.autoPaused = false;
+    // What the listener muted stays so further back too.
+    if (this.ownMutes && time < this.engine.now()) this.muteSession(time);
+    try {
+      await this.engine.seek(time);
+      await this.engine.play();
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+    this.status = this.engine.state;
+  }
+
+  /** Has the session muted and isolated as the groups are now, from `from` on. */
+  private muteSession(from: number) {
+    this.ownMutes = true;
+    this.mixes = overrideMutes(this.mixes, from, new Set(this.groups.filter((g) => g.muted).map((g) => g.id)), this.solo);
+    this.mutes = mutesOf(this.mixes);
+    this.engine.setReplayVoices(toVoices(this.mixes));
+    this.showMix(mixAt(this.mixes, Math.max(from, this.engine.now())));
   }
 
   /** Whether any voice of this group is sounding. */
@@ -333,13 +429,16 @@ export class Player {
 
   /** The timeline, its notes, the reports and the mix as a composition, in JSON; `packComposition` makes it a file. */
   composition(): string {
-    const now = this.engine.now();
-    const rows = [...new Set([...this.groups.map((g) => g.id), ...this.calls.map((e) => groupOfKey(e.key))])];
+    // A session is saved whole, wherever it is playing.
+    const { session } = this;
+    const now = session?.end ?? this.engine.now();
+    const groups = session ? this.mixes[this.mixes.length - 1].groups : this.groups;
+    const rows = [...new Set([...(session?.groups ?? groups).map((g) => g.id), ...this.calls.map((e) => groupOfKey(e.key))])];
     const composition = makeComposition({
       made: new Date().toISOString(),
       browser: navigator.userAgent,
       mixName: this.mixName,
-      groups: cloneGroups(this.groups),
+      groups: cloneGroups(groups),
       rows: rows.map((id) => ({ group: id, label: this.labels.get(id) ?? id })),
       calls: this.calls,
       beds: this.beds,
@@ -348,7 +447,7 @@ export class Player {
       reports: this.reports,
       mixes: this.mixes,
       performance: (from) => this.engine.performance(from),
-      soundVersion: __SOUND_VERSION__,
+      soundVersion: session?.soundVersion ?? __SOUND_VERSION__,
       now,
       label: (key, sound) => this.keyLabel(key, sound),
       soundOf: (id) => SOUNDS_BY_ID.get(id),
@@ -356,12 +455,42 @@ export class Player {
     return JSON.stringify(composition);
   }
 
-  /** Recreates the mix in a composition as an unsaved mix. Returns whether the text was one. */
+  /**
+   * Loads a composition: its session, ready to play again in place of the timeline, or just
+   * its mix if it holds no session. Returns whether the text was one.
+   */
   loadComposition(text: string): boolean {
     const loaded = parseComposition(text);
     if (!loaded) return false;
-    this.solo = [];
-    this.set(loadGroups(this.state(), loaded.groups));
+    this.error = this.notice = '';
+    const { score } = loaded;
+    if (!score) {
+      this.takeOver();
+      this.solo = [];
+      this.set(loadGroups(this.state(), loaded.groups));
+      this.notice = 'This file is from an earlier version, so only its mix was loaded.';
+      return true;
+    }
+    this.engine.load(toReplay(score));
+    this.session = { end: score.length, soundVersion: score.soundVersion, groups: allGroups(score.mixes) };
+    this.autoPaused = false;
+    this.ownMutes = false;
+    this.clearedAt = 0;
+    this.clears++;
+    this.focused = null;
+    this.beds = score.spans;
+    this.mixes = score.mixes;
+    this.mutes = mutesOf(score.mixes);
+    this.notes = score.notes.map((n) => ({ id: ++this.noteId, ...n }));
+    // Kept as the unsaved mix, should the page be closed.
+    this.set(loadGroups(this.state(), score.mixes[score.mixes.length - 1].groups));
+    this.shown = null;
+    this.followSession();
+    const notices = [
+      score.soundVersion !== __SOUND_VERSION__ && 'Birdie’s sounds have changed since this was recorded, so some may differ.',
+      score.skipped && `${score.skipped} ${score.skipped === 1 ? 'call' : 'calls'} could not be loaded.`,
+    ];
+    this.notice = notices.filter(Boolean).join(' ');
     return true;
   }
 
@@ -388,6 +517,7 @@ export class Player {
 
   /** Empties the timeline (calls, beds and notes) and the chart. Reports stay; they have their own Clear. */
   clearTimeline() {
+    this.takeOver();
     this.clearedAt = this.engine.now();
     this.calls = [];
     this.beds = [];
@@ -424,7 +554,7 @@ export class Player {
   }
 
   async toggle() {
-    this.error = '';
+    this.error = this.notice = '';
     // A manual play or pause takes over from auto-pause.
     this.autoPaused = false;
     try {
@@ -454,31 +584,36 @@ export class Player {
 
   /** Isolates a voice (everything else is muted), or stops isolating it. */
   toggleSolo(key: string) {
-    this.solo = toggleSolo(this.solo, key);
-    this.sync();
+    this.isolate(toggleSolo(this.solo, key));
   }
 
   /** Isolates every voice of a category, or stops isolating them. */
   toggleCategorySolo(category: string) {
-    this.solo = toggleCategorySolo(this.solo, this.groups, category);
-    this.sync();
+    this.isolate(toggleCategorySolo(this.solo, this.groups, category));
   }
 
   /** Isolates every voice of a group copy, or stops isolating them. */
   toggleGroupSolo(id: string) {
-    this.solo = toggleGroupSolo(this.solo, this.groups, id);
-    this.sync();
+    this.isolate(toggleGroupSolo(this.solo, this.groups, id));
   }
 
   /** Lets everything be heard again. */
   clearSolo() {
-    this.solo = [];
-    this.sync();
+    this.isolate([]);
+  }
+
+  private isolate(solo: string[]) {
+    this.followSession();
+    this.solo = solo;
+    if (this.session) this.muteSession(this.engine.now());
+    else this.sync();
   }
 
   /** Mutes or unmutes a group. Not an edit, so a mode or saved mix stays selected. */
   toggleGroupMuted(group: GroupState) {
+    this.followSession();
     this.set({ ...this.state(), groups: setMuted(this.groups, group.id, !group.muted) });
+    if (this.session) this.muteSession(this.engine.now());
   }
 
   /** Adds a new copy of a catalogue group. */
@@ -541,6 +676,7 @@ export class Player {
 
   /** Replaces the mix with a mode; an unsaved custom mix it replaces is kept for restoreCustom(). */
   applyMode(id: string) {
+    this.takeOver();
     this.solo = [];
     this.set(applyMode(this.state(), id));
   }
@@ -549,18 +685,21 @@ export class Player {
   applySaved(id: string) {
     const saved = this.savedMix(id);
     if (!saved) return;
+    this.takeOver();
     this.solo = [];
     this.set(applySaved(this.state(), saved));
   }
 
   /** Starts a blank mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
   newMix() {
+    this.takeOver();
     this.solo = [];
     this.set(newMix(this.state()));
   }
 
   /** Brings back the unsaved custom mix that was put aside. */
   restoreCustom() {
+    this.takeOver();
     this.solo = [];
     this.set(restoreCustom(this.state()));
   }
@@ -616,6 +755,7 @@ export class Player {
 
   /** Any edit to groups makes the mix custom. */
   private change(groups: GroupState[]) {
+    this.takeOver();
     this.set(edited(this.state(), groups));
   }
 
@@ -632,8 +772,12 @@ export class Player {
     this.save();
   }
 
-  /** Makes the engine's voices match the mix: removes what is gone, adds or updates the rest. */
+  /**
+   * Makes the engine's voices match the mix: removes what is gone, adds or updates the rest.
+   * A session brings its own mix, which the engine has already.
+   */
   private sync() {
+    if (this.session) return;
     const wanted = engineVoices(this.groups, this.solo);
     const keys = new Set(wanted.map((v) => v.key));
     for (const key of this.engine.keys()) if (!keys.has(key)) this.engine.removeVoice(key);
@@ -646,6 +790,7 @@ export class Player {
 
   /** Notes on the timeline what is muted from now on. */
   private recordMutes() {
+    if (this.session) return;
     this.mutes = updateMutes(this.mutes, this.muted ? new Set(this.engine.keys()) : this.hushed, this.engine.now());
   }
 

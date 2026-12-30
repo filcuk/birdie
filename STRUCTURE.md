@@ -52,7 +52,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 - `mix.ts`: group copies, voice settings, modes, saved mixes, engine voice list, storing and loading
 - `activity.ts`: what is sounding, calls started so far, finding the call under a chart tap, clip reports
-- `timeline.ts`: bed spans, when voices were muted, notes, where the timeline starts, and compositions (making and loading)
+- `timeline.ts`: bed spans, when voices were muted, notes, where the timeline starts, the mix over time, and compositions (making them, and reading them to play again)
 - `composition-file.ts`: compositions as compressed `.bit` files, packed and unpacked; used by the app and the lab
 - `player.svelte.ts`: the single app-wide player (engine plus reactive state)
 
@@ -67,7 +67,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `VoicePicker.svelte`: adds groups; stays open for adding several
 - `ModePicker.svelte`: one scrolling row of mode, saved mix, Custom and New chips; the save, rename and delete dialog
 - `Credits.svelte`: recordings and synthesised sounds
-- `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, Replay for a pressed call, notes and reports on clips, moments and sections, composition download and load, copyable list of marks
+- `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, Replay for a pressed call, notes and reports on clips, moments and sections, composition download, load and replay, copyable list of marks
 - `TimelineMap.svelte`: the whole timeline in miniature below it, used as its scrollbar
 - `dialog.ts`: closing a dialog by pressing its background
 

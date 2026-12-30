@@ -2,7 +2,7 @@
 // that holds the timeline, its notes, the reports and the mix, so it can be shared
 // for review and loaded back in.
 
-import type { CallEvent, Replay } from '../audio/engine';
+import type { CallEvent, Replay, VoiceStep } from '../audio/engine';
 import { since, type BedLog } from '../audio/performance';
 import { ENGINE_SOUNDS, type Sound } from '../data/sounds';
 import { isReport, makeReport, oneLine, sameClip, type ClipReport } from './activity';
@@ -111,6 +111,36 @@ export function addMix(
 /** Forgets earlier mixes; the present one counts from `now`. */
 export const restartMixes = (mixes: readonly MixSnapshot[], now: number): MixSnapshot[] =>
   mixes.slice(-1).map((m) => ({ ...m, time: now }));
+
+/** The mix at `time`. */
+export const mixAt = (mixes: readonly MixSnapshot[], time: number): MixSnapshot =>
+  mixes.findLast((m) => m.time <= time) ?? mixes[0];
+
+/** Mutes these groups and isolates these voices from `from` on, in place of what each mix has. */
+export function overrideMutes(
+  mixes: readonly MixSnapshot[],
+  from: number,
+  muted: ReadonlySet<string>,
+  solo: readonly string[],
+): MixSnapshot[] {
+  const change = (m: MixSnapshot): MixSnapshot => ({
+    time: Math.max(from, m.time),
+    groups: m.groups.map(({ muted: _, ...g }) => ({ ...g, ...(muted.has(g.id) && { muted: true }) })),
+    solo: [...solo],
+  });
+  return [...mixes.filter((m) => m.time < from), change(mixAt(mixes, from)), ...mixes.filter((m) => m.time > from).map(change)];
+}
+
+const mutedVoices = (m: MixSnapshot) => new Set(engineVoices(m.groups, m.solo).filter((v) => v.mix.muted).map((v) => v.key));
+
+/** When each voice was muted, by its group or by isolating others, over these mixes. */
+export const mutesOf = (mixes: readonly MixSnapshot[]): MuteSpan[] =>
+  mixes.reduce<MuteSpan[]>((spans, m) => updateMutes(spans, mutedVoices(m), m.time), []);
+
+/** Every group these mixes have, each as it last was. */
+export const allGroups = (mixes: readonly MixSnapshot[]): GroupState[] => [
+  ...new Map(mixes.flatMap((m) => m.groups).map((g) => [g.id, g])).values(),
+];
 
 /** The parts of `start` to `end` during which a voice was muted, oldest first. */
 export const mutedParts = (spans: readonly MuteSpan[], key: string, start: number, end: number) =>
@@ -333,7 +363,15 @@ export interface Score {
   beds: BedLog[];
   /** At least one, the first from the start. */
   mixes: MixSnapshot[];
+  /** When each bed was heard, and the notes, for the timeline. */
+  spans: BedSpan[];
+  notes: Omit<Note, 'id'>[];
+  /** Calls left out, as their clips are gone or they make no sense. */
+  skipped: number;
 }
+
+/** A bed heard this close to the end was heard to the end; the timeline is only looked at now and then. */
+const END_SLACK = 0.5;
 
 const SOUNDS_BY_ID = new Map(ENGINE_SOUNDS.map((s) => [s.id, s]));
 
@@ -397,6 +435,21 @@ function parseScore(data: Partial<Composition>): Score | null {
       },
     ];
   });
+  const spans = list(data.beds).flatMap((b): BedSpan[] => {
+    const key = currentKey(`${b.group}/${b.sound}`);
+    if (!key || !between(b.start, 0, length) || !between(b.end, b.start, length)) return [];
+    return [{ key, start: b.start, end: length - b.end < END_SLACK ? length : b.end }];
+  });
+  const notes = list(data.notes).flatMap((n) => {
+    if (!between(n.time, 0, Number.MAX_SAFE_INTEGER)) return [];
+    const note = {
+      time: n.time,
+      ...(isNumber(n.end) && n.end > n.time && { end: n.end }),
+      text: typeof n.text === 'string' ? n.text : '',
+      ...(n.reported === true && { reported: true }),
+    };
+    return isKept({ id: 0, ...note }) ? [note] : [];
+  });
   return {
     length,
     sampleRate: p.sampleRate,
@@ -404,6 +457,9 @@ function parseScore(data: Partial<Composition>): Score | null {
     calls: calls.sort((a, b) => a.time - b.time),
     beds,
     mixes,
+    spans,
+    notes,
+    skipped: list(data.calls).length - calls.length,
   };
 }
 
@@ -413,8 +469,12 @@ export const toReplay = ({ length, sampleRate, calls, beds, mixes }: Score): Rep
   sampleRate,
   calls,
   beds,
-  voices: mixes.map((m) => ({ time: m.time, voices: engineVoices(m.groups, m.solo) })),
+  voices: toVoices(mixes),
 });
+
+/** The voices the engine is to play over time. */
+export const toVoices = (mixes: readonly MixSnapshot[]): VoiceStep[] =>
+  mixes.map((m) => ({ time: m.time, voices: engineVoices(m.groups, m.solo) }));
 
 /** The mix in a composition file, checked like a stored mix, and its session; null if it is not one. */
 export function parseComposition(text: string): { name: string; groups: GroupState[]; score: Score | null } | null {
@@ -427,3 +487,6 @@ export function parseComposition(text: string): { name: string; groups: GroupSta
     return null;
   }
 }
+
+/** Whether a file's text is a composition. */
+export const isComposition = (text: string) => parseComposition(text) !== null;

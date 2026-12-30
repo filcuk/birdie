@@ -4,8 +4,8 @@
   // scrolls sideways and follows the playhead until scrolled away. Pressing a call
   // offers Replay, Report and a note on its clip; pressing the time bar pins a note there,
   // and dragging along it one on a section. Any note can be a report too. Download
-  // saves it all as a composition (with the mix and reports), and Load brings the
-  // mix of one back.
+  // saves it all as a composition (with the mix and reports), and Load plays one
+  // again: it is shown whole, dimmed from the playhead on, and goes live at its end.
   import { tick, untrack } from 'svelte';
   import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
   import type { CallEvent } from '../audio/engine';
@@ -15,7 +15,7 @@
   import { COMPOSITION_EXTENSION, packComposition, unpackComposition } from '../state/composition-file';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { clockText, drawFrom, drawTo, isKept, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
+  import { clockText, drawFrom, drawTo, isComposition, isKept, notesText, noteTime, type BedSpan, type Note } from '../state/timeline';
   import TimelineMap from './TimelineMap.svelte';
 
   /** Pixels per second of playing time, and the width of the names column. */
@@ -25,6 +25,7 @@
   const AHEAD = 48;
   /** Shortest a call is drawn, so a chirp can still be pressed. */
   const MIN_CALL = 8;
+  const SESSION_HINT = 'A recording. Change the mix to go live.';
   const HINT = 'Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.';
 
   interface Row {
@@ -59,17 +60,29 @@
   let draft: { from: number; to: number } | null = $state(null);
   let copied = $state(false);
   /** Asking whether to clear the timeline with its notes, or the list of notes and reports. */
-  let confirming: 'timeline' | 'list' | null = $state(null);
+  let confirming: 'timeline' | 'list' | 'load' | null = $state(null);
+  /** A composition waiting for an answer, as it replaces the timeline. */
+  let pending = '';
 
   /** Everything is kept until it is cleared. */
   const start = $derived(player.clearedAt);
   const x = (t: number) => (t - start) * PPS;
-  const width = $derived(Math.max(0, x(clock)) + AHEAD);
+  /** Playing time at the right edge: the playhead, unless there is something further on. */
+  const end = $derived(player.notes.reduce((t, n) => Math.max(t, n.end ?? n.time), Math.max(clock, player.session?.end ?? 0)));
+  const ahead = $derived(end > clock);
+  const width = $derived(Math.max(0, x(end)) + AHEAD);
+  /** Middle of the lanes on screen, where the playhead stays while there is something ahead of it. */
+  const middle = $derived((viewWidth + LABEL) / 2);
   /**
    * While the view follows, the playhead is drawn over it rather than in it: scrolling
    * moves in whole pixels and playing time does not, so the line would jitter.
    */
-  const pinned = $derived(following && LABEL + width > viewWidth);
+  const pinned = $derived.by(() => {
+    if (!following) return false;
+    if (!ahead) return LABEL + width > viewWidth;
+    const left = LABEL + x(clock) - middle;
+    return left > 0 && left < LABEL + width - viewWidth;
+  });
 
   /** The stretch to draw; hours of calls at once would be slow. */
   const from = $derived(drawFrom(start + scrolled / PPS));
@@ -78,19 +91,21 @@
   const callsByGroup = $derived(Map.groupBy(player.calls, (e) => groupOfKey(e.key)));
 
   const rows = $derived.by((): Row[] => {
-    const ids = player.groups.map((g) => g.id);
+    const all = player.session?.groups ?? player.groups;
+    const ids = all.map((g) => g.id);
     const add = (id: string) => !ids.includes(id) && ids.push(id);
     for (const id of callsByGroup.keys()) add(id);
     for (const s of player.beds) add(groupOfKey(s.key));
     return ids.map((id) => {
-      const state = player.groups.find((g) => g.id === id);
+      const now = player.groups.find((g) => g.id === id);
+      const state = now ?? all.find((g) => g.id === id);
       const group = GROUPS_BY_ID.get(state?.group ?? id.split('#')[0]);
       const calls = callsByGroup.get(id) ?? [];
       return {
         id,
         label: player.labels.get(id) ?? group?.name ?? id,
         category: group?.category ?? 'wind',
-        removed: !state,
+        removed: !now,
         // A lane only for call voices that are on or have calls on the timeline.
         lanes: [
           ...(group?.voices ?? [])
@@ -106,7 +121,7 @@
 
   const ticks = $derived.by(() => {
     const out: number[] = [];
-    for (let t = Math.max(from, Math.ceil(start / 10) * 10); t <= Math.min(clock, to); t += 10) out.push(t);
+    for (let t = Math.max(from, Math.ceil(start / 10) * 10); t <= Math.min(end, to); t += 10) out.push(t);
     return out;
   });
 
@@ -122,7 +137,8 @@
     return { id: `clip:${picked.sound}:${picked.clip}`, clip: picked, label: soundLabel(picked.sound), call: undefined };
   });
   const keptNotes = $derived(player.notes.filter(isKept).sort((a, b) => a.time - b.time));
-  const hasContent = $derived(player.calls.length > 0 || player.beds.length > 0);
+  const hasContent = $derived(player.calls.length > 0 || player.beds.length > 0 || !!player.session);
+  const hint = $derived(player.session ? SESSION_HINT : hasContent ? '' : HINT);
 
   // The playhead moves smoothly, and the view follows it.
   $effect(() => {
@@ -131,22 +147,27 @@
       frame = requestAnimationFrame(loop);
       const now = player.engine.now();
       if (now !== clock) clock = now;
-      if (following && scroller) {
-        scroller.scrollLeft = scroller.scrollWidth;
-        autoLeft = scroller.scrollLeft;
-      }
+      if (following && scroller) keepUp();
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
   });
 
-  /** Where following last put the view; it only ever moves right. */
+  /** Where following last put the view. */
   let autoLeft = 0;
+
+  /** Moves the view to the playhead: in the middle, or at the right edge if nothing is ahead of it. */
+  function keepUp() {
+    scroller.scrollLeft = ahead ? LABEL + x(clock) - middle : scroller.scrollWidth;
+    autoLeft = scroller.scrollLeft;
+  }
 
   /** Scrolling back from the playhead (finger, wheel, map or keys) stops following. Pressing a call does not. */
   function onScroll() {
     scrolled = scroller.scrollLeft;
     const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2;
+    // Ahead of the playhead counts too, while there is something to see there.
+    if (following && ahead && Math.abs(scroller.scrollLeft - autoLeft) > 2) following = false;
     // Not at the end too: the browser also pulls the view back when the timeline shrinks or widens.
     if (following && scroller.scrollLeft < autoLeft - 2 && !atEnd) following = false;
   }
@@ -160,14 +181,13 @@
 
   function toNow() {
     following = true;
-    scroller.scrollLeft = scroller.scrollWidth;
-    autoLeft = scroller.scrollLeft;
+    keepUp();
   }
 
   /** Moves the view from the map; at the right end it follows the playhead again. */
   function scrollToSeconds(left: number) {
     const px = left * PPS;
-    if (px >= scroller.scrollWidth - scroller.clientWidth - 2) return toNow();
+    if (!ahead && px >= scroller.scrollWidth - scroller.clientWidth - 2) return toNow();
     following = false;
     scroller.scrollLeft = px;
   }
@@ -212,10 +232,10 @@
     noteInput?.focus();
   }
 
-  function addNote(time: number, end?: number) {
-    const clamp = (t: number) => Math.min(clock, Math.max(start, t));
+  function addNote(time: number, until?: number) {
+    const clamp = (t: number) => Math.min(end, Math.max(start, t));
     closeDetail();
-    void editNote(player.addNote(clamp(time), end === undefined ? undefined : clamp(end)).id);
+    void editNote(player.addNote(clamp(time), until === undefined ? undefined : clamp(until)).id);
   }
 
   /** A press on the time bar: a moment, or a section once it is dragged far enough. */
@@ -224,7 +244,7 @@
   /** Playing time under the pointer; the bar may have scrolled since the press. */
   function timeAt(e: PointerEvent & { currentTarget: HTMLElement }) {
     const time = start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / PPS;
-    return Math.min(clock, Math.max(start, time));
+    return Math.min(end, Math.max(start, time));
   }
 
   function pressBar(e: PointerEvent & { currentTarget: HTMLElement }) {
@@ -268,7 +288,9 @@
 
   function confirmClear() {
     if (confirming === 'timeline') clear();
+    else if (confirming === 'load') open(pending);
     else player.clearMarks();
+    pending = '';
     confirming = null;
   }
 
@@ -314,7 +336,20 @@
     e.currentTarget.value = '';
     if (!file) return;
     const text = await unpackComposition(file);
-    player.error = text !== null && player.loadComposition(text) ? '' : `“${file.name}” is not a Birdie composition.`;
+    closeDetail();
+    if (text === null || !isComposition(text)) {
+      player.error = `“${file.name}” is not a Birdie composition.`;
+    } else if (keptNotes.length) {
+      // It takes the place of the timeline, and notes cannot be brought back.
+      pending = text;
+      confirming = 'load';
+    } else open(text);
+  }
+
+  function open(text: string) {
+    closeDetail();
+    player.loadComposition(text);
+    following = true;
   }
 
   async function copy() {
@@ -332,7 +367,7 @@
   <header>
     <h2 id="timeline-title">Timeline</h2>
     <!-- Kept when empty, so the buttons stay put once sounds appear. -->
-    <p class="hint" title={hasContent ? undefined : HINT}>{hasContent ? '' : HINT}</p>
+    <p class="hint" title={hint || undefined}>{hint}</p>
     <div class="tools">
       <!-- Tape-style: faster is higher, slower lower. -->
       <div class="speed" role="group" aria-label="Speed">
@@ -373,7 +408,10 @@
       <button title="Clear the timeline and the chart" onclick={askClear} disabled={!hasContent && !player.notes.length}>
         Clear
       </button>
-      <button onclick={() => fileInput.click()}>Load</button>
+      {#if player.session}
+        <button title="Skip to the end of the recording and play on live" onclick={() => player.playOn()}>Continue</button>
+      {/if}
+      <button title="Play a downloaded timeline again" onclick={() => fileInput.click()}>Load</button>
       <button
         onclick={download}
         disabled={!hasContent && !player.notes.length && !player.reports.length}
@@ -492,6 +530,9 @@
           </div>
         {/each}
 
+        {#if player.session && ahead}
+          <span class="ahead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>
+        {/if}
         {#each player.notes as n (n.id)}
           {#if n.end === undefined}
             <span class="note-line" style:left="{LABEL + x(n.time)}px" aria-hidden="true"></span>
@@ -503,7 +544,14 @@
         {#if !pinned}<span class="playhead" style:left="{LABEL + x(clock)}px" aria-hidden="true"></span>{/if}
       </div>
     </div>
-    {#if pinned}<span class="playhead" style:right="{AHEAD - 2}px" aria-hidden="true"></span>{/if}
+    {#if pinned}
+      <span
+        class="playhead"
+        style:left={ahead ? `${middle}px` : null}
+        style:right={ahead ? null : `${AHEAD - 2}px`}
+        aria-hidden="true"
+      ></span>
+    {/if}
   </div>
 
   <TimelineMap
@@ -511,6 +559,7 @@
     notes={player.notes}
     {start}
     {clock}
+    end={player.session ? end : clock}
     total={Math.max(width, viewWidth - LABEL) / PPS}
     view={(viewWidth - LABEL) / PPS}
     left={scrolled / PPS}
@@ -519,12 +568,16 @@
   />
 
   {#if confirming}
-    <div class="detail" role="group" aria-label="Clear">
+    <div class="detail" role="group" aria-label={confirming === 'load' ? 'Load' : 'Clear'}>
       <span class="what">
-        {confirming === 'timeline' ? 'Clear the timeline and the notes on it?' : 'Clear all notes and reports?'}
+        {confirming === 'timeline'
+          ? 'Clear the timeline and the notes on it?'
+          : confirming === 'load'
+            ? 'Load this in place of the timeline and the notes on it?'
+            : 'Clear all notes and reports?'}
       </span>
       <div class="actions">
-        <button class="primary" onclick={confirmClear}>Clear</button>
+        <button class="primary" onclick={confirmClear}>{confirming === 'load' ? 'Load' : 'Clear'}</button>
         <button onclick={() => (confirming = null)}>Cancel</button>
       </div>
     </div>
@@ -538,6 +591,7 @@
       {@render noteField(note.text, 'For example: calls bunch up here', (text) => player.setNote(note.id, text))}
       <div class="actions">
         {@render reportButton(!!note.reported, () => player.toggleNoteReport(note.id))}
+        {@render fromHere(note.time)}
         <button onclick={() => reveal(((note.end ?? note.time) + note.time) / 2)}>Show</button>
         <button onclick={() => (player.removeNote(note.id), closeDetail())}>Delete</button>
         <button class="primary" onclick={closeDetail}>Done</button>
@@ -564,6 +618,7 @@
         >
           {player.replaying === id ? 'Stop' : 'Replay'}
         </button>
+        {#if call}{@render fromHere(call.time)}{/if}
         {#if call && player.isMuted(call.key)}
           <button title="Let this sound be heard" onclick={() => player.unmute(call.key)}>Unmute</button>
         {/if}
@@ -619,6 +674,11 @@
     oninput={(e) => set(e.currentTarget.value)}
     onkeydown={(e) => e.key === 'Escape' && closeDetail()}
   ></textarea>
+{/snippet}
+
+<!-- Only a recording can be played from somewhere else. -->
+{#snippet fromHere(time: number)}
+  {#if player.session}<button title="Play the recording from here" onclick={() => (toNow(), player.playFrom(time))}>From here</button>{/if}
 {/snippet}
 
 {#snippet reportButton(on: boolean, toggle: () => void)}
@@ -907,6 +967,16 @@
   .playhead {
     z-index: 1;
     border-left: 2px solid var(--accent);
+  }
+  /* What is still to come in a recording. */
+  .ahead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    background: var(--surface-1);
+    opacity: 0.55;
+    pointer-events: none;
   }
   .bed {
     position: absolute;

@@ -513,7 +513,8 @@ export class AudioEngine {
    * generated at; null if nothing has played yet.
    */
   performance(from: number): { sampleRate: number; beds: BedLog[] } | null {
-    return this.ctx && { sampleRate: this.ctx.sampleRate, beds: this.log.since(from) };
+    const sampleRate = this.replay?.sampleRate ?? this.ctx?.sampleRate;
+    return sampleRate ? { sampleRate, beds: this.log.since(from) } : null;
   }
 
   /** Whether a bed voice is playing: in the mix, level above 0. True while muted too. */
@@ -1110,9 +1111,10 @@ export class AudioEngine {
     this.anchor = { ...this.anchor, playing: Math.min(replay.length, Math.max(0, position)) };
   }
 
-  /** Whether a session is being played again, and has not reached its end. */
-  get replaying() {
-    return this.replay !== null && this.now() < this.replay.length;
+  /** Whether a session is loaded and has not gone live yet, by reaching its end or being taken over. */
+  isReplaying(): boolean {
+    this.endReplay();
+    return this.replay !== null;
   }
 
   /** Jumps to another moment of the replay; from its end it goes on live. */
@@ -1286,7 +1288,8 @@ export class AudioEngine {
     this.want(voices);
     this.log.truncate(now);
     for (const ch of this.channels.values()) this.cancelQueued(ch, now);
-    this.history = this.history.filter((e) => e.time <= now);
+    // Not started yet, a call right at the start has not been heard either.
+    this.history = this.history.filter((e) => e.time < now || (this.ctx !== null && e.time === now));
     if (!this.ctx) return;
     for (const ch of this.channels.values()) {
       const mix = this.desired.get(ch.key)?.mix;

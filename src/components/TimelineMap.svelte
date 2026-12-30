@@ -16,6 +16,8 @@
     start: number;
     /** Playing time at the playhead. */
     clock: number;
+    /** Playing time up to which a recording is still to come; the playhead if there is none. */
+    end: number;
     /** Seconds the timeline is wide, seconds in view, and seconds scrolled past. */
     total: number;
     view: number;
@@ -25,7 +27,7 @@
     /** Asks for the view to start this many seconds in; may be out of range. */
     onscrollto: (left: number) => void;
   }
-  const { rows, notes, start, clock, total, view, left, controls, onscrollto }: Props = $props();
+  const { rows, notes, start, clock, end, total, view, left, controls, onscrollto }: Props = $props();
 
   /** Seconds an arrow key moves the view. */
   const STEP = 5;
@@ -126,6 +128,9 @@
       {/if}
       <line class={['note', { reported: n.reported }]} x1={n.time} x2={n.time} y1="0" y2={Math.max(1, rows.length)} />
     {/each}
+    {#if end > clock}
+      <rect class="ahead" x={clock} y="0" width={end - clock} height={Math.max(1, rows.length)} />
+    {/if}
     <line class="playhead" x1={clock} x2={clock} y1="0" y2={Math.max(1, rows.length)} />
   </svg>
   <div
@@ -184,6 +189,10 @@
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
     opacity: 0.65;
+  }
+  .ahead {
+    fill: var(--surface-1);
+    opacity: 0.55;
   }
   line {
     vector-effect: non-scaling-stroke;

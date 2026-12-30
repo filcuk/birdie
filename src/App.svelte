@@ -41,6 +41,7 @@
   <section class="playback" aria-label="Playback" bind:offsetHeight={panelHeight}>
     <div class="panel">
       {#if player.error}<p class="error" role="alert">{player.error}</p>{/if}
+      {#if player.notice}<p class="note" role="status">{player.notice}</p>{/if}
       {#if player.autoPaused}<p class="note">Paused: no sounds switched on. Add or switch on a sound to carry on.</p>{/if}
       {#if player.solo.length}
         <div class="solo" role="status">
