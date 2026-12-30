@@ -334,6 +334,8 @@
      card in a column and on a row, reading down each column so neighbours in the list stay
      together. */
   .cards {
+    /* Its own stacking, so the cables behind the cards (FollowWires) stay above the page. */
+    isolation: isolate;
     grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
     grid-auto-rows: 4px;
     gap: 0 0.5rem;
