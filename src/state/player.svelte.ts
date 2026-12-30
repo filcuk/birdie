@@ -16,7 +16,17 @@ import {
   started,
   type ClipReport,
 } from './activity';
-import { extendSpans, makeComposition, parseComposition, type BedSpan, type Note } from './timeline';
+import {
+  extendSpans,
+  makeComposition,
+  mutedParts,
+  parseComposition,
+  restartMutes,
+  updateMutes,
+  type BedSpan,
+  type MuteSpan,
+  type Note,
+} from './timeline';
 import {
   addGroup,
   BED_ON,
@@ -35,6 +45,7 @@ import {
   saveMix,
   updateSaved,
   engineVoices,
+  groupKeys,
   groupLabels,
   groupOfKey,
   moveGroup,
@@ -117,12 +128,16 @@ export class Player {
   /** Last setting of each voice before it was switched off, by voice key. */
   private lastSettings = new Map<string, Frequency>();
   error = $state('');
-  /** Voice keys sounding right now: beds that are on, and calls mid-clip. */
+  /** Voice keys heard right now: beds that are on, and calls mid-clip. Not those muted by their group or a focus. */
   active: Set<string> = $state(new Set());
   /** Calls that have started, newest first, as far back as the engine remembers. */
   calls: CallEvent[] = $state.raw([]);
   /** When each bed was heard, oldest first, for the timeline. */
   beds: BedSpan[] = $state.raw([]);
+  /** When each voice was muted, by its group, a focus on others or the main Mute, for the timeline. */
+  mutes: MuteSpan[] = $state.raw([]);
+  /** Voice keys muted now by their group or a focus on others. */
+  private hushed: Set<string> = $state.raw(new Set());
   /** Notes on the timeline. Kept for this session only, like the calls they are about. */
   notes: Note[] = $state([]);
   private noteId = 0;
@@ -179,9 +194,13 @@ export class Player {
     const calls = this.engine.calls();
     const active = sounding(calls, now);
     for (const key of this.engine.keys()) if (this.engine.isBedActive(key)) active.add(key);
+    for (const key of this.hushed) active.delete(key);
     if (active.size !== this.active.size || [...active].some((v) => !this.active.has(v))) this.active = active;
     // The clock starts from 0 again when the engine is rebuilt.
-    if (now < this.clearedAt) this.clearedAt = 0;
+    if (now < this.clearedAt) {
+      this.clearedAt = 0;
+      this.mutes = restartMutes(this.mutes, 0);
+    }
     const list = started(calls, now, Infinity).filter((e) => e.time >= this.clearedAt);
     if (list[0] !== this.calls[0] || list.length !== this.calls.length) this.calls = list;
     // Beds are heard only while playing, and the clock stands still while paused.
@@ -229,7 +248,7 @@ export class Player {
     return true;
   }
 
-  /** Replays a call on its own, ducking the main mix; a second tap stops it. */
+  /** Replays a call on its own, pausing the mix and heard even if muted; a second tap stops it. */
   async replay(event: CallEvent) {
     const id = eventId(event);
     if (this.replaying === id) {
@@ -238,10 +257,29 @@ export class Player {
     }
     this.replaying = id;
     try {
-      await this.engine.audition(event.sound, event.clip);
+      await this.engine.audition(event.sound, event.clip, this.master);
     } finally {
       if (this.replaying === id) this.replaying = null;
     }
+  }
+
+  /** The parts of `start` to `end` during which a voice was muted. */
+  mutedParts(key: string, start: number, end: number) {
+    return mutedParts(this.mutes, key, start, end);
+  }
+
+  /** Whether a voice in the mix cannot be heard now because something mutes it. */
+  isMuted(key: string) {
+    return this.hushed.has(key) || (this.muted && groupKeys(this.groups, groupOfKey(key)).includes(key));
+  }
+
+  /** Lets a voice be heard: during a focus it joins it, otherwise its group is unmuted. */
+  unmute(key: string) {
+    if (this.muted) this.toggleMuted();
+    if (!this.hushed.has(key)) return;
+    const group = this.groups.find((g) => g.id === groupOfKey(key));
+    if (this.solo.length) this.toggleSolo(key);
+    else if (group) this.toggleGroupMuted(group);
   }
 
   isReported(event: CallEvent) {
@@ -269,6 +307,7 @@ export class Player {
       rows: rows.map((id) => ({ group: id, label: this.labels.get(id) ?? id })),
       calls: this.calls,
       beds: this.beds,
+      mutes: this.mutes,
       notes: this.notes,
       reports: this.reports,
       now,
@@ -308,6 +347,7 @@ export class Player {
     this.clearedAt = this.engine.now();
     this.calls = [];
     this.beds = [];
+    this.mutes = restartMutes(this.mutes, this.clearedAt);
     this.notes = [];
     this.focused = null;
     this.clears++;
@@ -349,16 +389,18 @@ export class Player {
     this.master = value;
     this.muted = false;
     this.engine.setMaster(value);
+    this.recordMutes();
     this.save();
   }
 
   toggleMuted() {
     this.muted = !this.muted;
     this.engine.setMaster(this.muted ? 0 : this.master);
+    this.recordMutes();
     this.save();
   }
 
-  /** Isolates a voice (everything else goes silent), or stops isolating it. */
+  /** Isolates a voice (everything else is muted), or stops isolating it. */
   toggleSolo(key: string) {
     this.solo = toggleSolo(this.solo, key);
     this.sync();
@@ -534,7 +576,14 @@ export class Player {
     const keys = new Set(wanted.map((v) => v.key));
     for (const key of this.engine.keys()) if (!keys.has(key)) this.engine.removeVoice(key);
     for (const v of wanted) this.engine.setVoice(v.key, v.sound, v.mix);
+    this.hushed = new Set(wanted.filter((v) => v.mix.muted).map((v) => v.key));
+    this.recordMutes();
     this.autoPause(wanted.some((v) => this.engine.canPlay(v.sound)));
+  }
+
+  /** Notes on the timeline what is muted from now on. */
+  private recordMutes() {
+    this.mutes = updateMutes(this.mutes, this.muted ? new Set(this.engine.keys()) : this.hushed, this.engine.now());
   }
 
   /** Pauses when the mix has nothing playable switched on, and resumes once it has again. */

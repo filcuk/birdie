@@ -177,11 +177,11 @@ describe('engine voices', () => {
 describe('mute', () => {
   const muted = () => setMuted(addGroup([], 'wind', canPlay), 'wind#1', true);
 
-  it('silences a group and stops its calls, keeping its level and voices', () => {
+  it('marks the voices of a group as muted, keeping their level and calls', () => {
     const robin = setMuted(addGroup([], 'birds-robin', canPlay), 'birds-robin#1', true);
     expect(robin[0].level).toBe(60);
-    expect(engineVoices(robin).map((v) => v.mix)).toMatchObject([{ level: 0, rate: 0 }]);
-    expect(engineVoices(setMuted(robin, 'birds-robin#1', false))[0].mix).toMatchObject({ level: 60, rate: 65 });
+    expect(engineVoices(robin).map((v) => v.mix)).toMatchObject([{ level: 60, rate: 65, muted: true }]);
+    expect(engineVoices(setMuted(robin, 'birds-robin#1', false))[0].mix).not.toHaveProperty('muted');
   });
 
   it('keeps leading the sounds that follow it', () => {
@@ -205,12 +205,12 @@ describe('isolating voices', () => {
   const song = 'birds-robin#1/birds-robin-song';
   const breeze = 'wind#1/wind-breeze';
   const heard = (list: GroupState[], solo: string[]) =>
-    engineVoices(list, solo).filter((v) => v.mix.level > 0).map((v) => v.key);
+    engineVoices(list, solo).filter((v) => !v.mix.muted).map((v) => v.key);
 
   it('plays only the picked voices, and everything again when none are left', () => {
     let solo = toggleSolo([], song);
     expect(heard(groups(), solo)).toEqual([song]);
-    expect(engineVoices(groups(), [breeze])[0].mix).toMatchObject({ level: 0, rate: 0 });
+    expect(engineVoices(groups(), [breeze])[0].mix).toMatchObject({ level: 60, rate: 65, muted: true });
     solo = toggleSolo(solo, breeze);
     expect(heard(groups(), solo)).toEqual([song, breeze]);
     solo = toggleSolo(toggleSolo(solo, song), breeze);

@@ -19,6 +19,13 @@ export interface BedSpan {
   end: number;
 }
 
+/** A stretch of playing time during which a voice was muted; `end` is Infinity while it still is. */
+export interface MuteSpan {
+  key: string;
+  start: number;
+  end: number;
+}
+
 /** A note pinned to a moment of playing time. */
 export interface Note {
   id: number;
@@ -45,6 +52,34 @@ export function extendSpans(spans: readonly BedSpan[], heard: Iterable<string>, 
   }
   return out;
 }
+
+/**
+ * Notes which voices are muted from `now` on. Called when muting changes rather than
+ * on a timer, as timers are slowed while the screen is locked.
+ */
+export function updateMutes(spans: readonly MuteSpan[], muted: ReadonlySet<string>, now: number): MuteSpan[] {
+  const out: MuteSpan[] = [];
+  const open = new Set<string>();
+  for (const s of spans) {
+    // One that ended this very moment (while paused, for example) carries on.
+    const lasting = s.end >= now && muted.has(s.key);
+    const end = lasting ? Infinity : Math.min(s.end, now);
+    if (lasting) open.add(s.key);
+    if (end > s.start && end >= now - WINDOW) out.push({ ...s, end });
+  }
+  for (const key of muted) if (!open.has(key)) out.push({ key, start: now, end: Infinity });
+  return out;
+}
+
+/** Forgets past mutes; voices muted now count as muted from `now`. */
+export const restartMutes = (spans: readonly MuteSpan[], now: number): MuteSpan[] =>
+  spans.filter((s) => s.end === Infinity).map((s) => ({ ...s, start: now }));
+
+/** The parts of `start` to `end` during which a voice was muted, oldest first. */
+export const mutedParts = (spans: readonly MuteSpan[], key: string, start: number, end: number) =>
+  spans
+    .filter((s) => s.key === key && s.start < end && s.end > start)
+    .map((s) => ({ start: Math.max(s.start, start), end: Math.min(s.end, end) }));
 
 /**
  * Start of the timeline: the window, reaching back for older notes, on whole minutes
@@ -84,8 +119,17 @@ export interface Composition {
     time: number;
     duration: number;
     reported?: true;
+    /** When it was muted, if it was. */
+    muted?: { start: number; end: number }[];
   }[];
-  beds: { group: string; label: string; sound: string; start: number; end: number }[];
+  beds: {
+    group: string;
+    label: string;
+    sound: string;
+    start: number;
+    end: number;
+    muted?: { start: number; end: number }[];
+  }[];
   notes: { time: number; text: string }[];
   reports: ClipReport[];
 }
@@ -99,6 +143,7 @@ export interface CompositionInput {
   /** Calls that have started, in any order. */
   calls: readonly CallEvent[];
   beds: readonly BedSpan[];
+  mutes: readonly MuteSpan[];
   notes: readonly Note[];
   reports: readonly ClipReport[];
   now: number;
@@ -118,6 +163,10 @@ export function makeComposition(input: CompositionInput): Composition {
     ...notes.map((n) => n.time),
   );
   const at = (t: number) => round(t - start);
+  const muted = (key: string, from: number, to: number) => {
+    const parts = mutedParts(input.mutes, key, from, to).map((p) => ({ start: at(p.start), end: at(p.end) }));
+    return parts.length ? { muted: parts } : {};
+  };
   return {
     kind: COMPOSITION_KIND,
     version: 1,
@@ -139,6 +188,7 @@ export function makeComposition(input: CompositionInput): Composition {
           time: at(e.time),
           duration: round(e.duration),
           ...(input.reports.some((r) => sameClip(r, clip)) && { reported: true as const }),
+          ...muted(e.key, e.time, e.time + e.duration),
         };
       }),
     beds: input.beds.map((s) => ({
@@ -147,6 +197,7 @@ export function makeComposition(input: CompositionInput): Composition {
       sound: voiceOfKey(s.key),
       start: at(s.start),
       end: at(s.end),
+      ...muted(s.key, s.start, s.end),
     })),
     notes: [...notes].sort((a, b) => a.time - b.time).map((n) => ({ time: at(n.time), text: n.text.trim() })),
     reports: [...input.reports],

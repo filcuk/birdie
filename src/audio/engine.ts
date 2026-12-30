@@ -29,6 +29,8 @@ export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
 export interface VoiceMix {
   level: number;
   rate: number;
+  /** Silenced for now. It keeps playing unheard, so its calls are still planned and remembered. */
+  muted?: boolean;
   /**
    * Where calls come from, -1 (left) to 1 (right); each call varies a little around it.
    * Without it, every call lands somewhere random.
@@ -49,6 +51,9 @@ export interface Follow {
   /** Level range for a bed while following; its own drift range if missing. */
   level?: [number, number];
 }
+
+/** What a voice's gain should be. */
+const voiceGain = (mix: VoiceMix) => gainForSlider(mix.muted ? 0 : mix.level);
 
 /** A follower's calls are planned this much denser, as on average half are dropped in lulls. */
 const FOLLOW_DENSITY = 2;
@@ -214,7 +219,7 @@ export class AudioEngine {
     this.desired.set(key, { sound, mix: { ...mix } });
     const ch = this.channels.get(key);
     if (ch) {
-      this.ramp(ch.gain.gain, gainForSlider(mix.level), fadeSeconds);
+      this.ramp(ch.gain.gain, voiceGain(mix), fadeSeconds);
       ch.position = mix.position;
       ch.follow = mix.follow;
       if (ch.queue && ch.rate !== mix.rate) {
@@ -291,7 +296,7 @@ export class AudioEngine {
   }
 
   /**
-   * Playing time, seconds (0 before the first play): stops the moment pause is
+   * Playing time, seconds (0 until the first sound): stops the moment pause is
    * pressed, while the sound still fades out, and carries on from there on play.
    * Call times in calls() are on this clock.
    */
@@ -321,7 +326,7 @@ export class AudioEngine {
     return this.history;
   }
 
-  /** Whether a bed voice is sounding: playing, in the mix, level above 0. */
+  /** Whether a bed voice is playing: in the mix, level above 0. True while muted too. */
   isBedActive(key: string): boolean {
     const ch = this.channels.get(key);
     return this._state === 'playing' && !!ch?.bed && (this.desired.get(key)?.mix.level ?? 0) > 0;
@@ -372,9 +377,10 @@ export class AudioEngine {
    * Plays one clip on its own, centred and at its natural pitch. The mix pauses
    * for it (its clock stands still, so the timeline and calls wait) and plays on
    * afterwards if it was playing; a paused mix stays paused. The clip has its own
-   * small audio context. Resolves when the clip has finished or was stopped.
+   * small audio context. `level` is its volume, 0–100, so it can be heard while the mix
+   * is muted. Resolves when the clip has finished or was stopped.
    */
-  async audition(soundId: string, clip: number): Promise<void> {
+  async audition(soundId: string, clip: number, level = this.master): Promise<void> {
     const ctx = this.ctx;
     const sound = this.defs.get(soundId);
     if (!ctx || !sound) return;
@@ -397,7 +403,7 @@ export class AudioEngine {
     source.buffer = buffer;
     const gain = out.createGain();
     // Skips the limiter, so add the boost it would have given.
-    gain.gain.value = gainForSlider(this.master) * limiterMakeup();
+    gain.gain.value = gainForSlider(level) * limiterMakeup();
     source.connect(gain).connect(out.destination);
     // Starts as the mix finishes fading out.
     const lead = playing ? PAUSE_FADE_SECONDS * 0.75 : 0.05;
@@ -473,6 +479,8 @@ export class AudioEngine {
     this.setState('loading');
     const ctx = new AudioContext({ latencyHint: 'playback' });
     this.ctx = ctx;
+    // Playing time starts with the sound, not while it is still loading.
+    this.pausedAt = ctx.currentTime;
 
     const fadeGain = ctx.createGain();
     fadeGain.gain.value = 0;
@@ -535,6 +543,7 @@ export class AudioEngine {
     await elementPlaying;
     if (generation !== this.generation || this.ctx !== ctx) return;
 
+    this.startClock();
     this.setState('playing');
     this.refill();
     this.addMissing();
@@ -581,9 +590,9 @@ export class AudioEngine {
     gain.connect(meter).connect(this.inputs![sound.type]);
     if (fadeSeconds > 0) {
       gain.gain.value = 0;
-      this.ramp(gain.gain, gainForSlider(mix.level), fadeSeconds, true, 0);
+      this.ramp(gain.gain, voiceGain(mix), fadeSeconds, true, 0);
     } else {
-      gain.gain.value = gainForSlider(mix.level);
+      gain.gain.value = voiceGain(mix);
     }
     const ch: Channel = {
       key,

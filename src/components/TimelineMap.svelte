@@ -5,6 +5,7 @@
   import type { CallEvent } from '../audio/engine';
   import { eventId } from '../state/activity';
   import { clockText, type BedSpan, type Note } from '../state/timeline';
+  import { player } from '../state/player.svelte';
 
   interface Props {
     rows: { id: string; category: string; calls: CallEvent[]; beds: BedSpan[] }[];
@@ -87,9 +88,11 @@
       <g style:--cat="var(--cat-{row.category})">
         {#each row.beds as s (`${s.key}:${s.start}`)}
           <rect class="bed" x={s.start} y={i + 0.1} width={s.end - s.start} height="0.8" />
+          {@render faded(player.mutedParts(s.key, s.start, s.end), i)}
         {/each}
         {#each row.calls as e (eventId(e))}
           <rect class="call" x={e.time} y={i + 0.2} width={e.duration} height="0.6" />
+          {@render faded(player.mutedParts(e.key, e.time, e.time + e.duration), i)}
         {/each}
       </g>
     {/each}
@@ -105,6 +108,13 @@
     style:--position={position}
   ></div>
 </div>
+
+<!-- Muted parts fade; stripes as on the timeline would be too fine to see here. -->
+{#snippet faded(parts: { start: number; end: number }[], row: number)}
+  {#each parts as p (p.start)}
+    <rect class="muted" x={p.start} y={row + 0.1} width={p.end - p.start} height="0.8" />
+  {/each}
+{/snippet}
 
 <style>
   .map {
@@ -139,6 +149,13 @@
     stroke: var(--cat);
     stroke-width: 1px;
     vector-effect: non-scaling-stroke;
+  }
+  .muted {
+    fill: var(--surface-1);
+    stroke: var(--surface-1);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.65;
   }
   line {
     vector-effect: non-scaling-stroke;

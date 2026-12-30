@@ -388,7 +388,7 @@ export const keepSolo = (solo: readonly string[], groups: GroupState[]): string[
 
 /**
  * Every voice that should be playing, one per group copy and switched-on channel.
- * Muted groups stay, silent and without calls, so what follows them still can.
+ * Voices in muted groups stay, marked as muted, so they carry on unheard and what follows them still can.
  * With `solo` keys, only those voices are heard, even in a muted group.
  */
 export function engineVoices(groups: GroupState[], solo: readonly string[] = []): EngineVoice[] {
@@ -396,11 +396,12 @@ export function engineVoices(groups: GroupState[], solo: readonly string[] = [])
   for (const g of groups) {
     for (const [voice, setting] of Object.entries(g.channels)) {
       if (!isOn(setting)) continue;
-      const silent = solo.length ? !solo.includes(voiceKey(g.id, voice)) : g.muted;
+      const muted = solo.length ? !solo.includes(voiceKey(g.id, voice)) : g.muted;
       const mix: VoiceMix = {
-        level: silent ? 0 : g.level,
-        rate: silent ? 0 : FREQUENCY_RATE[setting],
+        level: g.level,
+        rate: FREQUENCY_RATE[setting],
         position: g.position,
+        ...(muted && { muted: true }),
       };
       const found = findLeader(groups, g.id, voice);
       // Within a group following is implied; the switch only covers other groups.

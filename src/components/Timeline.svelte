@@ -213,7 +213,9 @@
     autoLeft = 0;
   }
 
-  const callLabel = (e: CallEvent) => `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}`;
+  const mutedIn = (e: CallEvent) => player.mutedParts(e.key, e.time, e.time + e.duration);
+  const callLabel = (e: CallEvent) =>
+    `${player.eventLabel(e)}, clip ${e.clip + 1}, at ${clockText(e.time)}${mutedIn(e).length ? ', muted' : ''}`;
   const lane = (row: Row, e: CallEvent) => Math.max(0, row.lanes.indexOf(isAccent(e.sound) ? ACCENT_LANE : e.sound));
 
   /** Label for a reported clip, which belongs to a sound rather than a group copy. */
@@ -345,7 +347,9 @@
                 style:left="{x(s.start)}px"
                 style:width="{Math.max(2, (s.end - s.start) * PPS)}px"
                 title={player.keyLabel(s.key, voiceOfKey(s.key))}
-              ></span>
+              >
+                {@render mutedStripes(player.mutedParts(s.key, s.start, s.end), s.start, s.end)}
+              </span>
             {/each}
             {#each row.calls as e (eventId(e))}
               {const id = $derived(eventId(e))}
@@ -365,7 +369,9 @@
                 aria-label={callLabel(e)}
                 title={callLabel(e)}
                 onclick={() => pickCall(e)}
-              ></button>
+              >
+                {@render mutedStripes(mutedIn(e), e.time, e.time + e.duration)}
+              </button>
             {/each}
           </div>
         </div>
@@ -424,7 +430,7 @@
       <span class="swatch" aria-hidden="true"></span>
       <span class="what">
         {player.eventLabel(e)}
-        <small>clip {e.clip + 1} · at {clockText(e.time)}</small>
+        <small>clip {e.clip + 1} · at {clockText(e.time)}{mutedIn(e).length ? ' · muted' : ''}</small>
       </span>
       <div class="actions">
         <button
@@ -434,6 +440,9 @@
         >
           {player.replaying === eventId(e) ? 'Stop' : 'Replay'}
         </button>
+        {#if player.isMuted(e.key)}
+          <button title="Let this sound be heard" onclick={() => player.unmute(e.key)}>Unmute</button>
+        {/if}
         <button class={{ on: player.isReported(e) }} aria-pressed={player.isReported(e)} onclick={() => player.toggleReport(e)}>
           {player.isReported(e) ? 'Reported' : 'Report'}
         </button>
@@ -461,6 +470,18 @@
     </section>
   {/if}
 </section>
+
+<!-- Stripes over the parts of a call or bed that were muted; the last one reaches its edge. -->
+{#snippet mutedStripes(parts: { start: number; end: number }[], from: number, to: number)}
+  {#each parts as p (p.start)}
+    <span
+      class="muted"
+      style:left="{(p.start - from) * PPS}px"
+      style:right={p.end >= to ? '0' : null}
+      style:width={p.end >= to ? null : `${(p.end - p.start) * PPS}px`}
+    ></span>
+  {/each}
+{/snippet}
 
 <style>
   .timeline {
@@ -685,6 +706,7 @@
     top: 0.15rem;
     bottom: 0.15rem;
     border-radius: 0.2rem;
+    overflow: hidden;
     background: color-mix(in srgb, var(--cat) 18%, transparent);
     pointer-events: none;
   }
@@ -696,7 +718,15 @@
     padding: 0;
     border: none;
     border-radius: 0.375rem;
+    overflow: hidden;
     background: var(--cat);
+  }
+  .muted {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(135deg, var(--surface-1) 0 3px, transparent 3px 5px);
+    pointer-events: none;
   }
   .call.reported {
     box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3.5px #c0392b;

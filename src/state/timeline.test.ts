@@ -6,6 +6,9 @@ import { addGroup, serializeMix, DEFAULT_MIX } from './mix';
 import {
   clockText,
   extendSpans,
+  mutedParts,
+  restartMutes,
+  updateMutes,
   makeComposition,
   parseComposition,
   timelineStart,
@@ -62,6 +65,43 @@ describe('timeline start', () => {
   });
 });
 
+describe('mutes', () => {
+  const song = 'r#1/song';
+  it('run from muting to unmuting, whatever else is muted', () => {
+    let spans = updateMutes([], new Set([song]), 10);
+    expect(spans).toEqual([{ key: song, start: 10, end: Infinity }]);
+    spans = updateMutes(spans, new Set([song, 'w#1/breeze']), 12);
+    spans = updateMutes(spans, new Set(['w#1/breeze']), 20);
+    expect(spans).toEqual([
+      { key: song, start: 10, end: 20 },
+      { key: 'w#1/breeze', start: 12, end: Infinity },
+    ]);
+  });
+
+  it('leave nothing behind when undone at the same moment, and carry on when redone', () => {
+    const muted = updateMutes([], new Set([song]), 10);
+    expect(updateMutes(muted, new Set(), 10)).toEqual([]);
+    const ended = updateMutes(muted, new Set(), 15);
+    expect(updateMutes(ended, new Set([song]), 15)).toEqual([{ key: song, start: 10, end: Infinity }]);
+  });
+
+  it('are dropped once out of the window', () => {
+    const spans = [{ key: song, start: 10, end: 20 }];
+    expect(updateMutes(spans, new Set(), WINDOW + 21)).toEqual([]);
+  });
+
+  it('start again when the timeline is cleared', () => {
+    const spans = [{ key: song, start: 10, end: 20 }, { key: song, start: 30, end: Infinity }];
+    expect(restartMutes(spans, 50)).toEqual([{ key: song, start: 50, end: Infinity }]);
+  });
+
+  it('give the muted parts of a call', () => {
+    const spans = [{ key: song, start: 0, end: 11 }, { key: 'other', start: 0, end: 99 }, { key: song, start: 14, end: Infinity }];
+    expect(mutedParts(spans, song, 10, 15)).toEqual([{ start: 10, end: 11 }, { start: 14, end: 15 }]);
+    expect(mutedParts(spans, song, 11, 14)).toEqual([]);
+  });
+});
+
 describe('compositions', () => {
   const groups = addGroup([], 'birds-robin', canPlay, () => 0.5);
   const call: CallEvent = { key: 'birds-robin#1/birds-robin-song', sound: 'birds-robin-song', clip: 1, time: 30, duration: 2.345 };
@@ -73,6 +113,7 @@ describe('compositions', () => {
     rows: [{ group: 'birds-robin#1', label: 'Robin' }],
     calls: [call],
     beds: [{ key: 'wind#1/wind-breeze', start: 20, end: 50 }],
+    mutes: [],
     notes: [
       { id: 1, time: 40, text: ' too busy here ' },
       { id: 2, time: 41, text: '  ' },
@@ -112,6 +153,16 @@ describe('compositions', () => {
     const c = makeComposition(input({ reports }));
     expect(c.calls[0].reported).toBe(true);
     expect(c.reports).toEqual(reports);
+  });
+
+  it('tells when calls and beds were muted', () => {
+    const mutes = [
+      { key: call.key, start: 31, end: Infinity },
+      { key: 'wind#1/wind-breeze', start: 25, end: 30 },
+    ];
+    const c = makeComposition(input({ mutes }));
+    expect(c.calls[0].muted).toEqual([{ start: 11, end: 12.35 }]);
+    expect(c.beds[0].muted).toEqual([{ start: 5, end: 10 }]);
   });
 
   it('load back as the same mix', () => {

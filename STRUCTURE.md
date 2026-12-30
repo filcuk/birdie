@@ -49,7 +49,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 - `mix.ts`: group copies, voice settings, modes, saved mixes, engine voice list, storing and loading
 - `activity.ts`: what is sounding, calls started so far, finding the call under a chart tap, clip reports
-- `timeline.ts`: bed spans, notes, where the timeline starts, and composition files (making and loading)
+- `timeline.ts`: bed spans, when voices were muted, notes, where the timeline starts, and composition files (making and loading)
 - `player.svelte.ts`: the single app-wide player (engine plus reactive state)
 
 ## src/components
