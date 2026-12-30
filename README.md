@@ -10,6 +10,8 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 2. Press **Play** and set the volume. These controls stay at the bottom of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 
+On a computer, **Pop out** beside Mute puts a small player on top of your other windows. In Chrome and Edge it has play, volume and mute. In Firefox it shows a preview instead: use Firefox's picture-in-picture button on it, and keep the preview open; that window can play and pause.
+
 To change the mix:
 
 - Each card is one sound group, for example Robin or Wind. Its slider sets the group's volume, and **Mute** silences it without changing anything else. The Mute next to the main volume silences everything. Muted sounds play on unheard, so the timeline still shows them.

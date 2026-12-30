@@ -12,4 +12,5 @@ Ideas for after v1. Not scheduled.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.
 - Sets across species: a shared conductor for all call voices, for moments such as a hush when a hawk passes (everything stops, an alarm call or two, then the birds come back one by one) or a dawn-chorus swell. Bouts and answers within one species are in.
 - Sleep timer.
+- Pop out: keep the Document Picture-in-Picture meters moving while the page's tab is in the background (they run on its animation frames); a pop-out on Android, if Firefox ever allows one without fullscreen video (the lock-screen controls serve there now).
 - Better iOS support.

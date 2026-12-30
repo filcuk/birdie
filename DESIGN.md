@@ -57,6 +57,7 @@ Decisions to respect when contributing.
 ## Player
 
 - There is exactly one engine, owned by `player` in `src/state/player.svelte.ts`. It lives in a module, not a component, so re-created components still see what is actually playing. Components never create engines.
+- **Pop out** (desktop only) puts a miniplayer in a small window that stays on top. Where the browser has Document Picture-in-Picture (Chrome, Edge) it is a real window running `MiniPlayer.svelte` in the page's own script, with the page's styles copied in, so it drives the same `player`. Firefox can pop out only a `<video>`, and only from its own button (it has no `requestPictureInPicture()`), so there Pop out shows a preview: the player drawn on a canvas every 250 ms and played through `canvas.captureStream()` as a muted video. Its window can only play and pause; the page follows the video's play and pause events and ignores the ones it caused itself, and pauses the video half a second late so the frozen frame reads "Paused". The video has no sound, so the media controls stay with the keep-alive tone. Touch screens get no Pop out: Firefox on Android pops out only fullscreen video, and the lock-screen controls serve there.
 - On hot reload of the player or anything it imports, the new player stops the old one and carries on playing if it was, so stale code never keeps running and the page stays connected to the sound. It finds the old one through `import.meta.hot.data`; Vite does not call `hot.dispose` for a module that only its importers accept.
 
 ## Recordings

@@ -59,6 +59,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with a category legend that isolates a category and a pointer/tap readout
 - `LevelSlider.svelte`: volume fader with a level meter in its track, for the master and each group
 - `MuteButton.svelte`: mute switch beside the master and group volumes
+- `PopOut.svelte`: the Pop out button, desktop only; opens `MiniPlayer.svelte` (name, play, volume, mute) in a Document Picture-in-Picture window, or else shows `PopOutVideo.svelte`, the player drawn on a canvas and played as a muted video for the browser's own picture-in-picture (`miniplayer-canvas.ts`: which kind, play/pause sync, title fitting)
 - `GroupList.svelte`: the group cards, and the Rearrange mode: tiles the size of the cards, with drag and drop
 - `GroupCard.svelte`: one group copy: volume, a module per voice with one switch (press its name to isolate it; a call's settings open over the card), and the follow module
 - `VoicePicker.svelte`: adds groups; stays open for adding several
