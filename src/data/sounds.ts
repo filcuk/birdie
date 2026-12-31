@@ -69,12 +69,15 @@ export type Making = 'recorded' | 'arranged' | 'synthesised';
 export function makingOf(sound: Sound): Making {
   // Single notes are put into phrases as they play.
   if (sound.type === 'call' && sound.files.length) return sound.arranged || sound.timing.pattern === 'phrases' ? 'arranged' : 'recorded';
-  return materialFor(sound).length ? 'arranged' : 'synthesised';
+  return materialFor(sound).length || accentsOf(sound).some((a) => a.files.length) ? 'arranged' : 'synthesised';
 }
 
-/** Everyone whose recording is heard in a sound, without repeats. */
+/** The rare events of a bed. */
+const accentsOf = (sound: Sound) => (sound.type === 'bed' ? ACCENTS.filter((a) => sound.accents?.includes(a.id)) : []);
+
+/** Everyone whose recording is heard in a sound or its rare events, without repeats. */
 export function creditsFor(sound: Sound): Credit[] {
-  const all = [...(sound.type === 'call' ? sound.credits : []), ...materialFor(sound).flatMap((m) => MATERIAL[m].credits)];
+  const all = [...(sound.type === 'call' ? sound.credits : accentsOf(sound).flatMap((a) => a.credits)), ...materialFor(sound).flatMap((m) => MATERIAL[m].credits)];
   return [...new Map(all.map((c) => [c.source, c])).values()];
 }
 
@@ -207,18 +210,20 @@ interface Recording {
   arranged?: boolean;
 }
 
-const recorded: CallSound[] = Object.entries(recordings as Record<string, Recording>).map(
-  ([id, r]) => ({
-    id,
-    category: VOICES_BY_ID.get(id)!.category,
-    type: 'call',
-    timing: timingFor(id),
-    files: r.files,
-    credits: r.credits,
-    origin: { file: r.source, starts: r.starts, ...(r.sources && { files: r.sources }) },
-    ...(r.arranged && { arranged: true }),
-    generator: { kind: 'chirp', baseFreq: 3000 },
-  }),
+const RECORDINGS: Record<string, Recording> = recordings;
+
+/** What a recorded sound takes from its recordings. The generator goes unused. */
+const fromRecording = (r: Recording) => ({
+  files: r.files,
+  credits: r.credits,
+  origin: { file: r.source, starts: r.starts, ...(r.sources && { files: r.sources }) },
+  ...(r.arranged && { arranged: true }),
+  generator: { kind: 'chirp', baseFreq: 3000 } as CallGenerator,
+});
+
+// The recordings of rare events belong to `ACCENTS`.
+const recorded: CallSound[] = Object.entries(RECORDINGS).filter(([id]) => VOICES_BY_ID.has(id)).map(
+  ([id, r]) => ({ id, category: VOICES_BY_ID.get(id)!.category, type: 'call', timing: timingFor(id), ...fromRecording(r) }),
 );
 
 const synthesised = (id: string, generator: CallGenerator): CallSound => ({
@@ -577,7 +582,15 @@ export const ACCENTS: AccentSound[] = [
   // Never two within about two and a half minutes.
   accent('human-camping-fire-bang', 'Bang', 'human', 'fire-bang', 400),
   accent('human-camping-pot-lid', 'Lid rattling', 'human', 'pot-lid', 75),
-  accent('human-city-car-passing', 'Car passing', 'human', 'car-pass', 35),
+  // Real vehicles, near and far, over a hum that has none of its own to pick out.
+  {
+    id: 'human-city-car-passing',
+    name: 'Vehicle passing',
+    category: 'human',
+    type: 'call',
+    timing: { busiestGap: 24, quietestGap: 24, pitchSpread: 0.04 },
+    ...fromRecording(RECORDINGS['human-city-car-passing']),
+  },
 ];
 
 /** Everything the engine needs to know: the voices and the events of beds. */

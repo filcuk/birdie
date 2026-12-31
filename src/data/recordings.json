@@ -794,6 +794,55 @@
       }
     ]
   },
+  "human-city-car-passing": {
+    "signatures": {
+      "freesound-505374-preview.ogg": "ae16bb024859b401",
+      "freesound-465397-preview.ogg": "8504f6412049befb",
+      "freesound-871593-preview.ogg": "78196806adb6cb92",
+      "freesound-332783-preview.ogg": "cd15a5a3c9e6bc90"
+    },
+    "files": [
+      "sounds/human-city-car-passing/1.ogg",
+      "sounds/human-city-car-passing/2.ogg",
+      "sounds/human-city-car-passing/3.ogg",
+      "sounds/human-city-car-passing/4.ogg"
+    ],
+    "starts": [
+      0.0,
+      2.5,
+      7.0,
+      116.0
+    ],
+    "source": "freesound-505374-preview.ogg",
+    "sources": [
+      "freesound-505374-preview.ogg",
+      "freesound-465397-preview.ogg",
+      "freesound-871593-preview.ogg",
+      "freesound-332783-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "klankbeeld",
+        "source": "https://freesound.org/people/klankbeeld/sounds/505374/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "JPBILLINGSLEYJR",
+        "source": "https://freesound.org/people/JPBILLINGSLEYJR/sounds/465397/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "brunoboselli",
+        "source": "https://freesound.org/people/brunoboselli/sounds/871593/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "be_a_hero_not_a_patriot",
+        "source": "https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
   "human-camping-guitar": {
     "signatures": {
       "freesound-182960-preview.ogg": "4ab93c8ccb9b1aef",

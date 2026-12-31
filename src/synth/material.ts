@@ -1,7 +1,8 @@
-// Pieces of real recordings that rain, footsteps and insects are arranged from.
+// Pieces of real recordings that rain, leaves, footsteps and insects are arranged from.
 
 export type MaterialName = 'rain-air' | 'leaf-rain-air' | 'leaf-drops' | 'roof-drops' | 'steps-gravel' | 'steps-snow' | 'steps-road' | 'steps-dry-leaves' | 'steps-sand' | 'steps-sticks'
-  | 'cricket-chirps' | 'cicada-pulses' | 'tent-air' | 'storm-rain-air';
+  | 'cricket-chirps' | 'cicada-pulses' | 'tent-air' | 'storm-rain-air'
+  | 'leaves-air' | 'leaves-even';
 
 export interface Piece {
   data: Float32Array;
@@ -21,6 +22,8 @@ export const NEEDS: Partial<Record<string, MaterialName[]>> = {
   'steps-road': ['steps-road'],
   'steps-dry-leaves': ['steps-dry-leaves'],
   'steps-sand': ['steps-sand'],
+  leaves: ['leaves-air'],
+  branches: ['leaves-even'],
   crickets: ['cricket-chirps'],
   cicadas: ['cicada-pulses'],
   tent: ['tent-air'],

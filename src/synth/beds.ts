@@ -30,7 +30,7 @@ const RECIPES = {
   gusts: { seconds: 60, level: -16.5, build: gusts },
   whistle: { seconds: 60, level: -15.6, noise: whistle },
   howl: { seconds: 60, level: -20, build: howl },
-  leaves: { seconds: 60, level: -24.5, build: leaves },
+  leaves: { seconds: 60, level: -27, build: leaves },
   canopy: { seconds: 60, level: -18, build: canopy },
   branches: { seconds: 60, level: -25, build: branches },
   river: { seconds: 40, level: -17, build: river },

@@ -333,6 +333,42 @@
         }
       ],
       "blind": true
+    },
+    {
+      "id": "r16-leaves-real",
+      "round": 16,
+      "sound": "trees-rustling-leaves",
+      "ask": "Which sounds more like leaves, with no plastic bag?",
+      "why": "One is woven from a real tree, the other made from noise. If the real one wins, leaves are settled and I will only tune how often they stir.",
+      "options": [
+        {
+          "key": "r16",
+          "source": "16"
+        },
+        {
+          "key": "r15",
+          "source": "15"
+        }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r16-branches-leaves",
+      "round": 16,
+      "sound": "trees-swaying-branches",
+      "ask": "Which has the right amount of leaves colliding?",
+      "why": "Round 16 is round 6 with real leaves added. If round 6 still wins, I will turn the leaves down by half.",
+      "options": [
+        {
+          "key": "r16",
+          "source": "16"
+        },
+        {
+          "key": "r6",
+          "source": "6"
+        }
+      ],
+      "blind": true
     }
   ]
 }

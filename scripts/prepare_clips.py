@@ -242,6 +242,20 @@ SOURCES = [
     Source("human-crowd-distant-voices", "freesound-333395-preview.ogg", "wide",
            "jayfrosting", "https://freesound.org/people/jayfrosting/sounds/333395/",
            cuts=[(0.3, 7.8)], fade_in=1.5, fade_out=2),
+    # Vehicles over the synthesised city, a rare event of its bed: two near cars, one far off, and one going by in the
+    # city the listener preferred. Levelled to stand out from the hum, near ones most.
+    Source("human-city-car-passing", "freesound-505374-preview.ogg", "wide",
+           "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/505374/", BL,
+           cuts=[(0, 14)], fade_in=2.5, fade_out=5, loudness=-13),
+    Source("human-city-car-passing", "freesound-465397-preview.ogg", "wide",
+           "JPBILLINGSLEYJR", "https://freesound.org/people/JPBILLINGSLEYJR/sounds/465397/",
+           cuts=[(2.5, 8)], fade_in=1, fade_out=1.5, loudness=-14),
+    Source("human-city-car-passing", "freesound-871593-preview.ogg", "wide",
+           "brunoboselli", "https://freesound.org/people/brunoboselli/sounds/871593/",
+           cuts=[(7, 21)], fade_in=3, fade_out=4, loudness=-13),
+    Source("human-city-car-passing", "freesound-332783-preview.ogg", "wide",
+           "be_a_hero_not_a_patriot", "https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/",
+           cuts=[(116, 136)], fade_in=5, fade_out=6, clean=True, clean_band=(180, 12000), clean_depth=0, loudness=-18),
     *(Source("human-camping-guitar", f"freesound-{number}-preview.ogg", "wide",
              "quartertone", f"https://freesound.org/people/quartertone/sounds/{number}/", BL,
              # The recordings stop while the low strings still ring.
@@ -620,14 +634,11 @@ CANDIDATES = [
     sound("wind-storm-driving-rain-3", "Driving rain", "Storm", freesound("vazdaz", 790879), BL, "a courtyard in Vienna, Austria", [(22, 40), (130, 148)], (1, 2), listen="As above, with water dripping on paving stones and no wind."),
     sound("human-camping-rain-on-a-tent-3", "Rain on a tent", "Camping", freesound("soundmary", 117626), CC0, NOWHERE, [(1, 12), (18, 31)], (0.5, 1), listen="Drops on canvas, from inside.", doubts="Wind in it too."),
     sound("human-camping-rain-on-a-tent-4", "Rain on a tent", "Camping", freesound("marcfendel", 632239), CC0, NOWHERE, [(5, 20)], (0.5, 1), listen="Drops on a tent roof.", doubts="Quiet: listen for hiss."),
-    sound("trees-rustling-leaves", "Leaves", "Trees", freesound("gsparrysound", 848978), CC0, "a single tree in a garden in Cardiff, a windy autumn evening", [(12, 30), (40, 60), (104, 126)], (0.5, 1), listen="Real leaves that go from almost silent to loud. The app's would be woven from pieces of it, never this whole.", doubts="Low rumble of wind and town under it, cut off in the cleaned version.", clean=True, clean_band=(250, 16000), clean_depth=0),
     sound("trees-rustling-leaves-2", "Leaves", "Trees", freesound("YleArkisto", 253147), BL, "a forest in Nigeria, 14 February 1989", [(10, 30), (120, 140)], (0.5, 1), listen="A light, gusty breeze in dry leaves.", doubts="May sound like rain; insects may be in it."),
     sound("trees-rustling-leaves-3", "Leaves", "Trees", freesound("George_Papargyris", 836548), BL, NOWHERE, [(2, 32)], (0.5, 1), listen="Leaves in wind of changing strength.", doubts="May sound like rain."),
     sound("human-city-city-traffic", "City traffic", "City", freesound("softwalls", 385104), CC0, "a quiet city at night, 23 March 2017", [(10, 30), (100, 120)], (0.5, 1), listen="A steady, distant hum. The app's would be woven from pieces of it."),
     sound("human-city-city-traffic-2", "City traffic", "City", freesound("brunoboselli", 871593), CC0, "distant, light traffic at night", [(2, 22), (28, 48)], (0.5, 1), listen="Single far cars coming and going."),
     sound("human-city-city-traffic-3", "City traffic", "City", freesound("be_a_hero_not_a_patriot", 332783), CC0, "outside a pedestrian subway at night", [(100, 120), (160, 180)], (0.5, 1), listen="The city you preferred in round 14.", doubts="Trains and station announcements elsewhere in it, left out."),
-    sound("human-city-car-passing", "Car passing", "City", freesound("klankbeeld", 505374), BL, "a street, at 40 km/h", [(0.5, 10)], (0.5, 1), listen="One car going by, as a rare event over the traffic."),
-    sound("human-city-car-passing-2", "Car passing", "City", freesound("JPBILLINGSLEYJR", 465397), CC0, NOWHERE, [(0, 9.9)], (0.5, 1), listen="One car going by.", doubts="Fast, and may be too close."),
     sound("human-camping-guitar-2", "Guitar", "Camping", freesound("SpeedY", 8394), CC0, "a nylon-string guitar", [(0, 6)], (0.002, 1), listen="The tone of one plucked note.", doubts="The pack has only the open E and G strings, so other notes would have to be shifted in pitch."),
     sound("insects-crickets-2", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_432_1_Gryllus_campestris_656r1a.flac", NHM, "http://bio.acousti.ca/node/9705"), "CC BY 3.0", "28 May 1987", [(60, 72), (110, 122)], mode="grasshopper", listen="One male's chirps, each clear of the next.", doubts="Something else, perhaps speech, before 50 s (left out)."),
     sound("insects-crickets-3", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_566_21_Gryllus_campestris_638r19.flac", NHM, "http://bio.acousti.ca/node/9952"), "CC BY 3.0", "26 June 1986, 21 °C", [(36, 48), (72, 84)], mode="grasshopper", listen="A lone male; later in the recording he courts, which sounds different.", doubts="Birds and flies in it."),
@@ -1092,6 +1103,31 @@ def cut_pulses(path: Path, highpass: int, slot: float, count: int, between: floa
     return np.concatenate(hits) / max(np.abs(h).max() for h in hits) * 0.85
 
 
+def cut_leaves(path: Path, highpass: int, ranges: list[tuple[float, float]], even: bool = False) -> np.ndarray:
+    """Stretches of a real tree, one after another. Their rise and fall stays, only a quarter smaller (in dB), as the
+    recording goes further than a mix can. With `even` the quiet parts are left out and the rest is levelled, for
+    leaves that are moved by something else."""
+    x = decode(path, highpass)
+    smooth = np.hanning(int(0.8 * SR / HOP) | 1)
+    out = []
+    for a, b in ranges:
+        y = x[int(a * SR) : int(b * SR)]
+        env = np.sqrt(np.convolve(np.pad((y[: len(y) // HOP * HOP].reshape(-1, HOP) ** 2).mean(1), len(smooth) // 2, "edge"), smooth / smooth.sum(), "valid"))
+        slow = np.interp(np.arange(len(y)), (np.arange(len(env)) + 0.5) * HOP, env)
+        if not even:
+            out.append(y / slow**0.25)
+            continue
+        loud = np.flatnonzero(np.diff(np.r_[0, slow > np.percentile(slow, 45), 0]))
+        out += [y[i:j] / slow[i:j] for i, j in zip(loud[::2], loud[1::2]) if j - i > 0.6 * SR]
+    # Blended where they meet.
+    joined = out[0]
+    n = int(0.2 * SR)
+    up = np.sin(np.linspace(0, np.pi / 2, n))
+    for y in out[1:]:
+        joined = np.concatenate([joined[:-n], joined[-n:] * up[::-1] + y[:n] * up, y[n:]])
+    return joined / np.sqrt((joined**2).mean()) * 0.1
+
+
 def cut_ranges(path: Path, highpass: int, slot: float, ranges: list[tuple[float, float]]) -> np.ndarray:
     """Hand-picked events, one per slot, each starting at its first sound and equally loud at its peak."""
     x = decode(path, highpass)
@@ -1134,6 +1170,9 @@ MATERIALS = {
     "steps-dry-leaves": Material(*freesound("SpliceSound", 218305), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
     "steps-sticks": Material(*freesound("ZoshP", 552006), cut=lambda p: cut_ranges(p, 120, 0.5, [(0.1, 0.7), (1.82, 2.3), (2.96, 3.5), (4.74, 5.2),
                              (5.96, 6.5), (7.86, 8.4), (10.86, 11.4), (12.88, 13.25)]), slot=0.5),
+    # A real tree in the wind, the two stretches the listener kept.
+    "leaves-air": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 250, [(12, 30), (104, 126)])),
+    "leaves-even": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 300, [(12, 30), (104, 126)], even=True)),
     # Insects: single chirps for src/synth/insects.ts.
     "cricket-chirps": Material("BioAcoustica_432_2_Gryllus_campestris_656r1b.flac", NHM, COMMONS + "BioAcoustica_432_2_Gryllus_campestris_656r1b.flac",
                                cut=lambda p: cut_pulses(p, 2500, 0.15, 32, 0.09, (6, 43)), slot=0.15, licence="CC BY 3.0"),

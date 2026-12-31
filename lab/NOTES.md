@@ -104,11 +104,11 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Rounds 13 to 15 are not rated yet; round 15 acts on the answers to the questions of 13 and 14, and asks three more. Read its answers with these in mind:
+Rounds 13 to 16 are not rated yet, only the questions are answered. Round 16 acts on the answers of round 15 and asks two more:
 
-- Rustling leaves: round 9's rustle with round 13's silences. They chose round 9 over 13, but called the same version "too much like rushing water" in round 12, and the judge hears ocean waves in the new one. If it fails, stop synthesising and weave a kept recording (candidates `trees-rustling-leaves`, 2 and 3; 848978 goes from near silence to loud). Real leaves 87289 is non-commercial: reference only.
-- Swaying branches have the same single leaves (`foliage`) that were plastic bags in the leaves: `r15-branches-plastic` asks.
-- City traffic and the passing car were only made louder. Build them from kept recordings (candidates `human-city-city-traffic`, `human-city-car-passing`).
+- Rustling leaves are woven from a real tree (848978, which they kept). Of round 15's: "still like plastic bag, but less so", "individual sounds go on for too long, and lack variety". Do not go back to leaves made from noise. Kept but unused: 253147 and 836548.
+- Swaying branches are round 6 ("by far") with the leaves of the same tree colliding, which it lacked.
+- City traffic: the hum is "spot on", so leave it alone. The real city won for its vehicles you can pick out, "like a loud motorbike"; four real ones pass now. If more variety is wanted, 385104 and 332783 are kept too, but have few clear ones; look for a motorbike.
 - Deep canopy is round 5 again, which they rated 5, then 3 in round 12.
 - Light rain is settled: as good as the real recording, and preferred for its stereo. So is the stream (round 13) and the density of the crickets.
 - The judge does not recognise the pot lid or the passing car either; expect those to need work, perhaps from recordings.

@@ -15,7 +15,7 @@ export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips
 /** Longest an event can last, with its echo, and how loud it peaks: their size is in the
  * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.
  * Logs run from a small settling to a heavy fall, so theirs is the most; see `LOG_FORCE`. */
-const EVENTS = { 'pot-lid': { seconds: 3, peak: 0.3 }, 'car-pass': { seconds: 9, peak: 0.75 }, 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
+const EVENTS = { 'pot-lid': { seconds: 3, peak: 0.3 }, 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
 
 /** How hard the logs fall, clip by clip, as a share of their highest peak: mostly moderate, one or two heavy. */
 const LOG_FORCE = [0.55, 1, 0.45, 0.7, 0.5, 0.85, 0.4, 0.6];
@@ -24,7 +24,7 @@ function eventClip(kind: AccentKind, clip: number, rng: Rng, sr: number): Float3
   const { seconds } = EVENTS[kind];
   const peak = EVENTS[kind].peak * (kind === 'fire-logs' ? LOG_FORCE[clip % LOG_FORCE.length] : 1);
   const t = new Texture(sr, seconds, rng);
-  if (kind === 'pot-lid' || kind === 'car-pass') peopleEvent(t, kind);
+  if (kind === 'pot-lid') peopleEvent(t, kind);
   else fireEvent(t, kind);
   // Ends where the last of it has died away.
   const top = t.left.reduce((m, x) => Math.max(m, Math.abs(x)), 0);

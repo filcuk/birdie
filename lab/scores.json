@@ -735,6 +735,38 @@
       "want": 0.37
     }
   },
+  "16": {
+    "human-city-car-passing": {
+      "bad": 0.29,
+      "closest unwanted": "ocean waves",
+      "highest spike": 14.0,
+      "margin": 0.08,
+      "ref": 0.61,
+      "spec": 5.46,
+      "spikes": 0.0,
+      "want": 0.37
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.29,
+      "closest unwanted": "rain",
+      "highest spike": 21.78,
+      "margin": 0.1,
+      "ref": 1.09,
+      "spec": 6.08,
+      "spikes": 0.57,
+      "want": 0.38
+    },
+    "trees-swaying-branches": {
+      "bad": 0.25,
+      "closest unwanted": "ocean waves",
+      "highest spike": 18.14,
+      "margin": 0.12,
+      "ref": 1.09,
+      "spec": 6.82,
+      "spikes": 0.03,
+      "want": 0.37
+    }
+  },
   "2": {
     "trees-creaking-wood": {
       "bad": 0.23,

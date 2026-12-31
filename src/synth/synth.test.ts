@@ -14,7 +14,8 @@ const air = { data: Float32Array.from({ length: 4 * sr }, () => 0.2 * (noise() -
 const hits = { data: Float32Array.from({ length: sr }, (_, i) => (noise() - 0.5) * Math.exp(-(i % 800) / 80)), slot: 0.1 };
 const material: Material = { 'rain-air': air, 'leaf-rain-air': air, 'leaf-drops': hits, 'roof-drops': hits,
   'steps-gravel': hits, 'steps-snow': hits, 'steps-road': hits, 'steps-dry-leaves': hits, 'steps-sand': hits, 'steps-sticks': hits,
-  'cricket-chirps': hits, 'cicada-pulses': hits, 'tent-air': air, 'storm-rain-air': air };
+  'cricket-chirps': hits, 'cicada-pulses': hits, 'tent-air': air, 'storm-rain-air': air,
+  'leaves-air': air, 'leaves-even': air };
 const peak = (data: Float32Array) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 
 describe('crossfadeLoop', () => {
@@ -80,7 +81,7 @@ describe('beds', () => {
   }
 
   it('lets the leaves fall nearly silent between stirs, rather than hush at one level', () => {
-    const [left] = bedSamples('leaves', sr, 1);
+    const [left] = bedSamples('leaves', sr, 1, material);
     const levels = Array.from({ length: bedSeconds('leaves') }, (_, i) => {
       const part = left.slice(i * sr, (i + 1) * sr);
       return 10 * Math.log10(part.reduce((sum, x) => sum + x * x, 0) / part.length);

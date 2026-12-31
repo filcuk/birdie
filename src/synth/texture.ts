@@ -291,15 +291,20 @@ export class Texture {
    * into each other, separately per ear. `piece` is how long they are, `blend` how long one runs into the
    * next (seconds), `pitch` how far each is sped up or slowed down. `cross` is how loudly each ear also hears
    * the other's: 0 for two separate ears, 0.5 for a sound close around the head, where a drop reaches both.
+   * With `pan` it is one sound at one place instead.
    */
-  weave(from: Piece, gain: number | Curve, { piece = [0.2, 0.6] as [number, number], blend: overlap = 0.12, pitch = 0.08, cross = 0 } = {}) {
+  weave(from: Piece, gain: number | Curve, { piece = [0.2, 0.6] as [number, number], blend: overlap = 0.12, pitch = 0.08, cross = 0, pan = undefined as number | undefined } = {}) {
     const { sr, rng, length, blocks } = this;
     const level = constant(gain);
     const blend = Math.round(overlap * sr);
     // The last piece, up to twice as long as the others, still has to fit in the recording.
     const longest = Math.min(piece[1], (from.data.length / sr - overlap) / (2 * (1 + pitch)));
     const lengths: [number, number] = [Math.min(piece[0], longest / 2), longest];
-    for (const [out, other] of [[this.left, this.right], [this.right, this.left]]) {
+    const [l, r] = panGains(pan ?? 0);
+    const ways: [Float32Array, number, Float32Array, number][] = pan === undefined
+      ? [[this.left, 1, this.right, cross], [this.right, 1, this.left, cross]]
+      : [[this.left, l, this.right, r]];
+    for (const [out, main, other, side] of ways) {
       const cuts = [0];
       while (cuts[cuts.length - 1] < length - 0.83 * longest * sr) cuts.push(cuts[cuts.length - 1] + Math.round(between(rng, ...lengths) * sr));
       cuts[cuts.length - 1] = length;
@@ -316,8 +321,8 @@ export class Texture {
           const b = Math.floor(o / BLOCK);
           const g = level(b) + ((level((b + 1) % blocks) - level(b)) * (o % BLOCK)) / BLOCK;
           const y = g * Math.sin((edge * Math.PI) / 2) * x;
-          out[o] += y;
-          if (cross) other[o] += cross * y;
+          out[o] += main * y;
+          if (side) other[o] += side * y;
         }
       }
     }

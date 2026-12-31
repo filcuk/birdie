@@ -686,7 +686,7 @@
     },
     {
       "n": 15,
-      "commit": null,
+      "commit": "14cabc9",
       "date": "2026-12-31",
       "title": "What you answered",
       "summary": "Your answers to the questions of rounds 13 and 14. The lab now turns quiet sounds up when it matches loudness: before, one faint recording turned everything beside it down, which is why the city was hard to judge.",
@@ -717,6 +717,32 @@
         "human-city-car-passing": {
           "rating": 2,
           "note": "Only louder. Two real cars are on the Clips page."
+        }
+      }
+    },
+    {
+      "n": 16,
+      "commit": null,
+      "date": "2026-12-31",
+      "title": "A real tree",
+      "summary": "Your answers and verdicts from round 15. Leaves are now real ones, from the Cardiff tree you kept, and the city has real vehicles.",
+      "changes": {
+        "trees-rustling-leaves": "Woven from a real tree instead of noise, so every leaf sound is short and its own. It still falls nearly silent between stirs, and a second tree answers further off.",
+        "trees-swaying-branches": "Round 6 again, with real leaves brushing and colliding as each bough moves.",
+        "human-city-car-passing": "Real vehicles instead of the synthesised car: two near ones, one far off, and one from the city you preferred. The hum under them is unchanged. In the app one passes about every 24 seconds; here they come close together."
+      },
+      "self": {
+        "trees-rustling-leaves": {
+          "rating": 4,
+          "note": "Its colour matches Real leaves 87289 almost band for band, and the model gives it its best score yet (margin +0.09; round 15 had -0.02). Risk: its first wrong guess is rain, and a leaf that ticks may come back within the minute."
+        },
+        "trees-swaying-branches": {
+          "rating": 4,
+          "note": "The model hears branches (margin +0.13). Risk: the leaves may sound laid on top rather than moved by the bough."
+        },
+        "human-city-car-passing": {
+          "rating": 3,
+          "note": "Risk: only four vehicles, so you may come to know them, and none is a motorbike."
         }
       }
     }

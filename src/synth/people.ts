@@ -73,7 +73,8 @@ function drive(t: Texture, near: Curve, level: number, pan: number, brightest: n
 
 /**
  * A city from an open window some streets away: a low, steady hum, and in it dozens of far cars, each coming and
- * going at its own place. Highs are lost on the way, or it turns into a waterfall. Cars nearby are events (`car`).
+ * going at its own place. Highs are lost on the way, or it turns into a waterfall. Vehicles nearby are real
+ * recordings, dropped in as events (`human-city-car-passing`).
  */
 export function city(t: Texture) {
   const { rng, seconds } = t;
@@ -90,13 +91,5 @@ export function city(t: Texture) {
   }
 }
 
-/** One car on a street nearby, coming nearer, past and away. */
-function car(t: Texture) {
-  const { rng, seconds } = t;
-  const rise = between(rng, 2, 3.6);
-  const near = t.humps([{ start: 0.02, rise, fall: between(rng, 2.6, seconds - rise - 0.4), size: 1 }]);
-  drive(t, near, 0.7, 0, between(rng, 1300, 2300));
-}
-
-export type PeopleEvent = 'pot-lid' | 'car-pass';
-export const peopleEvent = (t: Texture, kind: PeopleEvent) => (kind === 'pot-lid' ? lid(t) : car(t));
+export type PeopleEvent = 'pot-lid';
+export const peopleEvent = (t: Texture, _kind: PeopleEvent) => lid(t);

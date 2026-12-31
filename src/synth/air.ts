@@ -1,5 +1,6 @@
 // Wind, and beds moved by it: breeze, gusts, howling, leaves, branches and a whole canopy.
 
+import { piece, type Material } from './material';
 import { logBetween, natural, type Curve, type Texture } from './texture';
 import { between } from './util';
 
@@ -90,77 +91,25 @@ export function howl(t: Texture) {
   }
 }
 
-interface Foliage {
-  /** Leaves that flutter, per second, at the height of the wind. */
-  perSecond: number;
-  level: number;
-  hz: [number, number];
-  /** The blur of all the leaves too far to tell apart, beside the single ones. */
-  hush: number;
-}
-
 /**
- * Leaves at one place. Each one taps its neighbours a few times at its own uneven pace and
- * comes to rest: these can be told apart, as in a real tree close by. They start softly (sharp ticks
- * are a plastic bag, or rain) and stay close to the hush of all the others, which rises with the wind.
+ * Leaves close by, woven from a real tree: nothing else gives them their variety, and leaves made from noise
+ * were a plastic bag or rushing water in every round. The wind comes and goes over them, from almost silent to
+ * a full rustle, at no steady pace. A second tree, further off and duller, answers a little later.
  */
-function foliage(t: Texture, wind: Curve, pan: number, { perSecond, level, hz, hush }: Foliage) {
-  const { rng } = t;
-  t.layer({ filter: 'band', hz: t.curve((_, b) => 2300 + 1500 * wind(b)), q: 0.45, gain: t.curve((_, b) => hush * wind(b) ** 1.5), pan });
-  t.layer({ filter: 'band', hz: 750, q: 0.5, gain: t.curve((_, b) => 0.3 * hush * wind(b) ** 1.6), pan });
-  for (const at of t.times(perSecond, t.curve((_, b) => Math.min(1, wind(b))))) {
-    const force = level * natural(rng, 0.22, 1.9) * (0.35 + 0.65 * t.at(wind, at));
-    const colour = logBetween(rng, ...hz);
-    const place = pan + between(rng, -0.25, 0.25);
-    let pace = logBetween(rng, 0.035, 0.13);
-    let late = 0;
-    for (let i = 1 + Math.floor(rng() * 6), n = 0; n < i; n++) {
-      t.grain({
-        at: at + late,
-        level: force * between(rng, 0.45, 1) * 0.86 ** n,
-        hz: colour * between(rng, 0.8, 1.25),
-        q: 0.6,
-        attack: between(rng, 0.005, 0.018),
-        decay: between(rng, 0.008, 0.035),
-        pan: place,
-      });
-      late += pace * between(rng, 0.55, 1.6);
-      pace *= 1.08;
-    }
-  }
-}
-
-/**
- * Leaves close by, in a wind that comes and goes: from almost nothing the crown starts to rustle, then it
- * settles again. An even hush at one level sounds like rushing water. The rustle is countless soft, alike
- * swishes that blur into one sound: leaves that flutter one by one (`foliage`) are plastic bags up close.
- */
-export function leaves(t: Texture) {
+export function leaves(t: Texture, material: Material) {
   const { rng, seconds } = t;
+  const tree = piece(material, 'leaves-air');
   const stirs: { start: number; rise: number; fall: number; size: number }[] = [];
   for (let at = between(rng, 0.5, 2); at < seconds - 3; at += logBetween(rng, 2.5, 10)) {
-    stirs.push({ start: at, rise: between(rng, 0.8, 2.6), fall: between(rng, 1.8, 5.5), size: natural(rng, 0.35, 1.3) });
+    stirs.push({ start: at, rise: between(rng, 0.8, 2.6), fall: between(rng, 1.8, 5.5), size: natural(rng, 0.4, 1.3) });
   }
-  for (const pan of [-0.8, -0.4, 0, 0.4, 0.8]) {
-    // The same stir, a little sooner or later and stronger or weaker in each part of the crown.
-    const stir = t.humps(stirs.map((s) => ({ ...s, start: s.start + between(rng, 0, 0.9), size: s.size * between(rng, 0.55, 1.1) })));
-    const shake = t.wander([0.12, 0.45]);
-    const wind = t.curve((_, b) => Math.min(1, 0.05 + 0.95 * stir(b)) * (0.85 + 0.3 * shake(b)));
-    t.layer({ filter: 'low', hz: 5000, gain: t.curve((_, b) => 0.13 * wind(b)), pan });
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 1600 + 1000 * wind(b)), q: 0.35, gain: t.curve((_, b) => 0.3 * wind(b)), pan });
-    for (const at of t.times(45, t.curve((_, b) => Math.min(1, wind(b))))) {
-      t.grain({
-        at,
-        level: 0.11 * between(rng, 0.4, 1) * (0.3 + 0.7 * t.at(wind, at)),
-        hz: logBetween(rng, 1300, 4000),
-        q: 0.6,
-        attack: between(rng, 0.03, 0.09),
-        decay: between(rng, 0.05, 0.14),
-        pan: pan + between(rng, -0.3, 0.3),
-      });
-    }
-  }
-  t.space(0.15, 0.3, 3000);
+  const rustle = (late: number, level: number) => {
+    const stir = t.humps(stirs.map((s) => ({ ...s, start: s.start + late + between(rng, 0, 0.9), size: s.size * between(rng, 0.6, 1.1) })));
+    return t.curve((_, b) => level * (0.1 + 0.9 * Math.min(1.1, stir(b))));
+  };
+  t.weave(tree, rustle(1.2, 0.4), { piece: [2.5, 6], blend: 0.9, pitch: 0.1, cross: 0.2 });
+  t.space(0.12, 0.4, 2500);
+  t.weave(tree, rustle(0, 1), { piece: [3, 7], blend: 0.8, pitch: 0.04, cross: 0.5 });
 }
 
 /**
@@ -186,52 +135,50 @@ export function canopy(t: Texture) {
 
 /**
  * Boughs of one tree swaying in the same wind. A gust crosses the tree, each bough answers in
- * turn, then rocks on by itself, slower for the big ones and less each time. What is heard is their
- * leaves and twigs, dragged one way and back: broad air that swells and falls is a wave on a shore.
- * A second tree stands further back.
+ * turn, then rocks on by itself, slower for the big ones and less each time. Mostly the low
+ * breath of air through wood. Its leaves brush and collide as it moves: real ones, over a dull hush. A second
+ * tree stands further back.
  */
-export function branches(t: Texture) {
+export function branches(t: Texture, material: Material) {
   const { rng, seconds } = t;
-  const pushes: { at: number; size: number }[] = [];
-  for (let at = between(rng, 0, 2); at < seconds - 6; at += logBetween(rng, 5, 15)) pushes.push({ at, size: between(rng, 0.4, 1) });
+  const rustle = piece(material, 'leaves-even');
+  const gusts: { at: number; size: number }[] = [];
+  for (let at = between(rng, 0, 2); at < seconds - 5; at += between(rng, 7, 13)) gusts.push({ at, size: between(rng, 0.45, 1) });
 
   const bough = (pan: number, lag: number, rock: number, depth: number, level: number) => {
-    const sweeps = pushes.flatMap(({ at, size }) => {
-      const start = at + lag + between(rng, 0, 0.6);
-      const strength = size * between(rng, 0.6, 1);
-      // The push, then a few swings back and forth, each its own length. Quick to start, so nothing rolls in like surf.
-      return Array.from({ length: 2 + Math.floor(rng() * 3) }, (_, n) => ({
-        start: start + n * rock * between(rng, 0.85, 1.15),
-        rise: rock * between(rng, 0.2, 0.4),
-        fall: rock * between(rng, 0.45, 0.75),
-        size: strength * 0.62 ** n,
+    const sweeps = gusts.flatMap(({ at, size }) => {
+      const start = at + lag + between(rng, 0, 0.5);
+      const strength = size * between(rng, 0.7, 1);
+      // The push, then two or three swings back and forth.
+      return Array.from({ length: 4 }, (_, n) => ({
+        start: start + n * rock * between(rng, 0.92, 1.08),
+        rise: rock * (n ? 0.55 : 0.75),
+        fall: rock * 0.95,
+        size: strength * 0.55 ** n,
       }));
     });
     const swing = t.humps(sweeps);
-    const own = t.wander([1.5, 6]);
-    const shake = t.wander([0.08, 0.45]);
-    const move = t.curve((_, b) => Math.min(0.95, (0.03 + 0.1 * own(b) + 0.9 * swing(b)) * (0.65 + 0.7 * shake(b))));
-    // A little air through the wood, deeper for the thick boughs.
-    t.layer({ filter: 'band', hz: t.curve((_, b) => depth * (0.8 + 0.6 * move(b))), q: 0.8, gain: t.curve((_, b) => level * 0.1 * move(b) ** 1.5), pan });
-    foliage(t, move, pan, { perSecond: 24 * level, level: 0.34 * level, hz: [1300, 5000], hush: 0.17 * level });
-    // Twigs and thin branches knocking together while the bough is moving: dull and small.
-    for (const at of t.times(1.6, t.curve((_, b) => Math.min(1, swing(b) ** 1.5)))) {
-      const force = level * 0.5 * natural(rng, 0.15, 1.7);
-      const hz = logBetween(rng, 420, 1300);
-      t.grain({ at, level: force, hz, q: 1.6, attack: 0.002, decay: between(rng, 0.006, 0.016), pan });
-      if (rng() < 0.4) t.grain({ at: at + between(rng, 0.05, 0.16), level: force * 0.5, hz: hz * between(rng, 0.85, 1.15), q: 1.6, attack: 0.002, decay: 0.009, pan });
-    }
+    const own = t.wander([1.5, 5]);
+    const shake = t.wander([0.3, 1]);
+    const move = t.curve((_, b) => Math.min(1.2, 0.06 + 0.14 * own(b) + 0.85 * swing(b)));
+    // Air through the wood: deeper for the thick boughs.
+    t.layer({ filter: 'band', hz: t.curve((_, b) => depth * (0.7 + 0.9 * move(b))), q: 0.8, gain: t.curve((_, b) => level * 0.42 * move(b) ** 1.6), pan });
+    t.layer({ filter: 'band', hz: t.curve((_, b) => depth * (1.8 + 1.7 * move(b))), q: 0.6, gain: t.curve((_, b) => level * 0.3 * move(b) ** 1.7 * (0.8 + 0.4 * shake(b))), pan });
+    // Its leaves trail a little behind: a dull, smooth hush. Single swishes up high slap like plastic.
+    const trail = t.curve((s) => t.at(move, s - 0.25));
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 1000 + 500 * trail(b)), q: 0.4, gain: t.curve((_, b) => level * 0.14 * trail(b) ** 1.5 * (0.9 + 0.2 * shake(b))), pan });
+    t.weave(rustle, t.curve((_, b) => level * 0.62 * trail(b) ** 1.7), { piece: [0.8, 2.5], blend: 0.3, pitch: 0.12, pan });
   };
 
   // The tree behind: duller, blurred by distance.
-  bough(-0.85, 1.4, 2.6, 260, 0.45);
-  bough(0.85, 2.2, 2.9, 230, 0.45);
+  bough(-0.85, 1.4, 2.6, 260, 0.5);
+  bough(0.85, 2.2, 2.9, 230, 0.5);
   // Distance makes it duller, not more echoing: strong short echoes buzz when it swells.
   t.space(0.12, 0.5, 1200);
   bough(-0.55, 0, 1.9, 380, 0.8);
   bough(0.1, 0.5, 2.4, 290, 1);
   bough(0.35, 0.7, 1.3, 560, 0.55);
   bough(0.7, 1, 1.6, 450, 0.7);
-  t.layer({ filter: 'low', hz: 700, gain: 0.02 });
-  t.space(0.06, 0.4, 2600);
+  t.layer({ filter: 'low', hz: 700, gain: 0.05 });
+  t.space(0.06, 0.4, 2200);
 }

@@ -119,7 +119,7 @@ try {
       took = performance.now() - started;
     } else if (bedOf(sound.id)) {
       out = playBed(bedOf(sound.id), {}, n);
-      const clips = callClips(sound.generator, SR, hash(sound.id), material);
+      const clips = recorded.length ? recorded : callClips(sound.generator, SR, hash(sound.id), material);
       took = performance.now() - started;
       let at = SR;
       for (const clip of clips) {

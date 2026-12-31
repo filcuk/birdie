@@ -578,6 +578,24 @@
       }
     }
   },
+  "15": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r15-leaves-silence": {
+        "choice": "r15",
+        "note": "An improvement. I think the leaf sound is still like plastic bag, but less so. I think individual sounds go on for too long, and lack variety, which is why it sounds that way."
+      },
+      "r15-city-loud": {
+        "choice": "real",
+        "note": "They're both quite good to be fair, but A wins. B background hum is spot on, but A sometime has individual vehicles I can pick out, like a loud motorbike, which makes it real"
+      },
+      "r15-branches-plastic": {
+        "choice": "r6",
+        "note": "B by far, but it's lacking detail of leaves colliding"
+      }
+    }
+  },
   "candidates": {
     "birds-barn-owl-call": {
       "clips": {
@@ -1195,6 +1213,35 @@
     },
     "birds-woodpecker-drumming-3": {
       "verdict": "reject"
+    },
+    "human-city-car-passing": {
+      "verdict": "keep"
+    },
+    "human-city-car-passing-2": {
+      "verdict": "keep"
+    },
+    "human-city-city-traffic": {
+      "verdict": "keep"
+    },
+    "human-city-city-traffic-2": {
+      "verdict": "keep"
+    },
+    "human-city-city-traffic-3": {
+      "verdict": "keep"
+    },
+    "trees-rustling-leaves": {
+      "clips": {
+        "trees-rustling-leaves/2.ogg": "reject",
+        "trees-rustling-leaves/1.ogg": "clean",
+        "trees-rustling-leaves/3.ogg": "clean"
+      },
+      "verdict": "keep"
+    },
+    "trees-rustling-leaves-2": {
+      "verdict": "keep"
+    },
+    "trees-rustling-leaves-3": {
+      "verdict": "keep"
     }
   }
 }

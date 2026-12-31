@@ -109,6 +109,28 @@
       }
     ]
   },
+  "leaves-air": {
+    "file": "sounds/material/leaves-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "gsparrysound",
+        "source": "https://freesound.org/people/gsparrysound/sounds/848978/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "leaves-even": {
+    "file": "sounds/material/leaves-even.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "gsparrysound",
+        "source": "https://freesound.org/people/gsparrysound/sounds/848978/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
   "cricket-chirps": {
     "file": "sounds/material/cricket-chirps.ogg",
     "slot": 0.15,
