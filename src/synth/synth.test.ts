@@ -4,6 +4,7 @@ import { LOOKAHEAD_SECONDS } from '../audio/scheduler';
 import { BED_GENERATORS, bedSamples, bedSeconds } from './beds';
 import { callClips, CLIPS_PER_SPECIES } from './calls';
 import type { Material } from './material';
+import { GROUNDS, STEP_COUNT, stepsClip, walk } from './steps';
 import { crossfadeLoop, limit, seededRng } from './util';
 
 const sr = 8000;
@@ -11,7 +12,8 @@ const sr = 8000;
 const noise = seededRng(9);
 const air = { data: Float32Array.from({ length: 4 * sr }, () => 0.2 * (noise() - 0.5)), slot: 0 };
 const hits = { data: Float32Array.from({ length: sr }, (_, i) => (noise() - 0.5) * Math.exp(-(i % 800) / 80)), slot: 0.1 };
-const material: Material = { 'rain-air': air, 'leaf-rain-air': air, 'leaf-drops': hits, 'roof-drops': hits };
+const material: Material = { 'rain-air': air, 'leaf-rain-air': air, 'leaf-drops': hits, 'roof-drops': hits,
+  'steps-gravel': hits, 'steps-snow': hits, 'steps-road': hits, 'steps-dry-leaves': hits, 'steps-sticks': hits };
 const peak = (data: Float32Array) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 
 describe('crossfadeLoop', () => {
@@ -129,6 +131,40 @@ describe('calls', () => {
         expect(c.length).toBeLessThan((kind === 'fire-bang' ? 3 : kind === 'fire-logs' ? 7 : 6) * sr);
         expect(peak(c)).toBeGreaterThan(0.5);
         expect(peak(c.slice(-20))).toBeLessThan(0.02);
+      }
+    });
+  }
+
+  it('walks 6 to 20 steps at an even but never exact pace, left and right in turn, nearest in the middle', () => {
+    const counts = new Set<number>();
+    for (let seed = 0; seed < 300; seed++) {
+      const steps = walk(seededRng(seed * 7919), [0.6, 0.72]);
+      counts.add(steps.length);
+      expect(steps.length).toBeGreaterThanOrEqual(STEP_COUNT[0]);
+      expect(steps.length).toBeLessThanOrEqual(STEP_COUNT[1]);
+      const gaps = steps.slice(1).map((s, i) => s.at - steps[i].at);
+      expect(Math.min(...gaps)).toBeGreaterThan(0.6 * 0.9);
+      expect(Math.max(...gaps)).toBeLessThan(0.72 * 1.1);
+      expect(new Set(gaps.map((g) => g.toFixed(3))).size).toBeGreaterThan(1);
+      steps.forEach((s, i) => expect(s.foot).toBe(i % 2));
+      expect([steps[0].near, steps.at(-1)!.near]).toEqual([0, 0]);
+      expect(Math.max(...steps.map((s) => s.near))).toBeGreaterThan(0.7);
+    }
+    expect(counts.size).toBe(STEP_COUNT[1] - STEP_COUNT[0] + 1);
+  });
+
+  for (const ground of GROUNDS) {
+    it(`${ground}: comes nearer, passes and fades away, shorter than the gap to the next`, () => {
+      const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+      for (let seed = 1; seed < 9; seed++) {
+        const c = stepsClip(ground, seededRng(seed * 7919), sr, material);
+        const fifth = Math.floor(c.length / 5);
+        const middle = rms(c.slice(2 * fifth, 3 * fifth));
+        expect(c.every(Number.isFinite)).toBe(true);
+        expect(middle).toBeGreaterThan(1.5 * rms(c.slice(0, fifth)));
+        expect(middle).toBeGreaterThan(1.5 * rms(c.slice(4 * fifth)));
+        expect(peak(c.slice(-20))).toBeLessThan(0.01);
+        expect(c.length / sr).toBeLessThan(16);
       }
     });
   }

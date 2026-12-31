@@ -1,14 +1,15 @@
-// Mono call clips: water dripping off a roof, and simple chirps
+// Mono call clips: water dripping off a roof, someone walking past (steps.ts), and simple chirps
 // that stand in for birds until their recordings are added.
 
 import { fireEvent, type FireEvent } from './fire';
 import { piece, type Material } from './material';
+import { stepsClip, type StepKind } from './steps';
 import { logBetween, Texture } from './texture';
 import { between, limit, seededRng, type Rng } from './util';
 
 /** Rare events that a bed drops in (see `ACCENTS` in `src/data/sounds.ts`). */
 export type AccentKind = FireEvent;
-export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: AccentKind };
+export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: StepKind } | { kind: AccentKind };
 
 /** Longest a fire event can last, with its echo, and how loud it peaks: their size is in the
  * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.
@@ -120,6 +121,12 @@ export function callClips(generator: CallGenerator, sampleRate: number, seed: nu
         return chirp(generator.baseFreq, rng, sampleRate);
       case 'drips':
         return setLevel(drips(rng, sampleRate, material), -20);
+      case 'steps-gravel':
+      case 'steps-snow':
+      case 'steps-road':
+      case 'steps-dry-leaves':
+      case 'steps-sticks':
+        return setLevel(stepsClip(generator.kind, rng, sampleRate, material), -20);
       default:
         return fireClip(generator.kind, clip, rng, sampleRate);
     }

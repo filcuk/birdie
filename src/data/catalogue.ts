@@ -174,6 +174,13 @@ export const GROUPS: Group[] = [
   ]),
   // Human-made sounds have little in common either, so each setting is its own group.
   kind('human', 'Camping', [['bed', 'Campfire']]),
+  kind('human', 'Walking', [
+    ['call', 'Gravel'],
+    ['call', 'Snow'],
+    ['call', 'Road'],
+    ['call', 'Dry leaves'],
+    ['call', 'Snapping sticks'],
+  ]),
   kind('human', 'City', [['bed', 'City traffic']]),
   kind('human', 'Crowd', [['call', 'Distant voices']]),
   kind('human', 'Countryside', [

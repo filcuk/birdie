@@ -1,5 +1,5 @@
 // Engine definitions for the voices that can play today. IDs match `VOICES`
-// in catalogue.ts. Beds are synthesised, and so is dripping.
+// in catalogue.ts. Beds are synthesised, and so are dripping and footsteps (from real pieces).
 // Other calls use approved recordings (recordings.json); some birds without one
 // get a synthesised chirp.
 
@@ -177,6 +177,9 @@ const TIMING: Record<string, CallTiming> = {
   'human-countryside-sheep': { busiestGap: 18, quietestGap: 180, pitchSpread: 0.03 },
   'human-countryside-cowbells': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
   'human-crowd-distant-voices': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
+  // Someone passes now and then: walks last up to about 16 s, and one never overlaps the next.
+  ...Object.fromEntries(['gravel', 'snow', 'road', 'dry-leaves'].map((g) => [`human-walking-${g}`, { busiestGap: 44, quietestGap: 420, pitchSpread: 0.02 }])),
+  'human-walking-snapping-sticks': { busiestGap: 20, quietestGap: 300, pitchSpread: 0.04 },
   'wind-storm-distant-thunder': { busiestGap: 60, quietestGap: 600 },
   'wind-storm-close-thunder': { busiestGap: 180, quietestGap: 1200 },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
@@ -466,6 +469,11 @@ export const SOUNDS: Sound[] = [
     accents: ['human-camping-fire-pops', 'human-camping-fire-logs', 'human-camping-fire-bang'],
   },
   synthesised('water-rain-dripping', { kind: 'drips' }),
+  synthesised('human-walking-gravel', { kind: 'steps-gravel' }),
+  synthesised('human-walking-snow', { kind: 'steps-snow' }),
+  synthesised('human-walking-road', { kind: 'steps-road' }),
+  synthesised('human-walking-dry-leaves', { kind: 'steps-dry-leaves' }),
+  synthesised('human-walking-snapping-sticks', { kind: 'steps-sticks' }),
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),

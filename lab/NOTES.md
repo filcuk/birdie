@@ -104,6 +104,7 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 Round 13 waits for the listener: every sound they left a note on in round 12, with four questions. Read the ratings and answers first. River (5), waterfall (4) and cascades (3, no note) were left alone.
 
+- Walking (gravel, snow, road, dry leaves, snapping sticks) was added between rounds and has not been rated: put it in the next round. By CLAP each is closest to its own surface or the one real recordings are confused with.
 - Light rain: if the real recording also sounds bad to them (`r13-rain-source`), propose another one; do not arrange this one again.
 - Deep canopy: they do not know what to expect of it. If neither version wins, suggest dropping it.
 - Breeze: the sound rated in round 12 is now Strong wind and keeps the ID `wind-breeze`; the new breeze is `wind-light-breeze`. The ready-made modes still play Strong wind. Once the breeze is liked, move the calm modes to it.

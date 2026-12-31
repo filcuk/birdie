@@ -581,16 +581,10 @@ CANDIDATES = [
               "naturenotesuk", "https://freesound.org/people/naturenotesuk/sounds/428146/", "CC0 1.0", "country park, Essex, England, 13 May 2018", "", listen="Drumming of about 10 to 16 strikes a second in bursts of about one second, repeated often (Wikipedia).",
               doubts="Taken out of the app for background noise (next to a road): try the cleaned clips."),
     # Not birds. Freesound ones are cut from previews.
-    sound("human-walking-gravel", "Gravel", "Walking", freesound("petebuchwald", 273354), CC0, NOWHERE, [(0.5, 7), (10, 16.4)], listen=STEPS, doubts="Bursts of low rumble, probably wind on the microphone, the loudest at about 9 s (left out)."),
-    sound("human-walking-snow", "Snow", "Walking", freesound("florianreichelt", 453168), CC0, "place unclear: the page names both Hawaii and the Dolomites", [(0.2, 8.5), (8.5, 17)], listen=STEPS),
     sound("human-walking-dry-leaves", "Dry leaves", "Walking", freesound("spenceomatic", 119765), CC0, "outdoors, " + NOWHERE, [(4, 11), (18, 25), (28, 35)], listen=STEPS, doubts="Quiet, so hiss may come up with it."),
-    sound("human-walking-dry-leaves-2", "Dry leaves", "Walking", freesound("SpliceSound", 218305), CC0, NOWHERE, [(10, 17), (45, 52), (60, 67), (72, 79)], listen=STEPS),
     sound("human-walking-sand", "Sand", "Walking", freesound("Daphne_in_Wonderland", 383490), CC0, NOWHERE, [(20, 28), (56, 64), (64, 72)], listen=STEPS, doubts="Wet sand, at various speeds. Very quiet: listen for hiss.", clean=True, clean_band=(250, 20000), clean_depth=-15),
     sound("human-walking-sand-2", "Sand", "Walking", freesound("epsilon24", 74925), CC0, "a beach, " + NOWHERE, [(0.2, 7.4)], listen=STEPS, doubts="Ten steps coming and going, with waves and people behind them, and quiet."),
-    sound("human-walking-road", "Road", "Walking", freesound("JohnsonBrandEditing", 244310), CC0, "a parking lot, " + NOWHERE, [(8, 15), (28, 35), (42, 49)], listen=STEPS, doubts="Pavement with some wet patches, a few birds and a little wind."),
     sound("human-walking-road-2", "Road", "Walking", freesound("pascalcolors", 787466), CC0, "an asphalt trail, " + NOWHERE, [(0.5, 8), (11, 18), (19, 27)], listen=STEPS, doubts="Crunchy bits of plants on the asphalt, some wind; recorded on a phone.", clean=True, clean_band=(350, 20000), clean_depth=-12),
-    sound("human-walking-snapping-sticks", "Snapping sticks", "Walking", freesound("ZoshP", 552006), CC0, NOWHERE,
-          [(0.1, 1.1), (1.82, 2.6), (2.96, 3.8), (4.74, 5.6), (5.96, 6.8), (7.86, 8.6), (10.86, 11.7), (12.88, 13.7)], (0.01, 0.15), listen="A dry twig, one snap at a time."),
     sound("human-walking-snapping-sticks-2", "Snapping sticks", "Walking", freesound("giddster", 437360), CC0, "a quiet forest, " + NOWHERE, [(2, 3.4)], (0.01, 0.2), listen="A dry twig, one snap at a time."),
     sound("human-walking-snapping-sticks-3", "Snapping sticks", "Walking", freesound("Elements-Library", 683793), CC0, NOWHERE, [(0.55, 1.6)], (0.01, 0.15), listen="A dry twig, one snap at a time.", doubts="Quiet: listen for hiss."),
     sound("human-countryside-church-bells", "Church bells", "Countryside", freesound("uniuniversal", 663380), CC0, "Ghent, Belgium, a Sunday morning", [(0, 20), (25, 45)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="Birds chirping in front, of no named species.", clean=True, clean_band=(110, 9000), clean_depth=-12, clean_window=8),
@@ -1013,6 +1007,55 @@ def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: f
     return np.concatenate([h for _, h in sorted(out, key=lambda o: o[0])])
 
 
+# Where in its slot each step is loudest, in seconds (`STEP_PEAK` in src/synth/steps.ts).
+STEP_PEAK = 0.25
+
+
+def cut_steps(path: Path, highpass: int, slot: float, count: int = 24, stand_out: float = 8) -> np.ndarray:
+    """Single footsteps, heel and toe together, one per slot of `slot` seconds and each loudest at STEP_PEAK. A step
+    is cut at the quiet moments on either side; those less than `stand_out` dB above them, or far louder or
+    quieter than the rest (a stumble, a gust), are left out, and the `count` clearest are kept in the order walked."""
+    x = decode(path, highpass)
+    hop = SR // 100
+    n = len(x) // hop
+    smooth = np.hanning(13) / np.hanning(13).sum()
+    db = 10 * np.log10(np.convolve((x[: n * hop].reshape(n, hop) ** 2).mean(1), smooth, "same") + 1e-12)
+    before, after = round(STEP_PEAK * 100), round((slot - STEP_PEAK) * 100)
+    # Nothing as loud within 0.4 s, so the toe is not taken for a step of its own.
+    peaks = [i for i in range(before, n - after) if db[i] == db[max(0, i - 40) : i + 41].max()]
+    found = []
+    for i in peaks:
+        a = i - before + int(np.argmin(db[i - before : i - 7]))
+        b = i + 14 + int(np.argmin(db[i + 14 : i + after]))
+        found.append((min(db[i] - db[a], db[i] - db[b]), db[i], i, a, b))
+    usual = np.median([f[1] for f in found])
+    steps = sorted((f for f in found if f[0] >= stand_out and abs(f[1] - usual) < 9), reverse=True)[:count]
+    size, out = int(slot * SR), []
+    for _, _, i, a, b in sorted(steps, key=lambda s: s[2]):
+        hit = fade(x[a * hop : b * hop], 0.04, 0.08)
+        hit = hit / np.sqrt((hit**2).mean())
+        start = (before - (i - a)) * hop
+        y = np.zeros(size)
+        y[start : start + len(hit)] = hit[: size - start]
+        out.append(y)
+    # As loud as each other, but no peak above the usual step's: one sharp scuff would set the level of a whole walk.
+    peaks = [np.abs(y).max() for y in out]
+    top = float(np.median(peaks))
+    return np.concatenate([y * min(1, top / p) / top * 0.8 for y, p in zip(out, peaks)])
+
+
+def cut_ranges(path: Path, highpass: int, slot: float, ranges: list[tuple[float, float]]) -> np.ndarray:
+    """Hand-picked events, one per slot, each starting at its first sound and equally loud at its peak."""
+    x = decode(path, highpass)
+    size, out = int(slot * SR), []
+    for s, e in ranges:
+        part = x[int(s * SR) : int(e * SR)]
+        start = max(0, int(np.argmax(np.abs(part) > np.abs(part).max() * 0.05)) - int(0.004 * SR))
+        hit = fade(part[start : start + size], 0.003, 0.1)
+        out.append(np.pad(hit / np.abs(hit).max() * 0.8, (0, size - len(hit))))
+    return np.concatenate(out)
+
+
 @dataclass
 class Material:
     """Pieces of a recording that the app arranges itself (src/synth); never played as a loop."""
@@ -1028,12 +1071,20 @@ class Material:
 LIGHT_RAIN = ("167034__soundrecorder7__light-rain.wav", "soundrecorder7", "https://freesound.org/people/soundrecorder7/sounds/167034/")
 LEAF_RAIN = ("328995__davenatale__rain-in-discovery-park.wav", "davenatale", "https://freesound.org/people/davenatale/sounds/328995/")
 GUTTER = ("427602__michorvath__gutter-water-spout-rain.wav", "michorvath", "https://freesound.org/people/michorvath/sounds/427602/")
+
 MATERIALS = {
     "rain-air": Material(*LIGHT_RAIN, cut=lambda p: cut_air(p, 150, 24)),
     "leaf-rain-air": Material(*LEAF_RAIN, cut=lambda p: cut_air(p, 250, 20)),
     "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12), slot=0.12),
     # Most drops in it also ring the gutter, near 570 Hz, which sounds like hollow wood.
     "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2, ring_hz=570), slot=0.2),
+    # Footsteps: single steps, walked afresh by src/synth/steps.ts. Kept by the listener as candidates.
+    "steps-gravel": Material(*freesound("petebuchwald", 273354), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
+    "steps-snow": Material(*freesound("florianreichelt", 453168), cut=lambda p: cut_steps(p, 200, 0.7, stand_out=5), slot=0.7),
+    "steps-road": Material(*freesound("JohnsonBrandEditing", 244310), cut=lambda p: cut_steps(p, 250, 0.7), slot=0.7),
+    "steps-dry-leaves": Material(*freesound("SpliceSound", 218305), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
+    "steps-sticks": Material(*freesound("ZoshP", 552006), cut=lambda p: cut_ranges(p, 120, 0.5, [(0.1, 0.7), (1.82, 2.3), (2.96, 3.5), (4.74, 5.2),
+                             (5.96, 6.5), (7.86, 8.4), (10.86, 11.4), (12.88, 13.25)]), slot=0.5),
 }
 
 

@@ -1,6 +1,6 @@
-// Pieces of real recordings that the synthesised rain is arranged from.
+// Pieces of real recordings that rain and footsteps are arranged from.
 
-export type MaterialName = 'rain-air' | 'leaf-rain-air' | 'leaf-drops' | 'roof-drops';
+export type MaterialName = 'rain-air' | 'leaf-rain-air' | 'leaf-drops' | 'roof-drops' | 'steps-gravel' | 'steps-snow' | 'steps-road' | 'steps-dry-leaves' | 'steps-sticks';
 
 export interface Piece {
   data: Float32Array;
@@ -15,6 +15,11 @@ export const NEEDS: Partial<Record<string, MaterialName[]>> = {
   rain: ['rain-air', 'leaf-drops'],
   'rain-leaves': ['leaf-rain-air', 'rain-air', 'leaf-drops'],
   drips: ['roof-drops', 'leaf-drops'],
+  'steps-gravel': ['steps-gravel'],
+  'steps-snow': ['steps-snow'],
+  'steps-road': ['steps-road'],
+  'steps-dry-leaves': ['steps-dry-leaves'],
+  'steps-sticks': ['steps-sticks', 'steps-dry-leaves'],
 };
 
 export function piece(material: Material, name: MaterialName): Piece {

@@ -42,5 +42,60 @@
         "licence": "CC0 1.0"
       }
     ]
+  },
+  "steps-gravel": {
+    "file": "sounds/material/steps-gravel.ogg",
+    "slot": 0.7,
+    "credits": [
+      {
+        "author": "petebuchwald",
+        "source": "https://freesound.org/people/petebuchwald/sounds/273354/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "steps-snow": {
+    "file": "sounds/material/steps-snow.ogg",
+    "slot": 0.7,
+    "credits": [
+      {
+        "author": "florianreichelt",
+        "source": "https://freesound.org/people/florianreichelt/sounds/453168/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "steps-road": {
+    "file": "sounds/material/steps-road.ogg",
+    "slot": 0.7,
+    "credits": [
+      {
+        "author": "JohnsonBrandEditing",
+        "source": "https://freesound.org/people/JohnsonBrandEditing/sounds/244310/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "steps-dry-leaves": {
+    "file": "sounds/material/steps-dry-leaves.ogg",
+    "slot": 0.7,
+    "credits": [
+      {
+        "author": "SpliceSound",
+        "source": "https://freesound.org/people/SpliceSound/sounds/218305/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "steps-sticks": {
+    "file": "sounds/material/steps-sticks.ogg",
+    "slot": 0.5,
+    "credits": [
+      {
+        "author": "ZoshP",
+        "source": "https://freesound.org/people/ZoshP/sounds/552006/",
+        "licence": "CC0 1.0"
+      }
+    ]
   }
 }
