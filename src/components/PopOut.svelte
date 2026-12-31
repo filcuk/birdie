@@ -18,6 +18,7 @@
   // picture-in-picture button. Touch screens get nothing (see popOutKind).
   import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
   import { mount, unmount } from 'svelte';
+  import LampKey from './LampKey.svelte';
   import MiniPlayer from './MiniPlayer.svelte';
   import PopOutVideo from './PopOutVideo.svelte';
   import { popOutKind } from './miniplayer-canvas';
@@ -54,12 +55,20 @@
 </script>
 
 {#if pip}
-  <button class={{ open: !!popped }} aria-pressed={!!popped} onclick={toggle}><PictureInPicture2 /><span class="text">Pop out</span></button>
+  <LampKey label light={popped ? 'var(--accent-light)' : undefined} aria-pressed={!!popped} title="Pop out" onclick={toggle}>
+    <PictureInPicture2 /><span class="text">Pop out</span>
+  </LampKey>
 {:else if kind === 'video'}
   <div class="anchor">
-    <button class={{ open: previewing }} aria-pressed={previewing} onclick={() => (previewing = !previewing)}>
+    <LampKey
+      label
+      light={previewing ? 'var(--accent-light)' : undefined}
+      aria-pressed={previewing}
+      title="Pop out"
+      onclick={() => (previewing = !previewing)}
+    >
       <PictureInPicture2 /><span class="text">Pop out</span>
-    </button>
+    </LampKey>
     {#if previewing}
       <div class="preview">
         <PopOutVideo />
@@ -70,18 +79,6 @@
 {/if}
 
 <style>
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: var(--control, 2.75rem);
-    padding: 0 0.75rem;
-    border: none;
-    border-radius: 0.4rem;
-    background: var(--surface-3);
-    color: var(--text-primary);
-    font-size: 0.85rem;
-  }
   /* Narrow screens: the icon alone, so the volume keeps its room. */
   @media (max-width: 36rem) {
     .text {
@@ -92,11 +89,6 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-  }
-  /* The same size as the Mute icon beside it. */
-  button :global(.lucide-icon) {
-    width: max(1.1rem, calc(var(--control, 2.75rem) * 0.45));
-    height: max(1.1rem, calc(var(--control, 2.75rem) * 0.45));
   }
   .anchor {
     position: relative;
@@ -117,10 +109,5 @@
     margin: 0.4rem 0 0;
     color: var(--text-secondary);
     font-size: 0.8rem;
-  }
-  .open {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
   }
 </style>

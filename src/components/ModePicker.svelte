@@ -1,58 +1,168 @@
 <script lang="ts">
-  // Mix chips in one row that scrolls sideways: the built-in modes, the user's saved
-  // mixes, Custom when there is an unsaved mix to show or bring back, and New for a
-  // blank mix. The selected saved or unsaved mix shows a pen; pressing it again
-  // opens its actions (save, rename, delete) in a dialog. Below the chips, what the
-  // current mix is.
-  import Download from '@lucide/svelte/icons/download';
-  import Pencil from '@lucide/svelte/icons/pencil';
-  import Plus from '@lucide/svelte/icons/plus';
-  import Trash from '@lucide/svelte/icons/trash';
-  import Upload from '@lucide/svelte/icons/upload';
-  import CloseButton from './CloseButton.svelte';
-  import { tick } from 'svelte';
+  // The mixes, as cassettes in one row: the built-in modes, the user's saved mixes, Custom
+  // when there is an unsaved mix to show or bring back, and Blank for a new, empty mix. On a
+  // touch screen the row scrolls sideways and fades out where there is more. With a mouse it
+  // is a shelf (shelf.ts): a run of cassettes faces out and the others stand on their side,
+  // spines with their names, before and after it; pressing a spine brings it face out.
+  // The reels of the chosen one turn with the playhead. Pressing it again turns it over
+  // (CassetteBack): a built-in mode to read its back, an own mix also to name it, describe
+  // it, export or delete it.
+  import CassetteBack from './CassetteBack.svelte';
+  import { onMount, tick } from 'svelte';
   import { MODES } from '../data/modes';
-  import { mixCategories, modeGroups, NAME_LENGTH } from '../state/mix';
+  import { mixCategories, modeGroups } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { closeOnBackground } from './dialog';
-  import { downloadBlob } from './download';
-  import { packText, unpackText } from '../state/packed-file';
+  import { STILL, windReels } from './reels';
+  import { reveal, shelf, type Room, type Shelf } from './shelf';
 
-  /** What the dialog is doing: saving the unsaved mix, editing the saved one, or confirming a delete. */
-  let editing: 'save' | 'edit' | 'delete' | null = $state(null);
-  let name = $state('');
-  let dialog: HTMLDialogElement;
-  let input: HTMLInputElement | undefined = $state();
   let chips: HTMLDivElement;
-  let fileInput: HTMLInputElement;
+  let band: HTMLDivElement;
+  /** On a touch screen: whether there are cassettes out of view on either side. */
+  let more = $state({ left: false, right: false });
+  /** Kept clear beside the chosen one, so it is not under the fade. */
+  const CLEAR = 52;
+  /** A cassette's width face out, and a spine's, in rem (see `.chips button`). */
+  const FRONT = 7.9;
+  const SPINE = 1.2;
 
-  const current = $derived(player.savedMix(player.savedId));
-  const base = $derived(player.savedMix(player.base));
+  /** With a mouse: the cassettes stand on a shelf. */
+  let onShelf = $state(false);
+  let view: Shelf = $state({ first: 0, count: Infinity, scroll: false });
+
+  const cassettes = () => [...chips.querySelectorAll<HTMLElement>(':scope > button')];
+
+  function room(): Room {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return {
+      total: cassettes().length,
+      width: band.getBoundingClientRect().width,
+      cassette: FRONT * rem,
+      spine: SPINE * rem,
+      gap: parseFloat(getComputedStyle(chips).columnGap) || 0,
+    };
+  }
+
+  function arrange(next: Shelf) {
+    if (JSON.stringify(next) !== JSON.stringify(view)) view = next;
+  }
+
+  /** Whether cassette `i` stands on its side. */
+  const side = (i: number) => onShelf && (i < view.first || i >= view.first + view.count);
+
+  /** Pressing a spine brings it face out; pressing a cassette face out does what it does. */
+  function press(i: number, act: () => void) {
+    if (side(i)) bring(i);
+    else act();
+  }
+
+  /** Brings cassette `i` face out, and into view when the shelf is too long and scrolls. */
+  function bring(i: number) {
+    arrange(reveal(room(), view.first, i));
+    if (!view.scroll) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Once the cassettes have turned (see `.shelf .chips > button`), so the row has its width.
+    setTimeout(
+      () => {
+        const r = room();
+        let x = 0;
+        for (let j = 0; j < i; j++) x += (side(j) ? r.spine : r.cassette) + r.gap;
+        const end = x + (side(i) ? r.spine : r.cassette);
+        const behavior = still ? 'auto' : 'smooth';
+        if (x < chips.scrollLeft) chips.scrollTo({ left: x, behavior });
+        else if (end > chips.scrollLeft + chips.clientWidth) chips.scrollTo({ left: end - chips.clientWidth, behavior });
+      },
+      still ? 0 : 260,
+    );
+  }
+
+  function measure() {
+    if (onShelf) {
+      arrange(shelf(room(), view.first));
+      return;
+    }
+    const { scrollLeft, clientWidth, scrollWidth } = chips;
+    const left = scrollLeft > 4;
+    const right = scrollLeft + clientWidth < scrollWidth - 4;
+    if (left !== more.left || right !== more.right) more = { left, right };
+  }
+
+  /** A cassette reached with the keyboard comes face out. */
+  function onfocusin(e: FocusEvent) {
+    const target = e.target as HTMLElement;
+    if (!onShelf || !target.matches(':focus-visible')) return;
+    const i = cassettes().indexOf(target);
+    if (i >= 0) bring(i);
+  }
+
+  onMount(() => {
+    const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+    const follow = () => {
+      onShelf = mouse.matches;
+      tick().then(measure);
+    };
+    follow();
+    mouse.addEventListener('change', follow);
+    // Sideways scrolling (or Shift and the wheel) moves the shelf a cassette at a time, unless
+    // it is too long and scrolls.
+    let swept = 0;
+    const onwheel = (e: WheelEvent) => {
+      if (!onShelf || view.scroll) return;
+      const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (!by) return;
+      e.preventDefault();
+      swept += by;
+      if (Math.abs(swept) < 40) return;
+      arrange(shelf(room(), view.first + Math.sign(swept)));
+      swept = 0;
+    };
+    chips.addEventListener('wheel', onwheel, { passive: false });
+    const observer = new ResizeObserver(measure);
+    observer.observe(band);
+    // The reels follow the playhead, also while it is dragged. Written straight to the
+    // cassette, as it changes every frame.
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const at = () => player.scrubbing ?? player.engine.now();
+    let reels = STILL;
+    let head = at();
+    let last = performance.now();
+    let frame = 0;
+    const loop = (t: number) => {
+      frame = requestAnimationFrame(loop);
+      const now = at();
+      const next = windReels(reels, now - head, Math.max(0, t - last) / 1000);
+      head = now;
+      last = t;
+      if (next.angle !== reels.angle && !still.matches) {
+        chips.querySelector<HTMLElement>('.active')?.style.setProperty('--turn', `${next.angle.toFixed(1)}deg`);
+      }
+      reels = next;
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      mouse.removeEventListener('change', follow);
+      chips.removeEventListener('wheel', onwheel);
+    };
+  });
+
   const blank = $derived(player.isBlank);
   /** An unsaved mix with something in it is selected. */
   const custom = $derived(player.isCustom && !blank);
 
   const modeShares = new Map(MODES.map((m) => [m.id, mixCategories(modeGroups(m))]));
 
-  const description = $derived.by(() => {
-    if (player.mode) return MODES.find((m) => m.id === player.mode)?.description;
-    if (current) return 'Your saved mix. Press it again to rename or delete it.';
-    if (blank) return 'A new mix. Add sounds below.';
-    if (base) return `Changed from “${base.name}”, not saved. Press Custom again to save it.`;
-    return 'Your own mix, not saved. Press Custom again to save it.';
-  });
+  /** Whether the chosen cassette is turned over. */
+  let turned = $state(false);
+  /** Writing on the back of an unsaved mix saves it, which must not turn it back. */
+  let naming = false;
 
-  // Whatever the mix changes to, a half-finished dialog no longer applies.
+  // Choosing another mix turns the cassette back.
   $effect(() => {
     void player.mode;
     void player.savedId;
-    void player.base;
-    editing = null;
-  });
-
-  $effect(() => {
-    if (editing && !dialog.open) dialog.showModal();
-    if (!editing && dialog.open) dialog.close();
+    if (naming) naming = false;
+    else turned = false;
   });
 
   // Keeps the selected chip in view, without scrolling the page.
@@ -61,178 +171,117 @@
     void player.savedId;
     void blank;
     void custom;
+    void player.savedMixes;
+    void player.custom;
     tick().then(() => {
+      if (!chips) return;
+      measure();
       const chip = chips?.querySelector<HTMLElement>('[aria-checked="true"]');
       if (!chip) return;
+      if (onShelf) {
+        bring(cassettes().indexOf(chip));
+        return;
+      }
       const left = chip.offsetLeft - chips.offsetLeft;
-      if (left < chips.scrollLeft) chips.scrollLeft = left - 16;
-      else if (left + chip.offsetWidth > chips.scrollLeft + chips.clientWidth)
-        chips.scrollLeft = left + chip.offsetWidth - chips.clientWidth + 16;
+      if (left - CLEAR < chips.scrollLeft) chips.scrollLeft = left - CLEAR;
+      else if (left + chip.offsetWidth + CLEAR > chips.scrollLeft + chips.clientWidth)
+        chips.scrollLeft = left + chip.offsetWidth - chips.clientWidth + CLEAR;
     });
   });
 
-  async function open(kind: 'save' | 'edit') {
-    editing = kind;
-    name = kind === 'edit' ? (current?.name ?? '') : '';
-    await tick();
-    input?.focus();
-    input?.select();
-  }
-
-  function submit(e: SubmitEvent) {
-    e.preventDefault();
-    if (editing === 'save') player.saveMix(name);
-    else if (editing === 'edit' && current) player.renameSaved(current.id, name);
-    editing = null;
-  }
-
-  function remove() {
-    if (current) player.deleteSaved(current.id);
-    editing = null;
-  }
-
-  async function exportMix() {
-    const { name, text } = player.exportMix();
-    try {
-      downloadBlob(await packText(text), name);
-    } catch {
-      player.error = 'Could not save the mix.';
-    }
-  }
-
-  async function importMix(e: Event & { currentTarget: HTMLInputElement }) {
-    const file = e.currentTarget.files?.[0];
-    e.currentTarget.value = '';
-    if (!file) return;
-    editing = null;
-    const text = await unpackText(file);
-    if (text === null || !player.importMix(text)) player.error = `“${file.name}” is not a Birdie mix.`;
-  }
-
-  function saveChanges() {
-    player.updateSaved();
-    editing = null;
-  }
 </script>
 
 <section class="modes" aria-label="Mix">
-  <div class="chips" role="radiogroup" aria-label="Mix" bind:this={chips}>
-    {#each MODES as m (m.id)}
-      <button
-        role="radio"
-        aria-checked={player.mode === m.id}
-        class={{ active: player.mode === m.id }}
-        onclick={() => player.applyMode(m.id)}
-      >
-        <span class="title"><span class="label">{m.name}</span></span>
-        {@render shares(modeShares.get(m.id) ?? [])}
-      </button>
-    {/each}
-    {#each player.savedMixes as m (m.id)}
-      {const selected = $derived(player.savedId === m.id)}
-      <button
-        role="radio"
-        aria-checked={selected}
-        class={{ active: selected }}
-        title={selected ? `Rename or delete “${m.name}”` : m.name}
-        onclick={() => (selected ? open('edit') : player.applySaved(m.id))}
-      >
-        <span class="title">
-          <span class="label">{m.name}</span>
-          {#if selected}<Pencil class="pen" /><span class="visually-hidden">, edit</span>{/if}
-        </span>
-        {@render shares(mixCategories(selected ? player.groups : m.groups))}
-      </button>
-    {/each}
-    {#if custom || player.custom}
-      <button
-        role="radio"
-        aria-checked={custom}
-        class={{ active: custom }}
-        title={custom ? 'Save this mix' : undefined}
-        onclick={() => (custom ? open('save') : player.restoreCustom())}
-      >
-        <span class="title">
-          <span class="label">Custom</span>
-          {#if custom}<Pencil class="pen" /><span class="visually-hidden">, save</span>{/if}
-        </span>
-        {@render shares(mixCategories(custom ? player.groups : (player.custom?.groups ?? [])))}
-      </button>
-    {/if}
-    <button
-      role="radio"
-      aria-checked={blank}
-      class={['new', { active: blank }]}
-      title="Start a blank mix"
-      onclick={() => player.newMix()}
+  <div class={['band', { shelf: onShelf }]} bind:this={band}>
+    <div
+      class={['chips', { left: more.left, right: more.right, scroll: view.scroll }]}
+      onscroll={measure}
+      {onfocusin}
+      role="radiogroup"
+      aria-label="Mix"
+      bind:this={chips}
     >
-      <span class="title"><Plus />New</span>
-    </button>
+      {#each MODES as m, i (m.id)}
+        {const on = $derived(player.mode === m.id)}
+        <button
+          role="radio"
+          aria-checked={on}
+          class={{ active: on, side: side(i) }}
+          title={on && !side(i) ? 'Read the back' : m.name}
+          onclick={() => press(i, () => (on ? (turned = true) : player.applyMode(m.id)))}
+        >
+          {@render face(m.name, modeShares.get(m.id) ?? [], on ? 'read the back' : undefined, false, side(i))}
+        </button>
+      {/each}
+      {#each player.savedMixes as m, j (m.id)}
+        {const selected = $derived(player.savedId === m.id)}
+        {const i = $derived(MODES.length + j)}
+        <button
+          role="radio"
+          aria-checked={selected}
+          class={{ active: selected, side: side(i) }}
+          title={selected && !side(i) ? `Turn “${m.name}” over to name or describe it` : m.name}
+          onclick={() => press(i, () => (selected ? (turned = true) : player.applySaved(m.id)))}
+        >
+          {@render face(m.name, mixCategories(selected ? player.groups : m.groups), selected ? 'edit' : undefined, true, side(i))}
+        </button>
+      {/each}
+      {#if custom || player.custom}
+        {const i = $derived(MODES.length + player.savedMixes.length)}
+        <button
+          role="radio"
+          aria-checked={custom}
+          class={{ active: custom, side: side(i) }}
+          title={custom && !side(i) ? 'Turn it over to name and keep it' : 'Custom'}
+          onclick={() => press(i, () => (custom ? (turned = true) : player.restoreCustom()))}
+        >
+          {@render face('Custom', mixCategories(custom ? player.groups : (player.custom?.groups ?? [])), custom ? 'name it' : undefined, true, side(i))}
+        </button>
+      {/if}
+      {const last = $derived(MODES.length + player.savedMixes.length + (custom || player.custom ? 1 : 0))}
+      <button
+        role="radio"
+        aria-checked={blank}
+        class={['new', { active: blank, side: side(last) }]}
+        title="Start a blank mix"
+        onclick={() => press(last, () => player.newMix())}
+      >
+        {@render face('Blank', [], undefined, true, side(last))}
+      </button>
+    </div>
   </div>
-  <p>{description}</p>
 </section>
 
-<!-- What the mix is made of, like the language bar of a code repository: a segment per
-     category, as wide as its share. Seen, not read: the chip's name says which mix it is. -->
-{#snippet shares(list: { category: string; share: number }[])}
-  {#if list.length}
+<CassetteBack bind:open={turned} onnamed={() => (naming = true)} />
+
+<!-- A cassette from the front: a paper label with the name, the window with its two reels, and
+     along the label's foot what the mix is made of, like the language bar of a code repository:
+     a segment per category, as wide as its share. Only the name is read out. `action` is what
+     pressing the chosen one does. -->
+{#snippet face(name: string, shares: { category: string; share: number }[], action?: string, own = false, side = false)}
+  {#if side}
+    <!-- On its side: the spine, with the name along a strip of label. -->
+    <span class={['strip', { own }]}>{name}</span>
+  {:else}
+  <span class={['paper', { own }]}>
+    <span class="title">
+      <span class="label">{name}</span>
+      {#if action}<span class="visually-hidden">, {action}</span>{/if}
+    </span>
+    <span class="window" aria-hidden="true"><span class="reel"></span><span class="reel"></span></span>
     <span class="shares" aria-hidden="true">
-      {#each list as { category, share } (category)}
+      {#each shares as { category, share } (category)}
         <span style:flex-grow={share} style:background="var(--cat-{category})"></span>
       {/each}
     </span>
+  </span>
+  <span class="foot" aria-hidden="true"></span>
+  {#if action}
+    <!-- What pressing the chosen one again does, on a red sticker slapped on its corner. -->
+    <span class="sticker" aria-hidden="true">{action === 'name it' ? 'Press to save' : 'Press to turn'}</span>
+  {/if}
   {/if}
 {/snippet}
-
-<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (editing = null)} aria-labelledby="mix-dialog-title">
-  {#if editing}
-    <!-- Title in the middle, like Credits; the close button stands in for Cancel. -->
-    <header>
-      <h2 id="mix-dialog-title">
-        {editing === 'delete' && current ? `Delete “${current.name}”?` : editing === 'save' ? 'Save this mix' : 'Edit saved mix'}
-      </h2>
-      <CloseButton onclick={() => (editing = null)} />
-    </header>
-
-    {#if editing === 'delete' && current}
-      <p class="note">The sounds playing now stay as an unsaved mix.</p>
-      <div class="row end">
-        <button onclick={() => (editing = 'edit')}>Keep it</button>
-        <button class="destroy" onclick={remove}>Delete</button>
-      </div>
-    {:else}
-      {#if editing === 'save' && base}
-        <button class="primary wide" onclick={saveChanges}>Save changes to “{base.name}”</button>
-        <p class="or"><span>or save as a new mix</span></p>
-      {/if}
-      <form onsubmit={submit}>
-        <label for="mix-name">Name</label>
-        <div class="field">
-          <input
-            id="mix-name"
-            bind:this={input}
-            bind:value={name}
-            maxlength={NAME_LENGTH}
-            placeholder="My mix"
-            autocomplete="off"
-          />
-          <button type="submit" class={{ primary: !(editing === 'save' && base) }}>
-            {editing === 'edit' ? 'Rename' : base ? 'Save new' : 'Save'}
-          </button>
-        </div>
-      </form>
-      <footer class="row">
-        <button title="Save this mix as a file to share or keep" onclick={exportMix}><Download />Export</button>
-        <button title="Add a mix from a file as a new saved mix" onclick={() => fileInput.click()}><Upload />Import…</button>
-        {#if editing === 'edit'}
-          <button class="danger" onclick={() => (editing = 'delete')}><Trash />Delete</button>
-        {/if}
-      </footer>
-    {/if}
-  {/if}
-</dialog>
-<!-- Any file can be picked: Android knows no type for .bim and could hide them. Older .json mixes read too. -->
-<input bind:this={fileInput} type="file" hidden onchange={importMix} />
 
 <style>
   .modes {
@@ -241,215 +290,243 @@
     min-width: 0;
   }
   /* One row; the rest scrolls sideways, edge to edge on a phone. */
+  .band {
+    position: relative;
+    min-width: 0;
+  }
+  .band {
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
+    --paper: #fffdf5;
+  }
   .chips {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.4rem;
     margin: 0 -1rem;
-    padding: 0 1rem 0.25rem;
+    padding: 1px 1rem 5px;
     overflow-x: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     overscroll-behavior-x: contain;
+    /* Fades out on a side where there is more. */
+    --fade: 3.5rem;
+    mask-image: linear-gradient(to right, transparent, #000 var(--from, 0px) calc(100% - var(--to, 0px)), transparent);
   }
+  .chips.left {
+    --from: var(--fade);
+  }
+  .chips.right {
+    --to: var(--fade);
+  }
+  /* With a mouse: a shelf. The cassettes not face out stand on their side, as spines, and
+     turn as they come face out or go. */
+  .shelf .chips {
+    margin: 0;
+    padding: 1px 0 5px;
+    mask-image: none;
+  }
+  .shelf .chips > button {
+    /* Clipped while they turn. */
+    overflow: hidden;
+    transition:
+      width 0.25s ease,
+      padding 0.25s ease;
+  }
+  .chips button.side {
+    width: 1.2rem;
+    padding: 0.35rem 0.2rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf .chips > button {
+      transition: none;
+    }
+  }
+  .strip {
+    flex: 1;
+    align-self: stretch;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+    color: var(--text-primary);
+    writing-mode: vertical-rl;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-size: 0.6rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .strip.own {
+    font-family: var(--font-hand);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    .band {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.12;
+      --paper: #45423c;
+    }
+  }
+  /* The cassette's shell, all of one size, with the edge and shadow of the keys (LampKey). */
   .chips button {
     flex: none;
     /* Keeps the hidden text for screen readers inside the row, or it widens the page. */
     position: relative;
-    display: inline-flex;
+    display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: stretch;
-    gap: 0.25rem;
-    min-height: 2.75rem;
-    max-width: 14rem;
-    padding: 0 1.1rem;
-    border: 1px solid var(--border);
-    border-radius: 1.4rem;
-    background: var(--surface-2);
+    align-items: center;
+    width: 7.9rem;
+    height: 4.6rem;
+    padding: 5px 6px 0;
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    background-color: var(--surface-3);
     color: var(--text-primary);
-    font-size: 1rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
     white-space: nowrap;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
+  }
+  .paper {
+    flex: 1;
+    align-self: stretch;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
   }
   .title {
+    flex: 1;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    min-width: 0;
+    gap: 0.3rem;
+    width: 100%;
+    padding: 0 0.2rem;
   }
+  /* Printed on a bought tape. */
   .label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
   }
-  .title :global(.pen) {
-    width: 0.95rem;
-    height: 0.95rem;
+  /* One's own: a blank label with a strip of sticker slapped across it, written on by hand. */
+  .own {
+    background: color-mix(in srgb, var(--paper) 45%, var(--surface-3));
   }
-  /* A thin bar under the name, its segments parted by a hairline gap. */
-  .shares {
-    display: flex;
-    gap: 2px;
-    height: 4px;
+  .own .title {
+    padding: 0 0.15rem;
+  }
+  .own .label {
+    flex: 0 1 auto;
+    padding: 0 0.25rem;
+    border-radius: 1px;
+    background: var(--paper);
+    box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.25);
+    font-family: var(--font-hand);
+    font-weight: 400;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    rotate: -2deg;
+  }
+  /* What pressing the chosen one again does: a red sticker slapped across its corner, over the
+     stripe and the shell, clear of the name. */
+  .sticker {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 2px 4px 1px;
     border-radius: 2px;
-    overflow: hidden;
+    background: #d23a32;
+    color: #fff;
+    box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.35);
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    rotate: -8deg;
+  }
+  .window {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    width: 2.9rem;
+    margin-bottom: 0.3rem;
+    padding: 2px 3px;
+    border-radius: 0.5rem;
+    background: #34302c;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+  }
+  /* A hub with six teeth. */
+  .reel {
+    rotate: var(--turn, 0deg);
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #34302c 0 28%, transparent 32%),
+      repeating-conic-gradient(#34302c 0 18deg, #e9e6dd 18deg 60deg);
+    box-shadow: 0 0 0 1px #e9e6dd;
+  }
+  .shares {
+    flex: none;
+    align-self: stretch;
+    display: flex;
+    gap: 1px;
+    height: 6px;
   }
   .shares span {
     flex-basis: 0;
     min-width: 3px;
   }
-  /* Chosen: ringed in the accent. */
-  .chips button.active {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
-    font-weight: 600;
+  /* The thicker part where the tape comes out. */
+  .foot {
+    flex: none;
+    width: 68%;
+    height: 0.6rem;
+    margin-top: 5px;
+    clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+    background: linear-gradient(rgb(0 0 0 / 0.2) 1px, rgb(0 0 0 / 0.1) 1px);
   }
-  .chips .new:not(.active) {
-    border-style: dashed;
-    background: transparent;
+  /* The one in the player: its shell in the accent colour, its reels turning with the playhead (set in the script). */
+  .chips button.active {
+    --edge: color-mix(in srgb, var(--accent), #000 30%);
+    --top: 0.25;
+    background-color: var(--accent);
+    --shade: #000;
+  }
+  /* A blank cassette: nothing on its label yet. */
+  .new:not(.active) .paper {
+    background: color-mix(in srgb, var(--paper) 45%, var(--surface-3));
   }
   .chips .new.active {
     cursor: default;
     --state: 0%;
-  }
-  p {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
-  dialog {
-    box-sizing: border-box;
-    width: min(26rem, 100vw);
-    margin: auto auto 0;
-    padding: 0 1.25rem 1.25rem;
-    border: none;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--surface-1);
-    color: var(--text-primary);
-  }
-  dialog[open] {
-    display: grid;
-    gap: 1rem;
-  }
-  @media (min-width: 40rem) {
-    dialog {
-      margin: auto;
-      border-radius: 1rem;
-    }
-  }
-  /* Balanced by an empty column the width of the close button, so the title is centred. */
-  header {
-    display: grid;
-    grid-template-columns: 2.5rem 1fr 2.5rem;
-    align-items: center;
-    padding-top: 0.75rem;
-  }
-  h2 {
-    grid-column: 2;
-    margin: 0;
-    font-size: 1.15rem;
-    text-align: center;
-    overflow-wrap: anywhere;
-  }
-  .note {
-    text-align: center;
-  }
-  form {
-    display: grid;
-    gap: 0.3rem;
-  }
-  label {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-  /* The name and what to do with it, joined into one control. */
-  .field {
-    display: flex;
-    border: 1px solid var(--border);
-    border-radius: 0.6rem;
-    overflow: hidden;
-    background: var(--surface-1);
-  }
-  .field:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: var(--text-primary);
-    font-size: 1rem;
-  }
-  dialog button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--surface-2);
-    color: var(--text-primary);
-    font-size: 0.95rem;
-    white-space: nowrap;
-  }
-  .field button {
-    flex: none;
-    border-radius: 0;
-    background: var(--surface-3);
-    font-weight: 600;
-  }
-  dialog button.primary {
-    background: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
-    font-weight: 600;
-  }
-  .wide {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  /* A rule with words in the middle. */
-  .or {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: -0.25rem 0;
-    font-size: 0.8rem;
-  }
-  .or::before,
-  .or::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--border);
-  }
-  /* What does not change the name: files on the left, Delete on its own at the right. */
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  footer {
-    padding-top: 1rem;
-    border-top: 1px solid var(--border);
-  }
-  .end {
-    justify-content: flex-end;
-  }
-  dialog button.danger {
-    margin-left: auto;
-    background: transparent;
-    color: var(--critical);
-  }
-  dialog button.destroy {
-    background: var(--critical);
-    color: #fff;
-    --shade: #000;
-    font-weight: 600;
   }
 </style>

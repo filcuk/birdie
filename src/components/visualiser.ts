@@ -50,6 +50,43 @@ export function bandAt(heights: readonly number[], value: number): number {
   return -1;
 }
 
+/**
+ * The chart's paper, seen from the front: flat in the middle and bending away over a roller
+ * at each side, a quarter turn, so what is on the rollers looks squeezed.
+ */
+export interface Paper {
+  /** Left and right edge of what can be seen of it, in pixels. */
+  left: number;
+  right: number;
+  /** Radius of the rollers. */
+  radius: number;
+}
+
+/** Length of the paper from edge to edge, measured along its surface. */
+const paperLength = ({ left, right, radius }: Paper) => right - left - 2 * radius + Math.PI * radius;
+
+/** Where a point of the paper (0-1 along its surface) is seen. */
+export function paperX(paper: Paper, along: number): number {
+  const { left, right, radius } = paper;
+  const length = paperLength(paper);
+  const bend = (Math.PI / 2) * radius;
+  const s = along * length;
+  if (s < bend) return left + radius * (1 - Math.cos(s / radius));
+  if (s > length - bend) return right - radius * (1 - Math.cos((length - s) / radius));
+  return left + radius + s - bend;
+}
+
+/** The point of the paper (0-1 along its surface) seen at `x`; beyond its edges, the nearest one. */
+export function paperAt(paper: Paper, x: number): number {
+  const { left, right, radius } = paper;
+  const length = paperLength(paper);
+  const from = Math.max(0, x - left);
+  const to = Math.max(0, right - x);
+  if (from < radius) return (radius * Math.acos(1 - from / radius)) / length;
+  if (to < radius) return 1 - (radius * Math.acos(1 - to / radius)) / length;
+  return (from - radius + (Math.PI / 2) * radius) / length;
+}
+
 /** Range of the level meters. It goes above 0 dB to show how far over the mix would be without the peak guard. */
 export const METER_MIN_DB = -48;
 export const METER_MAX_DB = 6;

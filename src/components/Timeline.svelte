@@ -20,7 +20,9 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import SkipForward from '@lucide/svelte/icons/skip-forward';
   import Square from '@lucide/svelte/icons/square';
-  import CloseButton from './CloseButton.svelte';
+  import Trash from '@lucide/svelte/icons/trash';
+  import LampKey from './LampKey.svelte';
+  import Modal from './Modal.svelte';
   import { tick, untrack } from 'svelte';
   import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
   import type { CallEvent } from '../audio/engine';
@@ -28,7 +30,6 @@
   import { ACCENTS } from '../data/sounds';
   import { bedId, eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { COMPOSITION_EXTENSION, packText, unpackText } from '../state/packed-file';
-  import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
@@ -80,6 +81,10 @@
   let draft: { from: number; to: number } | null = $state(null);
   /** Where the playhead is being dragged to, until playing goes on from there. */
   let scrub: number | null = $state(null);
+  // The cassette's reels wind along with it (ModePicker).
+  $effect(() => {
+    player.scrubbing = scrub;
+  });
   /** The pointer dragging it, from the left of the view, and how far off the playhead it took hold. */
   let grip: { x: number; off: number; from: number; followed: boolean; moved: boolean } | null = $state.raw(null);
   let copied = $state(false);
@@ -87,12 +92,6 @@
   let confirming: 'list' | 'load' | null = $state(null);
   /** The dialog asking how much of the timeline to clear. */
   let clearing = $state(false);
-  let clearDialog: HTMLDialogElement | undefined = $state();
-  $effect(() => {
-    if (!clearDialog) return;
-    if (clearing && !clearDialog.open) clearDialog.showModal();
-    if (!clearing && clearDialog.open) clearDialog.close();
-  });
   /** What Clear unused would take off, by name. */
   const unusedNames = $derived(clearing ? [...player.unused].map((key) => player.keyLabel(key, voiceOfKey(key))) : []);
   /** A composition waiting for an answer, as it replaces the timeline. */
@@ -108,6 +107,8 @@
   const x = (t: number) => snap((t - start) * PPS);
   /** Playing time at the right edge: the playhead, unless there is something further on. */
   const end = $derived(player.notes.reduce((t, n) => Math.max(t, n.end ?? n.time), Math.max(clock, player.session?.end ?? 0)));
+  /** Whether what plays is being added: not while paused, loading, scrubbing or playing something again. */
+  const recording = $derived(player.status === 'playing' && !player.session && scrub === null);
   /** Where the playhead is shown. */
   const head = $derived(scrub ?? clock);
   const ahead = $derived(end > head);
@@ -126,6 +127,20 @@
   });
   /** The playhead's place in the view, for its handle; behind the names or out of view it has none. */
   const handle = $derived(pinned ? (ahead ? middle : viewWidth - AHEAD) : LABEL + x(head) - scrolled);
+
+  /** Seconds the timeline is wide and seconds in view, for the map. */
+  const total = $derived(Math.max(width, viewWidth - LABEL) / PPS);
+  const inView = $derived((viewWidth - LABEL) / PPS);
+  /**
+   * Seconds scrolled past, for the map. While the view follows this is where it is headed, not
+   * where it has scrolled to: that comes in whole pixels and a frame after the timeline has
+   * grown, so the map's frame would jitter.
+   */
+  const mapLeft = $derived.by(() => {
+    if (!following) return scrolled / PPS;
+    const last = total - inView;
+    return ahead ? Math.min(last, Math.max(0, head - start + (LABEL - middle) / PPS)) : last;
+  });
 
   /** The stretch to draw; hours of calls at once would be slow. */
   const from = $derived(drawFrom(start + scrolled / PPS));
@@ -506,20 +521,28 @@
 
 <section class="timeline" aria-labelledby="timeline-title">
   <header>
-    <h2 id="timeline-title">Timeline</h2>
+    <div class="title">
+      <span
+        class={['rec', { on: recording }]}
+        role="img"
+        aria-label={recording ? 'Recording' : 'Not recording'}
+        title={recording ? 'Adding what plays to the timeline' : 'Nothing is being added to the timeline'}
+      ></span>
+      <h2 id="timeline-title">Timeline</h2>
+    </div>
     <!-- Kept when empty, so the buttons stay put once sounds appear. -->
     <p class="hint" title={hint || undefined}>{hint}</p>
     <div class="tools">
       <!-- Tape-style: faster is higher, slower lower. -->
       <div class="speed" role="group" aria-label="Speed">
-        <button
+        <LampKey small
           aria-label="Slower"
           title="Slower"
           disabled={player.speed <= MIN_SPEED}
           onclick={() => player.setSpeed(stepSpeed(player.speed, -1))}
         >
           <Minus />
-        </button>
+        </LampKey>
         <button
           class={['rate', { on: player.speed !== 1 }]}
           aria-label="Speed {player.speed}×{player.speed === 1 ? '' : ', press for normal'}"
@@ -528,51 +551,51 @@
         >
           {player.speed}×
         </button>
-        <button
+        <LampKey small
           aria-label="Faster"
           title="Faster"
           disabled={player.speed >= MAX_SPEED}
           onclick={() => player.setSpeed(stepSpeed(player.speed, 1))}
         >
           <Plus />
-        </button>
+        </LampKey>
       </div>
-      <button
-        class={{ on: following }}
+      <LampKey small label
+        light={following ? 'var(--accent-light)' : undefined}
         aria-pressed={following}
         aria-label="Follow"
         title={following ? 'Following the playhead' : 'Follow the playhead again'}
         onclick={toNow}
       >
         <LocateFixed /><span class="text">Follow</span>
-      </button>
-      <button aria-label="Note" title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>
+      </LampKey>
+      <LampKey small label aria-label="Note" title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>
         <MessageSquarePlus /><span class="text">Note</span>
-      </button>
-      <button
+      </LampKey>
+      <LampKey small label
         aria-label="Clear"
         title="Clear the timeline and the chart"
         onclick={askClear}
         disabled={!hasContent && !player.notes.length}
       >
         <Eraser /><span class="text">Clear</span>
-      </button>
+      </LampKey>
       {#if player.session}
-        <button aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
+        <LampKey small label aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
           <SkipForward /><span class="text">Continue</span>
-        </button>
+        </LampKey>
       {/if}
-      <button aria-label="Load" title="Play a downloaded timeline again" onclick={() => fileInput.click()}>
+      <LampKey small label aria-label="Load" title="Play a downloaded timeline again" onclick={() => fileInput.click()}>
         <FolderOpen /><span class="text">Load</span>
-      </button>
-      <button
+      </LampKey>
+      <LampKey small label
         aria-label="Download"
         title="Save the timeline as a file"
         onclick={download}
         disabled={!hasContent && !player.notes.length && !player.reports.length}
       >
         <Download /><span class="text">Download</span>
-      </button>
+      </LampKey>
       <!-- Any file can be picked: Android knows no type for .bit and could hide them. -->
       <input
         bind:this={fileInput}
@@ -633,7 +656,7 @@
         </div>
 
         {#each rows as row (row.id)}
-          <div class={['row', { removed: row.removed }]} style:--cat="var(--cat-{row.category})" style:--lanes={Math.max(1, row.lanes.length)}>
+          <div class={['row', { removed: row.removed, active: player.isGroupActive(row.id) }]} style:--cat="var(--cat-{row.category})" style:--lanes={Math.max(1, row.lanes.length)}>
             <!-- Pressing the name plays only this group, like a voice's name on its card. -->
             {const keys = $derived(groupKeys(player.groups, row.id))}
             <button
@@ -742,9 +765,9 @@
     {start}
     clock={head}
     end={player.session || scrub !== null ? end : head}
-    total={Math.max(width, viewWidth - LABEL) / PPS}
-    view={(viewWidth - LABEL) / PPS}
-    left={scrolled / PPS}
+    {total}
+    view={inView}
+    left={mapLeft}
     controls="timeline-view"
     onscrollto={scrollToSeconds}
   />
@@ -755,8 +778,10 @@
         {confirming === 'load' ? 'Load this in place of the timeline and the notes on it?' : 'Clear all notes and reports?'}
       </span>
       <div class="actions">
-        <button class="primary" onclick={confirmClear}>{confirming === 'load' ? 'Load' : 'Clear'}</button>
-        <button onclick={() => (confirming = null)}>Cancel</button>
+        <LampKey small label light={confirming === 'load' ? 'var(--accent-light)' : 'var(--critical)'} onclick={confirmClear}>
+          {#if confirming === 'load'}<FolderOpen />Load{:else}<Trash />Clear{/if}
+        </LampKey>
+        <LampKey small label onclick={() => (confirming = null)}>Cancel</LampKey>
       </div>
     </div>
   {:else if editingNote}
@@ -770,9 +795,9 @@
       <div class="actions">
         {@render reportButton(!!note.reported, () => player.toggleNoteReport(note.id))}
         {@render fromHere(note.time)}
-        <button onclick={() => reveal(((note.end ?? note.time) + note.time) / 2)}>Show</button>
-        <button onclick={() => (player.removeNote(note.id), closeDetail())}>Delete</button>
-        <button class="primary" onclick={closeDetail}>Done</button>
+        <LampKey small label onclick={() => reveal(((note.end ?? note.time) + note.time) / 2)}>Show</LampKey>
+        <LampKey small label light="var(--critical)" onclick={() => (player.removeNote(note.id), closeDetail())}><Trash />Delete</LampKey>
+        <LampKey small label light="var(--accent-light)" onclick={closeDetail}><Check />Done</LampKey>
       </div>
     </div>
   {:else if target}
@@ -787,21 +812,21 @@
       </span>
       {@render noteField(player.marked(clip)?.note ?? '', 'Note about this clip', (text) => player.setClipNote(clip, text))}
       <div class="actions">
-        <button
-          class={{ on: player.replaying === id }}
+        <LampKey small label
+          light={player.replaying === id ? 'var(--accent-light)' : undefined}
           aria-pressed={player.replaying === id}
           disabled={player.status === 'stopped'}
           title={player.status === 'stopped' ? 'Press Play first' : undefined}
           onclick={() => player.replay(clip, id)}
         >
           {#if player.replaying === id}<Square />{:else}<RotateCcw />{/if}{player.replaying === id ? 'Stop' : 'Replay'}
-        </button>
+        </LampKey>
         {#if call}{@render fromHere(call.time)}{/if}
         {#if call && player.isMuted(call.key)}
-          <button title="Let this sound be heard" onclick={() => player.unmute(call.key)}>Unmute</button>
+          <LampKey small label title="Let this sound be heard" onclick={() => player.unmute(call.key)}>Unmute</LampKey>
         {/if}
         {@render reportButton(player.isReported(clip), () => player.toggleReport(clip))}
-        <button class="primary" onclick={closeDetail}>Done</button>
+        <LampKey small label light="var(--accent-light)" onclick={closeDetail}><Check />Done</LampKey>
       </div>
     </div>
   {:else if selectedBed}
@@ -814,12 +839,12 @@
         <small>heard {clockText(s.start)} to {clockText(s.end)}{bedMuted(s) ? ' · muted' : ''}</small>
       </span>
       <div class="actions">
-        <button title="Add a note at {clockText(selectedAt)}" onclick={() => addNote(selectedAt)}>Note</button>
+        <LampKey small label title="Add a note at {clockText(selectedAt)}" onclick={() => addNote(selectedAt)}>Note</LampKey>
         {@render fromHere(selectedAt)}
         {#if player.isMuted(s.key)}
-          <button title="Let this sound be heard" onclick={() => player.unmute(s.key)}>Unmute</button>
+          <LampKey small label title="Let this sound be heard" onclick={() => player.unmute(s.key)}>Unmute</LampKey>
         {/if}
-        <button class="primary" onclick={closeDetail}>Done</button>
+        <LampKey small label light="var(--accent-light)" onclick={closeDetail}><Check />Done</LampKey>
       </div>
     </div>
   {/if}
@@ -844,7 +869,7 @@
               title={r.sourceStart === undefined ? r.note : `${r.note ? `${r.note}\n` : ''}At ${r.sourceStart} s in its source`}
               onclick={() => pickClip(r)}
             >
-              <span class="swatch" style:background="var(--cat-{category(r.voice)})" aria-hidden="true"></span>
+              <span class="swatch" style:--cat="var(--cat-{category(r.voice)})" aria-hidden="true"></span>
               <span class="when">{soundLabel(r.voice)} · clip {r.clip}</span>
               {#if isReport(r)}<span class="visually-hidden">reported</span>{/if}
               {#if r.note}<span class="said">{oneLine(r.note)}</span>{/if}
@@ -853,41 +878,37 @@
         {/each}
       </ul>
       <div class="actions">
-        <button onclick={copy}>{#if copied}<Check />{:else}<Copy />{/if}{copied ? 'Copied' : 'Copy list'}</button>
-        <button class="quiet" onclick={askClearList}>Clear</button>
+        <LampKey small label onclick={copy}>{#if copied}<Check />{:else}<Copy />{/if}{copied ? 'Copied' : 'Copy list'}</LampKey>
+        <LampKey small label onclick={askClearList}>Clear</LampKey>
       </div>
     </section>
   {/if}
 </section>
 
-<dialog bind:this={clearDialog} {@attach closeOnBackground} onclose={() => (clearing = false)} aria-labelledby="clear-title">
-  {#if clearing}
-    <header>
-      <h2 id="clear-title">Clear the timeline?</h2>
-      <CloseButton onclick={() => (clearing = false)} />
-    </header>
-    <dl>
-      <dt>Clear unused</dt>
-      <dd>
+<Modal bind:open={clearing} title="Clear the timeline?" small>
+  <div class="choices">
+    <div class="choice">
+      <p id="clear-unused">
         {#if unusedNames.length}
           Takes off what is no longer in the mix or is switched off: {unusedNames.join(', ')}. The rest and the notes stay.
         {:else}
           Nothing to take off: every sound on the timeline is still in the mix and switched on.
         {/if}
-      </dd>
-      <dt>Clear all</dt>
-      <dd>
+      </p>
+      <LampKey small label disabled={!unusedNames.length} aria-describedby="clear-unused" onclick={clearUnused}>
+        <Eraser />Clear unused
+      </LampKey>
+    </div>
+    <div class="choice">
+      <p id="clear-all">
         Empties the timeline and the chart{keptNotes.length
           ? `, with the ${keptNotes.length === 1 ? 'note' : `${keptNotes.length} notes`} on it, which cannot be brought back`
           : ''}. Notes on clips stay.
-      </dd>
-    </dl>
-    <div class="choices">
-      <button disabled={!unusedNames.length} onclick={clearUnused}>Clear unused</button>
-      <button class="destroy" onclick={clearAll}>Clear all</button>
+      </p>
+      <LampKey small label light="var(--critical)" aria-describedby="clear-all" onclick={clearAll}><Trash />Clear all</LampKey>
     </div>
-  {/if}
-</dialog>
+  </div>
+</Modal>
 
 {#snippet noteField(text: string, placeholder: string, set: (text: string) => void)}
   <textarea
@@ -903,12 +924,12 @@
 
 {#snippet fromHere(time: number)}
   {#if hasContent && time < Math.max(clock, player.session?.end ?? 0)}
-    <button title="Play again from here" onclick={() => (toNow(), player.playFrom(time))}>From here</button>
+    <LampKey small label title="Play again from here" onclick={() => (toNow(), player.playFrom(time))}>From here</LampKey>
   {/if}
 {/snippet}
 
 {#snippet reportButton(on: boolean, toggle: () => void)}
-  <button class={{ on }} aria-pressed={on} title="Mark as something wrong" onclick={toggle}><Flag />{on ? 'Reported' : 'Report'}</button>
+  <LampKey small label light={on ? 'var(--critical)' : undefined} aria-pressed={on} title="Mark as something wrong" onclick={toggle}><Flag />{on ? 'Reported' : 'Report'}</LampKey>
 {/snippet}
 
 {#snippet section(from: number, to: number)}
@@ -934,9 +955,31 @@
   .timeline {
     container: timeline / inline-size;
     position: relative;
+    /* A module like the group cards (GroupCard), with its edge and shadow. */
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
+    --sunk: 0.16;
+    /* The glass over the lanes and the map: a reflection along the top and a little shade at the
+       foot, fainter than on the chart, as there is more to read here. */
+    --gloss: 0.28;
+    --dim: 0.05;
+    border: 1px solid var(--edge);
     border-radius: 0.75rem;
     background: var(--surface-2);
-    padding: 0 0.75rem 0.75rem;
+    padding: 0 0.6rem 0.6rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
+  }
+  @media (prefers-color-scheme: dark) {
+    .timeline {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.1;
+      --sunk: 0.5;
+      --gloss: 0.04;
+      --dim: 0.18;
+    }
   }
   header {
     display: flex;
@@ -947,6 +990,28 @@
   h2 {
     margin: 0;
     font-size: 1rem;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-left: 0.25rem;
+  }
+  /* The recording light: a red bulb like the lamps on the cards. */
+  .rec {
+    --c: color-mix(in srgb, var(--critical) calc(25% + var(--lit) * 0.75), var(--surface-3));
+    --hot: color-mix(in srgb, #fff calc(12% + var(--lit) * 0.5), var(--c));
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 42% 38%, var(--hot) 0 18%, var(--c) 58%, color-mix(in srgb, var(--c), #000 25%) 100%);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.2),
+      0 0 0.5rem color-mix(in srgb, var(--critical) var(--lit), transparent);
+    transition: --lit 0.2s ease-out;
+  }
+  .rec.on {
+    --lit: 100%;
   }
   .hint {
     flex: 1;
@@ -963,48 +1028,31 @@
     flex: none;
     gap: 0.5rem;
   }
-  /* Same shape as Manage (GroupList). */
-  .tools button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    min-height: 2.25rem;
-    padding: 0 0.75rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--surface-3);
-    color: var(--text-primary);
-    font-size: 0.85rem;
-  }
-  .tools button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .tools button.on {
-    background: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
-  }
-  /* Slower, the speed and faster, joined into one control. */
+  /* Slower and faster, with the speed in a small window between them. */
   .speed {
     display: flex;
-    gap: 1px;
+    align-items: center;
+    gap: 0.25rem;
   }
-  .tools .speed button {
-    min-width: 2.25rem;
-    padding: 0 0.5rem;
-    border-radius: 0;
+  .rate {
+    box-sizing: border-box;
+    min-width: 3rem;
+    height: 1.9rem;
+    padding: 0 0.4rem;
+    border: none;
+    border-radius: 0.35rem;
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.6)),
+      inset 0 1px 2px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
   }
-  .tools .speed button:first-child {
-    border-radius: 0.5rem 0 0 0.5rem;
-  }
-  .tools .speed button:last-child {
-    border-radius: 0 0.5rem 0.5rem 0;
-  }
-  .tools .speed .rate {
-    min-width: 3.25rem;
+  .rate.on {
+    color: var(--accent-light);
+    font-weight: 600;
   }
   /* Too narrow for the words: the tools keep their icons (and their names for screen readers). */
   @container timeline (width < 44rem) {
@@ -1027,16 +1075,29 @@
       flex-wrap: wrap;
       gap: 0.35rem;
     }
-    .tools button {
+    .tools > :global(button) {
       flex: 1 1 auto;
       padding: 0 0.4rem;
-    }
-    .speed {
-      flex: 1 1 auto;
     }
   }
   .viewport {
     position: relative;
+  }
+  /* Glass over the well the lanes sit in, and its rim, over everything that scrolls under it. */
+  .viewport::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: 0.5rem;
+    background:
+      linear-gradient(rgb(255 255 255 / var(--gloss)), transparent 3rem),
+      linear-gradient(to top, rgb(0 0 0 / var(--dim)), transparent 2.5rem);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.8)),
+      inset 0 2px 4px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
+    pointer-events: none;
   }
   .scroller {
     overflow-x: auto;
@@ -1080,9 +1141,11 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0 0.5rem;
-    background: var(--surface-1);
+    /* Part of the panel, standing over the lanes. */
+    background-color: var(--surface-2);
     border: none;
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--edge);
+    box-shadow: 1px 0 3px rgb(0 0 0 / var(--sunk));
     color: var(--text-primary);
     font-size: 0.8rem;
     font-weight: 600;
@@ -1097,7 +1160,7 @@
   }
   /* Inverted like a voice playing alone (GroupCard). */
   button.name.soloed {
-    background: var(--text-primary);
+    background-color: var(--text-primary);
     color: var(--surface-1);
   }
   .ruler .name {
@@ -1114,12 +1177,36 @@
     color: var(--text-secondary);
     font-style: italic;
   }
+  /* A lamp as on the cards (its --tint and --lit are declared there), lit while the group sounds. */
   .swatch {
+    --tint: 100%;
+    --c: color-mix(in srgb, var(--cat) var(--tint), var(--surface-3));
+    --hot: color-mix(in srgb, #fff calc(12% + var(--lit) * 0.7), var(--c));
     flex: none;
     width: 0.35rem;
     height: 1rem;
     border-radius: 0.15rem;
-    background: var(--cat);
+    background: radial-gradient(ellipse at 45% 40%, var(--hot) 0 10%, var(--c) 60%);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.2),
+      0 0 0.4rem color-mix(in srgb, var(--cat) var(--lit), transparent);
+    transition:
+      --tint 0.25s ease-out,
+      --lit 0.25s ease-out;
+  }
+  .row .swatch {
+    --tint: 45%;
+  }
+  .row.active .swatch {
+    --tint: 100%;
+    --lit: 100%;
+    transition-duration: 0.05s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rec,
+    .swatch {
+      transition: none;
+    }
   }
   .lane {
     position: relative;
@@ -1299,7 +1386,9 @@
     inset: 0;
     z-index: 1;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--cat);
+    box-shadow:
+      inset 0 0 0 1px var(--cat),
+      inset 0 2px 0 rgb(255 255 255 / 0.22);
     pointer-events: none;
   }
   .part {
@@ -1373,47 +1462,21 @@
     min-width: 0;
     min-height: 2.25rem;
     padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border: none;
+    border-radius: 0.4rem;
     background: var(--surface-1);
     color: var(--text-primary);
     font: inherit;
     resize: vertical;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.8)),
+      inset 0 1px 3px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-  }
-  .actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 2.25rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--surface-1);
-    color: var(--text-primary);
-  }
-  .actions button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .actions button.on {
-    background: var(--text-primary);
-    border-color: var(--text-primary);
-    color: var(--surface-1);
-  }
-  .actions button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
-    font-weight: 600;
-  }
-  .quiet {
-    color: var(--text-secondary);
   }
   .marks {
     margin-top: 0.75rem;
@@ -1444,16 +1507,24 @@
     max-width: 100%;
     min-height: 2rem;
     padding: 0 0.6rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--surface-1);
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    background-color: var(--surface-3);
     color: var(--text-primary);
     font-size: 0.85rem;
     /* Holds the hidden text for screen readers. */
     position: relative;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
+  }
+  .chip:active {
+    translate: 0 1px;
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25);
   }
   .chip.reported {
-    box-shadow: inset 0 0 0 1.5px #c0392b;
+    border-color: var(--critical);
   }
   .chip .swatch {
     width: 0.6rem;
@@ -1468,7 +1539,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: var(--text-secondary);
+    color: color-mix(in srgb, var(--text-secondary) 60%, var(--text-primary));
   }
   .marks .actions {
     margin-top: 0.5rem;
@@ -1476,76 +1547,24 @@
   small {
     color: var(--text-secondary);
   }
-  /* The Clear dialog: laid out like the mix dialog (ModePicker). */
-  dialog {
-    box-sizing: border-box;
-    width: min(26rem, 100vw);
-    margin: auto auto 0;
-    padding: 0 1.25rem 1.25rem;
-    border: none;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--surface-1);
-    color: var(--text-primary);
-  }
-  dialog[open] {
+  /* The Clear dialog: each choice explained, with its key below. */
+  .choices {
     display: grid;
-    gap: 1rem;
+    gap: 0.9rem;
   }
-  @media (min-width: 40rem) {
-    dialog {
-      margin: auto;
-      border-radius: 1rem;
-    }
-  }
-  dialog header {
+  .choice {
     display: grid;
-    grid-template-columns: 2.5rem 1fr 2.5rem;
-    align-items: center;
-    padding-top: 0.75rem;
+    justify-items: start;
+    gap: 0.6rem;
   }
-  dialog h2 {
-    grid-column: 2;
-    margin: 0;
-    font-size: 1.15rem;
-    text-align: center;
+  .choice + .choice {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
   }
-  dl {
-    display: grid;
-    gap: 0.2rem;
+  .choice p {
     margin: 0;
     font-size: 0.9rem;
-  }
-  dt {
-    font-weight: 600;
-  }
-  dd {
-    margin: 0 0 0.5rem;
     color: var(--text-secondary);
     overflow-wrap: anywhere;
-  }
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-  .choices button {
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--surface-2);
-    color: var(--text-primary);
-    font-size: 0.95rem;
-  }
-  .choices button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .choices .destroy {
-    background: var(--critical);
-    color: #fff;
-    --shade: #000;
-    font-weight: 600;
   }
 </style>

@@ -1,6 +1,6 @@
 <script module lang="ts">
   /** Row height of the grid the cards sit in (GroupList), and the gap below a card, in pixels. */
-  const UNIT = 4;
+  export const UNIT = 4;
   const GAP = 8;
   /** Grid rows a card of this height spans, so cards pack into columns without lining up. */
   export const rowSpan = (height: number) => Math.ceil((height + GAP) / UNIT);
@@ -9,9 +9,10 @@
 <script lang="ts">
   // One group in the mix: a single volume, and a module per voice (channel). Modules
   // slot into a grid like devices in a rack, each one unit high with a single switch.
-  // Pressing a call's switch lays its settings over the card for a moment; if it was
+  // Pressing a call's switch slides its settings out to fill its slot for a moment; if it was
   // off, that also brings back its last setting. With a mouse, pointing at the switch
   // opens them too, without changing anything, and they close soon after it leaves.
+  import { cubicOut } from 'svelte/easing';
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
   import {
     allSoloed,
@@ -62,10 +63,20 @@
   const onKeys = $derived(groupKeys(player.groups, group.id));
   const groupSoloed = $derived(allSoloed(player.solo, onKeys));
 
-  /** The call whose settings are laid over the card. */
+  /** The call whose settings are open. */
   let expanded: string | null = $state(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The call just set: its switch turns up under the mouse as the settings close, which must not open them again. */
+  let picked: string | null = null;
   let rack: HTMLUListElement;
+
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Out of the switch, which is 2.6rem wide, and back into it. */
+  const slide = (_: Element) => ({
+    duration: reduceMotion.matches ? 0 : 160,
+    easing: cubicOut,
+    css: (_t: number, u: number) => `clip-path: inset(0 0 0 calc((100% - 2.6rem) * ${u}))`,
+  });
 
   function collapseLater(ms = COLLAPSE_MS) {
     clearTimeout(timer);
@@ -81,17 +92,19 @@
 
   /** Shows the settings without changing anything; only a press brings back an off call. */
   function hoverOptions(e: PointerEvent, id: string) {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || picked === id) return;
     clearTimeout(timer);
     expanded = id;
   }
 
   function leaveModule(e: PointerEvent, id: string) {
+    picked = null;
     if (e.pointerType === 'mouse' && expanded === id) collapseLater(HOVER_MS);
   }
 
   function pick(id: string, f: Frequency) {
     player.setChannel(group.id, id, f);
+    picked = id;
     if (f === 'off') expanded = null;
     else collapseLater(PICKED_MS);
   }
@@ -257,6 +270,7 @@
     {#if kind === 'call' && expanded === id}
       <div
         class="options"
+        transition:slide
         role="radiogroup"
         aria-label="How often: {label} {name}"
         tabindex="-1"
@@ -288,25 +302,34 @@
     --control: 2.1rem;
     align-self: start;
     list-style: none;
-    padding: 0.35rem 0.5rem 0.5rem;
+    padding: calc(0.4rem - 1px) calc(0.5rem - 1px) calc(0.5rem - 1px);
+    /* A module in a rack, with the edges and shadow of the keys (LampKey). */
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
+    --sunk: 0.16;
+    border: 1px solid var(--edge);
     border-radius: 0.6rem;
     background: var(--surface-2);
     display: grid;
     gap: 0.35rem;
-    box-shadow: inset 0 0 0 2px transparent;
-    transition: box-shadow 0.25s ease-out;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
+  }
+  @media (prefers-color-scheme: dark) {
+    .group {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.1;
+      --sunk: 0.5;
+    }
   }
   @media (pointer: fine) {
     .group {
       --control: 1.75rem;
     }
   }
-  /* Lit in the category colour while any of its voices is sounding. */
-  .group.active {
-    box-shadow: inset 0 0 0 2px var(--cat);
-    transition-duration: 0.05s;
-  }
-  /* Ringed while the whole group plays alone (pressing its name); outside the lit edge, so both show. */
+  /* Ringed while the whole group plays alone (pressing its name). */
   .group.soloed {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
@@ -439,6 +462,19 @@
     overflow: hidden;
     background: var(--surface-1);
   }
+  /* Each voice is let into the module: a shadow under its top edge, light on its lower one. */
+  .face::after,
+  .options::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0.4rem;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.6)),
+      inset 0 1px 2px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
+    pointer-events: none;
+  }
   .module button {
     min-width: 0;
     padding: 0;
@@ -468,27 +504,29 @@
     background: var(--surface-1);
     translate: 0 -50%;
   }
-  /* Laid over the module and the one beside it, right-aligned to the switch. */
+  /* Fills the slot of its module, under the same rim, sliding out of the switch and back (`slide`). */
   .options {
     position: absolute;
-    top: 0;
-    right: 0;
+    inset: 0;
     z-index: 2;
-    height: 100%;
-    min-width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(2.6rem, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1px;
     border-radius: 0.4rem;
     overflow: hidden;
-    background: var(--border);
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
-    animation: open 0.12s ease-out;
+    background: var(--surface-1);
   }
-  @keyframes open {
-    from {
-      opacity: 0;
-    }
+  /* Blank while they cover it, or its colour shows through along their rounded edge. */
+  .module:has(.options) .switch {
+    background-color: transparent;
+    color: transparent;
+  }
+  .module:has(.options) .switch::before {
+    content: none;
+  }
+  .options button:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -3px;
   }
   /* Off is picked but not lit, so the accent always means something is on. */
   .options button[aria-checked='true']:first-child {
@@ -554,13 +592,9 @@
     transition-duration: 0.08s;
   }
   @media (prefers-reduced-motion: reduce) {
-    .group,
     .swatch,
     .dot {
       transition: none;
-    }
-    .options {
-      animation: none;
     }
   }
 </style>

@@ -37,6 +37,8 @@ import {
   cleanName,
   deleteSaved,
   edited,
+  editedSaved,
+  describeSaved,
   parseSaved,
   importSaved,
   mixCategories,
@@ -47,7 +49,6 @@ import {
   RENAMED_VOICES,
   renameSaved,
   saveMix,
-  updateSaved,
   modeGroups,
   restoreCustom,
   DEFAULT_MIX,
@@ -62,7 +63,7 @@ import {
   setChannel,
   setFollow,
   setMuted,
-  moveGroup,
+  arrangeGroups,
   keepSolo,
   toggleSolo,
   findLeader,
@@ -151,17 +152,34 @@ describe('groups', () => {
   it('moves a group up or down, keeping the names of copies', () => {
     const groups = addGroup(addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay), 'birds-robin', canPlay);
     const ids = (list: GroupState[]) => list.map((g) => g.id);
-    const up = moveGroup(groups, 'birds-robin#2', 0);
+    const up = arrangeGroups(groups, [['birds-robin#2', 'birds-robin#1', 'wind#1']]);
     expect(ids(up)).toEqual(['birds-robin#2', 'birds-robin#1', 'wind#1']);
     expect(groupLabels(up).get('birds-robin#2')).toBe('Robin 2');
-    expect(ids(moveGroup(groups, 'birds-robin#1', 2))).toEqual(['wind#1', 'birds-robin#2', 'birds-robin#1']);
-    expect(moveGroup(groups, 'wind#1', 1)).toBe(groups);
-    expect(moveGroup(groups, 'nope', 1)).toBe(groups);
+    // One column says nothing about where cards go on a wider screen.
+    expect(up.some((g) => g.columns)).toBe(false);
+  });
+
+  it('keeps cards in the columns they were put in, through storage and on a narrower screen', () => {
+    const groups = addGroup(addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay), 'birds-robin', canPlay);
+    const put = arrangeGroups(groups, [['wind#1'], [], ['birds-robin#2', 'birds-robin#1']]);
+    const where = (list: GroupState[]) => list.map((g) => [g.id, g.column, g.columns]);
+    const expected = [['wind#1', 1, 3], ['birds-robin#2', 3, 3], ['birds-robin#1', 3, 3]];
+    expect(where(put)).toEqual(expected);
+    expect(where(parseMix(JSON.stringify({ groups: put })).groups)).toEqual(expected);
+    expect(where(parseMixFile(mixFile('Mine', put))!.groups)).toEqual(expected);
+    expect(where(arrangeGroups(put, [['birds-robin#1', 'wind#1', 'birds-robin#2']]))).toEqual([expected[2], expected[0], expected[1]]);
+    // Nonsense in a file is dropped, and a group left out of the columns is kept.
+    expect(parseMix(JSON.stringify({ groups: [{ ...put[0], column: 4 }] })).groups[0].columns).toBeUndefined();
+    expect(arrangeGroups(groups, [['wind#1'], []])).toHaveLength(3);
   });
 
   it('labels copies Robin, Robin 2, …', () => {
     const groups = addGroup(addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay), 'birds-robin', canPlay);
     expect([...groupLabels(groups).values()]).toEqual(['Robin', 'Wind', 'Robin 2']);
+  });
+
+  it('never places a group at -0, which would not survive being stored', () => {
+    expect(addGroup([], 'wind', canPlay, () => 0.4995)[0].position).toBe(0);
   });
 });
 
@@ -225,10 +243,14 @@ describe('mix categories', () => {
 describe('sorting', () => {
   it('follows the Add a sound list, copies by number', () => {
     const add = (list: GroupState[], id: string) => addGroup(list, id, canPlay);
-    const mixed = moveGroup(['birds-robin', 'water-running', 'birds-robin', 'birds-blackbird', 'wind'].reduce(add, []), 'birds-robin#2', 0);
+    const added = ['birds-robin', 'water-running', 'birds-robin', 'birds-blackbird', 'wind'].reduce(add, []);
+    const mixed = arrangeGroups(added, [['birds-robin#2', 'birds-robin#1'], ['water-running#1', 'birds-blackbird#1', 'wind#1']]);
     const sorted = sortGroups(mixed);
     expect(sorted.map((g) => g.id)).toEqual(['wind#1', 'water-running#1', 'birds-blackbird#1', 'birds-robin#1', 'birds-robin#2']);
+    expect(sorted.some((g) => 'column' in g || 'columns' in g)).toBe(false);
     expect(sortGroups(sorted)).toBe(sorted);
+    // In order, but put in columns by hand: sorting lets go of that.
+    expect(sortGroups(arrangeGroups(sorted, [[], sorted.map((g) => g.id)]))).toEqual(sorted);
   });
 });
 
@@ -470,19 +492,30 @@ describe('saved mixes', () => {
     expect(saveMix(mix, list, 'Again').list.map((m) => m.id)).toEqual(['mix-1', 'mix-2']);
   });
 
-  it('keep the saved copy apart from later edits', () => {
+  it('save edits to a saved mix straight away, in a copy of their own', () => {
     const { mix, list } = saveMix(mine(), [], 'A');
-    const changed = edited(mix, setGroupLevel(mix.groups, 'birds-robin#1', 5));
+    const groups = setGroupLevel(mix.groups, 'birds-robin#1', 5);
+    const changed = editedSaved(mix, list, groups);
+    expect(changed.mix).toMatchObject({ savedId: 'mix-1', base: null });
+    expect(changed.list[0].groups[0].level).toBe(5);
+    expect(changed.list[0].groups).not.toBe(groups);
     expect(list[0].groups[0].level).toBe(60);
-    expect(changed).toMatchObject({ savedId: null, base: 'mix-1' });
   });
 
-  it('save changes back to the mix they came from', () => {
-    const first = saveMix(mine(), [], 'A');
-    const changed = edited(first.mix, setGroupLevel(first.mix.groups, 'birds-robin#1', 5));
-    const { mix, list } = updateSaved(changed, first.list);
-    expect(list[0].groups[0].level).toBe(5);
-    expect(mix).toMatchObject({ savedId: 'mix-1', base: null });
+  it('leave the list alone when an unsaved mix or a mode is edited', () => {
+    const { list } = saveMix(mine(), [], 'A');
+    const changed = editedSaved(DEFAULT_MIX, list, []);
+    expect(changed.list).toBe(list);
+    expect(changed.mix).toMatchObject({ mode: null, savedId: null });
+  });
+
+  it('keep a description, cleaned, and drop an empty one', () => {
+    const { list } = saveMix(mine(), [], 'A', '  For   rainy\n mornings ');
+    expect(list[0].description).toBe('For rainy mornings');
+    expect(describeSaved(list, 'mix-1', '   ')[0]).not.toHaveProperty('description');
+    expect(describeSaved(list, 'mix-1', 'x'.repeat(300))[0].description).toHaveLength(160);
+    expect(parseSaved(JSON.stringify(list))).toEqual(list);
+    expect(parseMixFile(mixFile('A', robin(), 'Calm'))?.description).toBe('Calm');
   });
 
   it('remember the last unsaved mix while a saved mix or mode plays', () => {

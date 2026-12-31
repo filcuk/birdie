@@ -53,7 +53,7 @@ import {
   applySaved,
   autoPauseAction,
   deleteSaved,
-  edited,
+  editedSaved,
   isCustom,
   parseSaved,
   importSaved,
@@ -63,12 +63,12 @@ import {
   renameSaved,
   restoreCustom,
   saveMix,
-  updateSaved,
+  describeSaved,
   engineVoices,
   groupKeys,
   groupLabels,
   groupOfKey,
-  moveGroup,
+  arrangeGroups,
   keepSolo,
   isBlank,
   newMix,
@@ -201,6 +201,8 @@ export class Player {
   autoPaused = $state(false);
   /** How fast playing time runs, pitch and all (see AudioEngine.setSpeed). Not saved: every visit starts at 1. */
   speed = $state(1);
+  /** Where the playhead is being moved to on the timeline, until playing goes on from there. */
+  scrubbing: number | null = $state(null);
   /**
    * What a tap on the chart picked: a call (`eventId`) or a bed span (`bedId`), or nothing (`id`
    * null, a tap on empty space), with the moment tapped. A new object each tap, so the timeline
@@ -695,18 +697,17 @@ export class Player {
     this.change(removeGroup(this.groups, id));
   }
 
-  /** Moves a group to position `to` in the list. */
-  move(id: string, to: number) {
-    const groups = moveGroup(this.groups, id, to);
-    if (groups !== this.groups) this.change(groups);
+  /** Puts the cards where they were left in Manage: group IDs down each column. */
+  arrange(columns: string[][]) {
+    this.change(arrangeGroups(this.groups, columns));
   }
 
-  /** Whether the groups are in the order Add a sound lists them. */
+  /** Whether the groups are in the order Add a sound lists them, and none was put in a column by hand. */
   get isSorted() {
     return sortGroups(this.groups) === this.groups;
   }
 
-  /** Puts the groups in the order Add a sound lists them. */
+  /** Puts the groups in the order Add a sound lists them, in even columns. */
   sort() {
     if (!this.isSorted) this.change(sortGroups(this.groups));
   }
@@ -775,17 +776,16 @@ export class Player {
   }
 
   /** Saves the current groups as a new named mix. */
-  saveMix(name: string) {
-    this.setSaved(saveMix(this.state(), this.savedMixes, name));
-  }
-
-  /** Saves the changes back to the saved mix the current custom mix came from. */
-  updateSaved() {
-    this.setSaved(updateSaved(this.state(), this.savedMixes));
+  saveMix(name: string, description = '') {
+    this.setSaved(saveMix(this.state(), this.savedMixes, name, description));
   }
 
   renameSaved(id: string, name: string) {
     this.setSaved({ mix: this.state(), list: renameSaved(this.savedMixes, id, name) });
+  }
+
+  describeSaved(id: string, description: string) {
+    this.setSaved({ mix: this.state(), list: describeSaved(this.savedMixes, id, description) });
   }
 
   deleteSaved(id: string) {
@@ -794,8 +794,9 @@ export class Player {
 
   /** The current mix as a file to share, named after the saved mix or the one it came from. */
   exportMix(): { name: string; text: string } {
-    const name = this.savedMix(this.savedId)?.name ?? this.savedMix(this.base)?.name ?? 'Custom mix';
-    return { name: mixFileName(name), text: mixFile(name, this.groups) };
+    const saved = this.savedMix(this.savedId);
+    const name = saved?.name ?? this.savedMix(this.base)?.name ?? 'Custom mix';
+    return { name: mixFileName(name), text: mixFile(name, this.groups, saved?.description) };
   }
 
   /** Adds a mix file as a new saved mix and switches to it. False if the file is not a Birdie mix. */
@@ -804,7 +805,7 @@ export class Player {
     if (!read) return false;
     this.takeOver();
     this.solo = [];
-    this.setSaved(importSaved(this.state(), this.savedMixes, read.name, read.groups));
+    this.setSaved(importSaved(this.state(), this.savedMixes, read.name, read.groups, read.description));
     return true;
   }
 
@@ -839,10 +840,15 @@ export class Player {
     };
   }
 
-  /** Any edit to groups makes the mix custom. */
+  /** Any edit to groups is saved straight away in a saved mix, and makes anything else custom. */
   private change(groups: GroupState[]) {
     this.takeOver();
-    this.set(edited(this.state(), groups));
+    const next = editedSaved(this.state(), this.savedMixes, groups);
+    if (next.mix.savedId) {
+      this.savedMixes = next.list;
+      writeStorage(SAVED_KEY, JSON.stringify(next.list));
+    }
+    this.set(next.mix);
   }
 
   private set(mix: MixState) {

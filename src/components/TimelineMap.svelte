@@ -162,6 +162,20 @@
     touch-action: pan-y;
     user-select: none;
   }
+  /* Glass over the track it is let into, and its rim; the variables are the timeline's. */
+  .map::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(rgb(255 255 255 / var(--gloss)), transparent 45%),
+      linear-gradient(to top, rgb(0 0 0 / var(--dim)), transparent 50%);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.8)),
+      inset 0 2px 4px rgb(0 0 0 / var(--sunk));
+    pointer-events: none;
+  }
   .map:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -221,7 +235,11 @@
     width: var(--size);
     border: 2px solid var(--text-secondary);
     border-radius: 0.5rem;
-    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    /* A slide standing over the track. */
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 0 4px rgb(0 0 0 / 0.35);
     cursor: grab;
   }
   .map:hover .frame,

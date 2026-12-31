@@ -1,6 +1,7 @@
 <script lang="ts">
   import Credits from './components/Credits.svelte';
   import GroupList from './components/GroupList.svelte';
+  import LampKey from './components/LampKey.svelte';
   import LevelSlider from './components/LevelSlider.svelte';
   import ModePicker from './components/ModePicker.svelte';
   import Timeline from './components/Timeline.svelte';
@@ -41,7 +42,7 @@
   <main>
     <header>
       <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
-      <button class="credits" onclick={() => (showCredits = true)}>Credits</button>
+      <LampKey small label onclick={() => (showCredits = true)}>Credits</LampKey>
     </header>
 
     <ModePicker />
@@ -96,6 +97,10 @@
 <style>
   :global(:root) {
     color-scheme: light;
+    /* Lettering on cassettes, from fonts the device has (none are shipped): the narrow print
+       of a bought tape, and the handwriting on one's own. */
+    --font-print: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'DIN Alternate', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif;
+    --font-hand: 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
     --surface-1: #ffffff;
     --surface-2: #f4f4f2;
     --surface-3: #e6e6e3;
@@ -104,6 +109,8 @@
     --text-secondary: #666666;
     /* The logo's teal; kept apart from the category colours (water and wind are the nearest). */
     --accent: #2c6e7f;
+    /* The accent as a light on a key (LampKey). */
+    --accent-light: #1f87a0;
     --on-accent: #ffffff;
     /* Category colours, checked as a set with the dataviz palette validator. */
     --cat-wind: #77849a;
@@ -128,6 +135,7 @@
       --text-primary: #efefef;
       --text-secondary: #9c9c9c;
       --accent: #327f91;
+      --accent-light: #4fb3cb;
       --on-accent: #ffffff;
       --cat-wind: #8693ab;
       --cat-trees: #0aac23;
@@ -193,12 +201,6 @@
     }
   }
   /* Every modal dims and softly blurs the page behind it. */
-  /* A faint edge and shadow, so a dialog stands off the page in the dark theme too. */
-  :global(dialog) {
-    box-shadow:
-      0 0 0 1px var(--border),
-      0 12px 32px rgb(0 0 0 / 0.3);
-  }
   :global(dialog::backdrop) {
     background: rgb(0 0 0 / 0.35);
     backdrop-filter: blur(4px);
@@ -234,15 +236,6 @@
     align-items: center;
     justify-content: space-between;
     margin-top: 0.5rem;
-  }
-  .credits {
-    min-height: 2.75rem;
-    padding: 0 0.9rem;
-    border: none;
-    border-radius: 1.4rem;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.95rem;
   }
   h1 {
     margin: 0;

@@ -82,10 +82,34 @@
     --slim: 0.5rem;
     --colour: var(--cat, var(--accent));
     --line: var(--surface-1);
+    /* How strongly the track is sunk and its glass shines. */
+    --depth: 10%;
+    --lip: 1;
+    --gloss: 0.3;
+    --rim: 0.12;
+    --shade: 0.3;
+    --shine: 0.7;
     position: relative;
     flex: 1;
     min-width: 0;
     height: var(--control, 2.25rem);
+  }
+  /* Fainter over two bars, or the upper one would look paler than the lower. */
+  .fader.zones {
+    --gloss: 0.1;
+  }
+  @media (prefers-color-scheme: dark) {
+    .fader {
+      --depth: 45%;
+      --lip: 0.1;
+      --gloss: 0.09;
+      --rim: 0.4;
+      --shade: 0.6;
+      --shine: 0.14;
+    }
+    .fader.zones {
+      --gloss: 0.05;
+    }
   }
   .fader.zones {
     --cap: 1.5rem;
@@ -94,14 +118,33 @@
   .fader.muted {
     opacity: 0.5;
   }
-  /* The track: a shallow groove, clearly lower than the cap. */
+  /* The track: a window set into the card, with the meter behind its glass. The edge above
+     casts a shadow into it and the lip below catches the light. Clearly lower than the cap. */
   .well {
     position: absolute;
-    inset: 18% 0;
+    /* Whole pixels, here and for the meter: fractions round differently from card to card and
+       leave the bars a pixel off centre. */
+    inset: round(18%, 1px) 0;
     overflow: hidden;
     border-radius: 0.35rem;
-    background: var(--surface-3);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
+    background: linear-gradient(color-mix(in srgb, var(--surface-3), #000 var(--depth)), var(--surface-3));
+    box-shadow: 0 1px 0 rgb(255 255 255 / var(--lip));
+  }
+  /* The glass, over the meter: the shadow at the top, a soft reflection and a bright bottom edge. */
+  .well::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      rgb(255 255 255 / var(--gloss)),
+      rgb(255 255 255 / calc(var(--gloss) * 0.35)) 48%,
+      transparent 52%
+    );
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / var(--rim)),
+      inset 0 2px 3px rgb(0 0 0 / var(--shade)),
+      inset 0 -2px 1px -1px rgb(255 255 255 / var(--shine));
   }
   /* Up to the cap, faintly, so the setting also reads while nothing plays. */
   .set {
@@ -116,7 +159,8 @@
   }
   .meter {
     position: absolute;
-    inset: 0.2rem 0.25rem;
+    /* A pixel low: the shadow narrows the gap above, and the lip widens the one below. */
+    inset: 4px 4px 2px;
     display: grid;
     gap: 2px;
   }

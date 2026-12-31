@@ -2,12 +2,15 @@
   // Live stacked-area view of what is playing over the last HISTORY_SECONDS:
   // one band per channel, grouped by category in the fixed category order.
   // Channels are shades of their category's colour. Pointing at the chart (or
-  // tapping it) names the channel there and everything else sounding then.
+  // tapping it) names the channel there and everything else sounding then; pointing
+  // at a category in the legend dims the others. It is drawn as chart paper running
+  // from a roller on the right to one on the left, behind glass let into a panel, with the
+  // legend's keys on the panel below it.
   import { onMount, untrack } from 'svelte';
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
   import { categoryKeys, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { bandAt, displayLevel, freeSlot, shade, smooth } from './visualiser';
+  import { bandAt, displayLevel, freeSlot, paperAt, paperX, shade, smooth, type Paper } from './visualiser';
 
   const HISTORY_SECONDS = 30;
   const SAMPLES_PER_SECOND = 20;
@@ -15,6 +18,18 @@
   const SAMPLE_MS = 1000 / SAMPLES_PER_SECOND;
   /** Heights below this are invisible, so not worth naming. */
   const AUDIBLE = 0.02;
+  /** Printed lines on the paper, in seconds: fine ones, and stronger ones. */
+  const LINE_SECONDS = 1;
+  const STRONG_SECONDS = 5;
+  /** Width of the gap between two bands, the same everywhere, in pixels. */
+  const GAP = 1.5;
+  /** Taken off each band's height in pixels, so long fading tails do not pile up as slivers. */
+  const TRIM = 1;
+  /** Opacity of the bands that are not pointed at. */
+  const DIMMED = 0.3;
+  /** How much of the bands' colour is lost at the paper's edges, and how far in it starts, in roller radii. */
+  const FADE = 0.7;
+  const FADE_REACH = 1.8;
 
   interface Series {
     key: string;
@@ -41,6 +56,10 @@
   let hover: Hover | null = $state(null);
   /** Empties the chart; set once it is mounted. */
   let reset = () => {};
+  /** Draws the chart again; set once it is mounted. */
+  let redraw = () => {};
+  /** The category pointed at in the legend. */
+  let pointed: CategoryId | null = $state(null);
 
   /** Categories with sound still inside the window, so removed sounds stay on the chart until they scroll off. */
   let withData: Set<CategoryId> = $state(new Set());
@@ -51,6 +70,9 @@
       (c) => withData.has(c.id) || player.groups.some((g) => GROUPS_BY_ID.get(g.group)?.category === c.id),
     ),
   );
+
+  /** Categories heard right now, whose lamps are lit. */
+  const sounding = $derived(new Set([...player.active].map((key) => VOICES_BY_ID.get(voiceOfKey(key))?.category)));
 
   /** Whether every voice of a category is being isolated. */
   const focused = (category: CategoryId) => {
@@ -66,6 +88,15 @@
     let colours = new Map<string, string>();
     let surface = '';
     let ink = '';
+    /** How dark the paper gets on the rollers. */
+    let shading = 0;
+    let width = 0;
+    let height = 0;
+    let paper: Paper = { left: 0, right: 1, radius: 0.1 };
+    /** Where each sample is seen, oldest first. */
+    let xs = new Float32Array(LENGTH);
+    /** Samples taken so far, which is how far the paper has run. */
+    let run = 0;
     let frame = 0;
     let lastSample = 0;
     /** Pointer position within the chart, 0–1 from the top left. */
@@ -78,8 +109,9 @@
     const readColours = () => {
       const style = getComputedStyle(canvas);
       colours = new Map(CATEGORIES.map((c) => [c.id, style.getPropertyValue(`--cat-${c.id}`).trim()]));
-      surface = style.getPropertyValue('--surface-2').trim();
+      surface = style.getPropertyValue('--surface-1').trim();
       ink = style.getPropertyValue('--text-primary').trim();
+      shading = Number(style.getPropertyValue('--roll'));
     };
     readColours();
     const scheme = matchMedia('(prefers-color-scheme: dark)');
@@ -91,8 +123,12 @@
 
     const resize = () => {
       const dpr = devicePixelRatio || 1;
-      canvas.width = Math.round(canvas.clientWidth * dpr);
-      canvas.height = Math.round(canvas.clientHeight * dpr);
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      paper = { left: 3, right: Math.max(4, width - 3), radius: Math.min(36, width * 0.08) };
+      xs = xs.map((_, i) => paperX(paper, i / (LENGTH - 1)));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Resizing clears the canvas; redraw so a paused chart stays visible.
       refresh();
@@ -117,6 +153,7 @@
         s.history[head] = s.current;
       }
       head = (head + 1) % LENGTH;
+      run++;
       const visible = series.filter((s) => s.history.some((v) => v > 0.001));
       // Removed channels go once they have scrolled off, which frees their shade.
       series = series.filter((s) => inMix.has(s.key) || visible.includes(s));
@@ -135,15 +172,20 @@
       return max * 1.05;
     };
 
+    /** Heights of the bands at sample `i` in pixels, bottom to top. */
+    const heightsAt = (i: number, yMax: number) => series.map((s) => Math.max(0, (at(s, i) / yMax) * height - TRIM));
+    /** The sample under the pointer. */
+    const sampleAt = (x: number) => Math.round(paperAt(paper, x * width) * (LENGTH - 1));
+
     /** Works out what is under the pointer; the chart may have moved beneath it. */
     const pick = (yMax: number) => {
       if (!pointer) {
         if (hover) hover = null;
         return;
       }
-      const i = Math.round(pointer.x * (LENGTH - 1));
+      const i = sampleAt(pointer.x);
       const heights = series.map((s) => at(s, i));
-      const band = bandAt(heights, (1 - pointer.y) * yMax);
+      const band = bandAt(heightsAt(i, yMax), (1 - pointer.y) * height);
       hover = {
         x: pointer.x,
         secondsAgo: Math.round((LENGTH - 1 - i) / SAMPLES_PER_SECOND),
@@ -155,55 +197,109 @@
       };
     };
 
+    /** The lines printed on the paper, which run along with it. */
+    const drawLines = () => {
+      ctx.fillStyle = ink;
+      const every = LINE_SECONDS * SAMPLES_PER_SECOND;
+      for (let i = (every - (run % every)) % every; i < LENGTH; i += every) {
+        ctx.globalAlpha = (run + i) % (STRONG_SECONDS * SAMPLES_PER_SECOND) === 0 ? 0.16 : 0.06;
+        ctx.fillRect(xs[i] - 0.5, 0, 1, height);
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    /** The bands' colours paling into the paper towards the rollers. */
+    const drawFade = () => {
+      const reach = paper.radius * FADE_REACH;
+      for (const [edge, inwards] of [
+        [paper.left, reach],
+        [paper.right, -reach],
+      ]) {
+        const fade = ctx.createLinearGradient(edge, 0, edge + inwards, 0);
+        for (let d = 0; d <= 1; d += 0.125) {
+          const alpha = Math.round(255 * FADE * (1 - d) ** 1.5);
+          fade.addColorStop(d, surface + alpha.toString(16).padStart(2, '0'));
+        }
+        ctx.fillStyle = fade;
+        ctx.fillRect(Math.min(edge, edge + inwards), 0, reach, height);
+      }
+    };
+
+    /** The paper turning away from the light on the rollers, and the dark beside it. */
+    const drawRollers = () => {
+      const { left, right, radius } = paper;
+      for (const [edge, inwards] of [
+        [left, radius],
+        [right, -radius],
+      ]) {
+        const shadow = ctx.createLinearGradient(edge, 0, edge + inwards, 0);
+        for (let d = 0; d <= 1; d += 0.125) {
+          // How squarely the paper faces us there: 0 at the edge, 1 where it is flat.
+          const facing = Math.sqrt(1 - (1 - d) ** 2);
+          shadow.addColorStop(d, `rgb(0 0 0 / ${(shading * (1 - facing)).toFixed(3)})`);
+        }
+        ctx.fillStyle = shadow;
+        ctx.fillRect(Math.min(edge, edge + inwards), 0, radius, height);
+      }
+      ctx.fillStyle = `rgb(0 0 0 / ${Math.min(1, shading * 1.3)})`;
+      ctx.fillRect(0, 0, left, height);
+      ctx.fillRect(right, 0, width - right, height);
+    };
+
     const draw = (yMax: number) => {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      ctx.clearRect(0, 0, w, h);
-      if (!series.length) return;
+      ctx.clearRect(0, 0, width, height);
 
-      // Running totals per sample, bottom to top.
+      // Running totals per sample in pixels, bottom to top.
       let below = new Float32Array(LENGTH);
-      const stacks = series.map((s) => {
-        const top = below.map((v, i) => v + at(s, i));
-        const band = { s, below, top };
-        below = top;
-        return band;
+      const stacks = series.map((s) => ({ s, below, top: below }));
+      const tops = series.map(() => new Float32Array(LENGTH));
+      for (let i = 0; i < LENGTH; i++) {
+        let sum = 0;
+        heightsAt(i, yMax).forEach((h, k) => (tops[k][i] = sum += h));
+      }
+      stacks.forEach((band, k) => {
+        band.below = below;
+        band.top = below = tops[k];
       });
-      const x = (i: number) => (i / (LENGTH - 1)) * w;
-      const y = (v: number) => h - (v / yMax) * h;
+      const y = (v: number) => height - v;
 
+      // A category that is not on the chart (any more) dims nothing.
+      const only = pointed && withData.has(pointed) ? pointed : null;
+      const dimmed = (s: Series) => (hover?.key ? hover.key !== s.key : only !== null && only !== s.category);
       for (const { s, below, top } of stacks) {
         ctx.beginPath();
-        ctx.moveTo(x(0), y(top[0]));
-        for (let i = 1; i < LENGTH; i++) ctx.lineTo(x(i), y(top[i]));
-        for (let i = LENGTH - 1; i >= 0; i--) ctx.lineTo(x(i), y(below[i]));
+        ctx.moveTo(xs[0], y(top[0]));
+        for (let i = 1; i < LENGTH; i++) ctx.lineTo(xs[i], y(top[i]));
+        for (let i = LENGTH - 1; i >= 0; i--) ctx.lineTo(xs[i], y(below[i]));
         ctx.closePath();
         ctx.fillStyle = colourOf(s);
-        // The channel being pointed at stands out; the rest step back.
-        ctx.globalAlpha = hover?.key && hover.key !== s.key ? 0.4 : 1;
+        // What is being pointed at stands out; the rest steps back.
+        ctx.globalAlpha = dimmed(s) ? DIMMED : 1;
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      // Surface-coloured gap under each band, only where the band has height,
-      // so silent channels do not thicken the line.
+      // A surface-coloured gap under each band. Only where the band is clearly thicker than
+      // the gap: under a thinner one it would merge with the next gap into a thick line.
       ctx.strokeStyle = surface;
       ctx.lineJoin = 'round';
-      stacks.forEach(({ s, below, top }, k) => {
-        if (k === 0) return;
-        ctx.lineWidth = stacks[k - 1].s.category === s.category ? 1 : 2;
+      ctx.lineWidth = GAP;
+      for (const { below, top } of stacks) {
         ctx.beginPath();
         let pen = false;
         for (let i = 0; i < LENGTH; i++) {
-          const on = below[i] > 0.001 && top[i] - below[i] > 0.001;
-          if (on && pen) ctx.lineTo(x(i), y(below[i]));
-          else if (on) ctx.moveTo(x(i), y(below[i]));
+          const on = below[i] > 0 && top[i] - below[i] > 2 * GAP;
+          if (on && pen) ctx.lineTo(xs[i], y(below[i]));
+          else if (on) ctx.moveTo(xs[i], y(below[i]));
           pen = on;
         }
         ctx.stroke();
-      });
+      }
+      drawFade();
+      drawLines();
+      drawRollers();
       if (hover) {
         ctx.fillStyle = ink;
-        ctx.fillRect(Math.min(w - 1, Math.round(hover.x * w)), 0, 1, h);
+        ctx.fillRect(Math.min(width - 1, Math.round(hover.x * width)), 0, 1, height);
       }
     };
 
@@ -212,6 +308,7 @@
       pick(yMax);
       draw(yMax);
     };
+    redraw = refresh;
     reset = () => {
       for (const s of series) s.history.fill(0);
       withData = new Set();
@@ -242,7 +339,7 @@
     const select = (e: PointerEvent) => {
       point(e);
       if (!pointer) return;
-      const i = Math.round(pointer.x * (LENGTH - 1));
+      const i = sampleAt(pointer.x);
       // Samples are taken in real time; at another speed each covers more or less playing time.
       player.focusAt(hover?.key ?? null, player.engine.now() - ((LENGTH - 1 - i) / SAMPLES_PER_SECOND) * player.speed);
     };
@@ -274,14 +371,18 @@
   $effect(() => {
     if (player.clears) untrack(reset);
   });
+  // Also while paused, when nothing else draws it.
+  $effect(() => {
+    void pointed;
+    untrack(redraw);
+  });
 </script>
 
 <figure class="visualiser" aria-label="What is playing, by channel, over the last {HISTORY_SECONDS} seconds">
   <div class="plot">
     <canvas bind:this={canvas}></canvas>
-    {#if player.status === 'stopped' && shown.length}
-      <p class="hint">Press play to see what is playing.</p>
-    {:else if hover}
+    <div class="glass" aria-hidden="true"></div>
+    {#if hover && player.status !== 'stopped'}
       <div
         class="tooltip"
         style={hover.x < 0.5
@@ -303,15 +404,23 @@
     <!-- Pressing a category plays only its sounds, like pressing a voice's name. -->
     <figcaption class="legend">
       {#each shown as c (c.id)}
-        <button
-          class="item"
-          aria-pressed={focused(c.id)}
-          disabled={!categoryKeys(player.groups, c.id).length}
-          title="Play only {c.name}"
-          onclick={() => player.toggleCategorySolo(c.id)}
+        <!-- Around the button, as a disabled one does not notice the mouse. -->
+        <span
+          class="entry"
+          role="presentation"
+          onpointerenter={(e) => e.pointerType === 'mouse' && (pointed = c.id)}
+          onpointerleave={() => (pointed = null)}
         >
-          <span class="swatch" style="background: var(--cat-{c.id})"></span>{c.name}
-        </button>
+          <button
+            class="item"
+            aria-pressed={focused(c.id)}
+            disabled={!categoryKeys(player.groups, c.id).length}
+            title="Play only {c.name}"
+            onclick={() => player.toggleCategorySolo(c.id)}
+          >
+            <span class={["lamp", { on: sounding.has(c.id) }]} style="--cat: var(--cat-{c.id})" aria-hidden="true"></span><span class="word">{c.name}</span>
+          </button>
+        </span>
       {/each}
     </figcaption>
   {:else}
@@ -320,17 +429,54 @@
 </figure>
 
 <style>
+  /* A module like the group cards (GroupCard) and the timeline, with their edge and shadow. */
   .visualiser {
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
+    --sunk: 0.16;
+    /* How dark the paper gets on its rollers, and how bright the reflection is. */
+    --roll: 0.22;
+    --gloss: 0.35;
     margin: 0;
+    padding: 0.6rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.75rem;
+    background: var(--surface-2);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
+  }
+  @media (prefers-color-scheme: dark) {
+    .visualiser {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.1;
+      --sunk: 0.5;
+      --roll: 0.45;
+      --gloss: 0.05;
+    }
   }
   .plot {
     position: relative;
+  }
+  /* Flat glass over the paper, in a well with the rim of the timeline's, and one soft
+     reflection along its top like that on the meters (LevelSlider). */
+  .glass {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.5rem;
+    background: linear-gradient(rgb(255 255 255 / var(--gloss)), transparent 38%);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.8)),
+      inset 0 2px 4px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
+    pointer-events: none;
   }
   canvas {
     display: block;
     width: 100%;
     height: 7rem;
-    background: var(--surface-2);
+    background: var(--surface-1);
     border-radius: 0.5rem;
     cursor: crosshair;
     /* Sideways drags explore the chart; vertical ones still scroll the page. */
@@ -368,61 +514,106 @@
     height: 0.25rem;
     border-radius: 0.125rem;
   }
-  .hint {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    pointer-events: none;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
-  .legend,
-  .empty {
-    display: flex;
-    gap: 0.35rem;
-    margin-top: 0.4rem;
-    font-size: 0.9rem;
-    color: var(--text-primary);
-  }
-  /* One row; the rest scrolls sideways, edge to edge on a phone, like the mix chips (ModePicker). */
+  /* One row; the rest scrolls sideways. A scrollbar would take room below the keys only; a key
+     cut off at the edge shows that there is more. */
   .legend {
-    margin: 0.2rem -1rem 0;
-    padding: 0.2rem 1rem 0.4rem;
+    display: flex;
+    gap: 0.4rem;
+    /* Room for the keys' shadows, which scrolling would cut off. */
+    margin: 0 -0.2rem -0.25rem;
+    padding: 0.5rem 0.2rem 0.25rem;
     overflow-x: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     overscroll-behavior-x: contain;
+    font-size: 0.9rem;
   }
   .empty {
+    padding: 0.75rem 0.25rem 0.25rem;
+    font-size: 0.9rem;
     color: var(--text-secondary);
   }
-  .item {
+  .entry {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2.25rem;
-    padding: 0 0.6rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: transparent;
+  }
+  /* A latching push button with a coloured lens at one end: up, or pushed in and held there
+     while only its category plays. */
+  .item {
+    display: flex;
+    align-items: stretch;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    background-color: var(--surface-3);
     color: var(--text-primary);
     font-size: inherit;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
   }
+  @media (pointer: fine) {
+    .item {
+      height: 1.9rem;
+    }
+  }
+  .item:enabled:active,
+  .item[aria-pressed='true'] {
+    translate: 0 1px;
+    background-color: color-mix(in srgb, var(--surface-3), #000 10%);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  .item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  /* What is printed on it fades; the lens keeps its colour. */
   .item:disabled {
+    pointer-events: none;
     cursor: default;
     color: var(--text-secondary);
   }
-  /* Inverted like a voice playing alone (GroupCard). */
-  .item[aria-pressed='true'] {
-    background: var(--text-primary);
-    color: var(--surface-1);
-    font-weight: 600;
+  .word {
+    align-self: center;
+    padding: 0 0.65rem 0 0.55rem;
   }
-  .swatch {
-    width: 0.8rem;
-    height: 0.8rem;
-    border-radius: 0.2rem;
+  /* The lens, with a bulb behind it that lights like those on the cards (GroupCard): --tint is
+     how much of the colour shows, --lit how bright the hot spot and glow are. Off, it still
+     shows enough colour to be a key to the chart. */
+  @property --tint {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  @property --lit {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .lamp {
+    --tint: 75%;
+    --c: color-mix(in srgb, var(--cat) var(--tint), var(--surface-3));
+    --hot: color-mix(in srgb, #fff calc(var(--lit) * 0.5), var(--c));
+    flex: none;
+    width: 1.5rem;
+    border-right: 1px solid var(--edge);
+    border-radius: calc(0.4rem - 1px) 0 0 calc(0.4rem - 1px);
+    background: radial-gradient(circle, var(--hot), var(--c) 80%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 0 0.35rem color-mix(in srgb, var(--cat) var(--lit), transparent);
+    transition:
+      --tint 0.25s ease-out,
+      --lit 0.25s ease-out;
+  }
+  .lamp.on {
+    --tint: 100%;
+    --lit: 100%;
+    transition-duration: 0.05s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lamp {
+      transition: none;
+    }
   }
 </style>

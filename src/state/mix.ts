@@ -52,12 +52,17 @@ export interface GroupState {
   follow?: boolean;
   /** Silenced for now, keeping its level. Not an edit, and not kept in saved mixes. */
   muted?: boolean;
+  /** Column its card was put in by hand (from 1), and how many there were then; missing when placed by itself. */
+  column?: number;
+  columns?: number;
 }
 
 /** A custom mix the user saved under a name. */
 export interface SavedMix {
   id: string;
   name: string;
+  /** What the user wrote about it on the back of its cassette; missing when nothing. */
+  description?: string;
   groups: GroupState[];
 }
 
@@ -85,6 +90,8 @@ export interface MixState {
 
 export const DEFAULT_LEVEL = 60;
 export const NAME_LENGTH = 40;
+/** As much as fits on the back of a cassette, with the list of sounds. */
+export const DESCRIPTION_LENGTH = 160;
 
 /** True when the current groups are an unsaved custom mix. */
 export const isCustom = (mix: MixState) => mix.mode === null && mix.savedId === null;
@@ -140,13 +147,20 @@ export function restoreCustom(mix: MixState): MixState {
 }
 
 /**
- * After any edit the mix is an unsaved custom mix. It remembers the saved mix
- * it came from, so the changes can be saved back. It is now the latest unsaved
- * mix, so an older one put aside is dropped.
+ * After an edit a saved mix stays itself (its copy is kept up to date with `editedSaved`);
+ * anything else becomes an unsaved custom mix. That is now the latest unsaved mix, so an
+ * older one put aside is dropped.
  */
 export function edited(mix: MixState, groups: GroupState[]): MixState {
-  const base = isCustom(mix) ? mix.base : mix.savedId;
-  return { ...mix, groups, mode: null, savedId: null, base, custom: null };
+  if (mix.savedId) return { ...mix, groups };
+  return { ...mix, groups, mode: null, savedId: null, base: isCustom(mix) ? mix.base : null, custom: null };
+}
+
+/** An edit, saved straight away when the mix is a saved one. */
+export function editedSaved(mix: MixState, list: SavedMix[], groups: GroupState[]): { mix: MixState; list: SavedMix[] } {
+  const next = edited(mix, groups);
+  const id = next.savedId;
+  return { mix: next, list: id ? list.map((m) => (m.id === id ? { ...m, groups: cloneGroups(groups) } : m)) : list };
 }
 
 /** Trims and shortens a mix name; empty names get a default. */
@@ -155,29 +169,40 @@ export function cleanName(name: string): string {
   return clean || 'My mix';
 }
 
+/** One paragraph, trimmed and shortened. */
+export function cleanDescription(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().slice(0, DESCRIPTION_LENGTH).trim();
+}
+
+/** A saved mix with its description, left out when empty. */
+function withDescription(m: SavedMix, text: unknown): SavedMix {
+  const description = typeof text === 'string' ? cleanDescription(text) : '';
+  const { description: _, ...rest } = m;
+  return description ? { ...rest, description } : rest;
+}
+
 function nextSavedId(list: SavedMix[]): string {
   const used = list.map((m) => Number(m.id.replace(/^mix-/, '')) || 0);
   return `mix-${Math.max(0, ...used) + 1}`;
 }
 
 /** Saves the current groups as a new named mix and switches to it. */
-export function saveMix(mix: MixState, list: SavedMix[], name: string): { mix: MixState; list: SavedMix[] } {
-  const saved: SavedMix = { id: nextSavedId(list), name: cleanName(name), groups: cloneGroups(mix.groups) };
+export function saveMix(
+  mix: MixState,
+  list: SavedMix[],
+  name: string,
+  description = '',
+): { mix: MixState; list: SavedMix[] } {
+  const saved = withDescription({ id: nextSavedId(list), name: cleanName(name), groups: cloneGroups(mix.groups) }, description);
   return { list: [...list, saved], mix: { ...mix, mode: null, savedId: saved.id, base: null } };
-}
-
-/** Writes an unsaved custom mix back over the saved mix it was edited from. */
-export function updateSaved(mix: MixState, list: SavedMix[]): { mix: MixState; list: SavedMix[] } {
-  const base = isCustom(mix) ? mix.base : null;
-  if (!base || !list.some((m) => m.id === base)) return { mix, list };
-  return {
-    list: list.map((m) => (m.id === base ? { ...m, groups: cloneGroups(mix.groups) } : m)),
-    mix: { ...mix, savedId: base, base: null },
-  };
 }
 
 export function renameSaved(list: SavedMix[], id: string, name: string): SavedMix[] {
   return list.map((m) => (m.id === id ? { ...m, name: cleanName(name) } : m));
+}
+
+export function describeSaved(list: SavedMix[], id: string, description: string): SavedMix[] {
+  return list.map((m) => (m.id === id ? withDescription(m, description) : m));
 }
 
 /** Deletes a saved mix. If it is playing, its groups stay and become the unsaved custom mix. */
@@ -198,8 +223,9 @@ export function importSaved(
   list: SavedMix[],
   name: string,
   groups: GroupState[],
+  description = '',
 ): { mix: MixState; list: SavedMix[] } {
-  const saved: SavedMix = { id: nextSavedId(list), name: cleanName(name), groups: cloneGroups(groups) };
+  const saved = withDescription({ id: nextSavedId(list), name: cleanName(name), groups: cloneGroups(groups) }, description);
   return { list: [...list, saved], mix: applySaved(mix, saved) };
 }
 
@@ -244,7 +270,8 @@ export function addGroup(
       id: `${groupId}#${n}`,
       group: groupId,
       level: DEFAULT_LEVEL,
-      position: Math.round((rng() * 1.4 - 0.7) * 100) / 100,
+      // + 0 turns a rounded -0 into 0, as it is once stored.
+      position: Math.round((rng() * 1.4 - 0.7) * 100) / 100 + 0,
       channels: defaultChannels(group, playable),
     },
   ];
@@ -254,23 +281,35 @@ export function removeGroup(groups: GroupState[], id: string): GroupState[] {
   return groups.filter((g) => g.id !== id);
 }
 
-/** Moves a group to position `to` in the list. */
-export function moveGroup(groups: GroupState[], id: string, to: number): GroupState[] {
-  const from = groups.findIndex((g) => g.id === id);
-  if (from < 0 || from === to) return groups;
-  const out = groups.filter((g) => g.id !== id);
-  out.splice(to, 0, groups[from]);
-  return out;
+/**
+ * Puts the cards where they were left by hand: group IDs down each column. The list then reads
+ * down the columns. With one column only the order changes, so an arrangement made on a wider
+ * screen is kept.
+ */
+export function arrangeGroups(groups: GroupState[], columns: readonly (readonly string[])[]): GroupState[] {
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  const out = columns.flatMap((ids, i) =>
+    ids.flatMap((id) => {
+      const g = byId.get(id);
+      byId.delete(id);
+      return g ? [columns.length > 1 ? { ...g, column: i + 1, columns: columns.length } : g] : [];
+    }),
+  );
+  return [...out, ...byId.values()];
 }
 
 /** Catalogue group IDs in the order Add a sound lists them. */
 const LISTED = CATEGORIES.flatMap((c) => GROUPS.filter((g) => g.category === c.id).map((g) => g.id));
 
-/** Puts groups in the order Add a sound lists them, copies by number. Returns the same list if they already are. */
+/**
+ * Puts groups in the order Add a sound lists them, copies by number, and lets go of where they
+ * were put by hand. Returns the same list if there is nothing to do.
+ */
 export function sortGroups(groups: GroupState[]): GroupState[] {
   const copy = (g: GroupState) => Number(g.id.split('#')[1]) || 0;
   const out = [...groups].sort((a, b) => LISTED.indexOf(a.group) - LISTED.indexOf(b.group) || copy(a) - copy(b));
-  return out.every((g, i) => g === groups[i]) ? groups : out;
+  if (out.every((g, i) => g === groups[i] && !g.columns)) return groups;
+  return out.map(({ column: _, columns: __, ...g }) => g);
 }
 
 /**
@@ -530,6 +569,8 @@ function splitOldGroups(list: Record<string, unknown>[]): Record<string, unknown
   return out;
 }
 
+const isColumn = (x: unknown): x is number => Number.isInteger(x) && (x as number) > 0;
+
 function parseGroups(list: unknown): GroupState[] {
   const groups: GroupState[] = [];
   if (!Array.isArray(list)) return groups;
@@ -553,6 +594,7 @@ function parseGroups(list: unknown): GroupState[] {
       channels,
       ...(typeof g.follow === 'boolean' && { follow: g.follow }),
       ...(g.muted === true && { muted: true }),
+      ...(isColumn(g.column) && isColumn(g.columns) && g.column <= g.columns && { column: g.column, columns: g.columns }),
     });
   }
   return groups;
@@ -599,7 +641,7 @@ export function parseSaved(raw: string | null): SavedMix[] {
     const out: SavedMix[] = [];
     for (const m of data as Record<string, unknown>[]) {
       if (typeof m?.id !== 'string' || !m.id || out.some((x) => x.id === m.id)) continue;
-      out.push({ id: m.id, name: cleanName(typeof m.name === 'string' ? m.name : ''), groups: parseGroups(m.groups) });
+      out.push(withDescription({ id: m.id, name: cleanName(typeof m.name === 'string' ? m.name : ''), groups: parseGroups(m.groups) }, m.description));
     }
     return out;
   } catch {
@@ -608,8 +650,13 @@ export function parseSaved(raw: string | null): SavedMix[] {
 }
 
 /** A mix as a file to share: plain JSON, marked as Birdie's so other files are turned away. */
-export function mixFile(name: string, groups: GroupState[]): string {
-  return JSON.stringify({ app: 'birdie', kind: 'mix', version: 1, name: cleanName(name), groups: cloneGroups(groups) }, null, 2);
+export function mixFile(name: string, groups: GroupState[], description = ''): string {
+  const text = cleanDescription(description);
+  return JSON.stringify(
+    { app: 'birdie', kind: 'mix', version: 1, name: cleanName(name), ...(text && { description: text }), groups: cloneGroups(groups) },
+    null,
+    2,
+  );
 }
 
 /**
@@ -619,7 +666,7 @@ export function mixFile(name: string, groups: GroupState[]): string {
 export function parseMixFile(
   text: string,
   playable: (voice: string) => boolean = () => true,
-): { name: string; groups: GroupState[] } | null {
+): { name: string; description?: string; groups: GroupState[] } | null {
   try {
     const data = JSON.parse(text) as Record<string, unknown>;
     if (data?.app !== 'birdie' || data.kind !== 'mix') return null;
@@ -627,7 +674,8 @@ export function parseMixFile(
       .filter((g) => canAdd(g.group, playable))
       .map(({ muted: _, ...g }) => g);
     if (!groups.length) return null;
-    return { name: cleanName(typeof data.name === 'string' ? data.name : ''), groups };
+    const description = typeof data.description === 'string' ? cleanDescription(data.description) : '';
+    return { name: cleanName(typeof data.name === 'string' ? data.name : ''), ...(description && { description }), groups };
   } catch {
     return null;
   }
