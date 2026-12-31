@@ -336,10 +336,16 @@
     box-sizing: border-box;
     align-self: start;
     min-height: 2.6rem;
-    padding: 0.35rem 0.5rem;
+    padding: calc(0.4rem - 1px) calc(0.5rem - 1px);
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
+    border: 1px solid var(--edge);
     border-radius: 0.6rem;
     background: var(--surface-2);
-    box-shadow: inset 0 0 0 1px var(--border);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
@@ -349,7 +355,13 @@
   }
   @media (hover: hover) {
     .tile:hover {
-      box-shadow: inset 0 0 0 1px var(--text-secondary);
+      border-color: var(--text-secondary);
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    .tile {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.1;
     }
   }
   .tile.fixed {

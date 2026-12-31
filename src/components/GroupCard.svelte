@@ -288,25 +288,34 @@
     --control: 2.1rem;
     align-self: start;
     list-style: none;
-    padding: 0.35rem 0.5rem 0.5rem;
+    padding: calc(0.4rem - 1px) calc(0.5rem - 1px) calc(0.5rem - 1px);
+    /* A module in a rack, with the edges and shadow of the keys (LampKey). */
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
+    --sunk: 0.16;
+    border: 1px solid var(--edge);
     border-radius: 0.6rem;
     background: var(--surface-2);
     display: grid;
     gap: 0.35rem;
-    box-shadow: inset 0 0 0 2px transparent;
-    transition: box-shadow 0.25s ease-out;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
+  }
+  @media (prefers-color-scheme: dark) {
+    .group {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.1;
+      --sunk: 0.5;
+    }
   }
   @media (pointer: fine) {
     .group {
       --control: 1.75rem;
     }
   }
-  /* Lit in the category colour while any of its voices is sounding. */
-  .group.active {
-    box-shadow: inset 0 0 0 2px var(--cat);
-    transition-duration: 0.05s;
-  }
-  /* Ringed while the whole group plays alone (pressing its name); outside the lit edge, so both show. */
+  /* Ringed while the whole group plays alone (pressing its name). */
   .group.soloed {
     outline: 2px solid var(--text-primary);
     outline-offset: 2px;
@@ -439,6 +448,18 @@
     overflow: hidden;
     background: var(--surface-1);
   }
+  /* Each voice is let into the module: a shadow under its top edge, light on its lower one. */
+  .face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 0.4rem;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.6)),
+      inset 0 1px 2px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
+    pointer-events: none;
+  }
   .module button {
     min-width: 0;
     padding: 0;
@@ -554,7 +575,6 @@
     transition-duration: 0.08s;
   }
   @media (prefers-reduced-motion: reduce) {
-    .group,
     .swatch,
     .dot {
       transition: none;
