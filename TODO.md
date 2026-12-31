@@ -14,7 +14,7 @@ Ideas for after v1. Not scheduled.
   - Herring gull ([623933](https://freesound.org/people/klankbeeld/sounds/623933/)): 1 cleaned.
   - East Africa: slate-coloured boubou 3, spotted morning thrush 3, joyful greenbul 2 and hadada ibis 2 (insects behind it), all cleaned (BL, A.R. Gregory).
   - Second recordings of birds now in the app, for more clips: tawny owl ([848240](https://freesound.org/people/jacekksiazek/sounds/848240/), 7), song thrush ([151297](https://freesound.org/people/reinsamba/sounds/151297/), 6), chaffinch ([423701](https://freesound.org/people/straget/sounds/423701/), 6, but 8 may have a woodpecker in it), curlew ([72892](https://freesound.org/people/Benboncan/sounds/72892/), 1) and cuckoo ([352125](https://freesound.org/people/YleArkisto/sounds/352125/), 1). Mixing two recordings in one voice needs `prepare_clips.py` to take several sources per voice.
-- Sounds for the voices marked "coming later" (crickets, cicadas, falling leaves, …).
+- Sounds for the voices marked "coming later" (crickets, cicadas, …).
 - Recordings for human-made city traffic, distant voices, church bells and train passing. A first CC0 search on Freesound found little that is long and clean; candidates to check: [city ambience, distant traffic](https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/) (has station announcements), [distant train passing](https://freesound.org/people/FunWithSound/sounds/593082/) (taken from a video, check its source).
 - Better synthesis: layered gusts; lapping waves from single events, like the other water.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.

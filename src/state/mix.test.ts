@@ -68,6 +68,7 @@ import {
   findLeader,
   groupLeaders,
   setGroupLevel,
+  type Frequency,
   type GroupState,
   type MixState,
 } from './mix';
@@ -135,9 +136,11 @@ describe('groups', () => {
   });
 
   it('does not add a group with nothing playable yet', () => {
-    expect(canAdd('human-crowd', canPlay)).toBe(false);
-    expect(canAdd('birds-robin', canPlay)).toBe(true);
-    expect(addGroup([], 'human-crowd', canPlay)).toEqual([]);
+    // Its own list, so the test holds whichever voices get a sound later.
+    const robinOnly = (id: string) => id.startsWith('birds-robin');
+    expect(canAdd('trees', robinOnly)).toBe(false);
+    expect(canAdd('birds-robin', robinOnly)).toBe(true);
+    expect(addGroup([], 'trees', robinOnly)).toEqual([]);
   });
 
   it('starts new groups with their first playable voice on', () => {
@@ -562,10 +565,24 @@ describe('saved mix', () => {
   });
 
   it('drops groups with nothing playable from an imported mix', () => {
-    const crowd = { id: 'human-crowd#1', group: 'human-crowd', level: 50, position: 0, channels: {} };
-    const text = mixFile('Evening', [...robinMix(), crowd]);
-    expect(parseMixFile(text, canPlay)?.groups).toEqual(robinMix());
-    expect(parseMixFile(mixFile('Crowd', [crowd]), canPlay)).toBeNull();
+    const robinOnly = (id: string) => id.startsWith('birds-robin');
+    const trees = { id: 'trees#1', group: 'trees', level: 50, position: 0, channels: {} };
+    const text = mixFile('Evening', [...robinMix(), trees]);
+    expect(parseMixFile(text, robinOnly)?.groups).toEqual(robinMix());
+    expect(parseMixFile(mixFile('Trees', [trees]), robinOnly)).toBeNull();
+  });
+
+  it('leads both older IDs of the bells and the train to Countryside', () => {
+    for (const voice of ['church-bells', 'train-passing']) {
+      expect(VOICES_BY_ID.has(`human-countryside-${voice}`)).toBe(true);
+      for (const old of ['human', 'human-city']) expect(currentVoice(`${old}-${voice}`)).toBe(`human-countryside-${voice}`);
+    }
+  });
+
+  it('still loads a mix with a voice that was taken out of the catalogue', () => {
+    const trees = (channels: Record<string, Frequency>): GroupState => ({ id: 'trees#1', group: 'trees', level: 50, position: 0, channels });
+    const text = mixFile('Autumn', [trees({ 'trees-rustling-leaves': 'moderate', 'trees-falling-leaves': 'low' })]);
+    expect(parseMixFile(text, canPlay)?.groups).toEqual([trees({ 'trees-rustling-leaves': 'moderate' })]);
   });
 
   it('turns away files that are not Birdie mixes', () => {

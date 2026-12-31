@@ -95,7 +95,6 @@ export const GROUPS: Group[] = [
     ['bed', 'Deep canopy'],
     ['bed', 'Swaying branches'],
     ['call', 'Creaking wood'],
-    ['call', 'Falling leaves'],
   ]),
   // Water comes in very different kinds, so each is its own group.
   water('Running water', [
@@ -171,12 +170,12 @@ export const GROUPS: Group[] = [
   ]),
   // Human-made sounds have little in common either, so each setting is its own group.
   kind('human', 'Camping', [['bed', 'Campfire']]),
-  kind('human', 'City', [
-    ['bed', 'City traffic'],
+  kind('human', 'City', [['bed', 'City traffic']]),
+  kind('human', 'Crowd', [['call', 'Distant voices']]),
+  kind('human', 'Countryside', [
     ['call', 'Church bells'],
     ['call', 'Train passing'],
   ]),
-  kind('human', 'Crowd', [['call', 'Distant voices']]),
 ];
 
 export const GROUPS_BY_ID = new Map(GROUPS.map((g) => [g.id, g]));

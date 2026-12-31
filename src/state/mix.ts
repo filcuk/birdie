@@ -484,8 +484,10 @@ export const RENAMED_VOICES: Record<string, string> = {
   'water-dripping': 'water-rain-dripping',
   'human-campfire': 'human-camping-campfire',
   'human-city-traffic': 'human-city-city-traffic',
-  'human-church-bells': 'human-city-church-bells',
-  'human-train-passing': 'human-city-train-passing',
+  'human-church-bells': 'human-countryside-church-bells',
+  'human-train-passing': 'human-countryside-train-passing',
+  'human-city-church-bells': 'human-countryside-church-bells',
+  'human-city-train-passing': 'human-countryside-train-passing',
   'human-distant-voices': 'human-crowd-distant-voices',
 };
 

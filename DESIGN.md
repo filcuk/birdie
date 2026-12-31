@@ -12,7 +12,7 @@ Decisions to respect when contributing.
 
 ## Mix model
 
-- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Alarm call), and so is each kind of water (Running water, Shore, Rain, Waterfall) and of human-made sound (Camping, City, Crowd), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects, human-made.
+- The catalogue holds *groups*, each with *voices*. Each bird species is a group (Robin: Song, Alarm call), and so is each kind of water (Running water, Shore, Rain, Waterfall) and of human-made sound (Camping, City, Crowd, Countryside), as they sound nothing alike; every other category is one group (Wind: Breeze, Gusts, …). Categories: wind, trees, water, birds, frogs, insects, human-made.
 - A voice is a `bed` (continuous) or a `call` (comes and goes).
 - The mix is a list of group copies. The same group can be added several times ("Robin", "Robin 2"). Each copy has its own ID (`birds-robin#2`), one volume (0–100), a fixed left/right position for its calls, and a setting per voice: off, low, moderate, frequent for calls (engine rate 0/30/65/100), off or on for beds.
 - `engineVoices()` turns the mix into engine voices keyed `<group copy>/<voice>`; the player syncs the engine to that list after every change.
