@@ -178,6 +178,7 @@ export const GROUPS: Group[] = [
     ['bed', 'Campfire'],
     ['bed', 'Cooking pot'],
     ['bed', 'Rain on a tent'],
+    ['call', 'Guitar'],
   ]),
   kind('human', 'Walking', [
     ['call', 'Gravel'],

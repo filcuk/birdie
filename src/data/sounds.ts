@@ -67,7 +67,8 @@ export const materialFor = (sound: Sound): MaterialName[] =>
 export type Making = 'recorded' | 'arranged' | 'synthesised';
 
 export function makingOf(sound: Sound): Making {
-  if (sound.type === 'call' && sound.files.length) return sound.arranged ? 'arranged' : 'recorded';
+  // Single notes are put into phrases as they play.
+  if (sound.type === 'call' && sound.files.length) return sound.arranged || sound.timing.pattern === 'phrases' ? 'arranged' : 'recorded';
   return materialFor(sound).length ? 'arranged' : 'synthesised';
 }
 
@@ -180,6 +181,9 @@ const TIMING: Record<string, CallTiming> = {
   // Someone passes now and then: walks last up to about 16 s, and one never overlaps the next.
   ...Object.fromEntries(['gravel', 'snow', 'sand', 'road', 'dry-leaves'].map((g) => [`human-walking-${g}`, { busiestGap: 44, quietestGap: 420, pitchSpread: 0.02 }])),
   'human-walking-snapping-sticks': { busiestGap: 20, quietestGap: 300, pitchSpread: 0.04 },
+  // Gaps are per note, a phrase being 3 to 8: about a phrase every 17 s at the top of the slider and every 48 s near
+  // the bottom. Phrases come to rest on A or E, which the scale in the clips (GUITAR in prepare_clips.py) has at these places.
+  'human-camping-guitar': { busiestGap: 3.2, quietestGap: 9, pattern: 'phrases', pitchSpread: 0, home: [0, 2, 5, 7, 10, 12] },
   'wind-storm-distant-thunder': { busiestGap: 60, quietestGap: 600 },
   'wind-storm-close-thunder': { busiestGap: 180, quietestGap: 1200 },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },

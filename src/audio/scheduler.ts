@@ -78,6 +78,52 @@ interface Bout {
   clip: number;
 }
 
+/** One thing to play in a phrase: seconds after its start, which clip, and how hard. */
+interface Note {
+  after: number;
+  clip: number;
+  gain: number;
+}
+
+/**
+ * A few soft notes picked at leisure: often a low string first, then a melody that mostly moves to the next
+ * note of the scale, turns back from the ends, and comes to rest on one of `home`. `scale` is how many clips there are.
+ */
+function phrase(scale: number, home: readonly number[], rng: Rng): Note[] {
+  const pick = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)];
+  const count = 3 + Math.floor(rng() * 6);
+  const beat = between(rng, 0.5, 0.75);
+  // The melody stays above the low strings.
+  const lowest = Math.floor(scale / 3);
+  const highest = scale - 1;
+  const settle = home.filter((n) => n >= lowest);
+  const notes: Note[] = [];
+  let after = 0;
+  const add = (clip: number, gain: number, beats: number) => {
+    notes.push({ after, clip, gain });
+    // Never quite in time.
+    after += beat * beats * between(rng, 0.9, 1.12);
+  };
+  const low = home.filter((n) => n < lowest);
+  if (low.length && rng() < 0.55) add(pick(low), between(rng, 0.65, 0.85), rng() < 0.5 ? 1 : 2);
+  let at = Math.round(between(rng, lowest + 1, highest - 2));
+  while (notes.length < count - 1) {
+    const r = rng();
+    add(at, between(rng, 0.6, 0.95), r < 0.2 ? 0.5 : r < 0.75 ? 1 : 2);
+    const s = rng();
+    const size = s < 0.08 ? 0 : s < 0.72 ? 1 : s < 0.93 ? 2 : 3;
+    const step = rng() < 0.5 ? -size : size;
+    at += at + step < lowest || at + step > highest ? -step : step;
+  }
+  const end = settle.length ? settle.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a)) : at;
+  after += beat * between(rng, 0.2, 0.8);
+  add(end, between(rng, 0.55, 0.75), 0);
+  return notes;
+}
+
+/** The shortest rest between two phrases, in seconds. */
+const PHRASE_REST = 5;
+
 /** Seconds a clip lasts when its length is not known. */
 const DEFAULT_CLIP_SECONDS = 2;
 
@@ -104,6 +150,8 @@ export class CallQueue {
   private nextTime = -Infinity;
   private lastClip = -1;
   private bout?: Bout;
+  /** The phrase being played, from its next note on, and when it began. */
+  private phrase?: { start: number; notes: Note[]; next: number };
   /** The last bird heard, which often sings again. */
   private lastSinger?: Singer;
 
@@ -134,6 +182,7 @@ export class CallQueue {
     this.density = density;
     this.nextTime = now + this.firstGap();
     this.bout = undefined;
+    this.phrase = undefined;
   }
 
   private firstGap() {
@@ -154,7 +203,7 @@ export class CallQueue {
     while (this.nextTime <= until) {
       const t = this.nextTime;
       if (this.pattern !== 'scattered') {
-        const call = this.inBout(t);
+        const call = this.pattern === 'phrases' ? this.inPhrase(t) : this.inBout(t);
         if (!gate || this.rng() < gate.chance(t)) out.push(call);
         continue;
       }
@@ -204,6 +253,23 @@ export class CallQueue {
     if (songs && this.timing.answers !== false && size >= 3 && this.rng() < 0.12 + 0.3 * busy) singers.push(this.newSinger(first.pan));
     this.lastSinger = first;
     return { singers, left: size, used: 0, count: 0, clip: pickClip(this.clipCount, this.lastClip, this.rng) };
+  }
+
+  /** The note at `t` in the current phrase, and when the next one comes. Notes ring on over each other. */
+  private inPhrase(t: number): ScheduledCall {
+    const playing = (this.phrase ??= { start: t, notes: phrase(this.clipCount, this.timing.home ?? [], this.rng), next: 0 });
+    const note = playing.notes[playing.next++];
+    if (playing.next < playing.notes.length) {
+      this.nextTime = playing.start + playing.notes[playing.next].after;
+    } else {
+      // As for bouts, the rest makes up the phrase's share of time.
+      const mean = meanGapForSlider(this.value, this.timing) / this.density;
+      this.nextTime = t + Math.max(PHRASE_REST, (playing.notes.length * mean - note.after) * between(this.rng, 0.6, 1.4));
+      this.phrase = undefined;
+    }
+    this.lastClip = note.clip;
+    // One player, sitting still.
+    return { time: t, clip: note.clip, gain: note.gain, pan: 0, rate: between(this.rng, 1 - this.spread, 1 + this.spread) };
   }
 
   /** The call at `t` in the current bout, and when the next one comes. */

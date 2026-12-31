@@ -539,6 +539,45 @@
       }
     }
   },
+  "13": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r13-rain-source": {
+        "choice": "r13",
+        "note": "I prefer B thanks to stereo, both are equally good I think"
+      },
+      "r13-canopy-idea": {
+        "choice": "r5",
+        "note": "A has high noises and I hear some distortion. B is deeper and 'calmer'"
+      },
+      "r13-leaves-single": {
+        "choice": "r9",
+        "note": "A is a huge downgrade. Sounds like several plastic bags slapping together."
+      },
+      "r13-stream-noise": {
+        "choice": "r13"
+      }
+    }
+  },
+  "14": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r14-tent-real": {
+        "choice": "real",
+        "note": "A sounds more natural"
+      },
+      "r14-city-real": {
+        "choice": "real",
+        "note": "Both are too quiet for me to tell much"
+      },
+      "r14-crickets-density": {
+        "choice": "r14",
+        "note": "B has someone talking at the start. The rest is just 1 cricket."
+      }
+    }
+  },
   "candidates": {
     "birds-barn-owl-call": {
       "clips": {
@@ -973,7 +1012,11 @@
     },
     "human-countryside-church-bells": {
       "note": "Cleaned first has high noise still, second seems to have distortion",
-      "verdict": "keep"
+      "verdict": "keep",
+      "clips": {
+        "human-countryside-church-bells/1.ogg": "clean",
+        "human-countryside-church-bells/2.ogg": "clean"
+      }
     },
     "human-countryside-church-bells-2": {
       "note": "Could use cleaning, background noise/hum",

@@ -13,9 +13,10 @@ export function gainForSlider(value: number): number {
 /**
  * How calls are spread over time. `scattered`: each on its own. `bouts`: a bird sings a run of
  * songs from one perch, then rests, and a neighbour sometimes answers. `runs`: a few calls in
- * quick succession from one place, then a pause, as alarm calls and frogs do.
+ * quick succession from one place, then a pause, as alarm calls and frogs do. `phrases`: someone
+ * playing a few notes to themselves, then resting; the clips are the notes of a scale, low to high.
  */
-export type CallPattern = 'scattered' | 'bouts' | 'runs';
+export type CallPattern = 'scattered' | 'bouts' | 'runs' | 'phrases';
 
 export interface CallTiming {
   /** Average seconds between calls with the slider at 100. */
@@ -37,6 +38,8 @@ export interface CallTiming {
    * Defaults to 0.05 for `bouts` and `runs` and 0.06 for scattered calls.
    */
   pitchSpread?: number;
+  /** With `phrases`: the clips of the notes a phrase can come to rest on. */
+  home?: number[];
   /** Whether a neighbour sometimes answers in a bout of songs (default true). */
   answers?: boolean;
 }

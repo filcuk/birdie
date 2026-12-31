@@ -280,6 +280,61 @@ describe('CallQueue patterns', () => {
   });
 });
 
+describe('phrases', () => {
+  const guitar = SOUNDS.find((s) => s.id === 'human-camping-guitar')!;
+  if (guitar.type !== 'call') throw new Error('The guitar is a call');
+  const { timing, files } = guitar;
+  const played = (value: number, seconds: number, seed = 31) => {
+    const q = new CallQueue(files.length, timing, seededRng(seed));
+    q.reset(value, 0);
+    return run(q, seconds);
+  };
+  /** Notes grouped wherever there is a rest. */
+  const phrases = (all: ReturnType<typeof run>) =>
+    all.reduce<(typeof all)[]>((out, n, i) => {
+      if (i === 0 || n.time - all[i - 1].time >= 5) out.push([]);
+      out.at(-1)!.push(n);
+      return out;
+    }, []).slice(0, -1);
+
+  it('plays 3 to 8 notes at their recorded pitch, then rests, and settles on a home note', () => {
+    const all = phrases(played(60, 7200));
+    expect(all.length).toBeGreaterThan(100);
+    for (const p of all) {
+      expect(p.length).toBeGreaterThanOrEqual(3);
+      expect(p.length).toBeLessThanOrEqual(8);
+      expect(timing.home).toContain(p.at(-1)!.clip);
+      expect(p.every((n) => n.rate === 1 && n.pan === 0 && n.clip >= 0 && n.clip < files.length)).toBe(true);
+    }
+  });
+
+  it('mostly moves by small steps, and does not repeat itself', () => {
+    const all = phrases(played(60, 7200));
+    const steps = all.flatMap((p) => p.slice(1).map((n, i) => Math.abs(n.clip - p[i].clip)));
+    expect(steps.filter((s) => s <= 2).length / steps.length).toBeGreaterThan(0.7);
+    const tunes = all.map((p) => p.map((n) => n.clip).join());
+    expect(new Set(tunes).size / tunes.length).toBeGreaterThan(0.85);
+  });
+
+  it('keeps to the slider average', () => {
+    for (const value of [10, 60, 100]) {
+      const count = played(value, 100_000).length;
+      expect(Math.abs(100_000 / count / meanGapForSlider(value, timing) - 1)).toBeLessThan(0.08);
+    }
+  });
+
+  it('plays the same however often the queue is refilled', () => {
+    const at = (every: number) => {
+      const q = new CallQueue(files.length, timing, seededRng(32));
+      q.reset(60, 0);
+      const out = [];
+      for (let now = 0; now < 1000; now += every) out.push(...q.refill(now));
+      return out.slice(0, 60);
+    };
+    expect(at(1)).toEqual(at(40));
+  });
+});
+
 describe('birds that sing like their species', () => {
   const base = { busiestGap: 8, quietestGap: 90, pattern: 'bouts' as const, songPause: [2, 5] as [number, number], pitchSpread: 0.015 };
   const lengths = [1.7, 1.8, 1.6, 2, 1.9, 1.7];

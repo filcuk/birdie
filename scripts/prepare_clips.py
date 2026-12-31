@@ -119,6 +119,27 @@ def bl(voice: str, file: str, mode: str, recordist: str, **more) -> Source:
     return Source(voice, file, mode, f"{recordist}, British Library", COMMONS + file, BL, **more)
 
 
+# Single plucked notes of a classical guitar from one pack, all of A major pentatonic from low to high E, by Freesound
+# number and length. `phrases` in src/audio/scheduler.ts counts on them being in this order.
+GUITAR = [
+    ("E2", 182960, 5.2),
+    ("F#2", 183034, 4.16),
+    ("A2", 182963, 5.2),
+    ("B2", 183031, 5.2),
+    ("C#3", 182994, 5.2),
+    ("E3", 183081, 4.16),
+    ("F#3", 182973, 5.2),
+    ("A3", 183086, 3.12),
+    ("B3", 183011, 3.12),
+    ("C#4", 183067, 3.12),
+    ("E4", 183002, 3.12),
+    ("F#4", 183062, 3.12),
+    ("A4", 183075, 3.12),
+    ("B4", 183070, 3.12),
+    ("C#5", 183051, 1.56),
+    ("E5", 182950, 1.56),
+]
+
 SOURCES = [
     Source("birds-blackbird-song", "811988__richwise__blackbird-isolated.wav", "song",
            "richwise", "https://freesound.org/people/richwise/sounds/811988/",
@@ -221,6 +242,10 @@ SOURCES = [
     Source("human-crowd-distant-voices", "freesound-333395-preview.ogg", "wide",
            "jayfrosting", "https://freesound.org/people/jayfrosting/sounds/333395/",
            cuts=[(0.3, 7.8)], fade_in=1.5, fade_out=2),
+    *(Source("human-camping-guitar", f"freesound-{number}-preview.ogg", "wide",
+             "quartertone", f"https://freesound.org/people/quartertone/sounds/{number}/", BL,
+             # The recordings stop while the low strings still ring.
+             cuts=[(0, seconds)], fade_in=0.001, fade_out=0.3 * seconds, loudness=-22) for _, number, seconds in GUITAR),
     Source("wind-storm-distant-thunder", "freesound-195522-preview.ogg", "wide",
            "sarson", "https://freesound.org/people/sarson/sounds/195522/",
            cuts=[(0.3, 17.1)], fade_in=0.5, fade_out=2),
@@ -595,8 +620,6 @@ CANDIDATES = [
     sound("wind-storm-driving-rain-3", "Driving rain", "Storm", freesound("vazdaz", 790879), BL, "a courtyard in Vienna, Austria", [(22, 40), (130, 148)], (1, 2), listen="As above, with water dripping on paving stones and no wind."),
     sound("human-camping-rain-on-a-tent-3", "Rain on a tent", "Camping", freesound("soundmary", 117626), CC0, NOWHERE, [(1, 12), (18, 31)], (0.5, 1), listen="Drops on canvas, from inside.", doubts="Wind in it too."),
     sound("human-camping-rain-on-a-tent-4", "Rain on a tent", "Camping", freesound("marcfendel", 632239), CC0, NOWHERE, [(5, 20)], (0.5, 1), listen="Drops on a tent roof.", doubts="Quiet: listen for hiss."),
-    sound("human-camping-guitar", "Guitar", "Camping", ("quartertone-notes-joined.flac", "quartertone", "https://freesound.org/people/quartertone/packs/11573/"), BL, "a Yamaha Eterna classical guitar", [(0, 4.1), (4.17, 8.3), (8.34, 11.4), (11.47, 14.5), (14.6, 17.6)], (0.002, 0.3),
-          listen="The tone of single plucked notes (E, E, A, A, B), here one after another. The app would play 12 to 16 notes in short, calm phrases.", doubts="Notes die away within about a second or two. Five notes of the pack, joined for listening."),
     sound("human-camping-guitar-2", "Guitar", "Camping", freesound("SpeedY", 8394), CC0, "a nylon-string guitar", [(0, 6)], (0.002, 1), listen="The tone of one plucked note.", doubts="The pack has only the open E and G strings, so other notes would have to be shifted in pitch."),
     sound("insects-crickets-2", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_432_1_Gryllus_campestris_656r1a.flac", NHM, "http://bio.acousti.ca/node/9705"), "CC BY 3.0", "28 May 1987", [(60, 72), (110, 122)], mode="grasshopper", listen="One male's chirps, each clear of the next.", doubts="Something else, perhaps speech, before 50 s (left out)."),
     sound("insects-crickets-3", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_566_21_Gryllus_campestris_638r19.flac", NHM, "http://bio.acousti.ca/node/9952"), "CC BY 3.0", "26 June 1986, 21 °C", [(36, 48), (72, 84)], mode="grasshopper", listen="A lone male; later in the recording he courts, which sounds different.", doubts="Birds and flies in it."),

@@ -102,12 +102,17 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Rounds 13 and 14 wait for the listener. Round 14 is only new sounds (driving rain, rain on a tent, cooking pot, city traffic, crickets, cicadas, walking), with three questions; the judge does not recognise the pot lid, the city or the passing car, so expect those to need work, perhaps from recordings.
+The listener has answered the questions of rounds 13 and 14, but not rated the sounds yet. What the answers ask for in the next round (ratings, when they come, go above this):
 
-Round 13: every sound they left a note on in round 12, with four questions. Read the ratings and answers first. River (5), waterfall (4) and cascades (3, no note) were left alone.
+- Rustling leaves: back to round 9. Round 13 is "a huge downgrade", "several plastic bags slapping together": no single leaves, whatever the judge says (it preferred them).
+- Deep canopy: back to round 5, "deeper and calmer"; round 13 has "high noises" and distortion.
+- Rain on a tent: the real recording sounds more natural. Take away the drops added on top and keep the woven patter.
+- City traffic: the real one won, but both were too quiet to tell much. Make it louder (the reference is about -41 dB, so level it for listening too), and look for a recording to arrange, as promised.
+- Light rain is settled: as good as the real recording, and preferred for its stereo. So is the stream (round 13) and the density of the crickets.
+- `input/reference/cricket/656r1b.wav` and `656r1a.wav` begin with someone speaking: cut that off before using them again.
+- The judge does not recognise the pot lid or the passing car either; expect those to need work, perhaps from recordings.
+- Guitar was added between rounds. It is phrased live, so it is not in the lab's rounds: it can be heard in the app, and its single notes on the Clips page.
 
-- Light rain: if the real recording also sounds bad to them (`r13-rain-source`), propose another one; do not arrange this one again.
-- Deep canopy: they do not know what to expect of it. If neither version wins, suggest dropping it.
 - Breeze: the sound rated in round 12 is now Strong wind and keeps the ID `wind-breeze`; the new breeze is `wind-light-breeze`. The ready-made modes still play Strong wind. Once the breeze is liked, move the calm modes to it.
 - Gusts lead the leaves, branches and creaks, so their longer lulls are heard in those too, but only in the app.
 - Ratings now measure against a real recording (`scale` in round 12): 5 could pass for one, 4 is given away only by close listening, 3 is believable at times. A 4 today is not a 4 from before; a sound that drops from 5 to 3 has not become worse.

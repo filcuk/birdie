@@ -794,6 +794,163 @@
       }
     ]
   },
+  "human-camping-guitar": {
+    "signatures": {
+      "freesound-182960-preview.ogg": "4ab93c8ccb9b1aef",
+      "freesound-183034-preview.ogg": "c6f6b7a86b4294ad",
+      "freesound-182963-preview.ogg": "79c45c9768e9d0da",
+      "freesound-183031-preview.ogg": "67bb2ed57094b060",
+      "freesound-182994-preview.ogg": "994a446975c37b69",
+      "freesound-183081-preview.ogg": "04816974f62c5a90",
+      "freesound-182973-preview.ogg": "712a4e5cbeaf1954",
+      "freesound-183086-preview.ogg": "21e6e466923012bd",
+      "freesound-183011-preview.ogg": "b952d84f6d21bb8e",
+      "freesound-183067-preview.ogg": "7d3db382f1a7a899",
+      "freesound-183002-preview.ogg": "cbe509f3cd73e4b0",
+      "freesound-183062-preview.ogg": "58dd9cf472cc75ab",
+      "freesound-183075-preview.ogg": "44a5cc9f07f6d5cd",
+      "freesound-183070-preview.ogg": "63b75a46418a0842",
+      "freesound-183051-preview.ogg": "8d805f806023423e",
+      "freesound-182950-preview.ogg": "a7046fa6a70682c3"
+    },
+    "files": [
+      "sounds/human-camping-guitar/1.ogg",
+      "sounds/human-camping-guitar/2.ogg",
+      "sounds/human-camping-guitar/3.ogg",
+      "sounds/human-camping-guitar/4.ogg",
+      "sounds/human-camping-guitar/5.ogg",
+      "sounds/human-camping-guitar/6.ogg",
+      "sounds/human-camping-guitar/7.ogg",
+      "sounds/human-camping-guitar/8.ogg",
+      "sounds/human-camping-guitar/9.ogg",
+      "sounds/human-camping-guitar/10.ogg",
+      "sounds/human-camping-guitar/11.ogg",
+      "sounds/human-camping-guitar/12.ogg",
+      "sounds/human-camping-guitar/13.ogg",
+      "sounds/human-camping-guitar/14.ogg",
+      "sounds/human-camping-guitar/15.ogg",
+      "sounds/human-camping-guitar/16.ogg"
+    ],
+    "starts": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "source": "freesound-182960-preview.ogg",
+    "sources": [
+      "freesound-182960-preview.ogg",
+      "freesound-183034-preview.ogg",
+      "freesound-182963-preview.ogg",
+      "freesound-183031-preview.ogg",
+      "freesound-182994-preview.ogg",
+      "freesound-183081-preview.ogg",
+      "freesound-182973-preview.ogg",
+      "freesound-183086-preview.ogg",
+      "freesound-183011-preview.ogg",
+      "freesound-183067-preview.ogg",
+      "freesound-183002-preview.ogg",
+      "freesound-183062-preview.ogg",
+      "freesound-183075-preview.ogg",
+      "freesound-183070-preview.ogg",
+      "freesound-183051-preview.ogg",
+      "freesound-182950-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/182960/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183034/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/182963/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183031/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/182994/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183081/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/182973/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183086/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183011/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183067/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183002/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183062/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183075/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183070/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/183051/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "quartertone",
+        "source": "https://freesound.org/people/quartertone/sounds/182950/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
   "wind-storm-distant-thunder": {
     "signatures": {
       "freesound-195522-preview.ogg": "409661fd03b3d10b",
