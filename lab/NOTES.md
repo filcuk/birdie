@@ -104,7 +104,19 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Rounds 13 to 16 are not rated yet, only the questions are answered. Round 16 acts on the answers of round 15 and asks two more:
+Rounds 13 to 15 are rated; round 16's questions are answered but its leaves, branches and passing cars are not rated yet. To act on next (rating of the current version, then what they said):
+
+- Leave alone (5): howling, crickets, cicadas, tent, and footsteps on gravel, snow and dry leaves.
+- Leaves and branches (round 16): great progress, but remove the squeak "like a rusty gate" from the material.
+- Campfire 4: pops too dull, worst in the cascade where all sound the same. Pops 3: the high "tsch" is too frequent and sounds like a creature. Logs 2: not heard. Bang 2: a shriek like a creature.
+- Cooking pot 1, lid 1: way off; compare with a real bubbling pot. Snapping sticks 1: hardly any snaps, and no walking.
+- Driving rain 2: shallow. Light rain 3: like drops on steel pots. Rain on leaves 4: the volume wavers. Dripping 3: large drops sound like gel; perhaps every splash needs the same speed.
+- Stream 3: too much bubbling. Trickle 3, brook 3: they want small real streams to compare with. Lapping waves 4: builds up too fast, lacks depth. Waves on rocks 4: very good.
+- Breeze 4: should come and go more. Gusts 4, whistling 4: much better. Creaking wood 4: perhaps some bass. Canopy 3: lacks something.
+- City 4: a motorcycle or tram, rarely. Passing cars 4 in round 15; in round 14 too quick for how far they sounded.
+- Footsteps on road 3: birds in the recording, find another. Sand 4: the source is very wet sand.
+
+Background from rounds 13 to 16:
 
 - Rustling leaves are woven from a real tree (848978, which they kept). Of round 15's: "still like plastic bag, but less so", "individual sounds go on for too long, and lack variety". Do not go back to leaves made from noise. Kept but unused: 253147 and 836548.
 - Swaying branches are round 6 ("by far") with the leaves of the same tree colliding, which it lacked.

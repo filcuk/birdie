@@ -541,7 +541,84 @@
   },
   "13": {
     "note": "",
-    "sounds": {},
+    "sounds": {
+      "wind-light-breeze": {
+        "rating": 4,
+        "note": "Maybe too much background while, breeze should come and go."
+      },
+      "wind-gusts": {
+        "rating": 4,
+        "note": "Large step forward!"
+      },
+      "wind-whistling": {
+        "rating": 4,
+        "note": "Much better"
+      },
+      "wind-howling": {
+        "rating": 5
+      },
+      "trees-rustling-leaves": {
+        "rating": 1
+      },
+      "trees-deep-canopy": {
+        "rating": 2
+      },
+      "trees-swaying-branches": {
+        "rating": 2,
+        "note": "It's the leaves that ruin it, not good, plastic bags"
+      },
+      "trees-creaking-wood": {
+        "rating": 4,
+        "note": "That is so much better. Does it need some bass, grumble?"
+      },
+      "water-running-stream": {
+        "rating": 3,
+        "note": "Too much bubbling sound"
+      },
+      "water-running-trickle": {
+        "rating": 3,
+        "note": "Better. I think we need some small streams from real sounds to compare to as I don't know how to direct improvements"
+      },
+      "water-running-babbling-brook": {
+        "rating": 3
+      },
+      "water-shore-lapping-waves": {
+        "rating": 4,
+        "note": "The buildup is too fast and lacking depth"
+      },
+      "water-shore-waves-on-rocks": {
+        "rating": 4,
+        "note": "I like the breaking, the run off afterwards, very good."
+      },
+      "water-rain-light-rain": {
+        "rating": 3,
+        "note": "It sounds like someone put steel pots out in the rain and the rain is knocking against them"
+      },
+      "water-rain-rain-on-leaves": {
+        "rating": 4,
+        "note": "The composition is great. The reason I didn't give 5 is that I hear the volume going up and down, wavering, am I imagining it?"
+      },
+      "water-rain-dripping": {
+        "rating": 3,
+        "note": "The large drops sound too 'meaty', like it's gel drops rather than water. Maybe the splash needs to be same speed for all."
+      },
+      "human-camping-campfire": {
+        "rating": 4,
+        "note": "The pops overall are still too 'dull', and it's especially bad in pop cascade, where all give the same dull sound"
+      },
+      "human-camping-fire-pops": {
+        "rating": 3,
+        "note": "The little high 'tsch' is too frequent and sounds more like a creature than steam"
+      },
+      "human-camping-fire-logs": {
+        "rating": 2,
+        "note": "I can't say I hear it"
+      },
+      "human-camping-fire-bang": {
+        "rating": 2,
+        "note": "Again there's this high shreak that sounds like a creature"
+      }
+    },
     "answers": {
       "r13-rain-source": {
         "choice": "r13",
@@ -562,7 +639,59 @@
   },
   "14": {
     "note": "",
-    "sounds": {},
+    "sounds": {
+      "wind-storm-driving-rain": {
+        "rating": 2,
+        "note": "Needs work, though it's not terrible. Feels shallow."
+      },
+      "human-camping-rain-on-a-tent": {
+        "rating": 3,
+        "note": "Too 'aggressive'"
+      },
+      "human-camping-cooking-pot": {
+        "rating": 1,
+        "note": "I think you need to get a real sound of bubbling pot to test against. this is way off"
+      },
+      "human-camping-pot-lid": {
+        "rating": 1,
+        "note": "Idea good, needs work"
+      },
+      "human-city-city-traffic": {
+        "rating": 3,
+        "note": "Good. Could use the occasional motorcycle, or a tram, but they should be rare events."
+      },
+      "human-city-car-passing": {
+        "rating": 4,
+        "note": "Goes by too quickly. If it was this quick, it would have to stand out more (be closer). If it's far, it should slow down."
+      },
+      "insects-crickets": {
+        "rating": 5
+      },
+      "insects-cicadas": {
+        "rating": 5
+      },
+      "human-walking-gravel": {
+        "rating": 5
+      },
+      "human-walking-snow": {
+        "rating": 5
+      },
+      "human-walking-sand": {
+        "rating": 4,
+        "note": "I think the issue is with the source sound, which used a very wet sand."
+      },
+      "human-walking-road": {
+        "rating": 3,
+        "note": "I now notice there are birds in this walking recording. May need to find another"
+      },
+      "human-walking-dry-leaves": {
+        "rating": 5
+      },
+      "human-walking-snapping-sticks": {
+        "rating": 1,
+        "note": "I barely hear any snapping and there is no walking involved"
+      }
+    },
     "answers": {
       "r14-tent-real": {
         "choice": "real",
@@ -580,7 +709,26 @@
   },
   "15": {
     "note": "",
-    "sounds": {},
+    "sounds": {
+      "trees-rustling-leaves": {
+        "rating": 2,
+        "note": "Better, still needs work"
+      },
+      "trees-deep-canopy": {
+        "rating": 3,
+        "note": "Better, but lacking something"
+      },
+      "human-camping-rain-on-a-tent": {
+        "rating": 5
+      },
+      "human-city-city-traffic": {
+        "rating": 4,
+        "note": "Quite good"
+      },
+      "human-city-car-passing": {
+        "rating": 4
+      }
+    },
     "answers": {
       "r15-leaves-silence": {
         "choice": "r15",
@@ -593,6 +741,19 @@
       "r15-branches-plastic": {
         "choice": "r6",
         "note": "B by far, but it's lacking detail of leaves colliding"
+      }
+    }
+  },
+  "16": {
+    "note": "",
+    "sounds": {},
+    "answers": {
+      "r16-leaves-real": {
+        "choice": "r16",
+        "note": "B is interesting, I hear more branches and leaves, great progress!\nI also hear some sqeaking, like a rusty gate, that shouldn't be there."
+      },
+      "r16-branches-leaves": {
+        "choice": "r16"
       }
     }
   },

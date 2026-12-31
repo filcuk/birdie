@@ -13,6 +13,7 @@ import {
   sourceLabel,
   sourceUrl,
   stateOf,
+  toReview,
   usableSources,
   versionAt,
   versionsOf,
@@ -96,6 +97,37 @@ describe('lab model', () => {
     expect(finished(data, 4, 'a')).toEqual({ stands: true });
     expect(stateOf(data, 'b').label).toBe('No feedback since it changed in round 4');
     expect(scaleAt(data, 4)).toEqual({ 5: 'real' });
+  });
+});
+
+describe('sounds to review', () => {
+  it('counts the changed sounds without a rating', () => {
+    const data = lab();
+    expect(toReview(data, 0)).toEqual([]);
+    expect(toReview(data, 2)).toEqual(['b']);
+    data.feedback[2] = { note: '', sounds: { b: { note: 'only a note' } } };
+    expect(toReview(data, 2)).toEqual(['b']);
+    data.feedback[2].sounds.b.rating = 4;
+    expect(toReview(data, 2)).toEqual([]);
+  });
+
+  it('leaves out finished sounds, older versions and those rated later', () => {
+    const data = lab();
+    expect(toReview(data, 1)).toEqual([]);
+    data.feedback = {};
+    expect(toReview(data, 1)).toEqual(['a']);
+    data.feedback = { 2: { note: '', sounds: { a: { rating: 3 } } } };
+    expect(toReview(data, 1)).toEqual([]);
+    data.feedback = {};
+    data.rounds[2].changes.a = 'again';
+    expect(toReview(data, 1)).toEqual([]);
+    expect(toReview(data, 2)).toEqual(['a', 'b']);
+  });
+
+  it('counts every sound in a fresh review', () => {
+    const data = lab();
+    data.rounds[2].review = true;
+    expect(toReview(data, 2).sort()).toEqual(['a', 'b']);
   });
 });
 

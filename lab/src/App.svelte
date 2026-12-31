@@ -9,6 +9,7 @@
   import SessionsView from './views/SessionsView.svelte';
   import ClipsView from './views/ClipsView.svelte';
   import { openQuestions } from './lib/collab';
+  import { toReview } from './lib/model';
   import { needsYou, standing } from './lib/verdicts';
   import RoundView from './views/RoundView.svelte';
   import SoundsView from './views/SoundsView.svelte';
@@ -29,6 +30,8 @@
 
   const asked = $derived(lab.data ? openQuestions(lab.data).length : 0);
   const proposed = $derived(Object.values(lab.data?.candidates ?? {}).filter((c) => needsYou(standing(c, lab.data?.verdicts?.[c.voice]))).length);
+
+  const unrated = $derived(new Map(lab.data?.rounds.map((r) => [r.n, toReview(lab.data!, r.n).length])));
 
   onMount(() => {
     void load();
@@ -65,13 +68,13 @@
   <nav aria-label="Rounds">
     {#each lab.data.rounds as r (r.n)}
       <a href={href({ page: 'round', n: r.n })} aria-current={route.page === 'round' && route.n === r.n ? 'page' : undefined}>
-        {r.n === 0 ? 'Start' : `Round ${r.n}`}
+        {r.n === 0 ? 'Start' : `Round ${r.n}`}{@render count(unrated.get(r.n) ?? 0, 'to rate')}
       </a>
     {/each}
     <a href="#sounds" aria-current={route.page === 'sounds' || route.page === 'sound' ? 'page' : undefined}>All sounds</a>
-    <a href="#questions" aria-current={route.page === 'questions' ? 'page' : undefined}>Questions{asked ? ` (${asked})` : ''}</a>
+    <a href="#questions" aria-current={route.page === 'questions' ? 'page' : undefined}>Questions{@render count(asked, 'to answer')}</a>
     <a href="#sessions" aria-current={route.page === 'sessions' ? 'page' : undefined}>Sessions</a>
-    <a href="#clips" aria-current={route.page === 'clips' ? 'page' : undefined}>Clips{proposed ? ` (${proposed})` : ''}</a>
+    <a href="#clips" aria-current={route.page === 'clips' ? 'page' : undefined}>Clips{@render count(proposed, 'to decide')}</a>
     <a href="#notes" aria-current={route.page === 'notes' ? 'page' : undefined}>Lessons</a>
   </nav>
   <main>
@@ -97,6 +100,10 @@
   <p class="soft">Loading…</p>
 {/if}
 
+{#snippet count(n: number, what: string)}
+  {#if n}{' '}<span class="count" title={`${n} ${what}`}>{n}<span class="hidden"> {what}</span></span>{/if}
+{/snippet}
+
 <div class="status" role="status">{lab.status}</div>
 
 <style>
@@ -119,6 +126,27 @@
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+  }
+
+  .count {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    background: var(--warn);
+    color: var(--card);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .status {

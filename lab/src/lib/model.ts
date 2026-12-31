@@ -192,6 +192,23 @@ export function soundsIn(data: LabData, n: number): { changed: string[]; unchang
   return { changed, unchanged: playable.filter((id) => !changed.includes(id)) };
 }
 
+/**
+ * Sounds in round n that still need the listener's rating: changed in it (or all, in a fresh
+ * review), not rated or finished since, and not replaced by a newer version or retired.
+ */
+export function toReview(data: LabData, n: number): string[] {
+  if (n === 0) return [];
+  const { changed, unchanged } = soundsIn(data, n);
+  const latest = latestRound(data);
+  return (roundOf(data, n)?.review ? [...changed, ...unchanged] : changed).filter(
+    (id) =>
+      !data.sounds[id].retired &&
+      versionAt(data, latest, id) === versionAt(data, n, id) &&
+      !finished(data, latest, id)?.stands &&
+      !data.rounds.some((r) => r.n >= n && ratedIn(data, r.n, id)),
+  );
+}
+
 /** Lesson checks that failed for a sound in a round. */
 export function failedChecks(data: LabData, n: number, id: string): string[] {
   return Object.entries(data.critic[n]?.[id]?.checks ?? {})

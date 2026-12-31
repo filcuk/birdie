@@ -3,7 +3,7 @@
   import SoundCard from '../components/SoundCard.svelte';
   import { usable } from '../lib/collab';
   import { changeRoundNote, lab } from '../lib/lab.svelte';
-  import { ratedIn, roundOf, soundsIn } from '../lib/model';
+  import { ratedIn, roundOf, soundsIn, toReview } from '../lib/model';
 
   let { n }: { n: number } = $props();
 
@@ -14,7 +14,7 @@
   /** A fresh review shows every sound, by group in the lab's own order. */
   const everything = $derived(Object.keys(data.sounds).filter((id) => changed.includes(id) || unchanged.includes(id)));
   const groups = $derived([...new Set(everything.map((id) => data.sounds[id].group))].map((name) => ({ name, ids: everything.filter((id) => data.sounds[id].group === name) })));
-  const unrated = $derived(everything.filter((id) => !ratedIn(data, n, id)));
+  const unrated = $derived(round.review ? everything.filter((id) => !ratedIn(data, n, id)) : toReview(data, n));
   const cards = $state<Record<string, HTMLElement>>({});
   let bar = $state<HTMLElement>();
 
@@ -50,9 +50,15 @@
   {/each}
   {@render asked()}
 {:else}
+  {#if unrated.length}
+    <div class="progress" bind:this={bar}>
+      <span role="status" class="warn">{unrated.length} of {changed.length} to rate</span>
+      <button type="button" onclick={next}>Next unrated sound</button>
+    </div>
+  {/if}
   {@render asked()}
   {#each changed as id (id)}
-    <SoundCard {n} {id} />
+    <div class="stop" tabindex="-1" bind:this={cards[id]}><SoundCard {n} {id} /></div>
   {/each}
 {/if}
 

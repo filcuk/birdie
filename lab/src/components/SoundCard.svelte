@@ -1,6 +1,6 @@
 <script lang="ts">
   import { lab } from '../lib/lab.svelte';
-  import { hasAudio, lastSaid, ratedIn, roundOf, versionAt } from '../lib/model';
+  import { hasAudio, lastSaid, ratedIn, roundOf, toReview, versionAt } from '../lib/model';
   import { href } from '../lib/route';
   import FeedbackForm from './FeedbackForm.svelte';
   import Player from './Player.svelte';
@@ -19,13 +19,14 @@
   const now = $derived(versionAt(data, n, id)!);
   const changed = $derived(n > 0 && now === n);
   const earlier = $derived(lastSaid(data, n, id));
+  const due = $derived(toReview(data, n).includes(id));
   const review = $derived(Boolean(roundOf(data, n)?.review));
   const comparable = $derived(changed && before !== undefined && hasAudio(data, before, id) && hasAudio(data, n, id));
 </script>
 
-<section class="card">
+<section class={['card', { due }]}>
   <div class="head">
-    <h3>{data.sounds[id].group}: {data.sounds[id].name}</h3>
+    <h3>{data.sounds[id].group}: {data.sounds[id].name}{#if due}{' '}<span class="small warn">Not rated yet</span>{/if}</h3>
     <a href={`#sound/${id}`} class="small">Full history</a>
   </div>
   {#if review}
@@ -74,6 +75,10 @@
 {/snippet}
 
 <style>
+  .due {
+    border-left: 4px solid var(--warn);
+  }
+
   .players {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
