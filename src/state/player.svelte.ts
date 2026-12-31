@@ -68,7 +68,7 @@ import {
   groupKeys,
   groupLabels,
   groupOfKey,
-  moveGroup,
+  arrangeGroups,
   keepSolo,
   isBlank,
   newMix,
@@ -697,18 +697,17 @@ export class Player {
     this.change(removeGroup(this.groups, id));
   }
 
-  /** Moves a group to position `to` in the list. */
-  move(id: string, to: number) {
-    const groups = moveGroup(this.groups, id, to);
-    if (groups !== this.groups) this.change(groups);
+  /** Puts the cards where they were left in Manage: group IDs down each column. */
+  arrange(columns: string[][]) {
+    this.change(arrangeGroups(this.groups, columns));
   }
 
-  /** Whether the groups are in the order Add a sound lists them. */
+  /** Whether the groups are in the order Add a sound lists them, and none was put in a column by hand. */
   get isSorted() {
     return sortGroups(this.groups) === this.groups;
   }
 
-  /** Puts the groups in the order Add a sound lists them. */
+  /** Puts the groups in the order Add a sound lists them, in even columns. */
   sort() {
     if (!this.isSorted) this.change(sortGroups(this.groups));
   }

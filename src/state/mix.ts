@@ -52,6 +52,9 @@ export interface GroupState {
   follow?: boolean;
   /** Silenced for now, keeping its level. Not an edit, and not kept in saved mixes. */
   muted?: boolean;
+  /** Column its card was put in by hand (from 1), and how many there were then; missing when placed by itself. */
+  column?: number;
+  columns?: number;
 }
 
 /** A custom mix the user saved under a name. */
@@ -278,23 +281,35 @@ export function removeGroup(groups: GroupState[], id: string): GroupState[] {
   return groups.filter((g) => g.id !== id);
 }
 
-/** Moves a group to position `to` in the list. */
-export function moveGroup(groups: GroupState[], id: string, to: number): GroupState[] {
-  const from = groups.findIndex((g) => g.id === id);
-  if (from < 0 || from === to) return groups;
-  const out = groups.filter((g) => g.id !== id);
-  out.splice(to, 0, groups[from]);
-  return out;
+/**
+ * Puts the cards where they were left by hand: group IDs down each column. The list then reads
+ * down the columns. With one column only the order changes, so an arrangement made on a wider
+ * screen is kept.
+ */
+export function arrangeGroups(groups: GroupState[], columns: readonly (readonly string[])[]): GroupState[] {
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  const out = columns.flatMap((ids, i) =>
+    ids.flatMap((id) => {
+      const g = byId.get(id);
+      byId.delete(id);
+      return g ? [columns.length > 1 ? { ...g, column: i + 1, columns: columns.length } : g] : [];
+    }),
+  );
+  return [...out, ...byId.values()];
 }
 
 /** Catalogue group IDs in the order Add a sound lists them. */
 const LISTED = CATEGORIES.flatMap((c) => GROUPS.filter((g) => g.category === c.id).map((g) => g.id));
 
-/** Puts groups in the order Add a sound lists them, copies by number. Returns the same list if they already are. */
+/**
+ * Puts groups in the order Add a sound lists them, copies by number, and lets go of where they
+ * were put by hand. Returns the same list if there is nothing to do.
+ */
 export function sortGroups(groups: GroupState[]): GroupState[] {
   const copy = (g: GroupState) => Number(g.id.split('#')[1]) || 0;
   const out = [...groups].sort((a, b) => LISTED.indexOf(a.group) - LISTED.indexOf(b.group) || copy(a) - copy(b));
-  return out.every((g, i) => g === groups[i]) ? groups : out;
+  if (out.every((g, i) => g === groups[i] && !g.columns)) return groups;
+  return out.map(({ column: _, columns: __, ...g }) => g);
 }
 
 /**
@@ -554,6 +569,8 @@ function splitOldGroups(list: Record<string, unknown>[]): Record<string, unknown
   return out;
 }
 
+const isColumn = (x: unknown): x is number => Number.isInteger(x) && (x as number) > 0;
+
 function parseGroups(list: unknown): GroupState[] {
   const groups: GroupState[] = [];
   if (!Array.isArray(list)) return groups;
@@ -577,6 +594,7 @@ function parseGroups(list: unknown): GroupState[] {
       channels,
       ...(typeof g.follow === 'boolean' && { follow: g.follow }),
       ...(g.muted === true && { muted: true }),
+      ...(isColumn(g.column) && isColumn(g.columns) && g.column <= g.columns && { column: g.column, columns: g.columns }),
     });
   }
   return groups;

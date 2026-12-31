@@ -1,6 +1,6 @@
 <script module lang="ts">
   /** Row height of the grid the cards sit in (GroupList), and the gap below a card, in pixels. */
-  const UNIT = 4;
+  export const UNIT = 4;
   const GAP = 8;
   /** Grid rows a card of this height spans, so cards pack into columns without lining up. */
   export const rowSpan = (height: number) => Math.ceil((height + GAP) / UNIT);

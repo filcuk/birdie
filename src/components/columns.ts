@@ -2,7 +2,8 @@
 // each column, then on in the next, so groups next to each other in the list stay next to
 // each other on screen. The list is cut into one run per column, as even as it can be,
 // and a cut inside a category costs a little height, so a category stays together when
-// the columns allow it.
+// the columns allow it. Once cards have been put in columns by hand (Manage), they stay there
+// whenever there are as many columns as then.
 
 export interface Stack {
   /** Grid rows the card spans (see `rowSpan` in GroupCard). */
@@ -16,6 +17,12 @@ export interface Place {
   column: number;
   /** 1-based grid row the card starts on. */
   row: number;
+}
+
+export interface Placed extends Stack {
+  /** 1-based column it was put in by hand, and how many columns there were then. */
+  column?: number;
+  columns?: number;
 }
 
 /** How many columns at least `min` pixels wide, `gap` apart, fit in `width`; at least one. */
@@ -80,4 +87,36 @@ export function packColumns(items: readonly Stack[], columns: number): Place[] {
     }
   }
   return out;
+}
+
+/**
+ * Places cards where they were put by hand, or with `packColumns` if that was never done
+ * with this many columns. Cards added since go below the shortest column.
+ */
+export function placeCards(items: readonly Placed[], columns: number): Place[] {
+  const byHand = (it: Placed) => it.columns === columns && !!it.column && it.column <= columns;
+  if (columns < 2 || !items.some(byHand)) return packColumns(items, columns);
+  const next: number[] = Array.from({ length: columns }, () => 1);
+  const out: Place[] = [];
+  const put = (i: number, column: number) => {
+    out[i] = { column, row: next[column - 1] };
+    next[column - 1] += items[i].span;
+  };
+  items.forEach((it, i) => byHand(it) && put(i, it.column!));
+  items.forEach((it, i) => byHand(it) || put(i, next.indexOf(Math.min(...next)) + 1));
+  return out;
+}
+
+/**
+ * Where in a column a card goes when its top edge is `top` rows down: past every card whose
+ * middle is above that. `spans` are the other cards in the column, as if it were not there,
+ * so the answer does not depend on where it is now and it never swaps back and forth.
+ */
+export function dropIndex(spans: readonly number[], top: number): number {
+  let from = 0;
+  for (let i = 0; i < spans.length; i++) {
+    if (top < from + spans[i] / 2) return i;
+    from += spans[i];
+  }
+  return spans.length;
 }

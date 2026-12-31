@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsFor, packColumns, type Stack } from './columns';
+import { columnsFor, dropIndex, packColumns, placeCards, type Stack } from './columns';
 
 const card = (category: string, span = 20): Stack => ({ span, category });
 
@@ -36,6 +36,44 @@ describe('packColumns', () => {
   it('uses no more columns than there are cards', () => {
     expect(packColumns([card('a')], 3)).toEqual([{ column: 1, row: 1 }]);
     expect(packColumns([], 3)).toEqual([]);
+  });
+});
+
+describe('placeCards', () => {
+  const at = (column: number, columns = 2, span = 20) => ({ ...card('birds', span), column, columns });
+
+  it('keeps cards where they were put, however uneven', () => {
+    expect(placeCards([at(1), at(1), at(1), at(2)], 2)).toEqual([
+      { column: 1, row: 1 },
+      { column: 1, row: 21 },
+      { column: 1, row: 41 },
+      { column: 2, row: 1 },
+    ]);
+  });
+
+  it('can leave a column empty', () => {
+    expect(placeCards([at(1, 3), at(3, 3)], 3).map((p) => p.column)).toEqual([1, 3]);
+  });
+
+  it('places them by itself with another number of columns', () => {
+    const items = [at(1, 3), at(1, 3), at(1, 3), at(1, 3)];
+    expect(placeCards(items, 2)).toEqual(packColumns(items, 2));
+    expect(placeCards(items, 1)).toEqual(packColumns(items, 1));
+  });
+
+  it('puts a card added since below the shortest column', () => {
+    expect(placeCards([card('wind'), at(1), at(1), at(2)], 2)[0]).toEqual({ column: 2, row: 21 });
+  });
+});
+
+describe('dropIndex', () => {
+  it('goes past a card once beyond its middle', () => {
+    expect(dropIndex([20, 40], 0)).toBe(0);
+    expect(dropIndex([20, 40], 9)).toBe(0);
+    expect(dropIndex([20, 40], 10)).toBe(1);
+    expect(dropIndex([20, 40], 39)).toBe(1);
+    expect(dropIndex([20, 40], 40)).toBe(2);
+    expect(dropIndex([], 100)).toBe(0);
   });
 });
 
