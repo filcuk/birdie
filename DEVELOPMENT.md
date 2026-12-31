@@ -48,7 +48,7 @@ Checks to run on a real device before a release:
 
 Interface icons come from `@lucide/svelte`, pinned to 1.96.0: 1.97.0 was published without its `dist/icons` files, so every import fails. Check the files are there before moving the pin. Import each icon on its own (`import Plus from '@lucide/svelte/icons/plus'`).
 
-For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids the script relies on (`#bg`, `#art`, `#light`). When the artwork changes, also rename the install icons (`app-*.png`) in `scripts/icons.mjs`, the manifest and the preview: Firefox on Android stores icons by address and may keep using the old file.
+For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids the script relies on (`#bg`, `#art`, `#light`). If the eyes move, move the lit ones in `CatIcon.svelte` too, by their place in the generated `public/icon.svg`. When the artwork changes, also rename the install icons (`app-*.png`) in `scripts/icons.mjs`, the manifest and the preview: Firefox on Android stores icons by address and may keep using the old file.
 
 ## Fonts
 

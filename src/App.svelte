@@ -1,5 +1,6 @@
 <script lang="ts">
   import About from './components/About.svelte';
+  import CatIcon from './components/CatIcon.svelte';
   import GroupList from './components/GroupList.svelte';
   import InstallHint from './components/InstallHint.svelte';
   import LampKey from './components/LampKey.svelte';
@@ -43,7 +44,7 @@
   <main>
     <header>
       <div class="title">
-        <h1><img src="./icon.svg" alt="" width="28" height="28" />Birdie</h1>
+        <h1><CatIcon />Birdie</h1>
         {#if __APP_VERSION__}<span class="version" title="Version {__APP_VERSION__.replace(/^v/, '')}">{__APP_VERSION__}</span>{/if}
       </div>
       <LampKey small label onclick={() => (showAbout = true)}>About</LampKey>
@@ -310,9 +311,6 @@
         inset 0 1px 2px rgb(0 0 0 / var(--sunk)),
         0 1px 0 rgb(255 255 255 / 0.12);
     }
-  }
-  h1 img {
-    display: block;
   }
   .title {
     display: flex;
