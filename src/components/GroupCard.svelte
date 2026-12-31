@@ -453,6 +453,21 @@
     --shade: #000;
     font-weight: 600;
   }
+  /* A round notch in the left edge of a switch that opens settings, on the side they open to. */
+  .switch[aria-expanded] {
+    position: relative;
+  }
+  .switch[aria-expanded]::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 0.3rem;
+    height: 0.6rem;
+    border-radius: 0 0.3rem 0.3rem 0;
+    background: var(--surface-1);
+    translate: 0 -50%;
+  }
   /* Laid over the module and the one beside it, right-aligned to the switch. */
   .options {
     position: absolute;
