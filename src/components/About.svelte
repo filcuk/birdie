@@ -89,8 +89,8 @@
     {#each names(synthesised.map((s) => s.id)) as line (line)}<span>{line}</span>{/each}
   </p>
 
-  <h3>Icons</h3>
-  <p class="intro">Icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, <a href="licences/lucide.txt" target="_blank" rel="noopener">ISC licence</a> (those that come from Feather are under the MIT licence in the same file). GitHub’s mark from <a href="https://primer.style/octicons/" target="_blank" rel="noopener">Octicons</a>, <a href="licences/octicons.txt" target="_blank" rel="noopener">MIT licence</a>.</p>
+  <h3>Icons and lettering</h3>
+  <p class="intro">Icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, <a href="licences/lucide.txt" target="_blank" rel="noopener">ISC licence</a> (those that come from Feather are under the MIT licence in the same file). GitHub’s mark from <a href="https://primer.style/octicons/" target="_blank" rel="noopener">Octicons</a>, <a href="licences/octicons.txt" target="_blank" rel="noopener">MIT licence</a>. The print on the cassettes is <a href="https://github.com/jpt/barlow" target="_blank" rel="noopener">Barlow Condensed</a> by Jeremy Tribby and the handwriting <a href="https://github.com/googlefonts/caveat" target="_blank" rel="noopener">Caveat</a> by Impallari Type, both under the SIL Open Font License (<a href="licences/barlow.txt" target="_blank" rel="noopener">Barlow</a>, <a href="licences/caveat.txt" target="_blank" rel="noopener">Caveat</a>).</p>
 </Modal>
 
 {#snippet end(word: string, sounds: string[])}

@@ -50,6 +50,16 @@ Interface icons come from `@lucide/svelte`, pinned to 1.96.0: 1.97.0 was publish
 
 For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids the script relies on (`#bg`, `#art`, `#light`).
 
+## Fonts
+
+`src/assets/fonts/caveat.woff2` is [Caveat](https://github.com/googlefonts/caveat), from `ofl/caveat` in [google/fonts](https://github.com/google/fonts), with all its weights but only its Latin and Cyrillic letters. To make it again from `Caveat[wght].ttf`:
+
+```sh
+uvx --from 'fonttools[woff]' pyftsubset 'Caveat[wght].ttf' --unicodes='U+0020-007E,U+00A0-024F,U+0259,U+02BC,U+02C6-02DD,U+0300-0304,U+0306-030C,U+0326-0328,U+0400-045F,U+0490-0491,U+04B0-04B1,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2116,U+2122,U+2212' --layout-features='*' --flavor=woff2 --output-file=caveat.woff2
+```
+
+`barlow-condensed-*.woff2` are Regular and SemiBold (also used for bold) of [Barlow Condensed](https://github.com/jpt/barlow), from `ofl/barlowcondensed` there, made the same way without the Cyrillic ranges (`U+0400-045F`, `U+0490-0491`, `U+04B0-04B1`), which it does not have.
+
 ## Recordings
 
 1. Propose recordings with link, author and licence (CC0, CC BY or public domain only) and get approval.

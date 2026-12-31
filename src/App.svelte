@@ -98,12 +98,34 @@
 </section>
 
 <style>
+  /* Caveat by Impallari Type (SIL Open Font License, public/licences/caveat.txt), cut down to Latin and
+     Cyrillic (see DEVELOPMENT.md). Its letters are small for their size, so it is scaled up to match others. */
+  @font-face {
+    font-family: 'Caveat';
+    src: url('./assets/fonts/caveat.woff2') format('woff2');
+    font-weight: 400 700;
+    font-display: swap;
+    size-adjust: 130%;
+  }
+  /* Barlow Condensed by Jeremy Tribby (SIL Open Font License, public/licences/barlow.txt), Latin only. */
+  @font-face {
+    font-family: 'Barlow Condensed';
+    src: url('./assets/fonts/barlow-condensed-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Barlow Condensed';
+    src: url('./assets/fonts/barlow-condensed-semibold.woff2') format('woff2');
+    font-weight: 600 700;
+    font-display: swap;
+  }
   :global(:root) {
     color-scheme: light;
-    /* Lettering on cassettes, from fonts the device has (none are shipped): the narrow print
-       of a bought tape, and the handwriting on one's own. */
-    --font-print: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'DIN Alternate', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif;
-    --font-hand: 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
+    /* Lettering on cassettes: the narrow print of a bought tape, and the handwriting on one's own.
+       Both are shipped, so they are the same everywhere; the rest are for letters they lack. */
+    --font-print: 'Barlow Condensed', 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'DIN Alternate', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif;
+    --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
     --surface-1: #ffffff;
     --surface-2: #f4f4f2;
     --surface-3: #e6e6e3;

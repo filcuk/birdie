@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => ({
       injectRegister: 'script-defer',
       workbox: {
         // Everything the app needs to open and play offline, including every bird clip.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,ogg,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,ogg,txt,woff2}'],
         cleanupOutdatedCaches: true,
       },
     }),

@@ -8,6 +8,7 @@ src/
   state/        app state: mix logic (pure), activity helpers (pure), player store
   components/   Svelte UI
   App.svelte    page layout and global CSS variables (surfaces, category colours)
+  assets/       the fonts on the cassettes (see Fonts in DEVELOPMENT.md)
 public/         static files copied as is: manifest, icons, bird clips
 design/         icon source and preview
 scripts/        icon generation, clip preparation and container image export
