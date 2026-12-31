@@ -167,7 +167,7 @@
       read={() => [player.engine.peakOf(keys)]}
       onchange={(value) => player.setLevel(group.id, value)}
     />
-    <MuteButton muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
+    <MuteButton small muted={group.muted ?? false} {label} onclick={() => player.toggleGroupMuted(group)} />
   </div>
 
   <ul class="rack" bind:this={rack}>
