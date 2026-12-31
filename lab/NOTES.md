@@ -110,12 +110,15 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Round 17 acts on the ratings of rounds 13 to 16 with the recordings at hand: leaves, branches, campfire and its events, driving rain, light rain, rain on leaves, dripping, stream, lapping waves and breeze. Wait for its ratings. Still open from those rounds:
+Round 17 is rated. To act on next (rating, then what they said):
 
-- Leave alone (5): howling, crickets, cicadas, tent, and footsteps on gravel, snow and dry leaves.
-- New recordings to propose: a bubbling pot and its lid (both rated 1, way off), snapping sticks (1: hardly any snaps, and no walking), road footsteps without birds, drier sand, a motorcycle and a tram for the city (rare), and small real streams to compare the trickle and brook with (both 3).
-- Creaking wood 4: perhaps some bass. Canopy 3: lacks something. Passing cars: too quick for how far they sounded in round 14, 4 in round 15; round 16's real ones are not rated.
-- Gusts, whistling and waves on rocks 4: liked, nothing asked.
+- Leave alone (5): howling, crickets, cicadas, tent, footsteps on gravel, snow and dry leaves, and since round 17 swaying branches, rain on leaves and driving rain. Rustling leaves 4: "getting quite good", nothing asked.
+- Campfire 4: missing bass sounds, occasional thunks. Pops 4: the same, "some cracks and pops should stay high as they are, but not all". Logs 3: wood shifting on wood, coal on coal. Bang 4: still flat, wants variety and a wider stage. So round 17 took too much bass out of all of them: vary it from event to event.
+- Stream 3: the rush of white noise I added is a waterfall or a raging stream, and there is still too much bubbling, in round 13 too. Synthesis has gone back and forth between the two; weave it from a real one once they have kept one.
+- Lapping waves 4: "very good", tone the build-up down in volume. Light rain 4: still like drops hitting objects, hardly different from round 13; it is the recording, so look for rain on soil or grass. Dripping 4: some low drops sound flat and synthetic. Breeze 4: "closer to gusts, more gentle and continuous", so perhaps less silence between puffs.
+- Still open from before: creaking wood 4 (perhaps some bass), canopy 3 (lacks something), round 16's passing cars (4, nothing asked).
+
+Candidates on the Clips page, waiting for verdicts: cooking pot (3), pot lid, snapping sticks (4 to 6), road (3 to 5), sand (3 and 4), motorcycle (3), tram (2), stream (4) and logs or coals (2). The pot, lid and sticks are to be rebuilt from what they keep; motorcycle and tram join the city as rarer events than the cars; the logs give the campfire its thunks. Freesound's search takes `f=license:("Attribution" OR "Creative Commons 0")`; other spellings find nothing. No light rain on soil or grass turned up under those licences.
 
 Background from rounds 13 to 16:
 

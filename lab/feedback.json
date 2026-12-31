@@ -771,6 +771,47 @@
       "trees-rustling-leaves": {
         "rating": 4,
         "note": "This is getting quite good"
+      },
+      "trees-swaying-branches": {
+        "rating": 5
+      },
+      "water-running-stream": {
+        "rating": 3,
+        "note": "Bubbling is better, but you've added back that white noise / waterfall sound, which doesn't fit a stream."
+      },
+      "water-shore-lapping-waves": {
+        "rating": 4,
+        "note": "Very good. I'd tone the buildup down a bit too (in volume perhaps)."
+      },
+      "water-rain-light-rain": {
+        "rating": 4,
+        "note": "It still feels like the drops are hittings objects instead of the ground. I can tell very little difference between the two."
+      },
+      "water-rain-rain-on-leaves": {
+        "rating": 5
+      },
+      "water-rain-dripping": {
+        "rating": 4,
+        "note": "There are some lower frequency drops that sound flat and synthetic"
+      },
+      "human-camping-campfire": {
+        "rating": 4,
+        "note": "Improved. The fire is missing base sounds, occasional thunks."
+      },
+      "human-camping-fire-pops": {
+        "rating": 4,
+        "note": "Much better. Lacking thunks, bass variety (some cracks and pops should stay high as they are, but not all)"
+      },
+      "human-camping-fire-logs": {
+        "rating": 3,
+        "note": "Better, should it needs some shifting wood on wood (coal on coal)"
+      },
+      "human-camping-fire-bang": {
+        "rating": 4,
+        "note": "Better, still flat, needs variety and wider stage on bangs, but much better."
+      },
+      "wind-storm-driving-rain": {
+        "rating": 5
       }
     },
     "answers": {
