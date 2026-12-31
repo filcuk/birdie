@@ -20,7 +20,9 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import SkipForward from '@lucide/svelte/icons/skip-forward';
   import Square from '@lucide/svelte/icons/square';
-  import CloseButton from './CloseButton.svelte';
+  import Trash from '@lucide/svelte/icons/trash';
+  import LampKey from './LampKey.svelte';
+  import Modal from './Modal.svelte';
   import { tick, untrack } from 'svelte';
   import { MAX_SPEED, MIN_SPEED, stepSpeed } from '../audio/clock';
   import type { CallEvent } from '../audio/engine';
@@ -28,7 +30,6 @@
   import { ACCENTS } from '../data/sounds';
   import { bedId, eventId, isReport, oneLine, reportText, type ClipRef, type ClipReport } from '../state/activity';
   import { COMPOSITION_EXTENSION, packText, unpackText } from '../state/packed-file';
-  import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
   import { allSoloed, groupKeys, groupOfKey, isOn, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
@@ -91,12 +92,6 @@
   let confirming: 'list' | 'load' | null = $state(null);
   /** The dialog asking how much of the timeline to clear. */
   let clearing = $state(false);
-  let clearDialog: HTMLDialogElement | undefined = $state();
-  $effect(() => {
-    if (!clearDialog) return;
-    if (clearing && !clearDialog.open) clearDialog.showModal();
-    if (!clearing && clearDialog.open) clearDialog.close();
-  });
   /** What Clear unused would take off, by name. */
   const unusedNames = $derived(clearing ? [...player.unused].map((key) => player.keyLabel(key, voiceOfKey(key))) : []);
   /** A composition waiting for an answer, as it replaces the timeline. */
@@ -864,34 +859,30 @@
   {/if}
 </section>
 
-<dialog bind:this={clearDialog} {@attach closeOnBackground} onclose={() => (clearing = false)} aria-labelledby="clear-title">
-  {#if clearing}
-    <header>
-      <h2 id="clear-title">Clear the timeline?</h2>
-      <CloseButton onclick={() => (clearing = false)} />
-    </header>
-    <dl>
-      <dt>Clear unused</dt>
-      <dd>
+<Modal bind:open={clearing} title="Clear the timeline?" small>
+  <div class="choices">
+    <div class="choice">
+      <p id="clear-unused">
         {#if unusedNames.length}
           Takes off what is no longer in the mix or is switched off: {unusedNames.join(', ')}. The rest and the notes stay.
         {:else}
           Nothing to take off: every sound on the timeline is still in the mix and switched on.
         {/if}
-      </dd>
-      <dt>Clear all</dt>
-      <dd>
+      </p>
+      <LampKey small label disabled={!unusedNames.length} aria-describedby="clear-unused" onclick={clearUnused}>
+        <Eraser />Clear unused
+      </LampKey>
+    </div>
+    <div class="choice">
+      <p id="clear-all">
         Empties the timeline and the chart{keptNotes.length
           ? `, with the ${keptNotes.length === 1 ? 'note' : `${keptNotes.length} notes`} on it, which cannot be brought back`
           : ''}. Notes on clips stay.
-      </dd>
-    </dl>
-    <div class="choices">
-      <button disabled={!unusedNames.length} onclick={clearUnused}>Clear unused</button>
-      <button class="destroy" onclick={clearAll}>Clear all</button>
+      </p>
+      <LampKey small label light="var(--critical)" aria-describedby="clear-all" onclick={clearAll}><Trash />Clear all</LampKey>
     </div>
-  {/if}
-</dialog>
+  </div>
+</Modal>
 
 {#snippet noteField(text: string, placeholder: string, set: (text: string) => void)}
   <textarea
@@ -1480,76 +1471,24 @@
   small {
     color: var(--text-secondary);
   }
-  /* The Clear dialog: laid out like the mix dialog (ModePicker). */
-  dialog {
-    box-sizing: border-box;
-    width: min(26rem, 100vw);
-    margin: auto auto 0;
-    padding: 0 1.25rem 1.25rem;
-    border: none;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--surface-1);
-    color: var(--text-primary);
-  }
-  dialog[open] {
+  /* The Clear dialog: each choice explained, with its key below. */
+  .choices {
     display: grid;
-    gap: 1rem;
+    gap: 0.9rem;
   }
-  @media (min-width: 40rem) {
-    dialog {
-      margin: auto;
-      border-radius: 1rem;
-    }
-  }
-  dialog header {
+  .choice {
     display: grid;
-    grid-template-columns: 2.5rem 1fr 2.5rem;
-    align-items: center;
-    padding-top: 0.75rem;
+    justify-items: start;
+    gap: 0.6rem;
   }
-  dialog h2 {
-    grid-column: 2;
-    margin: 0;
-    font-size: 1.15rem;
-    text-align: center;
+  .choice + .choice {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
   }
-  dl {
-    display: grid;
-    gap: 0.2rem;
+  .choice p {
     margin: 0;
     font-size: 0.9rem;
-  }
-  dt {
-    font-weight: 600;
-  }
-  dd {
-    margin: 0 0 0.5rem;
     color: var(--text-secondary);
     overflow-wrap: anywhere;
-  }
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-  .choices button {
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--surface-2);
-    color: var(--text-primary);
-    font-size: 0.95rem;
-  }
-  .choices button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .choices .destroy {
-    background: var(--critical);
-    color: #fff;
-    --shade: #000;
-    font-weight: 600;
   }
 </style>

@@ -213,6 +213,7 @@
     }
   }
   .close {
+    --control: 2.25rem;
     position: absolute;
     top: 0;
     right: 0;

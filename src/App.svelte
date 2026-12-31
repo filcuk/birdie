@@ -200,12 +200,6 @@
     }
   }
   /* Every modal dims and softly blurs the page behind it. */
-  /* A faint edge and shadow, so a dialog stands off the page in the dark theme too. */
-  :global(dialog) {
-    box-shadow:
-      0 0 0 1px var(--border),
-      0 12px 32px rgb(0 0 0 / 0.3);
-  }
   :global(dialog::backdrop) {
     background: rgb(0 0 0 / 0.35);
     backdrop-filter: blur(4px);

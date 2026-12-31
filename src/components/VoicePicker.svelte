@@ -1,21 +1,17 @@
 <script lang="ts">
   // Catalogue of groups to add, by category. It stays open, so several groups, or
   // the same one several times, can be added in one go.
+  import Check from '@lucide/svelte/icons/check';
   import { tick } from 'svelte';
   import { CATEGORIES, GROUPS, type Group } from '../data/catalogue';
   import { makingsOf, type Making } from '../data/sounds';
   import { canAdd } from '../state/mix';
   import { player } from '../state/player.svelte';
+  import LampKey from './LampKey.svelte';
   import MakingIcon, { MAKING_TEXT } from './MakingIcon.svelte';
-  import { closeOnBackground } from './dialog';
+  import Modal from './Modal.svelte';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
-  let dialog: HTMLDialogElement;
-
-  $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  });
 
   const count = (id: string) => player.groups.filter((g) => g.group === id).length;
   /** Groups with nothing playable yet are listed, but cannot be added. */
@@ -50,39 +46,44 @@
   }
 </script>
 
-<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-labelledby="picker-title">
-  <header>
-    <h2 id="picker-title">Add a sound</h2>
-    <button class="done" onclick={() => (open = false)}>Done</button>
-  </header>
-  <p class="key">
-    {#each KEY as [m, text] (m)}<span title={MAKING_TEXT[m]}><MakingIcon kind={m} hidden />{text}</span>{/each}
-  </p>
+<Modal bind:open title="Add a sound">
+  {#snippet keys()}
+    <LampKey small label light="var(--accent-light)" onclick={() => (open = false)}><Check />Done</LampKey>
+  {/snippet}
+  {#snippet note()}
+    <p class="key">
+      {#each KEY as [m, text] (m)}<span title={MAKING_TEXT[m]}><MakingIcon kind={m} hidden />{text}</span>{/each}
+    </p>
+  {/snippet}
   <div class="categories">
     {#each CATEGORIES as c (c.id)}
       {const groups = GROUPS.filter((g) => g.category === c.id)}
       <section style:--cat="var(--cat-{c.id})" style:--two={Math.min(2, groups.length)} style:--three={Math.min(3, groups.length)}>
-        <h3><span class="swatch" aria-hidden="true"></span>{c.name}</h3>
+        <h3>{c.name}</h3>
         <div class="groups">
           {#each byOrigin(groups) as [origin, list] (origin)}
             {#if origin}<h4>{origin}</h4>{/if}
             {#each list as g (g.id)}
               <button
-                class={['group', { added: added === g.id }]}
+                class={['group', { used: count(g.id), added: added === g.id }]}
                 disabled={!playable(g)}
                 onclick={() => add(g.id)}
                 title={playable(g) ? g.name : `${g.name}: no sounds yet`}
               >
-                <span class="title">
-                  <span class="name">{g.name}</span>
-                  {#each makings(g) as m (m)}<MakingIcon kind={m} />{/each}
+                <!-- Lit while the group is in the mix. -->
+                <span class="lens" aria-hidden="true"></span>
+                <span class="print">
+                  <span class="title">
+                    <span class="name">{g.name}</span>
+                    {#each makings(g) as m (m)}<MakingIcon kind={m} />{/each}
+                  </span>
+                  <small>{g.voices.map((v) => v.name).join(', ')}</small>
+                  {#if count(g.id)}
+                    <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
+                  {:else if !playable(g)}
+                    <em class="later">Not yet</em>
+                  {/if}
                 </span>
-                <small>{g.voices.map((v) => v.name).join(', ')}</small>
-                {#if count(g.id)}
-                  <em>In mix{count(g.id) > 1 ? ` ×${count(g.id)}` : ''}</em>
-                {:else if !playable(g)}
-                  <em class="later">Not yet</em>
-                {/if}
               </button>
             {/each}
           {/each}
@@ -90,54 +91,14 @@
       </section>
     {/each}
   </div>
-</dialog>
+</Modal>
 
 <style>
-  dialog {
-    width: min(36rem, 100vw);
-    max-height: 90vh;
-    margin: auto auto 0;
-    padding: 0 1rem 1.5rem;
-    border: none;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--surface-1);
-    color: var(--text-primary);
-  }
-  @media (min-width: 40rem) {
-    dialog {
-      margin: auto;
-      border-radius: 1rem;
-    }
-  }
-  header {
-    position: sticky;
-    top: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 0;
-    background: var(--surface-1);
-  }
-  h2 {
-    margin: 0;
-    font-size: 1.2rem;
-  }
-  .done {
-    min-height: 2.75rem;
-    padding: 0 1.1rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
-    font-weight: 600;
-  }
   .key {
     display: flex;
     flex-wrap: wrap;
     gap: 0.2rem 0.7rem;
-    /* Below the sticky header, never pulled up under it, where its top would be cut off. */
-    margin: 0 0 0.25rem;
+    margin: 0;
     font-size: 0.72rem;
     line-height: 1.4;
     color: var(--text-secondary);
@@ -157,17 +118,8 @@
     color: var(--text-secondary);
   }
   h3 {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    margin: 0 0 0.4rem;
     font-size: 0.95rem;
-    margin: 0.75rem 0 0.4rem;
-  }
-  .swatch {
-    width: 0.8rem;
-    height: 0.8rem;
-    border-radius: 0.2rem;
-    background: var(--cat);
   }
   /* Tiles two across on a phone, three on wider screens. A category is as wide as its
      tiles need, so small ones share a row. */
@@ -175,7 +127,7 @@
     --columns: 2;
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-    column-gap: 0.4rem;
+    gap: 0.9rem 0.5rem;
   }
   section {
     --span: var(--two);
@@ -185,7 +137,7 @@
   .groups {
     display: grid;
     grid-template-columns: repeat(var(--span), minmax(0, 1fr));
-    gap: 0.4rem;
+    gap: 0.5rem;
   }
   @media (min-width: 30rem) {
     .categories {
@@ -195,39 +147,81 @@
       --span: var(--three);
     }
   }
-  /* Every tile the same size: one line of name, two of voices, one for the note. */
+  /* A key with a coloured lens at one end, like those under the chart (Visualiser). Every one
+     is the same size: one line of name, two of voices, one for the note. */
   .group {
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
+    --top: 0.8;
     box-sizing: border-box;
     display: flex;
-    flex-direction: column;
     align-items: stretch;
-    gap: 0.1rem;
     min-width: 0;
-    height: 5.6rem;
-    overflow: hidden;
-    padding: 0.45rem 0.65rem;
-    /* Tinted in the category's colour; light enough for the text to stay readable. */
-    border: 1px solid color-mix(in srgb, var(--cat) 50%, var(--border));
-    border-radius: 0.6rem;
-    background: color-mix(in srgb, var(--cat) 12%, var(--surface-1));
+    height: 5.8rem;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 0.5rem;
+    background-color: var(--surface-3);
     color: var(--text-primary);
     text-align: left;
-    /* Its own colours below, in place of the shared film (App.svelte). */
-    --state: 0%;
-    transition:
-      background-color 0.12s ease-out,
-      border-color 0.12s ease-out;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 2px 0 var(--edge),
+      0 3px 5px rgb(0 0 0 / 0.2);
   }
-  /* Not on touch screens, where the last tile tapped would stay lit. */
-  @media (hover: hover) {
-    .group:enabled:hover {
-      border-color: var(--cat);
-      background: color-mix(in srgb, var(--cat) 22%, var(--surface-1));
+  @media (prefers-color-scheme: dark) {
+    .group {
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
+      --top: 0.12;
     }
   }
+  /* Pushed in: it sinks by its side, and does not shrink. */
   .group:enabled:active {
-    border-color: var(--cat);
-    background: color-mix(in srgb, var(--cat) 32%, var(--surface-1));
+    translate: 0 2px;
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  .group:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .print {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.4rem 0.55rem;
+  }
+  /* --tint is how much of the colour shows, --lit how bright the hot spot and glow are. Off,
+     it still shows enough colour to tell the category. */
+  @property --tint {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  @property --lit {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .lens {
+    --tint: 60%;
+    --c: color-mix(in srgb, var(--cat) var(--tint), var(--surface-3));
+    --hot: color-mix(in srgb, #fff calc(var(--lit) * 0.6), var(--c));
+    flex: none;
+    width: 0.65rem;
+    border-right: 1px solid var(--edge);
+    border-radius: calc(0.5rem - 1px) 0 0 calc(0.5rem - 1px);
+    background: radial-gradient(ellipse, var(--hot), var(--c) 75%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 0 0.45rem color-mix(in srgb, var(--cat) var(--lit), transparent);
+    transition:
+      --tint 0.25s ease-out,
+      --lit 0.25s ease-out;
+  }
+  .used .lens {
+    --tint: 100%;
+    --lit: 80%;
   }
   /* Name and icons on one line; the name ends in an ellipsis before the icons are squeezed. */
   .title {
@@ -250,20 +244,21 @@
     font-weight: 600;
     font-size: 0.95rem;
   }
-  .group.added {
+  /* The light flares, so adding the same group again is seen too. */
+  .added .lens {
     animation: added 0.6s ease-out;
   }
   @keyframes added {
     from {
-      background: color-mix(in srgb, var(--cat) 45%, var(--surface-1));
-      border-color: var(--cat);
+      --lit: 100%;
+      box-shadow: 0 0 1.1rem 0.35rem var(--cat);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .group {
+    .lens {
       transition: none;
     }
-    .group.added {
+    .added .lens {
       animation: none;
     }
   }
@@ -275,7 +270,7 @@
     overflow: hidden;
     font-size: 0.75rem;
     line-height: 1.3;
-    /* Stronger than usual secondary text, to stay readable on the hover and press tints. */
+    /* Stronger than usual secondary text, to stay readable on the key. */
     color: color-mix(in srgb, var(--text-secondary) 60%, var(--text-primary));
   }
   em {
@@ -288,9 +283,13 @@
   /* Listed so it is known to be coming, but it cannot be added yet. */
   .group:disabled {
     cursor: default;
+  }
+  /* The key stays solid; only what is printed on it fades. */
+  .group:disabled .print {
     opacity: 0.55;
-    border-color: var(--border);
-    background: var(--surface-2);
+  }
+  .group:disabled .lens {
+    --tint: 20%;
   }
   em.later {
     font-weight: 500;

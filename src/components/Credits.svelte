@@ -1,19 +1,12 @@
 <script lang="ts">
   // Who made the sounds, side by side like film credits: each author with links to
   // their recordings and the licence, then which sounds are synthesised.
-  import CloseButton from './CloseButton.svelte';
   import MakingIcon from './MakingIcon.svelte';
+  import Modal from './Modal.svelte';
   import { VOICES_BY_ID, voiceLabel } from '../data/catalogue';
   import { creditsByAuthor, creditsFor, makingsOf, SOUNDS } from '../data/sounds';
-  import { closeOnBackground } from './dialog';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
-  let dialog: HTMLDialogElement;
-
-  $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  });
 
   const label = (id: string) => {
     const voice = VOICES_BY_ID.get(id);
@@ -40,12 +33,7 @@
   const synthesised = SOUNDS.filter((s) => !creditsFor(s).length);
 </script>
 
-<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-labelledby="credits-title">
-  <header>
-    <h2 id="credits-title">Credits</h2>
-    <CloseButton onclick={() => (open = false)} />
-  </header>
-
+<Modal bind:open title="Credits">
   <h3>Recordings</h3>
   <p class="intro">From <a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a> and <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, played as short clips <MakingIcon kind="recorded" hidden /> or arranged into new sound from single pieces <MakingIcon kind="arranged" hidden />. Thank you to the recordists.</p>
   <ul>
@@ -71,42 +59,9 @@
 
   <h3>Icons</h3>
   <p class="intro">Icons from <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, <a href="licences/lucide.txt" target="_blank" rel="noopener">ISC licence</a> (those that come from Feather are under the MIT licence in the same file).</p>
-</dialog>
+</Modal>
 
 <style>
-  dialog {
-    width: min(36rem, 100vw);
-    max-height: 90vh;
-    margin: auto auto 0;
-    padding: 0 1rem 1.5rem;
-    border: none;
-    border-radius: 1rem 1rem 0 0;
-    background: var(--surface-1);
-    color: var(--text-primary);
-  }
-  @media (min-width: 40rem) {
-    dialog {
-      margin: auto;
-      border-radius: 1rem;
-    }
-  }
-  /* Title in the middle, balanced by an empty column the width of the close button. */
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: 2.5rem 1fr 2.5rem;
-    align-items: center;
-    padding: 0.75rem 0 0.5rem;
-    background: var(--surface-1);
-  }
-  h2 {
-    grid-column: 2;
-    margin: 0;
-    font-size: 1.2rem;
-    text-align: center;
-  }
   h3 {
     margin: 0.75rem 0 0.1rem;
     font-size: 0.95rem;
