@@ -42,8 +42,8 @@ export interface CallSound {
   /** Paths under `public/`, one per clip. When empty, `generator` is used. */
   files: string[];
   credits: Credit[];
-  /** Where each recorded clip came from, for reporting bad clips. */
-  origin?: { file: string; starts: number[] };
+  /** Where each recorded clip came from, for reporting bad clips; `files` names the recording of each clip when there are several. */
+  origin?: { file: string; starts: number[]; files?: string[] };
   /** The clips are put together from pieces of the recording (creaking wood), not cut from it whole. */
   arranged?: boolean;
   generator: CallGenerator;
@@ -162,13 +162,23 @@ const TIMING: Record<string, CallTiming> = {
   'birds-red-chested-cuckoo-call': song(4, [1.6, 2.7]),
   // Duets 0.9–1.1 s (1.0), 2.2–10.1 s (3.9) apart (BL 022A-WA03044X0020-0017M0).
   'birds-black-headed-gonolek-song': song(7, [2.2, 10.1]),
+  // Rolls of 0.5–0.9 s, 5.2–13.5 s (7.3) apart (freesound 65883).
+  'birds-woodpecker-drumming': song(12, [5.2, 13.5]),
   // Only a fallback: every bird song needs figures of its own (a test checks).
   song: { busiestGap: 6, quietestGap: 90, pattern: 'bouts' },
-  drumming: { busiestGap: 10, quietestGap: 120 },
   'frogs-croak': { busiestGap: 5, quietestGap: 60, pattern: 'runs' },
   'frogs-chirp': { busiestGap: 2.5, quietestGap: 45, pattern: 'runs' },
   'frogs-squeak': { busiestGap: 1.5, quietestGap: 30, pattern: 'runs' },
   'frogs-bellow': { busiestGap: 5, quietestGap: 75, pattern: 'runs' },
+  // Rare and long: the shortest gap (0.4 of the average) is longer than the clip, except for thunder, whose rolls
+  // may run into each other. Bells, trains and voices keep their pitch.
+  'human-countryside-church-bells': { busiestGap: 180, quietestGap: 1200, pitchSpread: 0 },
+  'human-countryside-train-passing': { busiestGap: 360, quietestGap: 1500, pitchSpread: 0 },
+  'human-countryside-sheep': { busiestGap: 18, quietestGap: 180, pitchSpread: 0.03 },
+  'human-countryside-cowbells': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
+  'human-crowd-distant-voices': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
+  'wind-storm-distant-thunder': { busiestGap: 60, quietestGap: 600 },
+  'wind-storm-close-thunder': { busiestGap: 180, quietestGap: 1200 },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
   // Each clip is several seconds of small and large drips together; from the middle up they run into each other.
   'water-rain-dripping': { busiestGap: 2.5, quietestGap: 14 },
@@ -176,7 +186,7 @@ const TIMING: Record<string, CallTiming> = {
   'insects-bumblebee': { busiestGap: 15, quietestGap: 180 },
 };
 
-/** By voice ID first, then by its last word (song, chirp, drumming). */
+/** By voice ID first, then by its last word (song, chirp). */
 const timingFor = (id: string) => TIMING[id] ?? TIMING[id.split('-').at(-1)!] ?? TIMING.chirp;
 
 /** Voices with approved recordings, written by `scripts/prepare_clips.py`. */
@@ -184,6 +194,8 @@ interface Recording {
   files: string[];
   starts: number[];
   source: string;
+  /** The recording of each clip, when the voice takes several. */
+  sources?: string[];
   credits: Credit[];
   arranged?: boolean;
 }
@@ -196,7 +208,7 @@ const recorded: CallSound[] = Object.entries(recordings as Record<string, Record
     timing: timingFor(id),
     files: r.files,
     credits: r.credits,
-    origin: { file: r.source, starts: r.starts },
+    origin: { file: r.source, starts: r.starts, ...(r.sources && { files: r.sources }) },
     ...(r.arranged && { arranged: true }),
     generator: { kind: 'chirp', baseFreq: 3000 },
   }),

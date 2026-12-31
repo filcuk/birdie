@@ -71,7 +71,7 @@ export function makeReport(sound: Sound | undefined, event: ClipRef, reportedAt:
     voice: event.sound,
     clip,
     file: sound.files[event.clip] ?? '?',
-    source: sound.origin?.file,
+    source: sound.origin?.files?.[event.clip] ?? sound.origin?.file,
     sourceStart: sound.origin?.starts[event.clip],
     reportedAt,
   };

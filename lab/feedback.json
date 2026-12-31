@@ -777,7 +777,8 @@
         "birds-oystercatcher-call/7.ogg": "reject",
         "birds-oystercatcher-call/4.ogg": "reject"
       },
-      "note": "Most of these are poorly clipped (perhaps they always overlap on the recording?"
+      "note": "Most of these are poorly clipped (perhaps they always overlap on the recording?",
+      "verdict": "keep"
     },
     "birds-song-thrush-song": {
       "clips": {
@@ -946,6 +947,183 @@
         "birds-grey-headed-kingfisher-call/1.ogg": "clean",
         "birds-grey-headed-kingfisher-call/2.ogg": "clean"
       },
+      "verdict": "reject"
+    },
+    "human-camping-guitar": {
+      "verdict": "keep"
+    },
+    "human-camping-guitar-2": {
+      "verdict": "keep"
+    },
+    "human-camping-rain-on-a-tent": {
+      "verdict": "keep",
+      "note": "Pure rain on tent"
+    },
+    "human-camping-rain-on-a-tent-2": {
+      "verdict": "keep",
+      "note": "This one includes some gushes of wind"
+    },
+    "human-camping-rain-on-a-tent-3": {
+      "note": "A lot of wind on these, tent flapping",
+      "verdict": "keep"
+    },
+    "human-camping-rain-on-a-tent-4": {
+      "note": "I don't think there's a tent in there, the rain sound is ok",
+      "verdict": "reject"
+    },
+    "human-countryside-church-bells": {
+      "note": "Could use cleaning, background noise/hum",
+      "verdict": "keep"
+    },
+    "human-countryside-church-bells-2": {
+      "note": "Could use cleaning, background noise/hum",
+      "verdict": "keep"
+    },
+    "human-countryside-cowbells": {
+      "verdict": "keep"
+    },
+    "human-countryside-sheep": {
+      "clips": {
+        "human-countryside-sheep/2.ogg": "reject"
+      },
+      "verdict": "keep"
+    },
+    "human-countryside-sheep-2": {
+      "clips": {
+        "human-countryside-sheep-2/5.ogg": "reject"
+      },
+      "note": "5 is a dog. The rest overlap",
+      "verdict": "keep"
+    },
+    "human-countryside-train-passing": {
+      "verdict": "keep"
+    },
+    "human-countryside-train-passing-2": {
+      "note": "wind distortion,",
+      "clips": {
+        "human-countryside-train-passing-2/1.ogg": "reject",
+        "human-countryside-train-passing-2/4.ogg": "keep",
+        "human-countryside-train-passing-2/3.ogg": "reject",
+        "human-countryside-train-passing-2/2.ogg": "reject"
+      },
+      "verdict": "reject"
+    },
+    "human-crowd-distant-voices": {
+      "verdict": "keep"
+    },
+    "human-crowd-distant-voices-2": {
+      "verdict": "keep"
+    },
+    "frogs-marsh-frog": {
+      "note": "Can you try to isolate the frog"
+    },
+    "insects-cicadas-2": {
+      "note": "There's a lot of background / ongoing noise, not sure if this is usable, can it be cleaned"
+    },
+    "insects-cicadas-3": {
+      "note": "Lot of overlap, some voices can be heard on both in the background",
+      "clips": {
+        "insects-cicadas-3/1.ogg": "reject",
+        "insects-cicadas-3/2.ogg": "keep"
+      },
+      "verdict": "reject"
+    },
+    "insects-cicadas-4": {
+      "note": "There are no 'village' sounds in that I can hear, sounds ok",
+      "verdict": "keep"
+    },
+    "insects-cicadas": {
+      "note": "Can we clean the background noise"
+    },
+    "insects-crickets": {
+      "verdict": "keep"
+    },
+    "insects-crickets-2": {
+      "verdict": "keep"
+    },
+    "insects-crickets-3": {
+      "verdict": "keep"
+    },
+    "wind-storm-close-thunder": {
+      "verdict": "keep"
+    },
+    "wind-storm-close-thunder-2": {
+      "verdict": "keep"
+    },
+    "wind-storm-close-thunder-3": {
+      "verdict": "keep"
+    },
+    "wind-storm-close-thunder-4": {
+      "verdict": "keep"
+    },
+    "wind-storm-close-thunder-5": {
+      "verdict": "keep"
+    },
+    "wind-storm-distant-thunder": {
+      "verdict": "keep"
+    },
+    "wind-storm-distant-thunder-2": {
+      "verdict": "keep"
+    },
+    "wind-storm-driving-rain": {
+      "verdict": "keep"
+    },
+    "wind-storm-driving-rain-2": {
+      "note": "Sounds like wind mostly",
+      "verdict": "keep"
+    },
+    "wind-storm-driving-rain-3": {
+      "verdict": "keep"
+    },
+    "human-walking-dry-leaves": {
+      "verdict": "keep"
+    },
+    "human-walking-dry-leaves-2": {
+      "verdict": "keep"
+    },
+    "human-walking-gravel": {
+      "verdict": "keep"
+    },
+    "human-walking-road": {
+      "verdict": "keep"
+    },
+    "human-walking-road-2": {
+      "note": "Has wind distortion that would need cleaning"
+    },
+    "human-walking-sand": {
+      "note": "Has background noise that would need cleaning"
+    },
+    "human-walking-sand-2": {
+      "verdict": "reject",
+      "note": "People on the background"
+    },
+    "human-walking-snapping-sticks": {
+      "note": "This sounds like they're snapped by hand rather than walking. Note that snapping twigs should also be used for campfire.",
+      "verdict": "keep"
+    },
+    "human-walking-snapping-sticks-2": {
+      "verdict": "keep"
+    },
+    "human-walking-snapping-sticks-3": {
+      "verdict": "keep"
+    },
+    "human-walking-snow": {
+      "verdict": "keep"
+    },
+    "birds-woodpecker-drumming-2": {
+      "clips": {
+        "birds-woodpecker-drumming-2/7.ogg": "reject",
+        "birds-woodpecker-drumming-2/8.ogg": "reject",
+        "birds-woodpecker-drumming-2/6.ogg": "clean",
+        "birds-woodpecker-drumming-2/5.ogg": "clean",
+        "birds-woodpecker-drumming-2/4.ogg": "clean",
+        "birds-woodpecker-drumming-2/3.ogg": "clean",
+        "birds-woodpecker-drumming-2/2.ogg": "clean",
+        "birds-woodpecker-drumming-2/1.ogg": "clean"
+      },
+      "verdict": "keep"
+    },
+    "birds-woodpecker-drumming-3": {
       "verdict": "reject"
     }
   }

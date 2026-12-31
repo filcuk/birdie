@@ -205,7 +205,7 @@
 {#each voices.filter((v) => rowsOf(v).length) as v (v.id)}
   <section class="card">
     <h3>{name(v.id)}</h3>
-    <p class="small soft">From {v.origin?.file ?? 'unknown'}</p>
+    <p class="small soft">From {v.origin ? [...new Set(v.origin.files ?? [v.origin.file])].join(', ') : 'unknown'}</p>
     <div class="scroll">
       <table class="small">
         <thead>

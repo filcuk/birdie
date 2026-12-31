@@ -88,6 +88,18 @@ describe('bird origins', () => {
 });
 
 describe('recordings', () => {
+  it('name the recording and credit the author of every clip when a voice takes several', () => {
+    const several = SOUNDS.flatMap((s) => (s.type === 'call' && s.origin?.files ? [{ ...s, from: s.origin.files }] : []));
+    expect(several.map((s) => s.id)).toContain('wind-storm-close-thunder');
+    for (const s of several) {
+      expect(s.from.length, s.id).toBe(s.files.length);
+      expect(s.origin!.starts.length, s.id).toBe(s.files.length);
+      expect(s.credits.length, s.id).toBe(new Set(s.from).size);
+      // Each voice of a bird is one bird in one place.
+      expect(s.category, s.id).not.toBe('birds');
+    }
+  });
+
   it('are all CC0, CC BY or public domain', () => {
     const allowed = /^(CC0 1\.0|CC BY [34]\.0|Public domain)$/;
     const all = [...Object.values(recordings), ...Object.values(material)].flatMap((r) => (r as { credits: Credit[] }).credits);

@@ -101,6 +101,11 @@ class Source:
     keep: list[int] = field(default_factory=list)
     # Ship the noise-reduced clips (`denoise`), as the listener chose them on the Clips page.
     clean: bool = False
+    # How to clean: keep only this band first (Hz), then how far to turn the noise down (dB, 0 for not at all) and
+    # over how long its quietest moment is looked for. The defaults suit birdsong; ringing bells need gentler ones.
+    clean_band: tuple[int, int] | None = None
+    clean_depth: float = -25
+    clean_window: float = 3.0
 
 
 BL = "CC BY 4.0"
@@ -180,6 +185,61 @@ SOURCES = [
     # A pair's duet, as the species sings.
     bl("birds-black-headed-gonolek-song", "Black-headed_Gonolek_(Laniarius_erythrogaster)_(022A-WA03044X0020-0017M0).ogg",
        "song", "A.R. Gregory", clean=True),
+    # Two birds drumming on separate trees; these are the nearer one's rolls. 7 and 8 rejected.
+    Source("birds-woodpecker-drumming", "freesound-65883-preview.ogg", "drum",
+           "Benboncan", "https://freesound.org/people/Benboncan/sounds/65883/", "CC BY 4.0",
+           cuts=[(9.04, 9.64), (16.96, 17.6), (22.84, 23.36), (34.3, 34.84), (40, 40.92), (53.12, 53.78), (61.64, 62.22), (75.68, 76.36), (83.62, 84.22), (89.4, 89.96)],
+           keep=[1, 2, 3, 4, 5, 6], clean=True),
+    # Not birds: cut by hand, kept by the listener as candidates. A sound may take several recordings, listed
+    # one after another. `freesound-<id>-preview.ogg` is the public preview of a Freesound sound.
+    # Both bells were kept with a request to clean the hum behind them. Ghent's lowest notes lie in the hum.
+    Source("human-countryside-church-bells", "freesound-663380-preview.ogg", "wide",
+           "uniuniversal", "https://freesound.org/people/uniuniversal/sounds/663380/",
+           cuts=[(0, 20), (25, 45)], fade_in=2, fade_out=4, clean=True, clean_band=(110, 9000), clean_depth=-12, clean_window=8),
+    Source("human-countryside-church-bells", "freesound-398195-preview.ogg", "wide",
+           "InspectorJ", "https://freesound.org/people/InspectorJ/sounds/398195/", "CC BY 4.0",
+           cuts=[(0, 18), (10, 30.9)], fade_in=2, fade_out=4, clean=True, clean_band=(480, 9000), clean_depth=-12, clean_window=8),
+    Source("human-countryside-train-passing", "freesound-239547-preview.ogg", "wide",
+           "lonemonk", "https://freesound.org/people/lonemonk/sounds/239547/", "CC BY 4.0",
+           cuts=[(48, 188), (45, 100)], fade_in=4, fade_out=8),
+    # 2 rejected.
+    Source("human-countryside-sheep", "freesound-210511-preview.ogg", "wide",
+           "Yuval", "https://freesound.org/people/Yuval/sounds/210511/",
+           cuts=[(1.26, 2.5), (3.9, 4.55), (5.94, 7.2), (9.98, 11.05), (12.88, 13.95), (21.5, 22.9), (27.1, 28.05), (28.7, 30)], fade_in=0.03, fade_out=0.15, keep=[1, 3, 4, 5, 6, 7, 8]),
+    # 5 is a dog.
+    Source("human-countryside-sheep", "freesound-362283-preview.ogg", "wide",
+           "zachrau", "https://freesound.org/people/zachrau/sounds/362283/",
+           cuts=[(0.05, 1.9), (2.05, 8.85), (9.05, 11.5), (11.7, 12.85), (14.1, 15.4)], fade_in=0.03, fade_out=0.15, keep=[1, 2, 3, 4]),
+    Source("human-countryside-cowbells", "freesound-320677-preview.ogg", "wide",
+           "aUREa", "https://freesound.org/people/aUREa/sounds/320677/",
+           cuts=[(60, 80), (110, 130), (170, 190)], fade_in=2, fade_out=4),
+    Source("human-crowd-distant-voices", "freesound-546676-preview.ogg", "wide",
+           "trezz77", "https://freesound.org/people/trezz77/sounds/546676/",
+           cuts=[(3, 23), (28, 48)], fade_in=2, fade_out=4),
+    Source("human-crowd-distant-voices", "freesound-333395-preview.ogg", "wide",
+           "jayfrosting", "https://freesound.org/people/jayfrosting/sounds/333395/",
+           cuts=[(0.3, 7.8)], fade_in=1.5, fade_out=2),
+    Source("wind-storm-distant-thunder", "freesound-195522-preview.ogg", "wide",
+           "sarson", "https://freesound.org/people/sarson/sounds/195522/",
+           cuts=[(0.3, 17.1)], fade_in=0.5, fade_out=2),
+    Source("wind-storm-distant-thunder", "freesound-367702-preview.ogg", "wide",
+           "BlueDelta", "https://freesound.org/people/BlueDelta/sounds/367702/",
+           cuts=[(0, 30), (8, 40)], fade_in=0.5, fade_out=5),
+    Source("wind-storm-close-thunder", "freesound-536903-preview.ogg", "wide",
+           "cognito perceptu", "https://freesound.org/people/cognito%20perceptu/sounds/536903/",
+           cuts=[(2.1, 10.5)], fade_in=0.03, fade_out=1.5),
+    Source("wind-storm-close-thunder", "freesound-536900-preview.ogg", "wide",
+           "cognito perceptu", "https://freesound.org/people/cognito%20perceptu/sounds/536900/",
+           cuts=[(1.7, 12.9)], fade_in=0.03, fade_out=1.5),
+    Source("wind-storm-close-thunder", "freesound-347853-preview.ogg", "wide",
+           "cognito perceptu", "https://freesound.org/people/cognito%20perceptu/sounds/347853/",
+           cuts=[(0.88, 15.5)], fade_in=0.03, fade_out=1.5),
+    Source("wind-storm-close-thunder", "freesound-505113-preview.ogg", "wide",
+           "Fission9", "https://freesound.org/people/Fission9/sounds/505113/",
+           cuts=[(0.52, 8.6)], fade_in=0.03, fade_out=1.5),
+    Source("wind-storm-close-thunder", "freesound-350506-preview.ogg", "wide",
+           "Spennnyyy", "https://freesound.org/people/Spennnyyy/sounds/350506/", "CC BY 4.0",
+           cuts=[(0.86, 12)], fade_in=0.03, fade_out=1.5),
     Source("frogs-croak", "532235__shaunhillyard__frog-croaking-uk-common-frog.wav", "frog-croak",
            "shaunhillyard", "https://freesound.org/people/shaunhillyard/sounds/532235/"),
     Source("frogs-chirp", "15689__reinsamba__tree-frog.wav", "tree-frog",
@@ -359,6 +419,23 @@ def denoise(x: np.ndarray, depth_db: float = -25, window_s: float = 3.0) -> tupl
     return _istft(spec * gain, w, size, len(x)), (round(lo), round(hi))
 
 
+def keep_band(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
+    """Only the frequencies from `lo` to `hi`, falling away over half an octave on either side."""
+    spec = np.fft.rfft(x)
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1)
+    outside = np.maximum(np.log2(lo / f), np.log2(f / hi)) / 0.5
+    return np.fft.irfft(spec * (0.5 + 0.5 * np.cos(np.pi * np.clip(outside, 0, 1))), len(x)).astype(np.float32)
+
+
+def cleaned_up(x: np.ndarray, src: Source) -> tuple[np.ndarray, tuple[int, int]]:
+    """The recording cleaned the way `src` says, and the band kept."""
+    if src.clean_band:
+        x = keep_band(x, *src.clean_band)
+    y, band = denoise(x, src.clean_depth, src.clean_window) if src.clean_depth else (x, (0, SR // 2))
+    lo, hi = src.clean_band or band
+    return y, (max(lo, band[0]), min(hi, band[1]))
+
+
 def level(clip: np.ndarray, target_rms_db: float = -20, peak_db: float = -1) -> np.ndarray:
     active = clip[np.abs(clip) > np.abs(clip).max() * 0.05]
     rms = np.sqrt(np.mean(active**2)) if len(active) else 1e-6
@@ -402,23 +479,28 @@ class Candidate:
     fade_out: float = 0.06
     # Offer noise-reduced clips too, and mark the noisy ones. `denoise` is tuned to a bird's band, so not for other sounds.
     clean: bool = True
+    # How to clean: keep only this band first (Hz), then how far to turn the noise down (dB, 0 for not at all) and
+    # over how long its quietest moment is looked for. The defaults suit birdsong; ringing bells need gentler ones.
+    clean_band: tuple[int, int] | None = None
+    clean_depth: float = -25
+    clean_window: float = 3.0
 
 
 # What a candidate needs only for cutting, left out of candidates.json.
-CUTTING = ("max_len", "exclude", "cuts", "fade_in", "fade_out", "clean")
+CUTTING = ("max_len", "exclude", "cuts", "fade_in", "fade_out", "clean", "clean_band", "clean_depth", "clean_window")
 
 
 def freesound(author: str, number: int) -> tuple[str, str, str]:
-    """File, author and page of a Freesound sound, heard from its public preview: the original is only needed once it is kept."""
+    """File, author and page of a Freesound sound, as its public preview, under the same licence."""
     return f"freesound-{number}-preview.ogg", author, f"https://freesound.org/people/{author.replace(' ', '%20')}/sounds/{number}/"
 
 
 def sound(voice: str, name: str, group: str, source: tuple[str, str, str], licence: str, recorded: str,
           cuts: list[tuple[float, float]], fades: tuple[float, float] = (0.2, 0.4), mode: str = "wide", **more) -> Candidate:
-    """A candidate that is not a bird: cut by hand, never cleaned. `group` is where it would go in the catalogue."""
+    """A candidate that is not a bird: cut by hand, and cleaned only when asked. `group` is where it would go in the catalogue."""
     file, author, url = source
     return Candidate(voice, name, group, file, mode, author, url, licence, recorded, "", cuts=cuts, fade_in=fades[0], fade_out=fades[1],
-                     clean=False, **more)
+                     **{"clean": False, **more})
 
 
 CC0 = "CC0 1.0"
@@ -503,31 +585,17 @@ CANDIDATES = [
     sound("human-walking-snow", "Snow", "Walking", freesound("florianreichelt", 453168), CC0, "place unclear: the page names both Hawaii and the Dolomites", [(0.2, 8.5), (8.5, 17)], listen=STEPS),
     sound("human-walking-dry-leaves", "Dry leaves", "Walking", freesound("spenceomatic", 119765), CC0, "outdoors, " + NOWHERE, [(4, 11), (18, 25), (28, 35)], listen=STEPS, doubts="Quiet, so hiss may come up with it."),
     sound("human-walking-dry-leaves-2", "Dry leaves", "Walking", freesound("SpliceSound", 218305), CC0, NOWHERE, [(10, 17), (45, 52), (60, 67), (72, 79)], listen=STEPS),
-    sound("human-walking-sand", "Sand", "Walking", freesound("Daphne_in_Wonderland", 383490), CC0, NOWHERE, [(20, 28), (56, 64), (64, 72)], listen=STEPS, doubts="Wet sand, at various speeds. Very quiet: listen for hiss."),
+    sound("human-walking-sand", "Sand", "Walking", freesound("Daphne_in_Wonderland", 383490), CC0, NOWHERE, [(20, 28), (56, 64), (64, 72)], listen=STEPS, doubts="Wet sand, at various speeds. Very quiet: listen for hiss.", clean=True, clean_band=(250, 20000), clean_depth=-15),
     sound("human-walking-sand-2", "Sand", "Walking", freesound("epsilon24", 74925), CC0, "a beach, " + NOWHERE, [(0.2, 7.4)], listen=STEPS, doubts="Ten steps coming and going, with waves and people behind them, and quiet."),
     sound("human-walking-road", "Road", "Walking", freesound("JohnsonBrandEditing", 244310), CC0, "a parking lot, " + NOWHERE, [(8, 15), (28, 35), (42, 49)], listen=STEPS, doubts="Pavement with some wet patches, a few birds and a little wind."),
-    sound("human-walking-road-2", "Road", "Walking", freesound("pascalcolors", 787466), CC0, "an asphalt trail, " + NOWHERE, [(0.5, 8), (11, 18), (19, 27)], listen=STEPS, doubts="Crunchy bits of plants on the asphalt, some wind; recorded on a phone."),
+    sound("human-walking-road-2", "Road", "Walking", freesound("pascalcolors", 787466), CC0, "an asphalt trail, " + NOWHERE, [(0.5, 8), (11, 18), (19, 27)], listen=STEPS, doubts="Crunchy bits of plants on the asphalt, some wind; recorded on a phone.", clean=True, clean_band=(350, 20000), clean_depth=-12),
     sound("human-walking-snapping-sticks", "Snapping sticks", "Walking", freesound("ZoshP", 552006), CC0, NOWHERE,
           [(0.1, 1.1), (1.82, 2.6), (2.96, 3.8), (4.74, 5.6), (5.96, 6.8), (7.86, 8.6), (10.86, 11.7), (12.88, 13.7)], (0.01, 0.15), listen="A dry twig, one snap at a time."),
     sound("human-walking-snapping-sticks-2", "Snapping sticks", "Walking", freesound("giddster", 437360), CC0, "a quiet forest, " + NOWHERE, [(2, 3.4)], (0.01, 0.2), listen="A dry twig, one snap at a time."),
     sound("human-walking-snapping-sticks-3", "Snapping sticks", "Walking", freesound("Elements-Library", 683793), CC0, NOWHERE, [(0.55, 1.6)], (0.01, 0.15), listen="A dry twig, one snap at a time.", doubts="Quiet: listen for hiss."),
-    sound("human-countryside-church-bells", "Church bells", "Countryside", freesound("uniuniversal", 663380), CC0, "Ghent, Belgium, a Sunday morning", [(0, 20), (25, 45)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="Birds chirping in front, of no named species."),
-    sound("human-countryside-church-bells-2", "Church bells", "Countryside", freesound("InspectorJ", 398195), BL, "All Saints, Witley, England", [(0, 18), (10, 30.9)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="The end of a session: the bells die away during the recording."),
-    sound("human-countryside-train-passing", "Train passing", "Countryside", freesound("lonemonk", 239547), BL, "Ontario, Canada, 12 May 2014", [(48, 188), (45, 100)], (4, 8), listen="A long freight train about 1 km away, swelling and fading: one clip is its first minute, the other the whole pass.", doubts="Birds in it, of Ontario and not named."),
+    sound("human-countryside-church-bells", "Church bells", "Countryside", freesound("uniuniversal", 663380), CC0, "Ghent, Belgium, a Sunday morning", [(0, 20), (25, 45)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="Birds chirping in front, of no named species.", clean=True, clean_band=(110, 9000), clean_depth=-12, clean_window=8),
+    sound("human-countryside-church-bells-2", "Church bells", "Countryside", freesound("InspectorJ", 398195), BL, "All Saints, Witley, England", [(0, 18), (10, 30.9)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="The end of a session: the bells die away during the recording.", clean=True, clean_band=(480, 9000), clean_depth=-12, clean_window=8),
     sound("human-countryside-train-passing-2", "Train passing", "Countryside", freesound("TheGeckoGeek", 712799), CC0, "a level crossing in rural Norfolk, England", [(13, 23), (27, 39), (47, 57), (57, 66)], (1, 2), listen="A passenger train close by.", doubts="The crossing's alarm may sound in it, and it is loud. The recordist and a friend talk at the start (left out)."),
-    sound("human-countryside-sheep", "Sheep", "Countryside", freesound("Yuval", 210511), CC0, "a field, " + NOWHERE,
-          [(1.26, 2.5), (3.9, 4.55), (5.94, 7.2), (9.98, 11.05), (12.88, 13.95), (21.5, 22.9), (27.1, 28.05), (28.7, 30)], (0.03, 0.15), listen="One bleat at a time, close by."),
-    sound("human-countryside-sheep-2", "Sheep", "Countryside", freesound("zachrau", 362283), CC0, "a sheep farm, " + NOWHERE, [(0.05, 1.9), (2.05, 8.85), (9.05, 11.5), (11.7, 12.85), (14.1, 15.4)], (0.03, 0.15), listen="Several sheep at once.", doubts="A busy farm: loud, and the bleats overlap."),
-    sound("human-countryside-cowbells", "Cowbells", "Countryside", freesound("aUREa", 320677), CC0, "a herd in the Austrian Alps", [(60, 80), (110, 130), (170, 190)], (2, 4), listen="Bells of a grazing herd, never in step.", doubts="A creek behind it; recorded while walking through the herd."),
-    sound("human-crowd-distant-voices", "Distant voices", "Crowd", freesound("trezz77", 546676), CC0, "a large theatre foyer, " + NOWHERE, [(3, 23), (28, 48)], (2, 4), listen=NO_WORDS),
-    sound("human-crowd-distant-voices-2", "Distant voices", "Crowd", freesound("jayfrosting", 333395), CC0, "a small audience, " + NOWHERE, [(0.3, 7.8)], (1.5, 2), listen=NO_WORDS, doubts="Only one short clip."),
-    sound("wind-storm-distant-thunder", "Distant thunder", "Storm", freesound("sarson", 195522), CC0, NOWHERE, [(0.3, 17.1)], (0.5, 2), listen="A soft, far roll without rain."),
-    sound("wind-storm-distant-thunder-2", "Distant thunder", "Storm", freesound("BlueDelta", 367702), CC0, NOWHERE, [(0, 30), (8, 40)], (0.5, 5), listen="A long roll, almost without rain. Clip 1 begins with the strike, clip 2 after it."),
-    sound("wind-storm-close-thunder", "Close thunder", "Storm", freesound("cognito perceptu", 536903), CC0, NOWHERE, [(2.1, 10.5)], (0.03, 1.5), listen=CLOSE),
-    sound("wind-storm-close-thunder-2", "Close thunder", "Storm", freesound("cognito perceptu", 536900), CC0, NOWHERE, [(1.7, 12.9)], (0.03, 1.5), listen=CLOSE),
-    sound("wind-storm-close-thunder-3", "Close thunder", "Storm", freesound("cognito perceptu", 347853), CC0, NOWHERE, [(0.88, 15.5)], (0.03, 1.5), listen=CLOSE),
-    sound("wind-storm-close-thunder-4", "Close thunder", "Storm", freesound("Fission9", 505113), CC0, "3 February 2020 (place not given)", [(0.52, 8.6)], (0.03, 1.5), listen=CLOSE, doubts="A black cockatoo flies off at the end (left out). Filtered by the recordist to remove crickets."),
-    sound("wind-storm-close-thunder-5", "Close thunder", "Storm", freesound("Spennnyyy", 350506), BL, NOWHERE, [(0.86, 12)], (0.03, 1.5), listen=CLOSE),
     sound("wind-storm-driving-rain", "Driving rain", "Storm", freesound("sonicwars", 213872), CC0, "Nova Scotia, Canada, 12 January 2014", [(2, 17), (28, 43)], (1, 2), listen="Heavy rain thrown about by gusts. Judge the kind of rain: the app's will be arranged from drops, never this recording looped."),
     sound("wind-storm-driving-rain-2", "Driving rain", "Storm", freesound("bashrambali", 448196), CC0, "a garden in Reykjavik, Iceland", [(10, 30), (138, 158)], (1, 2), listen="As above: is it wind and rain, or mostly wind?"),
     sound("wind-storm-driving-rain-3", "Driving rain", "Storm", freesound("vazdaz", 790879), BL, "a courtyard in Vienna, Austria", [(22, 40), (130, 148)], (1, 2), listen="As above, with water dripping on paving stones and no wind."),
@@ -541,14 +609,11 @@ CANDIDATES = [
     sound("insects-crickets", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_432_2_Gryllus_campestris_656r1b.flac", NHM, "http://bio.acousti.ca/node/9706"), "CC BY 3.0", "28 May 1987, 25 °C", [(6, 16), (22, 32)], mode="grasshopper", listen="One male's chirps, each clear of the next."),
     sound("insects-crickets-2", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_432_1_Gryllus_campestris_656r1a.flac", NHM, "http://bio.acousti.ca/node/9705"), "CC BY 3.0", "28 May 1987", [(60, 72), (110, 122)], mode="grasshopper", listen="One male's chirps, each clear of the next.", doubts="Something else, perhaps speech, before 50 s (left out)."),
     sound("insects-crickets-3", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_566_21_Gryllus_campestris_638r19.flac", NHM, "http://bio.acousti.ca/node/9952"), "CC BY 3.0", "26 June 1986, 21 °C", [(36, 48), (72, 84)], mode="grasshopper", listen="A lone male; later in the recording he courts, which sounds different.", doubts="Birds and flies in it."),
-    sound("insects-cicadas", "Cicadas: Cicada orni", "Insects", ("Cicada_orni.ogg", "DavidDelon", COMMONS + "Cicada_orni.ogg"), "Public domain", "near the Hérault river, France, July 2006", [(5, 17), (35, 47)], (0.5, 1), mode="grasshopper", listen="A steady, scraping rhythm. The only one here with a named species.", doubts="Recorded at full level: listen for distortion."),
-    sound("insects-cicadas-2", "Cicadas", "Insects", freesound("hyperthalamus", 41991), BL, NOWHERE, [(0.5, 8.5), (12, 21)], (0.5, 1), mode="grasshopper", listen="A single cicada.", doubts="The species is not named."),
+    sound("insects-cicadas", "Cicadas: Cicada orni", "Insects", ("Cicada_orni.ogg", "DavidDelon", COMMONS + "Cicada_orni.ogg"), "Public domain", "near the Hérault river, France, July 2006", [(5, 17), (35, 47)], (0.5, 1), mode="grasshopper", listen="A steady, scraping rhythm. The only one here with a named species.", doubts="Recorded at full level: listen for distortion.", clean=True, clean_band=(2800, 16000), clean_depth=0),
+    sound("insects-cicadas-2", "Cicadas", "Insects", freesound("hyperthalamus", 41991), BL, NOWHERE, [(0.5, 8.5), (12, 21)], (0.5, 1), mode="grasshopper", listen="A single cicada.", doubts="The species is not named.", clean=True, clean_band=(3000, 16000), clean_depth=0),
     sound("insects-cicadas-3", "Cicadas", "Insects", freesound("fraska2", 434675), CC0, "a pine forest in the south of Italy", [(5, 20), (22, 37)], (0.5, 1), mode="grasshopper", listen="A chorus.", doubts="The species is not named."),
     sound("insects-cicadas-4", "Cicadas", "Insects", freesound("iainmccurdy", 743824), BL, "a village on Crete, Greece, June 2024", [(82, 97), (232, 247)], (0.5, 1), mode="grasshopper", listen="A chorus that comes and goes.", doubts="The species is not named, and there are village sounds in it."),
-    sound("frogs-marsh-frog", "Marsh frog (Pelophylax ridibundus)", "Frogs", freesound("Astounded", 519272), BL, "the Rhine at Eglisau, Switzerland, early morning", [(0.95, 4.95), (42, 50), (52, 60), (79.3, 83.3), (88.2, 91.4)], (0.05, 0.2), listen="Croaking, and whether any of it is the trill, ticking or shriek the app still lacks.", doubts="Birds and swans in it."),
-    Candidate("birds-woodpecker-drumming-2", "Great spotted woodpecker", "Europe", "freesound-65883-preview.ogg", "drum",
-              "Benboncan", "https://freesound.org/people/Benboncan/sounds/65883/", BL, "a Scots pine stand in a snow shower, " + NOWHERE, "", listen="Drumming of about 10 to 16 strikes a second in bursts of about one second, repeated often (Wikipedia).",
-              cuts=[(9.04, 9.64), (16.96, 17.6), (22.84, 23.36), (34.3, 34.84), (40, 40.92), (53.12, 53.78), (61.64, 62.22), (75.68, 76.36), (83.62, 84.22), (89.4, 89.96)], doubts="Two birds drumming on separate trees; the species is named only in a tag. These are the nearer one's rolls."),
+    sound("frogs-marsh-frog", "Marsh frog (Pelophylax ridibundus)", "Frogs", freesound("Astounded", 519272), BL, "the Rhine at Eglisau, Switzerland, early morning", [(0.95, 4.95), (42, 50), (52, 60), (79.3, 83.3), (88.2, 91.4)], (0.05, 0.2), listen="Croaking, and whether any of it is the trill, ticking or shriek the app still lacks.", doubts="Birds and swans in it.", clean=True, clean_band=(320, 3400), clean_depth=-25),
     Candidate("birds-woodpecker-drumming-3", "Great spotted woodpecker", "Europe", "freesound-792848-preview.ogg", "drum",
               "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/792848/", BL, "park estate Haanwijk, Netherlands, 6 March 2025", "", listen="Drumming of about 10 to 16 strikes a second in bursts of about one second, repeated often (Wikipedia).", cuts=[(0.02, 1.5)], doubts="Only one roll, too few alone."),
 ]
@@ -570,10 +635,11 @@ def find_source(input_dir: Path, name: str) -> Path:
 
 
 def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROOT / "public", prefix: str = "sounds/",
-            clean: bool = False) -> tuple[list[str], list[dict], str]:
+            clean: bool = False, first: int = 1) -> tuple[list[str], list[dict], str]:
     """Picks clips; re-encodes only when they differ from the previous run (`previous` manifest entry).
     Clips go to `out`/`prefix`<voice>/<n>.ogg, and `files` lists them relative to `out`. With `clean`, each also gets
-    a noise-reduced <n>-clean.ogg beside it, for the listener to compare (candidates only)."""
+    a noise-reduced <n>-clean.ogg beside it, for the listener to compare (candidates only). `first` is the number
+    of the first clip: above 1 for a voice's second recording and on, whose clips follow those before."""
     mode = MODES[src.mode]
     path = find_source(input_dir, src.file)
     analysis = decode(path, mode.analysis_highpass, mode.output_lowpass)
@@ -620,14 +686,17 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
     parts = {"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}
     if clean or src.clean:
         parts["clean"] = inspect.getsource(denoise)
+        how = [src.clean_band, src.clean_depth, src.clean_window]
+        if how != [None, -25, 3.0]:
+            parts["how"] = how
     if src.clean:
         parts["played"] = "cleaned"
     if (src.fade_in, src.fade_out) != (0.015, 0.06):
         parts["fades"] = [src.fade_in, src.fade_out]
     signature = hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:16]
-    files = [f"{prefix}{src.voice}/{n}.ogg" for n in range(1, len(chosen) + 1)]
+    files = [f"{prefix}{src.voice}/{n}.ogg" for n in range(first, first + len(chosen))]
     starts = [start for *_, start in chosen]
-    cleaned, band = denoise(output) if clean or src.clean else (None, None)
+    cleaned, band = cleaned_up(output, src) if clean or src.clean else (None, None)
     played = cleaned if src.clean else output
     # Level above the recording's quiet parts, as heard after the output filters.
     out_db = frames_db(played)
@@ -655,7 +724,7 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
         return files, review, signature
 
     voice_dir = out / prefix / src.voice
-    if voice_dir.exists():
+    if voice_dir.exists() and first == 1:
         shutil.rmtree(voice_dir)
     for f, (s, e) in zip(files, ranges):
         encode(fade(level(played[s:e]), src.fade_in, src.fade_out), out / f)
@@ -1014,14 +1083,15 @@ def prepare_candidates(input_dir: Path) -> None:
             print(f"{c.voice}: {c.file} not downloaded yet")
             continue
         src = Source(c.voice, c.file, c.mode, c.recordist, c.url, c.licence, max_len=c.max_len, exclude=c.exclude, cuts=c.cuts,
-                     fade_in=c.fade_in, fade_out=c.fade_out)
+                     fade_in=c.fade_in, fade_out=c.fade_out, clean_band=c.clean_band, clean_depth=c.clean_depth,
+                     clean_window=c.clean_window)
         before = known.get(c.voice, {})
         files, clips, signature = process(src, input_dir, before.get("cut"), out, "", clean=c.clean)
         # Every clip is listed, for the listener to hear; those under the bar are marked, not hidden.
         listing[c.voice] = {k: v for k, v in asdict(c).items() if k not in CUTTING} | {
             "clips": [{k: clip[k] for k in ("file", "start", "length", "clear", "cleaned", "cleanClear") if k in clip} for clip in clips],
             "cleanBand": clips[0].get("cleanBand") if clips else None,
-            "bar": CANDIDATE_CLEAR_DB if c.clean else None,
+            "bar": CANDIDATE_CLEAR_DB if c.voice.startswith("birds-") else None,
             "cut": {"signature": signature, "files": files, "starts": [clip["start"] for clip in clips]},
         }
         if not c.clean:
@@ -1031,6 +1101,25 @@ def prepare_candidates(input_dir: Path) -> None:
               f"{CANDIDATE_CLEAR_DB} dB or more above background: {[clip['clear'] for clip in clips]}, "
               f"cleaned {[clip['cleanClear'] for clip in clips]}, lengths {[clip['length'] for clip in clips]}")
     (out / "candidates.json").write_text(json.dumps(listing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def add_recording(manifest: dict, review: dict, src: Source, input_dir: Path, previous: dict | None) -> None:
+    """Adds one of a voice's several recordings: its clips are numbered after those of the ones before, and `sources`
+    and `signatures` say which recording each clip is from."""
+    voice = manifest.setdefault(src.voice, {"signatures": {}, "files": [], "starts": [], "source": src.file, "sources": [], "credits": []})
+    before = None
+    if previous and src.file in previous.get("signatures", {}):
+        before = {"signature": previous["signatures"][src.file],
+                  "files": [f for f, s in zip(previous["files"], previous["sources"]) if s == src.file]}
+    files, clips, signature = process(src, input_dir, before, first=len(voice["files"]) + 1)
+    voice["signatures"][src.file] = signature
+    voice["files"] += files
+    voice["starts"] += [c["start"] for c in clips]
+    voice["sources"] += [src.file] * len(files)
+    voice["credits"].append({"author": src.author, "source": src.url, "licence": src.licence})
+    review.setdefault(src.voice, []).extend(clips)
+    print(f"{src.voice}, {src.file}: {len(files)} clips, dB above background: {[c['clear'] for c in clips]}, "
+          f"lengths: {[c['length'] for c in clips]}")
 
 
 def main() -> None:
@@ -1046,6 +1135,9 @@ def main() -> None:
     manifest, review = {}, {}
     for src in SOURCES:
         work = process_creaks if src.mode == "creak" else process
+        if sum(s.voice == src.voice for s in SOURCES) > 1:
+            add_recording(manifest, review, src, input_dir, previous.get(src.voice))
+            continue
         files, clips, signature = work(src, input_dir, previous.get(src.voice))
         manifest[src.voice] = {
             "signature": signature,
@@ -1066,6 +1158,11 @@ def main() -> None:
         if voice_dir.is_dir() and voice_dir.name not in {*manifest, "material"}:
             print(f"remove stale {voice_dir.name}")
             shutil.rmtree(voice_dir)
+    # Clips a voice with several recordings no longer has.
+    for voice, entry in manifest.items():
+        for clip in (OUT_AUDIO / voice).glob("*.ogg"):
+            if f"sounds/{voice}/{clip.name}" not in entry["files"]:
+                clip.unlink()
     write_materials(input_dir)
     write_review(input_dir, review)
 

@@ -598,6 +598,294 @@
       }
     ]
   },
+  "birds-woodpecker-drumming": {
+    "signature": "16cd8b2f1bcf5216",
+    "files": [
+      "sounds/birds-woodpecker-drumming/1.ogg",
+      "sounds/birds-woodpecker-drumming/2.ogg",
+      "sounds/birds-woodpecker-drumming/3.ogg",
+      "sounds/birds-woodpecker-drumming/4.ogg",
+      "sounds/birds-woodpecker-drumming/5.ogg",
+      "sounds/birds-woodpecker-drumming/6.ogg"
+    ],
+    "starts": [
+      16.96,
+      22.84,
+      40.0,
+      53.12,
+      61.64,
+      75.68
+    ],
+    "source": "freesound-65883-preview.ogg",
+    "credits": [
+      {
+        "author": "Benboncan",
+        "source": "https://freesound.org/people/Benboncan/sounds/65883/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "human-countryside-church-bells": {
+    "signatures": {
+      "freesound-663380-preview.ogg": "b0648fe4eb2a5b71",
+      "freesound-398195-preview.ogg": "8786363fe8553d51"
+    },
+    "files": [
+      "sounds/human-countryside-church-bells/1.ogg",
+      "sounds/human-countryside-church-bells/2.ogg",
+      "sounds/human-countryside-church-bells/3.ogg",
+      "sounds/human-countryside-church-bells/4.ogg"
+    ],
+    "starts": [
+      0.0,
+      25.0,
+      0.0,
+      10.0
+    ],
+    "source": "freesound-663380-preview.ogg",
+    "sources": [
+      "freesound-663380-preview.ogg",
+      "freesound-663380-preview.ogg",
+      "freesound-398195-preview.ogg",
+      "freesound-398195-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "uniuniversal",
+        "source": "https://freesound.org/people/uniuniversal/sounds/663380/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "InspectorJ",
+        "source": "https://freesound.org/people/InspectorJ/sounds/398195/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "human-countryside-train-passing": {
+    "signature": "2efbb7895fe622e0",
+    "files": [
+      "sounds/human-countryside-train-passing/1.ogg",
+      "sounds/human-countryside-train-passing/2.ogg"
+    ],
+    "starts": [
+      45.0,
+      48.0
+    ],
+    "source": "freesound-239547-preview.ogg",
+    "credits": [
+      {
+        "author": "lonemonk",
+        "source": "https://freesound.org/people/lonemonk/sounds/239547/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "human-countryside-sheep": {
+    "signatures": {
+      "freesound-210511-preview.ogg": "c897db80af2c349d",
+      "freesound-362283-preview.ogg": "ce2a04a6fe68c42e"
+    },
+    "files": [
+      "sounds/human-countryside-sheep/1.ogg",
+      "sounds/human-countryside-sheep/2.ogg",
+      "sounds/human-countryside-sheep/3.ogg",
+      "sounds/human-countryside-sheep/4.ogg",
+      "sounds/human-countryside-sheep/5.ogg",
+      "sounds/human-countryside-sheep/6.ogg",
+      "sounds/human-countryside-sheep/7.ogg",
+      "sounds/human-countryside-sheep/8.ogg",
+      "sounds/human-countryside-sheep/9.ogg",
+      "sounds/human-countryside-sheep/10.ogg",
+      "sounds/human-countryside-sheep/11.ogg"
+    ],
+    "starts": [
+      1.26,
+      5.94,
+      9.98,
+      12.88,
+      21.5,
+      27.1,
+      28.7,
+      0.05,
+      2.04,
+      9.05,
+      11.7
+    ],
+    "source": "freesound-210511-preview.ogg",
+    "sources": [
+      "freesound-210511-preview.ogg",
+      "freesound-210511-preview.ogg",
+      "freesound-210511-preview.ogg",
+      "freesound-210511-preview.ogg",
+      "freesound-210511-preview.ogg",
+      "freesound-210511-preview.ogg",
+      "freesound-210511-preview.ogg",
+      "freesound-362283-preview.ogg",
+      "freesound-362283-preview.ogg",
+      "freesound-362283-preview.ogg",
+      "freesound-362283-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "Yuval",
+        "source": "https://freesound.org/people/Yuval/sounds/210511/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "zachrau",
+        "source": "https://freesound.org/people/zachrau/sounds/362283/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "human-countryside-cowbells": {
+    "signature": "2048f5eb724c735f",
+    "files": [
+      "sounds/human-countryside-cowbells/1.ogg",
+      "sounds/human-countryside-cowbells/2.ogg",
+      "sounds/human-countryside-cowbells/3.ogg"
+    ],
+    "starts": [
+      60.0,
+      110.0,
+      170.0
+    ],
+    "source": "freesound-320677-preview.ogg",
+    "credits": [
+      {
+        "author": "aUREa",
+        "source": "https://freesound.org/people/aUREa/sounds/320677/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "human-crowd-distant-voices": {
+    "signatures": {
+      "freesound-546676-preview.ogg": "cd2ebcc4418f99e5",
+      "freesound-333395-preview.ogg": "5cb53958b133d450"
+    },
+    "files": [
+      "sounds/human-crowd-distant-voices/1.ogg",
+      "sounds/human-crowd-distant-voices/2.ogg",
+      "sounds/human-crowd-distant-voices/3.ogg"
+    ],
+    "starts": [
+      3.0,
+      28.0,
+      0.3
+    ],
+    "source": "freesound-546676-preview.ogg",
+    "sources": [
+      "freesound-546676-preview.ogg",
+      "freesound-546676-preview.ogg",
+      "freesound-333395-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "trezz77",
+        "source": "https://freesound.org/people/trezz77/sounds/546676/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "jayfrosting",
+        "source": "https://freesound.org/people/jayfrosting/sounds/333395/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "wind-storm-distant-thunder": {
+    "signatures": {
+      "freesound-195522-preview.ogg": "409661fd03b3d10b",
+      "freesound-367702-preview.ogg": "5515de941b6888e0"
+    },
+    "files": [
+      "sounds/wind-storm-distant-thunder/1.ogg",
+      "sounds/wind-storm-distant-thunder/2.ogg",
+      "sounds/wind-storm-distant-thunder/3.ogg"
+    ],
+    "starts": [
+      0.3,
+      0.0,
+      8.0
+    ],
+    "source": "freesound-195522-preview.ogg",
+    "sources": [
+      "freesound-195522-preview.ogg",
+      "freesound-367702-preview.ogg",
+      "freesound-367702-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "sarson",
+        "source": "https://freesound.org/people/sarson/sounds/195522/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "BlueDelta",
+        "source": "https://freesound.org/people/BlueDelta/sounds/367702/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "wind-storm-close-thunder": {
+    "signatures": {
+      "freesound-536903-preview.ogg": "56c2639b3a4c5551",
+      "freesound-536900-preview.ogg": "006a73c8220952cb",
+      "freesound-347853-preview.ogg": "7298a5679229c9e7",
+      "freesound-505113-preview.ogg": "f70dcb439a53604e",
+      "freesound-350506-preview.ogg": "96c985247b4d0ca6"
+    },
+    "files": [
+      "sounds/wind-storm-close-thunder/1.ogg",
+      "sounds/wind-storm-close-thunder/2.ogg",
+      "sounds/wind-storm-close-thunder/3.ogg",
+      "sounds/wind-storm-close-thunder/4.ogg",
+      "sounds/wind-storm-close-thunder/5.ogg"
+    ],
+    "starts": [
+      2.1,
+      1.7,
+      0.88,
+      0.52,
+      0.86
+    ],
+    "source": "freesound-536903-preview.ogg",
+    "sources": [
+      "freesound-536903-preview.ogg",
+      "freesound-536900-preview.ogg",
+      "freesound-347853-preview.ogg",
+      "freesound-505113-preview.ogg",
+      "freesound-350506-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "cognito perceptu",
+        "source": "https://freesound.org/people/cognito%20perceptu/sounds/536903/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "cognito perceptu",
+        "source": "https://freesound.org/people/cognito%20perceptu/sounds/536900/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "cognito perceptu",
+        "source": "https://freesound.org/people/cognito%20perceptu/sounds/347853/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "Fission9",
+        "source": "https://freesound.org/people/Fission9/sounds/505113/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "Spennnyyy",
+        "source": "https://freesound.org/people/Spennnyyy/sounds/350506/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
   "frogs-croak": {
     "signature": "4414d39c4dd81aa8",
     "files": [

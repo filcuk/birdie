@@ -44,6 +44,11 @@ describe('notes on recorded clips', () => {
     expect(sameClip(creak1, again[0])).toBe(false);
   });
 
+  it('names the recording of each clip when a voice takes several', () => {
+    const thunder = refsOf({ files: ['1.ogg', '2.ogg', '3.ogg'], starts: [1, 1, 1], source: 'a.wav', sources: ['a.wav', 'b.wav', 'b.wav'] });
+    expect(thunder.map((c) => [c.source, c.nth])).toEqual([['a.wav', undefined], ['b.wav', undefined], ['b.wav', 2]]);
+  });
+
   it('refuses clips the app does not have', () => {
     const all: Record<string, unknown> = {};
     for (const voice of ['dodo', 'constructor', 'creak']) expect(() => applyClipNote(all, recordings, { voice, clip: owl1, reported: true })).toThrow('Unknown clip');

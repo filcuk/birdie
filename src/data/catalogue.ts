@@ -90,6 +90,10 @@ export const GROUPS: Group[] = [
     ['bed', 'Whistling'],
     ['bed', 'Howling'],
   ]),
+  kind('wind', 'Storm', [
+    ['call', 'Distant thunder'],
+    ['call', 'Close thunder'],
+  ]),
   categoryGroup('trees', 'Trees', [
     ['bed', 'Rustling leaves'],
     ['bed', 'Deep canopy'],
@@ -175,6 +179,8 @@ export const GROUPS: Group[] = [
   kind('human', 'Countryside', [
     ['call', 'Church bells'],
     ['call', 'Train passing'],
+    ['call', 'Sheep'],
+    ['call', 'Cowbells'],
   ]),
 ];
 

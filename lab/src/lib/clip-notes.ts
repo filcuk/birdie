@@ -8,6 +8,8 @@ export interface RecordedVoice {
   files: string[];
   starts: number[];
   source: string;
+  /** The recording of each clip, when the voice takes several. */
+  sources?: string[];
   signature?: string;
   /** Put together from pieces, so its clips have no start of their own. */
   arranged?: boolean;
@@ -43,8 +45,9 @@ export interface ClipNoteChange {
 /** The clips of a voice as they are now, in order. */
 export const refsOf = (v: RecordedVoice): ClipRef[] =>
   v.files.map((file, i) => {
-    const nth = v.starts.slice(0, i + 1).filter((s) => s === v.starts[i]).length;
-    return { file, source: v.source, start: v.starts[i], ...(nth > 1 && { nth }), ...(v.arranged && { signature: v.signature }) };
+    const from = (j: number) => v.sources?.[j] ?? v.source;
+    const nth = v.starts.slice(0, i + 1).filter((s, j) => s === v.starts[i] && from(j) === from(i)).length;
+    return { file, source: from(i), start: v.starts[i], ...(nth > 1 && { nth }), ...(v.arranged && { signature: v.signature }) };
   });
 
 /** The same piece of the same recording, whatever its number; for an arranged clip, of the same arrangement. */
