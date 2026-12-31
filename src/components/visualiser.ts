@@ -23,11 +23,19 @@ export function smooth(previous: number, target: number, attack = 0.6, release =
  */
 export const SHADES = [0, -0.35, 0.3, -0.18];
 
-/** A shade of a `#rrggbb` colour. */
+/** A CSS hex colour with all six digits: the build shortens `#ffffff` to `#fff`. */
+export const fullHex = (hex: string) => (/^#[0-9a-f]{3}$/i.test(hex) ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex);
+
+/** A hex colour, short or full, let through by `alpha` (0 to 1). */
+export const withAlpha = (hex: string, alpha: number) =>
+  fullHex(hex) + Math.round(255 * alpha).toString(16).padStart(2, '0');
+
+/** A shade of a hex colour. */
 export function shade(hex: string, slot: number): string {
   const m = SHADES[slot % SHADES.length];
+  const full = fullHex(hex);
   const channels = [1, 3, 5].map((i) => {
-    const x = parseInt(hex.slice(i, i + 2), 16);
+    const x = parseInt(full.slice(i, i + 2), 16);
     return Math.round(m > 0 ? x + (255 - x) * m : x * (1 + m));
   });
   return `#${channels.map((x) => x.toString(16).padStart(2, '0')).join('')}`;

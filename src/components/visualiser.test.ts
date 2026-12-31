@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paperAt, paperX, type Paper } from './visualiser';
+import { paperAt, paperX, shade, withAlpha, type Paper } from './visualiser';
 
 describe('chart paper', () => {
   const paper: Paper = { left: 5, right: 395, radius: 40 };
@@ -24,5 +24,14 @@ describe('chart paper', () => {
     for (const s of steps) expect(paperAt(paper, paperX(paper, s))).toBeCloseTo(s, 5);
     expect(paperAt(paper, 0)).toBe(0);
     expect(paperAt(paper, 400)).toBe(1);
+  });
+});
+
+describe('colours from the stylesheet', () => {
+  // The build shortens #ffffff to #fff, so the chart gets either.
+  it('takes short hex colours as well as full ones', () => {
+    expect(withAlpha('#fff', 0.7)).toBe('#ffffffb3');
+    expect(withAlpha('#191919', 0)).toBe('#19191900');
+    expect(shade('#f80', 1)).toBe(shade('#ff8800', 1));
   });
 });

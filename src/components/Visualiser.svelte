@@ -10,7 +10,7 @@
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
   import { categoryKeys, voiceOfKey } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { bandAt, displayLevel, freeSlot, paperAt, paperX, shade, smooth, type Paper } from './visualiser';
+  import { bandAt, displayLevel, freeSlot, paperAt, paperX, shade, smooth, withAlpha, type Paper } from './visualiser';
 
   const HISTORY_SECONDS = 30;
   const SAMPLES_PER_SECOND = 20;
@@ -229,8 +229,7 @@
       ]) {
         const fade = ctx.createLinearGradient(edge, 0, edge + inwards, 0);
         for (let d = 0; d <= 1; d += 0.125) {
-          const alpha = Math.round(255 * FADE * (1 - d) ** 1.5);
-          fade.addColorStop(d, surface + alpha.toString(16).padStart(2, '0'));
+          fade.addColorStop(d, withAlpha(surface, FADE * (1 - d) ** 1.5));
         }
         ctx.fillStyle = fade;
         ctx.fillRect(Math.min(edge, edge + inwards), 0, reach, height);
