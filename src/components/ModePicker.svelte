@@ -19,6 +19,8 @@
   let band: HTMLDivElement;
   /** Where the row scrolls: whether there is more of it out of view on either side. */
   let more = $state({ left: false, right: false });
+  /** Set once the shelf is laid out, so the cassettes do not turn as the page opens. */
+  let ready = $state(false);
   /** Length of the whole row, in pixels. */
   let length = $state(0);
   /** A cassette's width face out, and a spine's, in rem (see `.chips button`). */
@@ -136,6 +138,8 @@
     window.addEventListener('pointermove', onmove);
     window.addEventListener('pointerup', onup);
     window.addEventListener('pointercancel', onup);
+    measure();
+    tick().then(() => requestAnimationFrame(() => (ready = true)));
     const observer = new ResizeObserver(measure);
     observer.observe(band);
     // The reels follow the playhead, also while it is dragged. Written straight to the
@@ -210,7 +214,7 @@
 <section class="modes" aria-label="Mix">
   <div class="band" bind:this={band}>
     <div
-      class={['chips', { left: more.left, right: more.right, scroll: view.scroll }]}
+      class={['chips', { left: more.left, right: more.right, scroll: view.scroll, ready }]}
       style:--length="{length}px"
       onscroll={scrolled}
       {onfocusin}
@@ -276,28 +280,27 @@
      a segment per category, as wide as its share. Only the name is read out. `action` is what
      pressing the chosen one does. -->
 {#snippet face(name: string, shares: { category: string; share: number }[], action?: string, own = false, side = false)}
-  {#if side}
-    <!-- On its side: the spine, with the name along a strip of label. -->
-    <span class={['strip', { own }]}>{name}</span>
-  {:else}
-  <span class={['paper', { own }]}>
-    <span class="title">
-      <span class="label">{name}</span>
-      {#if action}<span class="visually-hidden">, {action}</span>{/if}
+  <!-- Two sides of a box, both always there: it turns from one to the other (--facing). -->
+  <span class="spine" aria-hidden="true"><span class={['strip', { own }]}>{name}</span></span>
+  <span class="front">
+    <span class={['paper', { own }]}>
+      <span class="title">
+        <span class="label">{name}</span>
+        {#if action && !side}<span class="visually-hidden">, {action}</span>{/if}
+      </span>
+      <span class="window" aria-hidden="true"><span class="reel"></span><span class="reel"></span></span>
+      <span class="shares" aria-hidden="true">
+        {#each shares as { category, share } (category)}
+          <span style:flex-grow={share} style:background="var(--cat-{category})"></span>
+        {/each}
+      </span>
     </span>
-    <span class="window" aria-hidden="true"><span class="reel"></span><span class="reel"></span></span>
-    <span class="shares" aria-hidden="true">
-      {#each shares as { category, share } (category)}
-        <span style:flex-grow={share} style:background="var(--cat-{category})"></span>
-      {/each}
-    </span>
+    <span class="foot" aria-hidden="true"></span>
+    {#if action}
+      <!-- What pressing the chosen one again does, on a red sticker slapped on its corner. -->
+      <span class="sticker" aria-hidden="true">{action === 'name it' ? 'Press to save' : 'Press to turn'}</span>
+    {/if}
   </span>
-  <span class="foot" aria-hidden="true"></span>
-  {#if action}
-    <!-- What pressing the chosen one again does, on a red sticker slapped on its corner. -->
-    <span class="sticker" aria-hidden="true">{action === 'name it' ? 'Press to save' : 'Press to turn'}</span>
-  {/if}
-  {/if}
 {/snippet}
 
 <style>
@@ -351,19 +354,23 @@
   .chips.right {
     --to: var(--fade);
   }
-  .chips > button {
-    /* Clipped while they turn. */
-    overflow: hidden;
-    transition:
-      width 0.25s ease,
-      padding 0.25s ease;
+  /* How far a cassette is turned: 0 on its side, 1 face out. */
+  @property --facing {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
   }
   .chips button.side {
-    width: 1.2rem;
-    padding: 0.35rem 0.2rem;
+    --facing: 0;
+  }
+  /* The same pace at both ends, so one turning out and one turning in always take up as much room. */
+  .chips.ready > button {
+    transition:
+      --facing 0.32s ease-in-out,
+      --state 0.12s ease-out;
   }
   @media (prefers-reduced-motion: reduce) {
-    .chips > button {
+    .chips.ready > button {
       transition: none;
     }
   }
@@ -401,28 +408,69 @@
       --paper: #45423c;
     }
   }
-  /* The cassette's shell, all of one size, with the edge and shadow of the keys (LampKey). */
+  /* A box seen from the front, all of one size. Turning, its spine closes on the left while its
+     front opens beside it, and together they are as wide as the button. */
   .chips button {
+    --shell: var(--surface-3);
+    --spine: 1.2rem;
+    --front: 7.9rem;
     flex: none;
     /* Keeps the hidden text for screen readers inside the row, or it widens the page. */
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 7.9rem;
+    width: calc(var(--spine) + (var(--front) - var(--spine)) * var(--facing));
     height: 4.6rem;
-    padding: 5px 6px 0;
-    border: 1px solid var(--edge);
+    padding: 0;
+    border: none;
     border-radius: 0.4rem;
-    background-color: var(--surface-3);
+    background: none !important;
     color: var(--text-primary);
     font-size: 0.85rem;
     line-height: 1.4;
     white-space: nowrap;
+  }
+  /* The shell, with the edge and shadow of the keys (LampKey), and their film on hover (App). */
+  .spine,
+  .front {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    background: linear-gradient(var(--film), var(--film)) var(--shell);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / var(--top)),
       0 1px 0 var(--edge),
       0 2px 3px rgb(0 0 0 / 0.15);
+    transform-origin: left;
+  }
+  .spine {
+    --away: var(--facing);
+    width: var(--spine);
+    padding: 0.35rem 0.2rem;
+    transform: scaleX(calc(1 - var(--facing)));
+  }
+  .front {
+    --away: calc(1 - var(--facing));
+    left: calc(var(--spine) * (1 - var(--facing)));
+    width: var(--front);
+    padding: 5px 6px 0;
+    transform: scaleX(var(--facing));
+  }
+  /* Darker the further it is turned away from the light. */
+  .spine::after,
+  .front::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: #000;
+    opacity: calc(var(--away) * 0.5);
+    pointer-events: none;
   }
   .paper {
     flex: 1;
@@ -543,9 +591,9 @@
   }
   /* The one in the player: its shell in the accent colour, its reels turning with the playhead (set in the script). */
   .chips button.active {
+    --shell: var(--accent);
     --edge: color-mix(in srgb, var(--accent), #000 30%);
     --top: 0.25;
-    background-color: var(--accent);
     --shade: #000;
   }
   /* A blank cassette: nothing on its label yet. */
