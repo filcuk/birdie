@@ -80,7 +80,8 @@
       --sunk: 0.5;
     }
   }
-  @media (min-width: 40rem) {
+  /* In the middle where there is room, and in a narrow window on a computer, where no thumb has to reach it. */
+  @media (min-width: 40rem), (pointer: fine) {
     dialog {
       margin: auto;
     }
