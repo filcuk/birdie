@@ -39,7 +39,7 @@ describe('orchestra', () => {
     expect(run.calls.every((c, i) => i === 0 || c.time >= run.calls[i - 1].time)).toBe(true);
     expect(run.calls.every((c) => c.time >= 0 && c.time < 600 && c.clip >= 1)).toBe(true);
     expect(new Set(run.calls.map((c) => c.sound))).toContain('birds-blackbird-song');
-    expect(run.beds.map((b) => b.sound).sort()).toEqual(['trees-deep-canopy', 'trees-rustling-leaves', 'wind-breeze']);
+    expect(run.beds.map((b) => b.sound).sort()).toEqual(['trees-deep-canopy', 'trees-rustling-leaves', 'wind-light-breeze']);
     expect(simulate(forest(), { minutes: 10, seed: 1, clipSeconds, mixName: 'Forest' })).toEqual(run);
     // Songs come in bouts: within a voice, gaps of one song plus a pause, then long rests.
     const songs = analyse(run).lines.find((l) => l.key.endsWith('birds-blackbird-song'))!;

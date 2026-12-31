@@ -24,7 +24,7 @@ export const MODES: Mode[] = [
     name: 'Forest',
     description: 'Breeze in the trees, the odd creaking trunk and a busy chorus of woodland birds.',
     groups: [
-      { group: 'wind', level: 35, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 42, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       {
         group: 'trees',
         level: 40,
@@ -47,6 +47,7 @@ export const MODES: Mode[] = [
       { group: 'birds-great-tit', level: 45, position: 0.65, channels: { 'birds-great-tit-song': 'low' } },
       { group: 'birds-chaffinch', level: 40, position: -0.2, channels: { 'birds-chaffinch-song': 'low' } },
       { group: 'birds-song-thrush', level: 40, position: -0.75, channels: { 'birds-song-thrush-song': 'low' } },
+      { group: 'birds-woodpecker', level: 34, position: 0.85, channels: { 'birds-woodpecker-drumming': 'low' } },
     ],
   },
   {
@@ -55,9 +56,10 @@ export const MODES: Mode[] = [
     description: 'A gentle stream and frogs, with a few birds nearby.',
     groups: [
       { group: 'water-running', level: 45, position: 0, channels: { 'water-running-stream': 'moderate' } },
-      { group: 'wind', level: 20, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 24, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       { group: 'frogs', level: 55, position: -0.3, channels: { 'frogs-croak': 'moderate', 'frogs-chirp': 'low' } },
-      { group: 'frogs', level: 45, position: 0.5, channels: { 'frogs-croak': 'low', 'frogs-bellow': 'low' } },
+      // The bellow is the American bullfrog, which has no place among these birds; midwife toads call by ponds in western Europe.
+      { group: 'frogs', level: 45, position: 0.5, channels: { 'frogs-croak': 'low', 'frogs-squeak': 'low' } },
       { group: 'birds-wren', level: 40, position: 0.6, channels: { 'birds-wren-song': 'low', 'birds-wren-chirp': 'low' } },
       // Sings from the tall plants by the water.
       { group: 'birds-marsh-warbler', level: 35, position: 0.2, channels: { 'birds-marsh-warbler-song': 'low' } },
@@ -69,7 +71,7 @@ export const MODES: Mode[] = [
     name: 'Meadow',
     description: 'Grasshoppers and bumblebees in the sun, with birds along the hedge.',
     groups: [
-      { group: 'wind', level: 42, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 50, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       {
         group: 'insects',
         level: 55,
@@ -98,7 +100,7 @@ export const MODES: Mode[] = [
     name: 'Village',
     description: 'Garden birds, sheep in the next field, now and then church bells and someone passing on the gravel.',
     groups: [
-      { group: 'wind', level: 24, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 29, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       { group: 'human-countryside', level: 36, position: 0.6, channels: { 'human-countryside-church-bells': 'low' } },
       { group: 'human-countryside', level: 34, position: -0.7, channels: { 'human-countryside-sheep': 'low' } },
       { group: 'birds-blackbird', level: 48, position: -0.3, channels: { 'birds-blackbird-song': 'moderate' } },
@@ -109,6 +111,8 @@ export const MODES: Mode[] = [
         channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
       },
       { group: 'human-walking', level: 45, position: 0.1, channels: { 'human-walking-gravel': 'low' } },
+      // Sings from the roofs.
+      { group: 'birds-black-redstart', level: 34, position: 0.75, channels: { 'birds-black-redstart-song': 'low' } },
     ],
   },
   {
@@ -122,7 +126,7 @@ export const MODES: Mode[] = [
         position: 0.2,
         channels: { 'water-rain-rain-on-leaves': 'moderate', 'water-rain-light-rain': 'moderate', 'water-rain-dripping': 'frequent' },
       },
-      { group: 'wind', level: 20, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 24, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       {
         group: 'birds-robin',
         level: 40,
@@ -165,13 +169,14 @@ export const MODES: Mode[] = [
   {
     id: 'campfire',
     name: 'Campfire',
-    description: 'A crackling fire by a trickle of water, with frogs, owls and someone picking a guitar in the dusk.',
+    description: 'A crackling fire with a pot on it by a trickle of water, with frogs, owls and someone picking a guitar in the dusk.',
     groups: [
       { group: 'human-camping', level: 70, position: 0, channels: { 'human-camping-campfire': 'moderate' } },
       // A card of its own, so it can sit below the fire.
       { group: 'human-camping', level: 46, position: 0.4, channels: { 'human-camping-guitar': 'low' } },
+      { group: 'human-camping', level: 46, position: -0.2, channels: { 'human-camping-cooking-pot': 'moderate' } },
       { group: 'water-running', level: 36, position: 0, channels: { 'water-running-trickle': 'moderate' } },
-      { group: 'wind', level: 26, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 31, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       { group: 'frogs', level: 40, position: -0.6, channels: { 'frogs-croak': 'low', 'frogs-chirp': 'low' } },
       // Grasshoppers sing in the sun and fall quiet at dusk; a barn owl screeches over the fields instead.
       { group: 'birds-barn-owl', level: 30, position: 0.7, channels: { 'birds-barn-owl-call': 'low' } },
@@ -185,9 +190,50 @@ export const MODES: Mode[] = [
     description: 'Crickets in the warm dark, a tawny owl and, once in a while, a train far away.',
     groups: [
       { group: 'insects', level: 58, position: 0, channels: { 'insects-crickets': 'moderate' } },
-      { group: 'wind', level: 22, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 26, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       { group: 'birds-tawny-owl', level: 36, position: -0.5, channels: { 'birds-tawny-owl-call': 'low' } },
       { group: 'human-countryside', level: 32, position: 0.7, channels: { 'human-countryside-train-passing': 'low' } },
+    ],
+  },
+  {
+    id: 'tent',
+    name: 'Rain on the tent',
+    description: 'Snug under canvas: rain on the tent, wind in the trees and a small brook outside.',
+    groups: [
+      // No owls: tawny owls call far less in the rain (Lengagne & Slater 2002).
+      { group: 'human-camping', level: 62, position: 0, channels: { 'human-camping-rain-on-a-tent': 'moderate' } },
+      { group: 'wind', level: 26, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
+      { group: 'trees', level: 24, position: 0, channels: { 'trees-deep-canopy': 'moderate' } },
+      { group: 'water-running', level: 26, position: -0.5, channels: { 'water-running-babbling-brook': 'moderate' } },
+      { group: 'birds-robin', level: 28, position: 0.6, channels: { 'birds-robin-song': 'low' } },
+    ],
+  },
+  {
+    id: 'mountain-pasture',
+    name: 'Mountain pasture',
+    description: 'Cowbells across the slope, a clear stream, choughs overhead and a redstart among the rocks.',
+    groups: [
+      { group: 'human-countryside', level: 42, position: -0.5, channels: { 'human-countryside-cowbells': 'moderate' } },
+      { group: 'water-running', level: 36, position: 0.3, channels: { 'water-running-stream': 'moderate' } },
+      { group: 'wind', level: 42, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
+      { group: 'insects', level: 42, position: -0.2, channels: { 'insects-grasshopper': 'moderate', 'insects-bumblebee': 'low' } },
+      { group: 'birds-black-redstart', level: 42, position: 0.6, channels: { 'birds-black-redstart-song': 'moderate' } },
+      { group: 'birds-chough', level: 38, position: 0, channels: { 'birds-chough-call': 'low' } },
+      { group: 'birds-mistle-thrush', level: 34, position: -0.8, channels: { 'birds-mistle-thrush-song': 'low' } },
+    ],
+  },
+  {
+    id: 'city-window',
+    name: 'City window',
+    description: 'An open window above the town: far traffic, now and then a tram, footsteps below and a blackbird on the roof.',
+    groups: [
+      { group: 'human-city', level: 44, position: 0, channels: { 'human-city-city-traffic': 'moderate' } },
+      { group: 'human-walking', level: 34, position: -0.3, channels: { 'human-walking-road': 'low' } },
+      { group: 'human-crowd', level: 28, position: 0.5, channels: { 'human-crowd-distant-voices': 'low' } },
+      { group: 'human-countryside', level: 26, position: 0.8, channels: { 'human-countryside-church-bells': 'low' } },
+      { group: 'birds-blackbird', level: 48, position: 0.3, channels: { 'birds-blackbird-song': 'moderate' } },
+      { group: 'birds-black-redstart', level: 38, position: -0.6, channels: { 'birds-black-redstart-song': 'low' } },
+      { group: 'birds-robin', level: 34, position: 0.7, channels: { 'birds-robin-song': 'low' } },
     ],
   },
   {
@@ -195,7 +241,7 @@ export const MODES: Mode[] = [
     name: 'African woodland',
     description: 'Warm wind in the leaves of a Kenyan woodland, a robin-chat singing and gonoleks duetting.',
     groups: [
-      { group: 'wind', level: 30, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'wind', level: 36, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       { group: 'trees', level: 35, position: 0, channels: { 'trees-rustling-leaves': 'moderate' } },
       {
         group: 'birds-white-browed-robin-chat',
