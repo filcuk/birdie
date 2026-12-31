@@ -1,9 +1,9 @@
 <script lang="ts">
   // The mixes, as cassettes in one row: the built-in modes, the user's saved mixes, Custom
-  // when there is an unsaved mix to show or bring back, and Blank for a new, empty mix. On a
-  // touch screen the row scrolls sideways and fades out where there is more. With a mouse it
-  // is a shelf (shelf.ts): a run of cassettes faces out and the others stand on their side,
-  // spines with their names, before and after it; pressing a spine brings it face out.
+  // when there is an unsaved mix to show or bring back, and Blank for a new, empty mix. They
+  // stand on a shelf (shelf.ts): a run of cassettes faces out and the others stand on their
+  // side, spines with their names, before and after it; pressing a spine brings it face out,
+  // and swiping or scrolling sideways turns them face out one after the other.
   // The reels of the chosen one turn with the playhead. Pressing it again turns it over
   // (CassetteBack): a built-in mode to read its back, an own mix also to name it, describe
   // it, export or delete it.
@@ -13,20 +13,18 @@
   import { mixCategories, modeGroups } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { STILL, windReels } from './reels';
-  import { reveal, shelf, type Room, type Shelf } from './shelf';
+  import { firstAt, reveal, scrollFor, shelf, travel, type Room, type Shelf } from './shelf';
 
   let chips: HTMLDivElement;
   let band: HTMLDivElement;
-  /** On a touch screen: whether there are cassettes out of view on either side. */
+  /** Where the row scrolls: whether there is more of it out of view on either side. */
   let more = $state({ left: false, right: false });
-  /** Kept clear beside the chosen one, so it is not under the fade. */
-  const CLEAR = 52;
+  /** Length of the whole row, in pixels. */
+  let length = $state(0);
   /** A cassette's width face out, and a spine's, in rem (see `.chips button`). */
   const FRONT = 7.9;
   const SPINE = 1.2;
 
-  /** With a mouse: the cassettes stand on a shelf. */
-  let onShelf = $state(false);
   let view: Shelf = $state({ first: 0, count: Infinity, scroll: false });
 
   const cassettes = () => [...chips.querySelectorAll<HTMLElement>(':scope > button')];
@@ -47,7 +45,7 @@
   }
 
   /** Whether cassette `i` stands on its side. */
-  const side = (i: number) => onShelf && (i < view.first || i >= view.first + view.count);
+  const side = (i: number) => i < view.first || i >= view.first + view.count;
 
   /** Pressing a spine brings it face out; pressing a cassette face out does what it does. */
   function press(i: number, act: () => void) {
@@ -55,67 +53,89 @@
     else act();
   }
 
-  /** Brings cassette `i` face out, and into view when the shelf is too long and scrolls. */
+  /** Brings cassette `i` face out. Where the row scrolls, scrolling there turns it (`scrolled`). */
   function bring(i: number) {
-    arrange(reveal(room(), view.first, i));
-    if (!view.scroll) return;
+    const r = room();
+    const next = reveal(r, view.first, i);
+    if (!next.scroll) return arrange(next);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Once the cassettes have turned (see `.shelf .chips > button`), so the row has its width.
-    setTimeout(
-      () => {
-        const r = room();
-        let x = 0;
-        for (let j = 0; j < i; j++) x += (side(j) ? r.spine : r.cassette) + r.gap;
-        const end = x + (side(i) ? r.spine : r.cassette);
-        const behavior = still ? 'auto' : 'smooth';
-        if (x < chips.scrollLeft) chips.scrollTo({ left: x, behavior });
-        else if (end > chips.scrollLeft + chips.clientWidth) chips.scrollTo({ left: end - chips.clientWidth, behavior });
-      },
-      still ? 0 : 260,
-    );
+    if (next.first !== firstAt(r, chips.scrollLeft)) chips.scrollTo({ left: scrollFor(r, next.first), behavior: still ? 'auto' : 'smooth' });
   }
 
+  /** Fits the shelf to its room, the same cassettes face out. */
   function measure() {
-    if (onShelf) {
-      arrange(shelf(room(), view.first));
-      return;
+    const r = room();
+    const next = shelf(r, view.first);
+    arrange(next);
+    tick().then(() => {
+      if (!chips) return;
+      if (next.scroll && firstAt(r, chips.scrollLeft) !== next.first) chips.scrollLeft = scrollFor(r, next.first);
+      edges();
+    });
+  }
+
+  /** The cassettes turn face out as the row scrolls past. */
+  function scrolled() {
+    if (view.scroll) {
+      const r = room();
+      arrange(shelf(r, firstAt(r, chips.scrollLeft)));
     }
-    const { scrollLeft, clientWidth, scrollWidth } = chips;
-    const left = scrollLeft > 4;
-    const right = scrollLeft + clientWidth < scrollWidth - 4;
+    edges();
+  }
+
+  /** Worked out rather than measured, as the row's own width wavers while cassettes turn. */
+  function edges() {
+    const r = room();
+    const far = travel(r);
+    length = r.width + far;
+    const left = view.scroll && chips.scrollLeft > 4;
+    const right = view.scroll && chips.scrollLeft < far - 4;
     if (left !== more.left || right !== more.right) more = { left, right };
   }
 
   /** A cassette reached with the keyboard comes face out. */
   function onfocusin(e: FocusEvent) {
     const target = e.target as HTMLElement;
-    if (!onShelf || !target.matches(':focus-visible')) return;
+    if (!target.matches(':focus-visible')) return;
     const i = cassettes().indexOf(target);
     if (i >= 0) bring(i);
   }
 
   onMount(() => {
-    const mouse = matchMedia('(hover: hover) and (pointer: fine)');
-    const follow = () => {
-      onShelf = mouse.matches;
-      tick().then(measure);
-    };
-    follow();
-    mouse.addEventListener('change', follow);
-    // Sideways scrolling (or Shift and the wheel) moves the shelf a cassette at a time, unless
-    // it is too long and scrolls.
+    // Where the row does not scroll, swiping or sideways scrolling (or Shift and the wheel) moves
+    // the run a cassette at a time.
     let swept = 0;
-    const onwheel = (e: WheelEvent) => {
-      if (!onShelf || view.scroll) return;
-      const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-      if (!by) return;
-      e.preventDefault();
+    const sweep = (by: number, step: number) => {
       swept += by;
-      if (Math.abs(swept) < 40) return;
+      if (Math.abs(swept) < step) return;
       arrange(shelf(room(), view.first + Math.sign(swept)));
       swept = 0;
     };
+    const onwheel = (e: WheelEvent) => {
+      if (view.scroll) return;
+      const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (!by) return;
+      e.preventDefault();
+      sweep(by, 40);
+    };
     chips.addEventListener('wheel', onwheel, { passive: false });
+    let finger: { id: number; x: number } | null = null;
+    const ondown = (e: PointerEvent) => {
+      if (view.scroll || e.pointerType === 'mouse' || !e.isPrimary) return;
+      finger = { id: e.pointerId, x: e.clientX };
+      swept = 0;
+    };
+    const onmove = (e: PointerEvent) => {
+      if (e.pointerId !== finger?.id) return;
+      sweep(finger.x - e.clientX, 32);
+      finger.x = e.clientX;
+    };
+    const onup = () => (finger = null);
+    chips.addEventListener('pointerdown', ondown);
+    // On the window: the finger may leave the row.
+    window.addEventListener('pointermove', onmove);
+    window.addEventListener('pointerup', onup);
+    window.addEventListener('pointercancel', onup);
     const observer = new ResizeObserver(measure);
     observer.observe(band);
     // The reels follow the playhead, also while it is dragged. Written straight to the
@@ -141,8 +161,11 @@
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      mouse.removeEventListener('change', follow);
       chips.removeEventListener('wheel', onwheel);
+      chips.removeEventListener('pointerdown', ondown);
+      window.removeEventListener('pointermove', onmove);
+      window.removeEventListener('pointerup', onup);
+      window.removeEventListener('pointercancel', onup);
     };
   });
 
@@ -178,24 +201,18 @@
       measure();
       const chip = chips?.querySelector<HTMLElement>('[aria-checked="true"]');
       if (!chip) return;
-      if (onShelf) {
-        bring(cassettes().indexOf(chip));
-        return;
-      }
-      const left = chip.offsetLeft - chips.offsetLeft;
-      if (left - CLEAR < chips.scrollLeft) chips.scrollLeft = left - CLEAR;
-      else if (left + chip.offsetWidth + CLEAR > chips.scrollLeft + chips.clientWidth)
-        chips.scrollLeft = left + chip.offsetWidth - chips.clientWidth + CLEAR;
+      bring(cassettes().indexOf(chip));
     });
   });
 
 </script>
 
 <section class="modes" aria-label="Mix">
-  <div class={['band', { shelf: onShelf }]} bind:this={band}>
+  <div class="band" bind:this={band}>
     <div
       class={['chips', { left: more.left, right: more.right, scroll: view.scroll }]}
-      onscroll={measure}
+      style:--length="{length}px"
+      onscroll={scrolled}
       {onfocusin}
       role="radiogroup"
       aria-label="Mix"
@@ -289,7 +306,6 @@
     gap: 0.35rem;
     min-width: 0;
   }
-  /* One row; the rest scrolls sideways, edge to edge on a phone. */
   .band {
     position: relative;
     min-width: 0;
@@ -299,17 +315,35 @@
     --top: 0.8;
     --paper: #fffdf5;
   }
+  /* A shelf. The cassettes not face out stand on their side, as spines, and turn as they come
+     face out or go. */
   .chips {
     display: flex;
     gap: 0.4rem;
-    margin: 0 -1rem;
-    padding: 1px 1rem 5px;
+    padding: 1px 0 5px;
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
-    /* Fades out on a side where there is more. */
-    --fade: 3.5rem;
+    /* The cassettes change width as it scrolls; the browser must not scroll to make up for it. */
+    overflow-anchor: none;
+    /* Sideways swipes move the run (see the script); up and down still scrolls the page. */
+    touch-action: pan-y;
+  }
+  /* Too long for its room: it scrolls, and fades out on a side where there is more. */
+  .chips.scroll {
+    position: relative;
+    touch-action: auto;
+    --fade: 1.25rem;
     mask-image: linear-gradient(to right, transparent, #000 var(--from, 0px) calc(100% - var(--to, 0px)), transparent);
+  }
+  /* Holds the row at its full length while cassettes turn, or a smooth scroll would be cut short. */
+  .chips.scroll::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(var(--length) - 1px);
+    width: 1px;
+    height: 1px;
   }
   .chips.left {
     --from: var(--fade);
@@ -317,14 +351,7 @@
   .chips.right {
     --to: var(--fade);
   }
-  /* With a mouse: a shelf. The cassettes not face out stand on their side, as spines, and
-     turn as they come face out or go. */
-  .shelf .chips {
-    margin: 0;
-    padding: 1px 0 5px;
-    mask-image: none;
-  }
-  .shelf .chips > button {
+  .chips > button {
     /* Clipped while they turn. */
     overflow: hidden;
     transition:
@@ -336,7 +363,7 @@
     padding: 0.35rem 0.2rem;
   }
   @media (prefers-reduced-motion: reduce) {
-    .shelf .chips > button {
+    .chips > button {
       transition: none;
     }
   }

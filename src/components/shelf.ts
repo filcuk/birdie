@@ -1,7 +1,7 @@
-// The row of mixes with a mouse, as on a shelf: a run of cassettes faces out and all the
+// The row of mixes, as on a shelf: a run of cassettes faces out and all the
 // others stand on their side, as spines, before and after it. At least two or three face out
 // (fewer only if not even that fits); if the spines do not fit beside them either, the row
-// scrolls. Kept pure so it can be tested; ModePicker measures the sizes.
+// scrolls, and the cassettes turn to face out as they come past. Kept pure so it can be tested; ModePicker measures the sizes.
 
 export interface Room {
   /** Number of cassettes. */
@@ -51,4 +51,22 @@ export function reveal(r: Room, first: number, i: number): Shelf {
   if (i < now.first) return shelf(r, i);
   if (i >= now.first + now.count) return shelf(r, i - now.count + 1);
   return now;
+}
+
+/** How far a row that is too wide scrolls. */
+export const travel = (r: Room) => Math.max(0, need(r, fronts(r)) - r.width);
+
+/**
+ * The first cassette face out with the row scrolled to `left`. The run goes from one end of the row to the other
+ * just as the scrolling does. The row is as wide whichever ones face out, so that keeps the run in view all the way.
+ */
+export function firstAt(r: Room, left: number): number {
+  const far = travel(r);
+  return far ? Math.round(Math.max(0, Math.min(1, left / far)) * (r.total - fronts(r))) : 0;
+}
+
+/** Where to scroll the row for the run to start at `first`. */
+export function scrollFor(r: Room, first: number): number {
+  const most = r.total - fronts(r);
+  return most > 0 ? (travel(r) * Math.max(0, Math.min(first, most))) / most : 0;
 }
