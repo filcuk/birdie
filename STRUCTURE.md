@@ -72,7 +72,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `MakingIcon.svelte`: the icon for how a sound is made (recorded, arranged, synthesised)
 - `PopOut.svelte`: the Pop out button, desktop only; opens `MiniPlayer.svelte` (name, play, volume, mute) in a Document Picture-in-Picture window, or else shows `PopOutVideo.svelte`, the player drawn on a canvas and played as a muted video for the browser's own picture-in-picture (`miniplayer-canvas.ts`: which kind, play/pause sync, title fitting)
 - `GroupList.svelte`: the group cards, and the Manage mode: tiles the size of the cards, with remove and drag and drop
-- `GroupCard.svelte`: one group copy: its name (press to isolate the group), volume and mute, a module per voice with one switch (press its name to isolate it; a call's settings open over the card), and the follow module
+- `GroupCard.svelte`: one group copy: its name (press to isolate the group), volume and mute, a module per voice with one switch (press its name to isolate it; a call's settings open in its slot), and the follow module
 - `VoicePicker.svelte`: adds groups; stays open for adding several
 - `ModePicker.svelte` (+ `reels.ts`, `shelf.ts`): the mixes as a row of cassettes; `reels.ts` turns the chosen one's reels with the playhead, `shelf.ts` works out which face out on the shelf a mouse sees and which stand on their side
 - `Credits.svelte`: recordings and synthesised sounds
