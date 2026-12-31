@@ -125,6 +125,76 @@
       "name": "Campfire: bang",
       "group": "Camping",
       "reference": "campfire"
+    },
+    "wind-storm-driving-rain": {
+      "name": "Driving rain",
+      "group": "Storm",
+      "reference": "drivingrain"
+    },
+    "human-camping-rain-on-a-tent": {
+      "name": "Rain on a tent",
+      "group": "Camping",
+      "reference": "tent"
+    },
+    "human-camping-cooking-pot": {
+      "name": "Cooking pot",
+      "group": "Camping",
+      "reference": "pot"
+    },
+    "human-camping-pot-lid": {
+      "name": "Cooking pot: lid rattling",
+      "group": "Camping",
+      "reference": "pot"
+    },
+    "human-city-city-traffic": {
+      "name": "City traffic",
+      "group": "City",
+      "reference": "city"
+    },
+    "human-city-car-passing": {
+      "name": "City traffic: car passing",
+      "group": "City",
+      "reference": "city"
+    },
+    "insects-crickets": {
+      "name": "Crickets",
+      "group": "Insects",
+      "reference": "cricket"
+    },
+    "insects-cicadas": {
+      "name": "Cicadas",
+      "group": "Insects",
+      "reference": "cicada"
+    },
+    "human-walking-gravel": {
+      "name": "Gravel",
+      "group": "Walking",
+      "reference": "walk"
+    },
+    "human-walking-snow": {
+      "name": "Snow",
+      "group": "Walking",
+      "reference": "walk"
+    },
+    "human-walking-sand": {
+      "name": "Sand",
+      "group": "Walking",
+      "reference": "walk"
+    },
+    "human-walking-road": {
+      "name": "Road",
+      "group": "Walking",
+      "reference": "walk"
+    },
+    "human-walking-dry-leaves": {
+      "name": "Dry leaves",
+      "group": "Walking",
+      "reference": "walk"
+    },
+    "human-walking-snapping-sticks": {
+      "name": "Snapping sticks",
+      "group": "Walking",
+      "reference": "walk"
     }
   },
   "rounds": [
@@ -424,7 +494,7 @@
     },
     {
       "n": 13,
-      "commit": null,
+      "commit": "4b6afbf",
       "date": "2026-12-31",
       "title": "Room to breathe",
       "summary": "Your round 12 notes, sound by sound. Most of it is contrast: leaves that fall nearly silent, wind that is no longer even, waves with a pause and a retreat, rain with its own drops left alone, and calmer running water. What was called Breeze is now Strong wind, unchanged, and there is a new, real breeze.",
@@ -530,6 +600,87 @@
         "human-camping-fire-bang": {
           "rating": 4,
           "note": "Eight bangs spread between deep and high."
+        }
+      }
+    },
+    {
+      "n": 14,
+      "commit": null,
+      "date": "2026-12-31",
+      "title": "Camp, city and summer",
+      "summary": "New sounds only; nothing from round 13 has changed, so it can still be rated. Insects, rain and footsteps are arranged from recordings you kept; the cooking pot and the city are synthesised.",
+      "changes": {
+        "wind-storm-driving-rain": "New: a real downpour woven into sheets that build and slacken, with heavy drops spattering close by at the height of each. In the app it rises with the gusts.",
+        "human-camping-rain-on-a-tent": "New: the patter of real rain on canvas, heard from inside, with single drops landing close overhead.",
+        "human-camping-cooking-pot": "New, fully synthesised: a thick stew muttering with small bubbles, and slow, heavy ones that burst with a low plop.",
+        "human-camping-pot-lid": "New: steam rattles the lid of the cooking pot now and then. In the app about every minute; here close together.",
+        "human-city-city-traffic": "New, fully synthesised: a low hum with far cars coming and going in it.",
+        "human-city-car-passing": "New: a single car passes on a street nearby, over the city traffic. In the app about every half minute; here close together.",
+        "insects-crickets": "New: field crickets on a warm evening, three near and nine further off, each with its own pitch and beat. Every chirp is a real one.",
+        "insects-cicadas": "New: five Cicada orni, each starting and stopping on its own, put together from real pulses.",
+        "human-walking-gravel": "New to the rounds: someone walks past on gravel, every step a real one.",
+        "human-walking-snow": "New to the rounds: someone walks past on snow, every step a real one.",
+        "human-walking-sand": "New to the rounds: someone walks past on wet sand, every step a real one.",
+        "human-walking-road": "New to the rounds: someone walks past on a road, every step a real one.",
+        "human-walking-dry-leaves": "New to the rounds: someone walks past on dry leaves, every step a real one.",
+        "human-walking-snapping-sticks": "New to the rounds: real twigs snapping, a few at a time. You said they sound snapped by hand rather than underfoot."
+      },
+      "self": {
+        "wind-storm-driving-rain": {
+          "rating": 4,
+          "note": "The model hears storm rain (margin +0.13). Risk: surf, as the sheets swell."
+        },
+        "human-camping-rain-on-a-tent": {
+          "rating": 4,
+          "note": "The best score of the new ones (margin +0.30) and close in colour to the real tents. Risk: the drops overhead may feel stuck on."
+        },
+        "human-camping-cooking-pot": {
+          "rating": 3,
+          "note": "Its colour matches a real pot, but the model is unsure (margin +0.05). Risk: popcorn."
+        },
+        "human-camping-pot-lid": {
+          "rating": 2,
+          "note": "The model does not recognise a lid. Risk: too small and dry to be metal."
+        },
+        "human-city-city-traffic": {
+          "rating": 2,
+          "note": "The colour is right, but the model's first guess is white noise (margin -0.05). Risk: a hiss with nothing in it."
+        },
+        "human-city-car-passing": {
+          "rating": 2,
+          "note": "The model hears ocean waves (margin -0.19). It is noise swelling and fading, and a wave is that too."
+        },
+        "insects-crickets": {
+          "rating": 4,
+          "note": "Margin +0.24, and the beat was measured in the recordings. Risk: too dense, or tiring, as it never quite rests."
+        },
+        "insects-cicadas": {
+          "rating": 4,
+          "note": "Margin +0.19. Risk: the pulses are cut from a scraping that never fully stops, so one may sound chopped."
+        },
+        "human-walking-gravel": {
+          "rating": 4,
+          "note": "The model places it right. Risk: steps too alike, or a walker who appears from nowhere."
+        },
+        "human-walking-snow": {
+          "rating": 4,
+          "note": "The model places it right. Risk: steps too alike, or a walker who appears from nowhere."
+        },
+        "human-walking-sand": {
+          "rating": 4,
+          "note": "The model places it right. Risk: steps too alike, or a walker who appears from nowhere."
+        },
+        "human-walking-road": {
+          "rating": 4,
+          "note": "The model places it right. Risk: steps too alike, or a walker who appears from nowhere."
+        },
+        "human-walking-dry-leaves": {
+          "rating": 4,
+          "note": "The model places it right. Risk: steps too alike, or a walker who appears from nowhere."
+        },
+        "human-walking-snapping-sticks": {
+          "rating": 2,
+          "note": "Your note on the recording still holds, and the model hears white noise first (margin -0.12)."
         }
       }
     }

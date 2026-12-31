@@ -1,6 +1,6 @@
 # Birdie
 
-Birdie plays a natural, non-repeating soundscape for indoor cats: wind, trees, water, rain, birdsong, frogs, a campfire, distant thunder and the sounds of the countryside. Pick a mode, press play and lock the phone. The sound keeps going.
+Birdie plays a natural, non-repeating soundscape for indoor cats: wind, trees, water, rain, birdsong, frogs, crickets, a campfire, distant thunder and the sounds of the countryside. Pick a mode, press play and lock the phone. The sound keeps going.
 
 **[Open Birdie](https://filcuk.github.io/birdie/)**
 
@@ -45,4 +45,4 @@ In Firefox on Android, open the menu and choose **Install** (or **Add to Home sc
 
 ## Credits
 
-The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each author with their licence and links to their recordings. Wind, trees, water and the campfire are generated in the browser; rain and footsteps are put together there from single recorded drops, steps and short pieces of rain, so they never loop. Small icons beside each sound show whether it is a real recording, arranged from pieces of real recordings, or synthesised. The icons are from [Lucide](https://lucide.dev) (ISC licence, shipped in `public/licences/lucide.txt`).
+The recordings are CC0, CC BY or public domain, from [Freesound](https://freesound.org) and [Wikimedia Commons](https://commons.wikimedia.org). The **Credits** button in the app lists each author with their licence and links to their recordings. Wind, trees, water, the campfire, the cooking pot and city traffic are generated in the browser; rain, footsteps, crickets and cicadas are put together there from single recorded drops, steps, chirps and short pieces of rain, so they never loop. Small icons beside each sound show whether it is a real recording, arranged from pieces of real recordings, or synthesised. The icons are from [Lucide](https://lucide.dev) (ISC licence, shipped in `public/licences/lucide.txt`).

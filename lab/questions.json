@@ -225,6 +225,60 @@
         { "key": "r6", "source": "6" }
       ],
       "blind": true
+    },
+    {
+      "id": "r14-tent-real",
+      "round": 14,
+      "sound": "human-camping-rain-on-a-tent",
+      "ask": "Which sounds more like lying in a tent in the rain?",
+      "why": "One is the recording the patter comes from. If it wins clearly, I will take away the drops I added on top.",
+      "options": [
+        {
+          "key": "r14",
+          "source": "14"
+        },
+        {
+          "key": "real",
+          "source": "tent~397916.wav"
+        }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r14-city-real",
+      "round": 14,
+      "sound": "human-city-city-traffic",
+      "ask": "Which sounds more like a city from an open window?",
+      "why": "One is a real city. If the synthesised one is only noise to you, I will look for a recording to arrange instead of polishing it.",
+      "options": [
+        {
+          "key": "r14",
+          "source": "14"
+        },
+        {
+          "key": "real",
+          "source": "city~332783b.wav"
+        }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r14-crickets-density",
+      "round": 14,
+      "sound": "insects-crickets",
+      "ask": "Which would you rather have running for an hour?",
+      "why": "One is a single real cricket with pauses, the other a dozen. If the single one wins, I will thin the chorus and add rests.",
+      "options": [
+        {
+          "key": "r14",
+          "source": "14"
+        },
+        {
+          "key": "real",
+          "source": "cricket~656r1b.wav"
+        }
+      ],
+      "blind": true
     }
   ]
 }

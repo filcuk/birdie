@@ -553,6 +553,136 @@
       "want": 0.31
     }
   },
+  "14": {
+    "human-camping-cooking-pot": {
+      "bad": 0.14,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 20.85,
+      "margin": 0.04,
+      "ref": 0.37,
+      "spec": 3.42,
+      "spikes": 0.65,
+      "want": 0.18
+    },
+    "human-camping-pot-lid": {
+      "bad": 0.15,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 22.58,
+      "margin": -0.05,
+      "ref": 0.38,
+      "spec": 2.85,
+      "spikes": 0.72,
+      "want": 0.1
+    },
+    "human-camping-rain-on-a-tent": {
+      "bad": 0.19,
+      "closest unwanted": "frying food",
+      "highest spike": 18.19,
+      "margin": 0.32,
+      "ref": 0.76,
+      "spec": 2.71,
+      "spikes": 0.03,
+      "want": 0.51
+    },
+    "human-city-car-passing": {
+      "bad": 0.39,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.61,
+      "margin": -0.18,
+      "ref": 0.46,
+      "spec": 4.28,
+      "spikes": 0.0,
+      "want": 0.21
+    },
+    "human-city-city-traffic": {
+      "bad": 0.36,
+      "closest unwanted": "white noise",
+      "highest spike": 13.65,
+      "margin": -0.04,
+      "ref": 0.55,
+      "spec": 3.68,
+      "spikes": 0.0,
+      "want": 0.32
+    },
+    "human-walking-dry-leaves": {
+      "bad": 0.25,
+      "closest unwanted": "crumpling paper",
+      "margin": 0.25,
+      "ref": 1.08,
+      "spec": 7.12,
+      "want": 0.5
+    },
+    "human-walking-gravel": {
+      "bad": 0.19,
+      "closest unwanted": "digging with a shovel",
+      "margin": 0.17,
+      "ref": 1.21,
+      "spec": 4.34,
+      "want": 0.36
+    },
+    "human-walking-road": {
+      "bad": 0.1,
+      "closest unwanted": "white noise",
+      "margin": 0.28,
+      "ref": 1.26,
+      "spec": 3.58,
+      "want": 0.38
+    },
+    "human-walking-sand": {
+      "bad": 0.21,
+      "closest unwanted": "eating crisps",
+      "margin": 0.25,
+      "ref": 0.84,
+      "spec": 8.27,
+      "want": 0.46
+    },
+    "human-walking-snapping-sticks": {
+      "bad": 0.29,
+      "closest unwanted": "white noise",
+      "margin": -0.13,
+      "ref": 0.69,
+      "spec": 3.16,
+      "want": 0.17
+    },
+    "human-walking-snow": {
+      "bad": 0.17,
+      "closest unwanted": "white noise",
+      "margin": 0.26,
+      "ref": 0.94,
+      "spec": 5.21,
+      "want": 0.44
+    },
+    "insects-cicadas": {
+      "bad": 0.29,
+      "closest unwanted": "a rattlesnake",
+      "highest spike": 15.43,
+      "margin": 0.2,
+      "ref": 0.7,
+      "spec": 16.27,
+      "spikes": 0.0,
+      "want": 0.48
+    },
+    "insects-crickets": {
+      "bad": 0.16,
+      "closest unwanted": "an alarm clock",
+      "highest spike": 18.62,
+      "margin": 0.24,
+      "ref": 0.61,
+      "spec": 13.08,
+      "spikes": 0.1,
+      "want": 0.4
+    },
+    "wind-storm-driving-rain": {
+      "bad": 0.29,
+      "closest unwanted": "ocean waves",
+      "highest spike": 17.92,
+      "margin": 0.14,
+      "ref": 0.81,
+      "spec": 5.17,
+      "spikes": 0.0,
+      "want": 0.43
+    }
+  },
   "2": {
     "trees-creaking-wood": {
       "bad": 0.23,

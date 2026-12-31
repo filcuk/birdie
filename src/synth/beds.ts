@@ -1,13 +1,15 @@
 // Seamless stereo textures for the beds. The engine adds slow random drift
 // (filter and level) on top. The plainest beds are shaped noise and live here;
-// the rest are built from single events in air.ts, water.ts and fire.ts.
+// the rest are built from single events in air.ts, water.ts, fire.ts, insects.ts and people.ts.
 
 import { branches, breeze, canopy, gusts, howl, leaves } from './air';
 import { fire } from './fire';
+import { cicadas, crickets } from './insects';
 import type { Material } from './material';
+import { city, pot } from './people';
 import { Texture } from './texture';
 import { between, brownNoise, crossfadeLoop, limit, pinkNoise, seededRng, whiteNoise, type Rng } from './util';
-import { brook, cascades, lapping, leafRain, lightRain, river, rockWaves, stream, trickle, waterfall } from './water';
+import { brook, cascades, drivingRain, lapping, leafRain, lightRain, river, rockWaves, stream, tentRain, trickle, waterfall } from './water';
 
 type Make = (n: number, rng: Rng) => Float32Array;
 
@@ -42,6 +44,12 @@ const RECIPES = {
   rain: { seconds: 60, level: -23, build: lightRain },
   'rain-leaves': { seconds: 60, level: -23, build: leafRain },
   fire: { seconds: 60, level: -31, build: fire },
+  tent: { seconds: 60, level: -23, build: tentRain },
+  'driving-rain': { seconds: 60, level: -19, build: drivingRain },
+  crickets: { seconds: 60, level: -31, build: crickets },
+  cicadas: { seconds: 60, level: -28, build: cicadas },
+  pot: { seconds: 60, level: -29, build: pot },
+  city: { seconds: 60, level: -26, build: city },
 } satisfies Record<string, Recipe>;
 
 export type BedGenerator = keyof typeof RECIPES;

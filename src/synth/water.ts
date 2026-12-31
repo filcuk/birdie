@@ -271,6 +271,42 @@ export function leafRain(t: Texture, material: Material) {
 }
 
 /**
+ * Rain on a tent, heard from inside: the patter of a real one woven anew, and single drops on the canvas close
+ * overhead, in twos and threes as a tree above sheds them. Dull and near, with nothing crisp: that is a radio.
+ */
+export function tentRain(t: Texture, material: Material) {
+  const { rng } = t;
+  const density = t.wander([2.5, 8]);
+  t.weave(piece(material, 'tent-air'), t.curve((_, b) => 0.7 + 0.35 * density(b)), RAIN_WEAVE);
+  const drops = piece(material, 'tent-drops');
+  for (const at of t.times(5, t.curve((_, b) => 0.25 + 0.75 * density(b)))) {
+    const pan = between(rng, -0.8, 0.8);
+    const level = 0.5 * natural(rng, 0.25, 2);
+    for (let i = 0, late = 0; i < 1 + Math.floor(rng() ** 2 * 3); i++, late += between(rng, 0.05, 0.2)) {
+      t.hit(drops, { at: at + late, which: rng(), level: level * between(rng, 0.6, 1), rate: between(rng, 0.8, 1.15), pan: pan + between(rng, -0.1, 0.1) });
+    }
+  }
+}
+
+/**
+ * Driving rain: a real downpour in the wind, thrown past in sheets that build over a few seconds and slacken
+ * again, with heavy drops spattering close by at the height of each.
+ */
+export function drivingRain(t: Texture, material: Material) {
+  const { rng, seconds } = t;
+  const sheets: { start: number; rise: number; fall: number; size: number }[] = [];
+  for (let at = between(rng, 0, 3); at < seconds; at += between(rng, 4, 11)) {
+    sheets.push({ start: at, rise: between(rng, 1.2, 3), fall: between(rng, 2.5, 6), size: natural(rng, 0.35, 1.4) });
+  }
+  const heavy = t.humps(sheets);
+  t.weave(piece(material, 'storm-rain-air'), t.curve((_, b) => 0.5 + 0.55 * Math.min(1.3, heavy(b))), RAIN_WEAVE);
+  const drops = piece(material, 'leaf-drops');
+  for (const at of t.times(38, t.curve((_, b) => Math.min(1, 0.12 + 0.8 * heavy(b))))) {
+    t.hit(drops, { at, which: rng(), level: 0.5 * natural(rng, 0.2, 2.2), rate: between(rng, 0.6, 1.1), pan: between(rng, -0.95, 0.95) });
+  }
+}
+
+/**
  * A waterfall: the deep, steady roar of falling water. It never stands still: heavier sheets
  * come down now and then, swelling the roar for a few seconds, and spray hisses up and
  * settles. Single slaps and bubbles sound like a pool or a bath, not like falling water.

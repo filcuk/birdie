@@ -3,28 +3,30 @@
 
 import { fireEvent, type FireEvent } from './fire';
 import { piece, type Material } from './material';
+import { peopleEvent, type PeopleEvent } from './people';
 import { stepsClip, type StepKind } from './steps';
 import { logBetween, Texture } from './texture';
 import { between, limit, seededRng, type Rng } from './util';
 
 /** Rare events that a bed drops in (see `ACCENTS` in `src/data/sounds.ts`). */
-export type AccentKind = FireEvent;
+export type AccentKind = FireEvent | PeopleEvent;
 export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: StepKind } | { kind: AccentKind };
 
-/** Longest a fire event can last, with its echo, and how loud it peaks: their size is in the
+/** Longest an event can last, with its echo, and how loud it peaks: their size is in the
  * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.
  * Logs run from a small settling to a heavy fall, so theirs is the most; see `LOG_FORCE`. */
-const FIRE = { 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
+const EVENTS = { 'pot-lid': { seconds: 3, peak: 0.3 }, 'car-pass': { seconds: 9, peak: 0.45 }, 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
 
 /** How hard the logs fall, clip by clip, as a share of their highest peak: mostly moderate, one or two heavy. */
 const LOG_FORCE = [0.55, 1, 0.45, 0.7, 0.5, 0.85, 0.4, 0.6];
 
-function fireClip(kind: FireEvent, clip: number, rng: Rng, sr: number): Float32Array {
-  const { seconds } = FIRE[kind];
-  const peak = FIRE[kind].peak * (kind === 'fire-logs' ? LOG_FORCE[clip % LOG_FORCE.length] : 1);
+function eventClip(kind: AccentKind, clip: number, rng: Rng, sr: number): Float32Array {
+  const { seconds } = EVENTS[kind];
+  const peak = EVENTS[kind].peak * (kind === 'fire-logs' ? LOG_FORCE[clip % LOG_FORCE.length] : 1);
   const t = new Texture(sr, seconds, rng);
-  fireEvent(t, kind);
-  // Ends where the last crackle has died away.
+  if (kind === 'pot-lid' || kind === 'car-pass') peopleEvent(t, kind);
+  else fireEvent(t, kind);
+  // Ends where the last of it has died away.
   const top = t.left.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
   let end = t.length;
   while (end > 1 && Math.abs(t.left[end - 1]) < top * 0.002) end--;
@@ -125,10 +127,11 @@ export function callClips(generator: CallGenerator, sampleRate: number, seed: nu
       case 'steps-snow':
       case 'steps-road':
       case 'steps-dry-leaves':
+      case 'steps-sand':
       case 'steps-sticks':
         return setLevel(stepsClip(generator.kind, rng, sampleRate, material), -20);
       default:
-        return fireClip(generator.kind, clip, rng, sampleRate);
+        return eventClip(generator.kind, clip, rng, sampleRate);
     }
   });
 }

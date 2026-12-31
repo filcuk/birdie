@@ -972,12 +972,16 @@
       "verdict": "reject"
     },
     "human-countryside-church-bells": {
-      "note": "Could use cleaning, background noise/hum",
+      "note": "Cleaned first has high noise still, second seems to have distortion",
       "verdict": "keep"
     },
     "human-countryside-church-bells-2": {
       "note": "Could use cleaning, background noise/hum",
-      "verdict": "keep"
+      "verdict": "keep",
+      "clips": {
+        "human-countryside-church-bells-2/1.ogg": "clean",
+        "human-countryside-church-bells-2/2.ogg": "clean"
+      }
     },
     "human-countryside-cowbells": {
       "verdict": "keep"
@@ -1015,10 +1019,16 @@
       "verdict": "keep"
     },
     "frogs-marsh-frog": {
-      "note": "Can you try to isolate the frog"
+      "note": "Can you try to isolate the frog; there are still birds on the background, don't think we can use this",
+      "verdict": "reject"
     },
     "insects-cicadas-2": {
-      "note": "There's a lot of background / ongoing noise, not sure if this is usable, can it be cleaned"
+      "note": "There's a lot of background / ongoing noise, not sure if this is usable, can it be cleaned",
+      "clips": {
+        "insects-cicadas-2/1.ogg": "clean",
+        "insects-cicadas-2/2.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "insects-cicadas-3": {
       "note": "Lot of overlap, some voices can be heard on both in the background",
@@ -1033,7 +1043,12 @@
       "verdict": "keep"
     },
     "insects-cicadas": {
-      "note": "Can we clean the background noise"
+      "note": "Can we clean the background noise",
+      "clips": {
+        "insects-cicadas/1.ogg": "clean",
+        "insects-cicadas/2.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "insects-crickets": {
       "verdict": "keep"
@@ -1088,10 +1103,22 @@
       "verdict": "keep"
     },
     "human-walking-road-2": {
-      "note": "Has wind distortion that would need cleaning"
+      "note": "Has wind distortion that would need cleaning",
+      "clips": {
+        "human-walking-road-2/1.ogg": "clean",
+        "human-walking-road-2/2.ogg": "clean",
+        "human-walking-road-2/3.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "human-walking-sand": {
-      "note": "Has background noise that would need cleaning"
+      "note": "Has background noise that would need cleaning",
+      "clips": {
+        "human-walking-sand/1.ogg": "clean",
+        "human-walking-sand/2.ogg": "clean",
+        "human-walking-sand/3.ogg": "clean"
+      },
+      "verdict": "keep"
     },
     "human-walking-sand-2": {
       "verdict": "reject",

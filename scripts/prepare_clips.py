@@ -106,6 +106,8 @@ class Source:
     clean_band: tuple[int, int] | None = None
     clean_depth: float = -25
     clean_window: float = 3.0
+    # How loud to make the clips (dB). Lower for a drone, which is heard as louder than calls of the same level.
+    loudness: float = -20
 
 
 BL = "CC BY 4.0"
@@ -192,10 +194,10 @@ SOURCES = [
            keep=[1, 2, 3, 4, 5, 6], clean=True),
     # Not birds: cut by hand, kept by the listener as candidates. A sound may take several recordings, listed
     # one after another. `freesound-<id>-preview.ogg` is the public preview of a Freesound sound.
-    # Both bells were kept with a request to clean the hum behind them. Ghent's lowest notes lie in the hum.
+    # Both bells were kept with a request to clean them. Noise reduction distorted Ghent's, so only its hiss is filtered off.
     Source("human-countryside-church-bells", "freesound-663380-preview.ogg", "wide",
            "uniuniversal", "https://freesound.org/people/uniuniversal/sounds/663380/",
-           cuts=[(0, 20), (25, 45)], fade_in=2, fade_out=4, clean=True, clean_band=(110, 9000), clean_depth=-12, clean_window=8),
+           cuts=[(0, 20), (25, 45)], fade_in=2, fade_out=4, clean=True, clean_band=(110, 2600), clean_depth=0),
     Source("human-countryside-church-bells", "freesound-398195-preview.ogg", "wide",
            "InspectorJ", "https://freesound.org/people/InspectorJ/sounds/398195/", "CC BY 4.0",
            cuts=[(0, 18), (10, 30.9)], fade_in=2, fade_out=4, clean=True, clean_band=(480, 9000), clean_depth=-12, clean_window=8),
@@ -258,7 +260,7 @@ SOURCES = [
            cuts=[(0.26, 2.41), (0.26, 4.75), (1.03, 3.45), (2.41, 4.75)], fade_in=0.005, fade_out=0.02),
     Source("insects-bumblebee", "Bombus_buzz.ogg", "bumblebee",
            "Mysid", "https://commons.wikimedia.org/wiki/File:Bombus_buzz.ogg", "Public domain",
-           cuts=[(1.0, 2.9), (3.6, 9.8)], fade_in=0.35, fade_out=0.35),
+           cuts=[(1.0, 2.9), (3.6, 9.8)], fade_in=0.35, fade_out=0.35, loudness=-28),
 ]
 
 
@@ -582,28 +584,22 @@ CANDIDATES = [
               doubts="Taken out of the app for background noise (next to a road): try the cleaned clips."),
     # Not birds. Freesound ones are cut from previews.
     sound("human-walking-dry-leaves", "Dry leaves", "Walking", freesound("spenceomatic", 119765), CC0, "outdoors, " + NOWHERE, [(4, 11), (18, 25), (28, 35)], listen=STEPS, doubts="Quiet, so hiss may come up with it."),
-    sound("human-walking-sand", "Sand", "Walking", freesound("Daphne_in_Wonderland", 383490), CC0, NOWHERE, [(20, 28), (56, 64), (64, 72)], listen=STEPS, doubts="Wet sand, at various speeds. Very quiet: listen for hiss.", clean=True, clean_band=(250, 20000), clean_depth=-15),
     sound("human-walking-sand-2", "Sand", "Walking", freesound("epsilon24", 74925), CC0, "a beach, " + NOWHERE, [(0.2, 7.4)], listen=STEPS, doubts="Ten steps coming and going, with waves and people behind them, and quiet."),
     sound("human-walking-road-2", "Road", "Walking", freesound("pascalcolors", 787466), CC0, "an asphalt trail, " + NOWHERE, [(0.5, 8), (11, 18), (19, 27)], listen=STEPS, doubts="Crunchy bits of plants on the asphalt, some wind; recorded on a phone.", clean=True, clean_band=(350, 20000), clean_depth=-12),
     sound("human-walking-snapping-sticks-2", "Snapping sticks", "Walking", freesound("giddster", 437360), CC0, "a quiet forest, " + NOWHERE, [(2, 3.4)], (0.01, 0.2), listen="A dry twig, one snap at a time."),
     sound("human-walking-snapping-sticks-3", "Snapping sticks", "Walking", freesound("Elements-Library", 683793), CC0, NOWHERE, [(0.55, 1.6)], (0.01, 0.15), listen="A dry twig, one snap at a time.", doubts="Quiet: listen for hiss."),
-    sound("human-countryside-church-bells", "Church bells", "Countryside", freesound("uniuniversal", 663380), CC0, "Ghent, Belgium, a Sunday morning", [(0, 20), (25, 45)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="Birds chirping in front, of no named species.", clean=True, clean_band=(110, 9000), clean_depth=-12, clean_window=8),
+    sound("human-countryside-church-bells", "Church bells", "Countryside", freesound("uniuniversal", 663380), CC0, "Ghent, Belgium, a Sunday morning", [(0, 20), (25, 45)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="Birds chirping in front, of no named species.", clean=True, clean_band=(110, 2600), clean_depth=0),
     sound("human-countryside-church-bells-2", "Church bells", "Countryside", freesound("InspectorJ", 398195), BL, "All Saints, Witley, England", [(0, 18), (10, 30.9)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="The end of a session: the bells die away during the recording.", clean=True, clean_band=(480, 9000), clean_depth=-12, clean_window=8),
     sound("human-countryside-train-passing-2", "Train passing", "Countryside", freesound("TheGeckoGeek", 712799), CC0, "a level crossing in rural Norfolk, England", [(13, 23), (27, 39), (47, 57), (57, 66)], (1, 2), listen="A passenger train close by.", doubts="The crossing's alarm may sound in it, and it is loud. The recordist and a friend talk at the start (left out)."),
-    sound("wind-storm-driving-rain", "Driving rain", "Storm", freesound("sonicwars", 213872), CC0, "Nova Scotia, Canada, 12 January 2014", [(2, 17), (28, 43)], (1, 2), listen="Heavy rain thrown about by gusts. Judge the kind of rain: the app's will be arranged from drops, never this recording looped."),
     sound("wind-storm-driving-rain-2", "Driving rain", "Storm", freesound("bashrambali", 448196), CC0, "a garden in Reykjavik, Iceland", [(10, 30), (138, 158)], (1, 2), listen="As above: is it wind and rain, or mostly wind?"),
     sound("wind-storm-driving-rain-3", "Driving rain", "Storm", freesound("vazdaz", 790879), BL, "a courtyard in Vienna, Austria", [(22, 40), (130, 148)], (1, 2), listen="As above, with water dripping on paving stones and no wind."),
-    sound("human-camping-rain-on-a-tent", "Rain on a tent", "Camping", freesound("Bronxio", 397916), CC0, "Skradin, Croatia, September 2014", [(5, 20), (30, 45)], (0.5, 1), listen="Drops on canvas, from inside. The app's will be arranged from drops, never this recording looped."),
-    sound("human-camping-rain-on-a-tent-2", "Rain on a tent", "Camping", freesound("LukeIRL", 62023), BL, NOWHERE, [(2, 14), (17, 32)], (0.5, 1), listen="The first drops on canvas, from inside: single drops to arrange."),
     sound("human-camping-rain-on-a-tent-3", "Rain on a tent", "Camping", freesound("soundmary", 117626), CC0, NOWHERE, [(1, 12), (18, 31)], (0.5, 1), listen="Drops on canvas, from inside.", doubts="Wind in it too."),
     sound("human-camping-rain-on-a-tent-4", "Rain on a tent", "Camping", freesound("marcfendel", 632239), CC0, NOWHERE, [(5, 20)], (0.5, 1), listen="Drops on a tent roof.", doubts="Quiet: listen for hiss."),
     sound("human-camping-guitar", "Guitar", "Camping", ("quartertone-notes-joined.flac", "quartertone", "https://freesound.org/people/quartertone/packs/11573/"), BL, "a Yamaha Eterna classical guitar", [(0, 4.1), (4.17, 8.3), (8.34, 11.4), (11.47, 14.5), (14.6, 17.6)], (0.002, 0.3),
           listen="The tone of single plucked notes (E, E, A, A, B), here one after another. The app would play 12 to 16 notes in short, calm phrases.", doubts="Notes die away within about a second or two. Five notes of the pack, joined for listening."),
     sound("human-camping-guitar-2", "Guitar", "Camping", freesound("SpeedY", 8394), CC0, "a nylon-string guitar", [(0, 6)], (0.002, 1), listen="The tone of one plucked note.", doubts="The pack has only the open E and G strings, so other notes would have to be shifted in pitch."),
-    sound("insects-crickets", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_432_2_Gryllus_campestris_656r1b.flac", NHM, "http://bio.acousti.ca/node/9706"), "CC BY 3.0", "28 May 1987, 25 °C", [(6, 16), (22, 32)], mode="grasshopper", listen="One male's chirps, each clear of the next."),
     sound("insects-crickets-2", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_432_1_Gryllus_campestris_656r1a.flac", NHM, "http://bio.acousti.ca/node/9705"), "CC BY 3.0", "28 May 1987", [(60, 72), (110, 122)], mode="grasshopper", listen="One male's chirps, each clear of the next.", doubts="Something else, perhaps speech, before 50 s (left out)."),
     sound("insects-crickets-3", "Crickets: field cricket (Gryllus campestris)", "Insects", ("BioAcoustica_566_21_Gryllus_campestris_638r19.flac", NHM, "http://bio.acousti.ca/node/9952"), "CC BY 3.0", "26 June 1986, 21 °C", [(36, 48), (72, 84)], mode="grasshopper", listen="A lone male; later in the recording he courts, which sounds different.", doubts="Birds and flies in it."),
-    sound("insects-cicadas", "Cicadas: Cicada orni", "Insects", ("Cicada_orni.ogg", "DavidDelon", COMMONS + "Cicada_orni.ogg"), "Public domain", "near the Hérault river, France, July 2006", [(5, 17), (35, 47)], (0.5, 1), mode="grasshopper", listen="A steady, scraping rhythm. The only one here with a named species.", doubts="Recorded at full level: listen for distortion.", clean=True, clean_band=(2800, 16000), clean_depth=0),
     sound("insects-cicadas-2", "Cicadas", "Insects", freesound("hyperthalamus", 41991), BL, NOWHERE, [(0.5, 8.5), (12, 21)], (0.5, 1), mode="grasshopper", listen="A single cicada.", doubts="The species is not named.", clean=True, clean_band=(3000, 16000), clean_depth=0),
     sound("insects-cicadas-3", "Cicadas", "Insects", freesound("fraska2", 434675), CC0, "a pine forest in the south of Italy", [(5, 20), (22, 37)], (0.5, 1), mode="grasshopper", listen="A chorus.", doubts="The species is not named."),
     sound("insects-cicadas-4", "Cicadas", "Insects", freesound("iainmccurdy", 743824), BL, "a village on Crete, Greece, June 2024", [(82, 97), (232, 247)], (0.5, 1), mode="grasshopper", listen="A chorus that comes and goes.", doubts="The species is not named, and there are village sounds in it."),
@@ -687,6 +683,8 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
         parts["played"] = "cleaned"
     if (src.fade_in, src.fade_out) != (0.015, 0.06):
         parts["fades"] = [src.fade_in, src.fade_out]
+    if src.loudness != -20:
+        parts["loudness"] = src.loudness
     signature = hashlib.sha1(json.dumps(parts).encode()).hexdigest()[:16]
     files = [f"{prefix}{src.voice}/{n}.ogg" for n in range(first, first + len(chosen))]
     starts = [start for *_, start in chosen]
@@ -721,9 +719,9 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
     if voice_dir.exists() and first == 1:
         shutil.rmtree(voice_dir)
     for f, (s, e) in zip(files, ranges):
-        encode(fade(level(played[s:e]), src.fade_in, src.fade_out), out / f)
+        encode(fade(level(played[s:e], src.loudness), src.fade_in, src.fade_out), out / f)
         if clean:
-            encode(fade(level(cleaned[s:e]), src.fade_in, src.fade_out), out / f.replace(".ogg", "-clean.ogg"))
+            encode(fade(level(cleaned[s:e], src.loudness), src.fade_in, src.fade_out), out / f.replace(".ogg", "-clean.ogg"))
     return files, review, signature
 
 
@@ -956,12 +954,12 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     return files, review, signature
 
 
-def cut_air(path: Path, highpass: int, seconds: float) -> np.ndarray:
+def cut_air(path: Path, highpass: int, seconds: float, start: float = 1.5) -> np.ndarray:
     """An even stretch of the recording for weaving into new texture. Its drops stay as they fell: turned down
     (above 4.5 times the average, as before round 13), rain sounds like a recording compressed over and over.
     Only the odd one far above the rest is, as it would be heard again and again."""
     x = decode(path, highpass)
-    x = x[int(1.5 * SR) : int((1.5 + seconds) * SR)]
+    x = x[int(start * SR) : int((start + seconds) * SR)]
     hop = 96
     top = np.abs(x[: len(x) // hop * hop].reshape(-1, hop)).max(axis=1)
     allowed = np.sqrt((x**2).mean()) * 8
@@ -1011,11 +1009,13 @@ def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: f
 STEP_PEAK = 0.25
 
 
-def cut_steps(path: Path, highpass: int, slot: float, count: int = 24, stand_out: float = 8) -> np.ndarray:
+def cut_steps(path: Path, highpass: int, slot: float, count: int = 24, stand_out: float = 8, clean: float = 0) -> np.ndarray:
     """Single footsteps, heel and toe together, one per slot of `slot` seconds and each loudest at STEP_PEAK. A step
     is cut at the quiet moments on either side; those less than `stand_out` dB above them, or far louder or
-    quieter than the rest (a stumble, a gust), are left out, and the `count` clearest are kept in the order walked."""
+    quieter than the rest (a stumble, a gust), are left out, and the `count` clearest are kept in the order walked. `clean` first turns the noise down (dB)."""
     x = decode(path, highpass)
+    if clean:
+        x = denoise(keep_band(x, highpass, 20000), clean)[0]
     hop = SR // 100
     n = len(x) // hop
     smooth = np.hanning(13) / np.hanning(13).sum()
@@ -1042,6 +1042,23 @@ def cut_steps(path: Path, highpass: int, slot: float, count: int = 24, stand_out
     peaks = [np.abs(y).max() for y in out]
     top = float(np.median(peaks))
     return np.concatenate([y * min(1, top / p) / top * 0.8 for y, p in zip(out, peaks)])
+
+
+def cut_pulses(path: Path, highpass: int, slot: float, count: int, between: float, seconds: tuple[float, float]) -> np.ndarray:
+    """Single chirps of an insect, one per slot of `slot` seconds, each loudest halfway: moments louder than anything
+    within `between` seconds, from the stretch `seconds` of the recording. The most alike in loudness are kept, spread
+    over the whole stretch, and levelled."""
+    x = decode(path, highpass)[int(seconds[0] * SR) : int(seconds[1] * SR)]
+    hop, size = 96, int(slot * SR)
+    smooth = np.hanning(int(between * SR / hop) | 1)
+    env = np.convolve(np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(1)), smooth / smooth.sum(), "same")
+    near, half = int(between * SR / hop), size // 2
+    peaks = [i for i in range(near, len(env) - near) if env[i] == env[i - near : i + near + 1].max() and half < i * hop < len(x) - half]
+    usual = np.median(env[peaks])
+    alike = sorted(sorted(peaks, key=lambda i: abs(np.log(env[i] / usual)))[: count * 2])[::2]
+    hits = [fade(x[i * hop - half : i * hop - half + size], 0.012, 0.02) for i in alike]
+    hits = [h / np.sqrt((h**2).mean()) for h in hits]
+    return np.concatenate(hits) / max(np.abs(h).max() for h in hits) * 0.85
 
 
 def cut_ranges(path: Path, highpass: int, slot: float, ranges: list[tuple[float, float]]) -> np.ndarray:
@@ -1081,10 +1098,20 @@ MATERIALS = {
     # Footsteps: single steps, walked afresh by src/synth/steps.ts. Kept by the listener as candidates.
     "steps-gravel": Material(*freesound("petebuchwald", 273354), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
     "steps-snow": Material(*freesound("florianreichelt", 453168), cut=lambda p: cut_steps(p, 200, 0.7, stand_out=5), slot=0.7),
+    "steps-sand": Material(*freesound("Daphne_in_Wonderland", 383490), cut=lambda p: cut_steps(p, 250, 0.7, stand_out=6, clean=-15), slot=0.7),
     "steps-road": Material(*freesound("JohnsonBrandEditing", 244310), cut=lambda p: cut_steps(p, 250, 0.7), slot=0.7),
     "steps-dry-leaves": Material(*freesound("SpliceSound", 218305), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
     "steps-sticks": Material(*freesound("ZoshP", 552006), cut=lambda p: cut_ranges(p, 120, 0.5, [(0.1, 0.7), (1.82, 2.3), (2.96, 3.5), (4.74, 5.2),
                              (5.96, 6.5), (7.86, 8.4), (10.86, 11.4), (12.88, 13.25)]), slot=0.5),
+    # Insects: single chirps for src/synth/insects.ts.
+    "cricket-chirps": Material("BioAcoustica_432_2_Gryllus_campestris_656r1b.flac", NHM, COMMONS + "BioAcoustica_432_2_Gryllus_campestris_656r1b.flac",
+                               cut=lambda p: cut_pulses(p, 2500, 0.15, 32, 0.09, (6, 43)), slot=0.15, licence="CC BY 3.0"),
+    "cicada-pulses": Material("Cicada_orni.ogg", "DavidDelon", COMMONS + "Cicada_orni.ogg",
+                              cut=lambda p: cut_pulses(p, 2800, 0.15, 48, 0.055, (3, 60)), slot=0.15, licence="Public domain"),
+    # Rain on canvas, from inside a tent, and a downpour in a gale.
+    "tent-air": Material(*freesound("Bronxio", 397916), cut=lambda p: cut_air(p, 100, 20, 5)),
+    "tent-drops": Material(*freesound("LukeIRL", 62023), cut=lambda p: cut_hits(p, 200, 9, 0.16), slot=0.16, licence=BL),
+    "storm-rain-air": Material(*freesound("sonicwars", 213872), cut=lambda p: cut_air(p, 300, 24, 2)),
 }
 
 

@@ -178,7 +178,7 @@ const TIMING: Record<string, CallTiming> = {
   'human-countryside-cowbells': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
   'human-crowd-distant-voices': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
   // Someone passes now and then: walks last up to about 16 s, and one never overlaps the next.
-  ...Object.fromEntries(['gravel', 'snow', 'road', 'dry-leaves'].map((g) => [`human-walking-${g}`, { busiestGap: 44, quietestGap: 420, pitchSpread: 0.02 }])),
+  ...Object.fromEntries(['gravel', 'snow', 'sand', 'road', 'dry-leaves'].map((g) => [`human-walking-${g}`, { busiestGap: 44, quietestGap: 420, pitchSpread: 0.02 }])),
   'human-walking-snapping-sticks': { busiestGap: 20, quietestGap: 300, pitchSpread: 0.04 },
   'wind-storm-distant-thunder': { busiestGap: 60, quietestGap: 600 },
   'wind-storm-close-thunder': { busiestGap: 180, quietestGap: 1200 },
@@ -468,9 +468,84 @@ export const SOUNDS: Sound[] = [
     },
     accents: ['human-camping-fire-pops', 'human-camping-fire-logs', 'human-camping-fire-bang'],
   },
+  {
+    id: 'wind-storm-driving-rain',
+    category: 'wind',
+    type: 'bed',
+    generator: 'driving-rain',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [7000, 14000], seconds: [6, 15], log: true },
+      level: { range: [0.6, 1], seconds: [5, 13] },
+    },
+  },
+  {
+    id: 'human-camping-rain-on-a-tent',
+    category: 'human',
+    type: 'bed',
+    generator: 'tent',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [7000, 13000], seconds: [6, 15], log: true },
+      level: { range: [0.7, 1], seconds: [5, 13] },
+    },
+  },
+  {
+    id: 'human-camping-cooking-pot',
+    category: 'human',
+    type: 'bed',
+    generator: 'pot',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [5000, 10000], seconds: [6, 15], log: true },
+      level: { range: [0.7, 1], seconds: [5, 13] },
+    },
+    accents: ['human-camping-pot-lid'],
+  },
+  {
+    id: 'human-city-city-traffic',
+    category: 'human',
+    type: 'bed',
+    generator: 'city',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [2500, 6000], seconds: [6, 15], log: true },
+      level: { range: [0.75, 1], seconds: [5, 13] },
+    },
+    accents: ['human-city-car-passing'],
+  },
+  {
+    id: 'insects-crickets',
+    category: 'insects',
+    type: 'bed',
+    generator: 'crickets',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [12000, 18000], seconds: [6, 15], log: true },
+      level: { range: [0.75, 1], seconds: [5, 13] },
+    },
+  },
+  {
+    id: 'insects-cicadas',
+    category: 'insects',
+    type: 'bed',
+    generator: 'cicadas',
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [12000, 18000], seconds: [6, 15], log: true },
+      level: { range: [0.7, 1], seconds: [5, 13] },
+    },
+  },
   synthesised('water-rain-dripping', { kind: 'drips' }),
   synthesised('human-walking-gravel', { kind: 'steps-gravel' }),
   synthesised('human-walking-snow', { kind: 'steps-snow' }),
+  synthesised('human-walking-sand', { kind: 'steps-sand' }),
   synthesised('human-walking-road', { kind: 'steps-road' }),
   synthesised('human-walking-dry-leaves', { kind: 'steps-dry-leaves' }),
   synthesised('human-walking-snapping-sticks', { kind: 'steps-sticks' }),
@@ -497,6 +572,8 @@ export const ACCENTS: AccentSound[] = [
   accent('human-camping-fire-logs', 'Logs shifting', 'human', 'fire-logs', 150),
   // Never two within about two and a half minutes.
   accent('human-camping-fire-bang', 'Bang', 'human', 'fire-bang', 400),
+  accent('human-camping-pot-lid', 'Lid rattling', 'human', 'pot-lid', 75),
+  accent('human-city-car-passing', 'Car passing', 'human', 'car-pass', 35),
 ];
 
 /** Everything the engine needs to know: the voices and the events of beds. */

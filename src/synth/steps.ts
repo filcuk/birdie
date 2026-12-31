@@ -11,6 +11,7 @@ const PACE = {
   'steps-snow': [0.62, 0.78],
   'steps-road': [0.6, 0.74],
   'steps-dry-leaves': [0.58, 0.72],
+  'steps-sand': [0.6, 0.76],
 } satisfies Partial<Record<MaterialName, [number, number]>>;
 
 export type Ground = keyof typeof PACE;

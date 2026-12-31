@@ -18,7 +18,10 @@ export const BED_ONLY = new Set<CheckName>(['wobble', 'swing', 'spikes']);
 export const SLACK: Record<CheckName, number> = { spikes: 0.15, flat: 0.01, wobble: 0.12, ring: 2.0, echo: 0.04, lows: 4.0, hiss: 0.04, swing: 1.0 };
 
 /** Sounds made of single calls, checked with a quiet air noise under them, as `judge_sounds.py` does. */
-export const CALLS = new Set(['trees-creaking-wood', 'water-rain-dripping']);
+export const CALLS = new Set([
+  'trees-creaking-wood', 'water-rain-dripping', 'human-walking-gravel', 'human-walking-snow', 'human-walking-sand',
+  'human-walking-road', 'human-walking-dry-leaves', 'human-walking-snapping-sticks',
+]);
 
 /** What each check measures, and what the listener heard when it was off. */
 export const ABOUT: Record<CheckName, { name: string; measures: string; unit: string }> = {

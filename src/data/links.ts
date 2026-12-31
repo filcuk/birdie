@@ -16,5 +16,6 @@ export const LINKS: Record<string, Link> = {
   'trees-deep-canopy': { leaders: ['wind-gusts'], lag: 0.6, level: [0.2, 1.2] },
   'trees-swaying-branches': { leaders: ['wind-gusts'], lag: 0.8, level: [0.2, 1.2] },
   'trees-creaking-wood': { leaders: ['wind-gusts'], lag: 1 },
+  'wind-storm-driving-rain': { leaders: ['wind-gusts'], lag: 0.5, level: [0.35, 1.2] },
   'water-rain-dripping': { leaders: ['water-rain-light-rain', 'water-rain-rain-on-leaves'], lag: 3 },
 };

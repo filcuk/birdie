@@ -627,7 +627,7 @@
   },
   "human-countryside-church-bells": {
     "signatures": {
-      "freesound-663380-preview.ogg": "b0648fe4eb2a5b71",
+      "freesound-663380-preview.ogg": "5862ee79f1eb8769",
       "freesound-398195-preview.ogg": "8786363fe8553d51"
     },
     "files": [
@@ -1066,7 +1066,7 @@
     ]
   },
   "insects-bumblebee": {
-    "signature": "ccb3ec703bc110f3",
+    "signature": "04c0a92724040ca4",
     "files": [
       "sounds/insects-bumblebee/1.ogg",
       "sounds/insects-bumblebee/2.ogg"

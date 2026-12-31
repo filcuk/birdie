@@ -93,6 +93,7 @@ export const GROUPS: Group[] = [
   kind('wind', 'Storm', [
     ['call', 'Distant thunder'],
     ['call', 'Close thunder'],
+    ['bed', 'Driving rain'],
   ]),
   categoryGroup('trees', 'Trees', [
     ['bed', 'Rustling leaves'],
@@ -173,10 +174,15 @@ export const GROUPS: Group[] = [
     ['call', 'Grasshopper'],
   ]),
   // Human-made sounds have little in common either, so each setting is its own group.
-  kind('human', 'Camping', [['bed', 'Campfire']]),
+  kind('human', 'Camping', [
+    ['bed', 'Campfire'],
+    ['bed', 'Cooking pot'],
+    ['bed', 'Rain on a tent'],
+  ]),
   kind('human', 'Walking', [
     ['call', 'Gravel'],
     ['call', 'Snow'],
+    ['call', 'Sand'],
     ['call', 'Road'],
     ['call', 'Dry leaves'],
     ['call', 'Snapping sticks'],

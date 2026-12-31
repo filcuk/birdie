@@ -13,7 +13,8 @@ const noise = seededRng(9);
 const air = { data: Float32Array.from({ length: 4 * sr }, () => 0.2 * (noise() - 0.5)), slot: 0 };
 const hits = { data: Float32Array.from({ length: sr }, (_, i) => (noise() - 0.5) * Math.exp(-(i % 800) / 80)), slot: 0.1 };
 const material: Material = { 'rain-air': air, 'leaf-rain-air': air, 'leaf-drops': hits, 'roof-drops': hits,
-  'steps-gravel': hits, 'steps-snow': hits, 'steps-road': hits, 'steps-dry-leaves': hits, 'steps-sticks': hits };
+  'steps-gravel': hits, 'steps-snow': hits, 'steps-road': hits, 'steps-dry-leaves': hits, 'steps-sand': hits, 'steps-sticks': hits,
+  'cricket-chirps': hits, 'cicada-pulses': hits, 'tent-air': air, 'tent-drops': hits, 'storm-rain-air': air };
 const peak = (data: Float32Array) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 
 describe('crossfadeLoop', () => {
@@ -72,7 +73,7 @@ describe('beds', () => {
     return (m4 * data.length) / m2 ** 2;
   };
   // The stream is meant to be smooth (round 5), so its bubbles stand out less.
-  for (const [generator, least] of [['brook', 4], ['trickle', 4], ['stream', 3.5], ['fire', 4]] as const) {
+  for (const [generator, least] of [['brook', 4], ['trickle', 4], ['stream', 3.5], ['fire', 4], ['pot', 4]] as const) {
     it(`${generator}: has events that stand out, not just hiss`, () => {
       expect(kurtosis(bedSamples(generator, sr, 1, material)[0])).toBeGreaterThan(least);
     });

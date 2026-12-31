@@ -54,8 +54,22 @@ SOUNDS = {
     "water-rain-dripping": ("roofdrip", "rain water dripping from a roof gutter", ["dripping in a cave", "a ticking clock"]),
     "water-waterfall-waterfall": ("waterfall", "a waterfall", ["traffic"]),
     "water-waterfall-cascades": ("waterfall", "water cascading down over rocks", ["rain", "traffic"]),
+    "wind-storm-driving-rain": ("drivingrain", "heavy rain driven by a storm wind", ["ocean waves", "a waterfall", "applause"]),
+    "human-camping-rain-on-a-tent": ("tent", "rain falling on a tent", ["frying food", "applause", "typing on a keyboard"]),
+    "human-camping-cooking-pot": ("pot", "a pot of stew simmering and bubbling", ["a dripping tap", "a stream", "popcorn popping"]),
+    "human-camping-pot-lid": ("pot", "a pot lid rattling on a boiling pot", ["a bell", "coins", "a xylophone"]),
+    "human-city-city-traffic": ("city", "distant city traffic", ["ocean waves", "a waterfall", "an aeroplane cabin"]),
+    "human-city-car-passing": ("city", "a car passing by on a street", ["ocean waves", "an aeroplane", "wind"]),
+    "insects-crickets": ("cricket", "crickets chirping at night", ["a telephone ringing", "an alarm clock", "birds chirping"]),
+    "insects-cicadas": ("cicada", "cicadas singing in the heat", ["a sprinkler", "a rattlesnake", "a motor"]),
+    "human-walking-gravel": ("walk", "footsteps on gravel", ["eating crisps", "digging with a shovel"]),
+    "human-walking-snow": ("walk", "footsteps crunching in snow", ["eating crisps", "digging with a shovel"]),
+    "human-walking-sand": ("walk", "footsteps on wet sand", ["eating crisps", "brushing"]),
+    "human-walking-road": ("walk", "footsteps on a road", ["knocking on a door", "a clock"]),
+    "human-walking-dry-leaves": ("walk", "footsteps in dry leaves", ["eating crisps", "crumpling paper"]),
+    "human-walking-snapping-sticks": ("walk", "twigs snapping underfoot", ["a fire crackling", "a door"]),
 }
-CALLS = {"trees-creaking-wood", "water-rain-dripping"}
+CALLS = {"trees-creaking-wood", "water-rain-dripping", "human-walking-gravel", "human-walking-snow", "human-walking-sand", "human-walking-road", "human-walking-dry-leaves", "human-walking-snapping-sticks"}
 BANDS = [(150, 500), (500, 1500), (1500, 4000), (4000, 10000)]
 THIRDS = 1000 * 2 ** (np.arange(-10, 11) / 3)
 

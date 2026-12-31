@@ -65,6 +65,17 @@
       }
     ]
   },
+  "steps-sand": {
+    "file": "sounds/material/steps-sand.ogg",
+    "slot": 0.7,
+    "credits": [
+      {
+        "author": "Daphne_in_Wonderland",
+        "source": "https://freesound.org/people/Daphne_in_Wonderland/sounds/383490/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
   "steps-road": {
     "file": "sounds/material/steps-road.ogg",
     "slot": 0.7,
@@ -94,6 +105,61 @@
       {
         "author": "ZoshP",
         "source": "https://freesound.org/people/ZoshP/sounds/552006/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "cricket-chirps": {
+    "file": "sounds/material/cricket-chirps.ogg",
+    "slot": 0.15,
+    "credits": [
+      {
+        "author": "Natural History Museum, London",
+        "source": "https://commons.wikimedia.org/wiki/File:BioAcoustica_432_2_Gryllus_campestris_656r1b.flac",
+        "licence": "CC BY 3.0"
+      }
+    ]
+  },
+  "cicada-pulses": {
+    "file": "sounds/material/cicada-pulses.ogg",
+    "slot": 0.15,
+    "credits": [
+      {
+        "author": "DavidDelon",
+        "source": "https://commons.wikimedia.org/wiki/File:Cicada_orni.ogg",
+        "licence": "Public domain"
+      }
+    ]
+  },
+  "tent-air": {
+    "file": "sounds/material/tent-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "Bronxio",
+        "source": "https://freesound.org/people/Bronxio/sounds/397916/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "tent-drops": {
+    "file": "sounds/material/tent-drops.ogg",
+    "slot": 0.16,
+    "credits": [
+      {
+        "author": "LukeIRL",
+        "source": "https://freesound.org/people/LukeIRL/sounds/62023/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "storm-rain-air": {
+    "file": "sounds/material/storm-rain-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "sonicwars",
+        "source": "https://freesound.org/people/sonicwars/sounds/213872/",
         "licence": "CC0 1.0"
       }
     ]
