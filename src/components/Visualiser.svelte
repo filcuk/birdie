@@ -70,6 +70,9 @@
     ),
   );
 
+  /** Categories heard right now, whose lamps are lit. */
+  const sounding = $derived(new Set([...player.active].map((key) => VOICES_BY_ID.get(voiceOfKey(key))?.category)));
+
   /** Whether every voice of a category is being isolated. */
   const focused = (category: CategoryId) => {
     const keys = categoryKeys(player.groups, category);
@@ -416,7 +419,7 @@
             title="Play only {c.name}"
             onclick={() => player.toggleCategorySolo(c.id)}
           >
-            <span class="swatch" style="background: var(--cat-{c.id})"></span>{c.name}
+            <span class={["lamp", { on: sounding.has(c.id) }]} style="--cat: var(--cat-{c.id})" aria-hidden="true"></span><span class="word">{c.name}</span>
           </button>
         </span>
       {/each}
@@ -428,7 +431,21 @@
 
 <style>
   .visualiser {
-    margin: 0;
+    --edge: color-mix(in srgb, var(--surface-3), #000 30%);
+    --top: 0.8;
+    /* How dark the strip's shaded edges are. */
+    --bevel: 0.13;
+    --key: color-mix(in srgb, var(--surface-3), #fff 55%);
+    /* Leaves 0.5rem below the strip's 2px side, as between the cards, instead of the page's 1rem. */
+    margin: 0 0 calc(2px - 0.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    .visualiser {
+      --edge: color-mix(in srgb, var(--surface-3), #000 60%);
+      --top: 0.12;
+      --bevel: 0.35;
+      --key: color-mix(in srgb, var(--surface-3), #fff 9%);
+    }
   }
   .plot {
     --roll: 0.32;
@@ -436,8 +453,11 @@
     --rim: 0.18;
     --dome: 0.08;
     --gloss: 0.32;
-    --lip: 1;
+    /* None: on the white page it would only show as a gap above the strip. */
+    --lip: 0;
     position: relative;
+    /* In front of the strip, which would cover its rim. */
+    z-index: 1;
   }
   @media (prefers-color-scheme: dark) {
     .plot {
@@ -531,54 +551,134 @@
     font-size: 0.9rem;
     color: var(--text-secondary);
   }
+  /* A control strip fixed to the screen from below, as on an old television set: only as wide
+     as its lamps, on the left, just clear of the screen's round corner. The screen's edge casts a
+     shadow on it. Its face is flat; the bevelled edges, the thick side below and the shadow
+     under it give it its depth. */
   .legend,
   .empty {
+    position: relative;
+    box-sizing: border-box;
     display: flex;
-    gap: 0.35rem;
-    margin-top: 0.4rem;
+    gap: 6px;
+    width: fit-content;
+    max-width: calc(100% - 2.4rem);
+    margin: 0 1.2rem;
+    /* 6px of face shows around the keys on every side: more is needed where the strip's bevel
+       (2px) and the keys' own side (2px) take some of it. */
+    padding: 6px 8px 10px;
+    border: 1px solid var(--edge);
+    border-top: none;
+    border-radius: 0 0 0.9rem 0.9rem;
+    background: var(--surface-3);
+    box-shadow:
+      inset 0 5px 4px -4px rgb(0 0 0 / 0.25),
+      inset 2px 0 0 rgb(255 255 255 / calc(var(--top) * 0.8)),
+      inset -2px 0 0 rgb(0 0 0 / calc(var(--bevel) * 0.6)),
+      inset 0 -2px 0 rgb(0 0 0 / var(--bevel)),
+      0 2px 0 var(--edge),
+      0 3px 4px rgb(0 0 0 / 0.12);
     font-size: 0.9rem;
     color: var(--text-primary);
   }
-  /* One row; the rest scrolls sideways, edge to edge on a phone, like the mix chips (ModePicker). */
+  /* One row; the rest scrolls sideways. */
   .legend {
-    margin: 0.2rem -1rem 0;
-    padding: 0.2rem 1rem 0.4rem;
     overflow-x: auto;
     scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
     overscroll-behavior-x: contain;
   }
   .empty {
+    align-items: center;
+    min-height: 2.85rem;
+    padding-inline: 1rem;
     color: var(--text-secondary);
   }
   .entry {
     flex: none;
   }
+  /* A latching push button with a coloured lens at one end: up, or pushed in and held there
+     while only its category plays. */
   .item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2.25rem;
-    padding: 0 0.6rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: transparent;
+    display: flex;
+    align-items: stretch;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 0.4rem;
+    background-color: var(--key);
     color: var(--text-primary);
     font-size: inherit;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 2px 0 var(--edge),
+      0 3px 3px rgb(0 0 0 / 0.15);
   }
+  @media (pointer: fine) {
+    .item {
+      height: 1.9rem;
+    }
+  }
+  .item:enabled:active,
+  .item[aria-pressed='true'] {
+    translate: 0 2px;
+    background-color: color-mix(in srgb, var(--surface-3), #000 12%);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+  }
+  .item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  /* What is printed on it fades; the lens keeps its colour. */
   .item:disabled {
     pointer-events: none;
     cursor: default;
     color: var(--text-secondary);
   }
-  /* Inverted like a voice playing alone (GroupCard). */
-  .item[aria-pressed='true'] {
-    background: var(--text-primary);
-    color: var(--surface-1);
-    font-weight: 600;
+  .word {
+    align-self: center;
+    padding: 0 0.65rem 0 0.55rem;
   }
-  .swatch {
-    width: 0.8rem;
-    height: 0.8rem;
-    border-radius: 0.2rem;
+  /* The lens, with a bulb behind it that lights like those on the cards (GroupCard): --tint is
+     how much of the colour shows, --lit how bright the hot spot and glow are. Off, it still
+     shows enough colour to be a key to the chart. */
+  @property --tint {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  @property --lit {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .lamp {
+    --tint: 75%;
+    --c: color-mix(in srgb, var(--cat) var(--tint), var(--surface-3));
+    --hot: color-mix(in srgb, #fff calc(var(--lit) * 0.7), var(--c));
+    flex: none;
+    width: 1.5rem;
+    border-right: 1px solid var(--edge);
+    border-radius: calc(0.4rem - 1px) 0 0 calc(0.4rem - 1px);
+    background:
+      linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.08) 42%, transparent 46%),
+      radial-gradient(circle at 50% 55%, var(--hot), var(--c) 75%);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.14),
+      inset 0 -2px 3px rgb(0 0 0 / 0.18),
+      0 0 0.55rem color-mix(in srgb, var(--cat) var(--lit), transparent);
+    transition:
+      --tint 0.25s ease-out,
+      --lit 0.25s ease-out;
+  }
+  .lamp.on {
+    --tint: 100%;
+    --lit: 100%;
+    transition-duration: 0.05s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lamp {
+      transition: none;
+    }
   }
 </style>
