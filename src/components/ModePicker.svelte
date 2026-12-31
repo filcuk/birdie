@@ -130,7 +130,7 @@
           title={selected ? `Turn “${m.name}” over to name or describe it` : m.name}
           onclick={() => (selected ? (turned = true) : player.applySaved(m.id))}
         >
-          {@render face(m.name, mixCategories(selected ? player.groups : m.groups), selected ? 'edit' : undefined)}
+          {@render face(m.name, mixCategories(selected ? player.groups : m.groups), selected ? 'edit' : undefined, true)}
         </button>
       {/each}
       {#if custom || player.custom}
@@ -141,7 +141,7 @@
           title={custom ? 'Turn it over to name and keep it' : undefined}
           onclick={() => (custom ? (turned = true) : player.restoreCustom())}
         >
-          {@render face('Custom', mixCategories(custom ? player.groups : (player.custom?.groups ?? [])), custom ? 'name it' : undefined)}
+          {@render face('Custom', mixCategories(custom ? player.groups : (player.custom?.groups ?? [])), custom ? 'name it' : undefined, true)}
         </button>
       {/if}
       <button
@@ -168,8 +168,8 @@
      along the label's foot what the mix is made of, like the language bar of a code repository:
      a segment per category, as wide as its share. Only the name is read out. `action` is what
      pressing the chosen one does. -->
-{#snippet face(name: string, shares: { category: string; share: number }[], action?: string)}
-  <span class="paper">
+{#snippet face(name: string, shares: { category: string; share: number }[], action?: string, own = false)}
+  <span class={['paper', { own }]}>
     <span class="title">
       {#if name === 'New' && !shares.length}<Plus />{/if}
       <span class="label">{name}</span>
@@ -291,10 +291,38 @@
     width: 100%;
     padding: 0 0.2rem;
   }
+  /* Printed on a bought tape. */
   .label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  /* One's own: a blank label with a strip of sticker slapped across it, written on by hand. */
+  .own {
+    background: color-mix(in srgb, var(--paper) 45%, var(--surface-3));
+  }
+  .own .title {
+    padding: 0 0.15rem;
+  }
+  .own .label {
+    flex: 0 1 auto;
+    padding: 0 0.25rem;
+    border-radius: 1px;
+    background: var(--paper);
+    box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.25);
+    font-family: var(--font-hand);
+    font-weight: 400;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    rotate: -2deg;
   }
   /* What pressing the chosen one does, on the shell beside the foot. */
   .mark {

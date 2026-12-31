@@ -9,7 +9,7 @@
   // label, and every change is kept at once. Writing on an unsaved mix saves it
   // (`onnamed` comes first, so the picker keeps the cassette turned over). Below it are the
   // keys to export, import and delete.
-  import Download from '@lucide/svelte/icons/download';
+  import Eject from '@lucide/svelte/icons/eject';
   import Trash from '@lucide/svelte/icons/trash';
   import Upload from '@lucide/svelte/icons/upload';
   import { untrack } from 'svelte';
@@ -104,7 +104,7 @@
       <span class="screw" style:right="var(--screw)" style:top="var(--screw)" aria-hidden="true"></span>
       <span class="screw" style:left="var(--screw)" style:bottom="var(--screw)" aria-hidden="true"></span>
       <span class="screw" style:right="var(--screw)" style:bottom="var(--screw)" aria-hidden="true"></span>
-      <div class="sticker">
+      <div class={['sticker', { printed: mode }]}>
         <div class="label">
           <div class="top">
             <span class="side" aria-hidden="true">B</span>
@@ -137,13 +137,13 @@
                 onkeydown={(e) => onEnter(e)}
                 maxlength={DESCRIPTION_LENGTH}
                 placeholder="What is it like?"
-                rows="3"
+                rows="4"
               ></textarea>
             {/if}
             {#if sounds}<p class="sounds">On it: {sounds}</p>{/if}
           </div>
         </div>
-        <span class="curl" aria-hidden="true"><span></span></span>
+        {#if !mode}<span class="curl" aria-hidden="true"><span></span></span>{/if}
       </div>
       <div class="foot" aria-hidden="true">
         <span class="opening"></span>
@@ -153,7 +153,7 @@
     </div>
     {#if !mode}
       <div class="keys">
-        <LampKey small label title="Save this mix as a file to share or keep" onclick={exportMix}><Download />Export</LampKey>
+        <LampKey small label title="Save this mix as a file to share or keep" onclick={exportMix}><Eject />Export</LampKey>
         <LampKey small label title="Add a mix from a file as a new saved mix" onclick={() => fileInput?.click()}><Upload />Import…</LampKey>
         {#if saved}
           <LampKey small label light={confirming ? 'var(--critical)' : undefined} title="Delete this saved mix" onclick={remove}>
@@ -179,6 +179,7 @@
     --rule: rgb(44 110 160 / 0.2);
     --margin: rgb(200 60 60 / 0.35);
     --pen: #26407a;
+    --ink: #2b2825;
     --line: calc(var(--u) * 1.35);
     --screw: calc(var(--u) * 0.55);
     margin: auto;
@@ -200,6 +201,7 @@
       --rule: rgb(255 255 255 / 0.09);
       --margin: rgb(255 130 130 / 0.3);
       --pen: #dfe6f5;
+      --ink: #ebe6dc;
     }
     .screw {
       filter: brightness(0.6);
@@ -249,7 +251,7 @@
     top: calc(var(--u) * 0.9);
     left: calc(var(--u) * 1.8);
     right: calc(var(--u) * 1.8);
-    height: calc(var(--u) * 8.9);
+    height: calc(var(--u) * 12.1);
     rotate: -0.8deg;
   }
   .label {
@@ -264,7 +266,7 @@
     color: var(--pen);
     /* The corner that has come unstuck. */
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--peel)), calc(100% - var(--peel)) 100%, 0 100%);
-    font-family: 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
+    font-family: var(--font-hand);
   }
   .top {
     display: flex;
@@ -301,9 +303,9 @@
     text-overflow: ellipsis;
     rotate: -1deg;
   }
-  /* The printed ruling, which the writing follows: three lines to write on, two for the sounds. */
+  /* The printed ruling, which the writing follows: four lines to write on, three for the sounds. */
   .lines {
-    height: calc(var(--line) * 5);
+    height: calc(var(--line) * 7);
     padding-left: calc(var(--u) * 1.6);
     font-size: calc(var(--u) * 0.9);
     line-height: var(--line);
@@ -318,15 +320,15 @@
     overflow-wrap: anywhere;
   }
   .notes {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    height: calc(var(--line) * 3);
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    height: calc(var(--line) * 4);
   }
   /* Clear of the peeled corner. */
   .sounds {
     padding-right: calc(var(--u) * 1.4);
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
   /* Writing straight onto the label: no box, only the pen's caret and a faint highlighter while focused. */
   input,
@@ -370,6 +372,48 @@
     gap: 0.5rem;
     margin-top: 0.9rem;
   }
+  /* A bought tape: its label printed and stuck on straight, a little scuffed with use. */
+  .printed {
+    rotate: none;
+  }
+  .printed .label {
+    clip-path: none;
+    color: var(--ink);
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    background:
+      radial-gradient(ellipse 18% 5% at 72% 30%, rgb(120 110 90 / 0.1), transparent),
+      radial-gradient(ellipse 9% 3% at 22% 78%, rgb(120 110 90 / 0.12), transparent),
+      radial-gradient(ellipse 30% 2% at 55% 92%, rgb(120 110 90 / 0.08), transparent),
+      radial-gradient(circle at 96% 6%, rgb(120 110 90 / 0.14), transparent 9%),
+      var(--paper);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.08),
+      inset 0 0 calc(var(--u) * 0.6) rgb(120 110 90 / 0.15);
+  }
+  .printed h2 {
+    rotate: none;
+    font-size: calc(var(--u) * 1.15);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .printed .lines {
+    padding-left: 0;
+    background: none;
+  }
+  .printed .notes {
+    height: auto;
+  }
+  .printed .sounds {
+    margin-top: calc(var(--line) * 0.6);
+  }
+  .printed .top {
+    border-bottom: 2px solid currentColor;
+  }
+  .printed .side {
+    opacity: 1;
+  }
+
   /* The lifted corner: the back of the paper, with a little shadow under it. */
   .curl {
     position: absolute;

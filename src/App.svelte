@@ -96,6 +96,10 @@
 <style>
   :global(:root) {
     color-scheme: light;
+    /* Lettering on cassettes, from fonts the device has (none are shipped): the narrow print
+       of a bought tape, and the handwriting on one's own. */
+    --font-print: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'DIN Alternate', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif;
+    --font-hand: 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
     --surface-1: #ffffff;
     --surface-2: #f4f4f2;
     --surface-3: #e6e6e3;
