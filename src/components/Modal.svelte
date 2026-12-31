@@ -48,12 +48,12 @@
     --sunk: 0.16;
     --control: 2.5rem;
     box-sizing: border-box;
-    width: min(38rem, 100vw - 1rem);
+    width: min(38rem, 100vw - 2rem);
     max-width: none;
     max-height: calc(100vh - 3rem);
     max-height: calc(100dvh - 3rem);
-    /* Low on a phone, within thumb reach, but clear of the edges: a panel, not a sheet. */
-    margin: auto auto calc(0.6rem + env(safe-area-inset-bottom));
+    /* Low on a phone, within thumb reach, but clear of the edges, in line with the cards: a panel, not a sheet. */
+    margin: auto auto calc(1rem + env(safe-area-inset-bottom));
     padding: 0.6rem;
     border: 1px solid var(--edge);
     border-radius: 0.9rem;
@@ -62,10 +62,11 @@
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / var(--top)),
       0 3px 0 var(--edge),
-      0 14px 34px rgb(0 0 0 / 0.35);
+      /* Tight: a wide one has too few shades to fade through on the dimmed page, and shows bands. */
+      0 5px 8px rgb(0 0 0 / 0.3);
   }
   dialog.small {
-    width: min(27rem, 100vw - 1rem);
+    width: min(27rem, 100vw - 2rem);
   }
   dialog[open] {
     display: flex;

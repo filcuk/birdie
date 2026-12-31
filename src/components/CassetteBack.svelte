@@ -229,7 +229,7 @@
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / var(--top)),
       0 1px 0 var(--edge),
-      0 12px 32px rgb(0 0 0 / 0.3);
+      0 4px 8px rgb(0 0 0 / 0.3);
   }
   /* A cross-head screw, sunk into the shell. */
   .screw {
