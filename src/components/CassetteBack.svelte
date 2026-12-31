@@ -140,7 +140,7 @@
                 rows="4"
               ></textarea>
             {/if}
-            {#if sounds}<p class="sounds">On it: {sounds}</p>{/if}
+            {#if sounds}<p class="sounds">Contains: {sounds}</p>{/if}
           </div>
         </div>
         {#if !mode}<span class="curl" aria-hidden="true"><span></span></span>{/if}
