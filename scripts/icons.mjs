@@ -70,7 +70,7 @@ writeFileSync(out('icon.svg'), favicon);
 writeFileSync(out('favicon.ico'), ico([16, 32, 48].map((size) => ({ size, data: png(bare, size) }))));
 writeFileSync(out('apple-touch-icon.png'), png(source, 180));
 for (const size of [192, 512]) {
-  writeFileSync(out(`icon-${size}.png`), png(source, size));
-  writeFileSync(out(`icon-maskable-${size}.png`), png(maskable, size));
+  writeFileSync(out(`app-${size}.png`), png(source, size));
+  writeFileSync(out(`app-maskable-${size}.png`), png(maskable, size));
 }
 console.log('Icons written to public/');
