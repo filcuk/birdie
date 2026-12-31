@@ -4,7 +4,7 @@
   // stand on a shelf (shelf.ts): a run of cassettes faces out and the others stand on their
   // side, spines with their names, before and after it; pressing a spine brings it face out,
   // and swiping or scrolling sideways turns them face out one after the other.
-  // The reels of the chosen one turn with the playhead. Pressing it again turns it over
+  // The reels of the chosen one turn with the playhead, and its tape runs from one to the other. Pressing it again turns it over
   // (CassetteBack): a built-in mode to read its back, an own mix also to name it, describe
   // it, export or delete it.
   import CassetteBack from './CassetteBack.svelte';
@@ -12,7 +12,7 @@
   import { MODES } from '../data/modes';
   import { mixCategories, modeGroups } from '../state/mix';
   import { player } from '../state/player.svelte';
-  import { STILL, windReels } from './reels';
+  import { packs, REWOUND, runTape, STILL, windReels } from './reels';
   import { centreOnSpine } from './spine';
   import { firstAt, reveal, scrollFor, shelf, travel, type Room, type Shelf } from './shelf';
 
@@ -27,6 +27,9 @@
   /** A cassette's width face out, and a spine's, in rem (see `.chips button`). */
   const FRONT = 7.9;
   const SPINE = 1.2;
+
+  /** The tape of the chosen cassette: rewound when another one is put in. */
+  let tape = REWOUND;
 
   let view: Shelf = $state({ first: 0, count: Infinity, scroll: false });
 
@@ -54,6 +57,11 @@
   function press(i: number, act: () => void) {
     if (side(i)) bring(i);
     else act();
+  }
+
+  function insert(choose: () => void) {
+    tape = REWOUND;
+    choose();
   }
 
   /** Brings cassette `i` face out. Where the row scrolls, scrolling there turns it (`scrolled`). */
@@ -151,14 +159,25 @@
     let head = at();
     let last = performance.now();
     let frame = 0;
+    let chosen: HTMLElement | null = null;
+    let drawn = tape;
     const loop = (t: number) => {
       frame = requestAnimationFrame(loop);
       const now = at();
-      const next = windReels(reels, now - head, Math.max(0, t - last) / 1000);
+      const seconds = Math.max(0, t - last) / 1000;
+      const next = windReels(reels, now - head, seconds);
+      tape = runTape(tape, now - head, seconds);
       head = now;
       last = t;
-      if (next.angle !== reels.angle && !still.matches) {
-        chips.querySelector<HTMLElement>('.active')?.style.setProperty('--turn', `${next.angle.toFixed(1)}deg`);
+      const active = chips.querySelector<HTMLElement>('.active');
+      if (next.angle !== reels.angle && !still.matches) active?.style.setProperty('--turn', `${next.angle.toFixed(1)}deg`);
+      // By far most frames change it by less than can be seen.
+      if (active !== chosen || Math.abs(tape.shown - drawn.shown) >= 2 || (tape.shown === tape.run && tape.run === 0 && drawn.shown !== 0)) {
+        const { left, right } = packs(tape);
+        active?.style.setProperty('--left-pack', `${left.toFixed(3)}rem`);
+        active?.style.setProperty('--right-pack', `${right.toFixed(3)}rem`);
+        chosen = active;
+        drawn = tape;
       }
       reels = next;
     };
@@ -230,7 +249,7 @@
           aria-checked={on}
           class={{ active: on, side: side(i) }}
           title={on && !side(i) ? 'Read the back' : m.name}
-          onclick={() => press(i, () => (on ? (turned = true) : player.applyMode(m.id)))}
+          onclick={() => press(i, () => (on ? (turned = true) : insert(() => player.applyMode(m.id))))}
         >
           {@render face(m.name, modeShares.get(m.id) ?? [], on ? 'read the back' : undefined, false, side(i), m.short)}
         </button>
@@ -243,7 +262,7 @@
           aria-checked={selected}
           class={{ active: selected, side: side(i) }}
           title={selected && !side(i) ? `Turn “${m.name}” over to name or describe it` : m.name}
-          onclick={() => press(i, () => (selected ? (turned = true) : player.applySaved(m.id)))}
+          onclick={() => press(i, () => (selected ? (turned = true) : insert(() => player.applySaved(m.id))))}
         >
           {@render face(m.name, mixCategories(selected ? player.groups : m.groups), selected ? 'edit' : undefined, true, side(i))}
         </button>
@@ -255,7 +274,7 @@
           aria-checked={custom}
           class={{ active: custom, side: side(i) }}
           title={custom && !side(i) ? 'Turn it over to name and keep it' : 'Custom'}
-          onclick={() => press(i, () => (custom ? (turned = true) : player.restoreCustom()))}
+          onclick={() => press(i, () => (custom ? (turned = true) : insert(() => player.restoreCustom())))}
         >
           {@render face('Custom', mixCategories(custom ? player.groups : (player.custom?.groups ?? [])), custom ? 'name it' : undefined, true, side(i))}
         </button>
@@ -266,7 +285,7 @@
         aria-checked={blank}
         class={['new', { active: blank, side: side(last) }]}
         title="Start a blank mix"
-        onclick={() => press(last, () => player.newMix())}
+        onclick={() => press(last, () => insert(() => player.newMix()))}
       >
         {@render face('Blank', [], undefined, true, side(last))}
       </button>
@@ -574,12 +593,22 @@
     flex: none;
     display: flex;
     justify-content: space-between;
-    width: 2.9rem;
+    /* The reels a little closer than on a real one (42 of its 100 mm), which looks too wide this small. */
+    width: 3.8rem;
     margin-bottom: 0.3rem;
     padding: 2px 3px;
     border-radius: 0.5rem;
     background: #34302c;
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+  }
+  /* The tape on the reels of the chosen one, as much of it as the window shows (see reels.ts). */
+  .active .window {
+    --tape: #7a5540;
+    --hub: calc(3px + 0.375rem);
+    background:
+      radial-gradient(circle at var(--hub) 50%, var(--tape) calc(var(--left-pack, 1.5rem) - 0.5px), transparent var(--left-pack, 1.5rem)),
+      radial-gradient(circle at calc(100% - var(--hub)) 50%, var(--tape) calc(var(--right-pack, 0.52rem) - 0.5px), transparent var(--right-pack, 0.52rem)),
+      #34302c;
   }
   /* A hub with six teeth. */
   .reel {
