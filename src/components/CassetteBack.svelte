@@ -331,7 +331,7 @@
     -webkit-line-clamp: 3;
     line-clamp: 3;
   }
-  /* Writing straight onto the label: no box, only the pen's caret and a faint highlighter while focused. */
+  /* Writing straight onto the label: no box, only the pen's caret while focused. */
   input,
   textarea {
     box-sizing: border-box;
@@ -353,10 +353,6 @@
   textarea::placeholder {
     color: currentColor;
     opacity: 0.4;
-  }
-  input:focus-visible,
-  textarea:focus-visible {
-    background: rgb(255 230 120 / 0.18);
   }
   .name {
     flex: 1;
