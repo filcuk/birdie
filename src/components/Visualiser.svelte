@@ -16,6 +16,9 @@
   const SAMPLES_PER_SECOND = 20;
   const LENGTH = HISTORY_SECONDS * SAMPLES_PER_SECOND;
   const SAMPLE_MS = 1000 / SAMPLES_PER_SECOND;
+  /** Seconds the vertical scale takes to follow a taller stack, and to come back down after one. */
+  const SCALE_RISE = 0.12;
+  const SCALE_FALL = 0.8;
   /** Heights below this are invisible, so not worth naming. */
   const AUDIBLE = 0.02;
   /** Printed lines on the paper, in seconds: fine ones, and stronger ones. */
@@ -39,6 +42,8 @@
     /** Kept here so a removed channel can still be named. */
     label: string;
     history: Float32Array;
+    /** Top of its band at each sample in pixels, oldest first, as last drawn. */
+    top: Float32Array;
     current: number;
   }
 
@@ -94,11 +99,19 @@
     let height = 0;
     let paper: Paper = { left: 0, right: 1, radius: 0.1 };
     /** Where each sample is seen, oldest first. */
-    let xs = new Float32Array(LENGTH);
+    const xs = new Float32Array(LENGTH);
+    /** What the lowest band stands on. */
+    const ground = new Float32Array(LENGTH);
     /** Samples taken so far, which is how far the paper has run. */
     let run = 0;
     let frame = 0;
     let lastSample = 0;
+    let lastFrame = 0;
+    /** How far the paper has run since the last sample (0-1), so it moves on every frame and not only with a sample. */
+    let phase = 0;
+    /** Top of the vertical scale as drawn, and where it is going. */
+    let yMax = 1;
+    let yGoal = 1;
     /** Pointer position within the chart, 0–1 from the top left. */
     let pointer: { x: number; y: number } | null = null;
 
@@ -128,7 +141,6 @@
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       paper = { left: 3, right: Math.max(4, width - 3), radius: Math.min(36, width * 0.08) };
-      xs = xs.map((_, i) => paperX(paper, i / (LENGTH - 1)));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Resizing clears the canvas; redraw so a paused chart stays visible.
       refresh();
@@ -138,7 +150,7 @@
       const voice = VOICES_BY_ID.get(voiceOfKey(key));
       if (!voice) return;
       const slot = freeSlot(series.filter((s) => s.category === voice.category).map((s) => s.slot));
-      series.push({ key, category: voice.category, slot, label: '', history: new Float32Array(LENGTH), current: 0 });
+      series.push({ key, category: voice.category, slot, label: '', history: new Float32Array(LENGTH), top: new Float32Array(LENGTH), current: 0 });
       const order = (s: Series) => CATEGORIES.findIndex((c) => c.id === s.category);
       series.sort((a, b) => order(a) - order(b) || a.slot - b.slot);
     };
@@ -173,19 +185,19 @@
     };
 
     /** Heights of the bands at sample `i` in pixels, bottom to top. */
-    const heightsAt = (i: number, yMax: number) => series.map((s) => Math.max(0, (at(s, i) / yMax) * height - TRIM));
+    const heightsAt = (i: number) => series.map((s) => Math.max(0, (at(s, i) / yMax) * height - TRIM));
     /** The sample under the pointer. */
-    const sampleAt = (x: number) => Math.round(paperAt(paper, x * width) * (LENGTH - 1));
+    const sampleAt = (x: number) => Math.min(LENGTH - 1, Math.round(paperAt(paper, x * width) * (LENGTH - 1) + phase));
 
     /** Works out what is under the pointer; the chart may have moved beneath it. */
-    const pick = (yMax: number) => {
+    const pick = () => {
       if (!pointer) {
         if (hover) hover = null;
         return;
       }
       const i = sampleAt(pointer.x);
       const heights = series.map((s) => at(s, i));
-      const band = bandAt(heightsAt(i, yMax), (1 - pointer.y) * height);
+      const band = bandAt(heightsAt(i), (1 - pointer.y) * height);
       hover = {
         x: pointer.x,
         secondsAgo: Math.round((LENGTH - 1 - i) / SAMPLES_PER_SECOND),
@@ -246,21 +258,16 @@
       ctx.fillRect(right, 0, width - right, height);
     };
 
-    const draw = (yMax: number) => {
+    const draw = () => {
       ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < LENGTH; i++) xs[i] = paperX(paper, Math.max(0, i - phase) / (LENGTH - 1));
 
       // Running totals per sample in pixels, bottom to top.
-      let below = new Float32Array(LENGTH);
-      const stacks = series.map((s) => ({ s, below, top: below }));
-      const tops = series.map(() => new Float32Array(LENGTH));
-      for (let i = 0; i < LENGTH; i++) {
-        let sum = 0;
-        heightsAt(i, yMax).forEach((h, k) => (tops[k][i] = sum += h));
+      // This runs on every frame, so it reuses its arrays.
+      const stacks = series.map((s, k) => ({ s, below: k ? series[k - 1].top : ground, top: s.top }));
+      for (const { s, below, top } of stacks) {
+        for (let i = 0; i < LENGTH; i++) top[i] = below[i] + Math.max(0, (at(s, i) / yMax) * height - TRIM);
       }
-      stacks.forEach((band, k) => {
-        band.below = below;
-        band.top = below = tops[k];
-      });
       const y = (v: number) => height - v;
 
       // A category that is not on the chart (any more) dims nothing.
@@ -304,14 +311,14 @@
     };
 
     const refresh = () => {
-      const yMax = scaleMax();
-      pick(yMax);
-      draw(yMax);
+      pick();
+      draw();
     };
     redraw = refresh;
     reset = () => {
       for (const s of series) s.history.fill(0);
       withData = new Set();
+      yMax = yGoal = scaleMax();
       refresh();
     };
     const observer = new ResizeObserver(resize);
@@ -350,12 +357,25 @@
 
     const loop = (t: number) => {
       frame = requestAnimationFrame(loop);
-      if (player.status !== 'playing') return;
-      if (t - lastSample < SAMPLE_MS) return;
-      // Carry the remainder over, so samples stay on pace with the time axis.
-      lastSample = Math.max(lastSample + SAMPLE_MS, t - SAMPLE_MS);
-      sample();
-      refresh();
+      const seconds = Math.min(0.1, (t - lastFrame) / 1000);
+      lastFrame = t;
+      if (player.status !== 'playing') {
+        // The paper stops where it is, and runs on from there.
+        lastSample = t - phase * SAMPLE_MS;
+        return;
+      }
+      const due = t - lastSample >= SAMPLE_MS;
+      if (due) {
+        // Carry the remainder over, so samples stay on pace with the time axis.
+        lastSample = Math.max(lastSample + SAMPLE_MS, t - SAMPLE_MS);
+        sample();
+        yGoal = scaleMax();
+      }
+      phase = Math.min(1, (t - lastSample) / SAMPLE_MS);
+      // Eased, or the whole chart would jump as a tall stack comes or goes.
+      yMax += (yGoal - yMax) * (1 - Math.exp(-seconds / (yGoal > yMax ? SCALE_RISE : SCALE_FALL)));
+      if (due) pick();
+      draw();
     };
     frame = requestAnimationFrame(loop);
 
