@@ -271,21 +271,12 @@ export function leafRain(t: Texture, material: Material) {
 }
 
 /**
- * Rain on a tent, heard from inside: the patter of a real one woven anew, and single drops on the canvas close
- * overhead, in twos and threes as a tree above sheds them. Dull and near, with nothing crisp: that is a radio.
+ * Rain on a tent, heard from inside: the patter of a real one woven anew, and nothing on top. Its own drops
+ * close overhead stand far out of the patter and reach both ears: turned down, or in one ear, it is a mere hiss.
  */
 export function tentRain(t: Texture, material: Material) {
-  const { rng } = t;
   const density = t.wander([2.5, 8]);
-  t.weave(piece(material, 'tent-air'), t.curve((_, b) => 0.7 + 0.35 * density(b)), RAIN_WEAVE);
-  const drops = piece(material, 'tent-drops');
-  for (const at of t.times(5, t.curve((_, b) => 0.25 + 0.75 * density(b)))) {
-    const pan = between(rng, -0.8, 0.8);
-    const level = 0.5 * natural(rng, 0.25, 2);
-    for (let i = 0, late = 0; i < 1 + Math.floor(rng() ** 2 * 3); i++, late += between(rng, 0.05, 0.2)) {
-      t.hit(drops, { at: at + late, which: rng(), level: level * between(rng, 0.6, 1), rate: between(rng, 0.8, 1.15), pan: pan + between(rng, -0.1, 0.1) });
-    }
-  }
+  t.weave(piece(material, 'tent-air'), t.curve((_, b) => 0.8 + 0.2 * density(b)), { ...RAIN_WEAVE, cross: 0.5 });
 }
 
 /**

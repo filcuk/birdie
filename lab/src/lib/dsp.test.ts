@@ -210,9 +210,13 @@ describe('loudness', () => {
     expect(loudness([new Float32Array(RATE)], RATE)).toBeNull();
   });
 
-  it('turns everything down to the quietest', () => {
-    expect(matchGains([-20, -26, null, -23])).toEqual([-6, 0, 0, -3]);
-    expect(matchGains([null])).toEqual([0]);
+  it('turns quiet sounds up to the loudest one, as far as their peaks allow', () => {
+    expect(matchGains([-20, -45, null], [-3, -30, 0])).toEqual([0, 25, 0]);
+    // The second can only rise by 4 dB, so the first comes down to meet it.
+    expect(matchGains([-20, -26], [-3, -5])).toEqual([-2, 4]);
+    // No room at all: everything comes down to it.
+    expect(matchGains([-20, -26, null, -23], [0, 0, 0, 0])).toEqual([-6, 0, 0, -3]);
+    expect(matchGains([null], [0])).toEqual([0]);
   });
 });
 

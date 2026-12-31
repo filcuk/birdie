@@ -279,6 +279,60 @@
         }
       ],
       "blind": true
+    },
+    {
+      "id": "r15-leaves-silence",
+      "round": 15,
+      "sound": "trees-rustling-leaves",
+      "ask": "Which sounds more like leaves and less like rushing water?",
+      "why": "Both have the same rustle; one of them falls silent between stirs. If the steady one wins, I will go back to it exactly.",
+      "options": [
+        {
+          "key": "r15",
+          "source": "15"
+        },
+        {
+          "key": "r9",
+          "source": "9"
+        }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r15-city-loud",
+      "round": 15,
+      "sound": "human-city-city-traffic",
+      "ask": "Which sounds more like a city from an open window, now that both can be heard?",
+      "why": "The same question as in round 14, where both were too quiet. If the real one wins again, I will arrange the sound from a recording.",
+      "options": [
+        {
+          "key": "r15",
+          "source": "15"
+        },
+        {
+          "key": "real",
+          "source": "city~332783b.wav"
+        }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r15-branches-plastic",
+      "round": 15,
+      "sound": "trees-swaying-branches",
+      "ask": "Which sounds more like branches, with no plastic bags?",
+      "why": "Round 13 gave the branches the same single leaves you disliked in the rustling leaves. If the older one wins, I will take them out here too.",
+      "options": [
+        {
+          "key": "r13",
+          "source": "13"
+        },
+        {
+          "key": "r6",
+          "source": "6"
+        }
+      ],
+      "blind": true
     }
   ]
 }

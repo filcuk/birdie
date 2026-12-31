@@ -142,17 +142,6 @@
       }
     ]
   },
-  "tent-drops": {
-    "file": "sounds/material/tent-drops.ogg",
-    "slot": 0.16,
-    "credits": [
-      {
-        "author": "LukeIRL",
-        "source": "https://freesound.org/people/LukeIRL/sounds/62023/",
-        "licence": "CC BY 4.0"
-      }
-    ]
-  },
   "storm-rain-air": {
     "file": "sounds/material/storm-rain-air.ogg",
     "slot": 0,

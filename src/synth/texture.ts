@@ -289,16 +289,17 @@ export class Texture {
   /**
    * Weaves new texture from short pieces of a recording, picked at random and blended
    * into each other, separately per ear. `piece` is how long they are, `blend` how long one runs into the
-   * next (seconds), `pitch` how far each is sped up or slowed down.
+   * next (seconds), `pitch` how far each is sped up or slowed down. `cross` is how loudly each ear also hears
+   * the other's: 0 for two separate ears, 0.5 for a sound close around the head, where a drop reaches both.
    */
-  weave(from: Piece, gain: number | Curve, { piece = [0.2, 0.6] as [number, number], blend: overlap = 0.12, pitch = 0.08 } = {}) {
+  weave(from: Piece, gain: number | Curve, { piece = [0.2, 0.6] as [number, number], blend: overlap = 0.12, pitch = 0.08, cross = 0 } = {}) {
     const { sr, rng, length, blocks } = this;
     const level = constant(gain);
     const blend = Math.round(overlap * sr);
     // The last piece, up to twice as long as the others, still has to fit in the recording.
     const longest = Math.min(piece[1], (from.data.length / sr - overlap) / (2 * (1 + pitch)));
     const lengths: [number, number] = [Math.min(piece[0], longest / 2), longest];
-    for (const out of [this.left, this.right]) {
+    for (const [out, other] of [[this.left, this.right], [this.right, this.left]]) {
       const cuts = [0];
       while (cuts[cuts.length - 1] < length - 0.83 * longest * sr) cuts.push(cuts[cuts.length - 1] + Math.round(between(rng, ...lengths) * sr));
       cuts[cuts.length - 1] = length;
@@ -314,7 +315,9 @@ export class Texture {
           const o = (cuts[c] + i) % length;
           const b = Math.floor(o / BLOCK);
           const g = level(b) + ((level((b + 1) % blocks) - level(b)) * (o % BLOCK)) / BLOCK;
-          out[o] += g * Math.sin((edge * Math.PI) / 2) * x;
+          const y = g * Math.sin((edge * Math.PI) / 2) * x;
+          out[o] += y;
+          if (cross) other[o] += cross * y;
         }
       }
     }

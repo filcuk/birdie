@@ -15,6 +15,8 @@ export interface Track {
   summary: Summary;
   /** Integrated loudness, LUFS; null for silence. */
   loudness: number | null;
+  /** Highest peak in any channel, dB. */
+  peak: number;
 }
 
 let context: AudioContext | null = null;
@@ -39,6 +41,7 @@ async function decode(url: string): Promise<Track> {
     duration: buffer.duration,
     summary: summary(samples, buffer.sampleRate),
     loudness: loudness(channels, buffer.sampleRate),
+    peak: 20 * Math.log10(Math.max(1e-6, ...channels.map((c) => summary(c, buffer.sampleRate).peak))),
   };
 }
 

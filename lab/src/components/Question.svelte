@@ -40,7 +40,7 @@
 
   const ready = $derived(options.every((o) => tracks[o.key]));
   const gains = $derived.by(() => {
-    const g = matchGains(options.map((o) => tracks[o.key]?.loudness ?? null));
+    const g = matchGains(options.map((o) => tracks[o.key]?.loudness ?? null), options.map((o) => tracks[o.key]?.peak ?? 0));
     return Object.fromEntries(options.map((o, i) => [o.key, g[i]]));
   });
   const mine = $derived(deck.track !== null && options.some((o) => tracks[o.key] === deck.track));

@@ -31,7 +31,7 @@ const RECIPES = {
   whistle: { seconds: 60, level: -15.6, noise: whistle },
   howl: { seconds: 60, level: -20, build: howl },
   leaves: { seconds: 60, level: -24.5, build: leaves },
-  canopy: { seconds: 60, level: -21, build: canopy },
+  canopy: { seconds: 60, level: -18, build: canopy },
   branches: { seconds: 60, level: -25, build: branches },
   river: { seconds: 40, level: -17, build: river },
   stream: { seconds: 40, level: -22, build: stream },
@@ -44,12 +44,12 @@ const RECIPES = {
   rain: { seconds: 60, level: -23, build: lightRain },
   'rain-leaves': { seconds: 60, level: -23, build: leafRain },
   fire: { seconds: 60, level: -31, build: fire },
-  tent: { seconds: 60, level: -23, build: tentRain },
+  tent: { seconds: 60, level: -26, build: tentRain },
   'driving-rain': { seconds: 60, level: -19, build: drivingRain },
   crickets: { seconds: 60, level: -31, build: crickets },
   cicadas: { seconds: 60, level: -28, build: cicadas },
   pot: { seconds: 60, level: -29, build: pot },
-  city: { seconds: 60, level: -26, build: city },
+  city: { seconds: 60, level: -20, build: city },
 } satisfies Record<string, Recipe>;
 
 export type BedGenerator = keyof typeof RECIPES;

@@ -432,11 +432,19 @@ export function octaveBands(levels: Float32Array, freqs: Float32Array): (number 
   });
 }
 
-/** Gains that bring every loudness down to the quietest, so nothing clips; 0 for unknown ones. */
-export function matchGains(levels: (number | null)[]): number[] {
-  const known = levels.filter((l): l is number => l !== null);
-  const target = Math.min(...known);
-  return levels.map((l) => (l === null || !known.length ? 0 : target - l));
+/** Matching leaves this much room above the highest peak, dB. */
+const MATCH_ROOM = 1;
+
+/**
+ * Gains that make every sound equally loud: as loud as the loudest one, or as far as the peaks (dB, one per
+ * sound) let the quiet ones be turned up. A faint recording would otherwise pull all the others down to where
+ * little can be heard. 0 for sounds of unknown loudness.
+ */
+export function matchGains(levels: (number | null)[], peaks: number[]): number[] {
+  const limits = levels.flatMap((l, i) => (l === null ? [] : [l + Math.max(0, -MATCH_ROOM - peaks[i])]));
+  const loudest = Math.max(...levels.filter((l) => l !== null));
+  const target = Math.min(loudest, ...limits);
+  return levels.map((l) => (l === null ? 0 : target - l));
 }
 
 /**

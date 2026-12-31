@@ -115,7 +115,7 @@ Every player links to the viewer: `#view/<sound>/<sources>`, for example `#view/
 
 - Click to jump, drag to loop a stretch, Ctrl + scroll or pinch to zoom, Shift + scroll or the overview to move along.
 - Keys: Space plays and pauses, 1 to 4 switch between the sounds at the same moment (S goes back), + and − zoom, 0 shows the whole sound, Esc stops looping, the arrows move the playhead.
-- Switching crossfades in 15 ms, matched to the quietest sound's loudness (BS.1770, in LUFS) unless matching is off.
+- Switching crossfades in 15 ms, matched in loudness (BS.1770, in LUFS; quiet ones turned up as far as their peaks allow, louder ones down to meet them) unless matching is off.
 - Listen to the lows (below 200 Hz, as in the critic's `lows`), mids or highs alone, at a quarter to twice the speed.
 - Pin a note to the playhead or to the loop of the sound you are listening to. It shows as a numbered mark on that waveform, in a list under the lanes that jumps back to it, and in the sound's history.
 

@@ -94,6 +94,8 @@ What the listener heard, and what caused it:
 - **A river with a waterfall behind it** (stream): steady flow under the bubbles, and bubbles so many that they blur.
 - **A sound that sways** (trickle): bubbles whose centre pitch wanders. `drift` in `babble` holds it.
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
+- **Less natural than the real one** (rain on a tent, round 14): the drops added on top were 19 dB below the rest and made no difference. The recording's own loud drops had been turned down (peaks 19 dB above the average, 26 in the original), and each reached one ear only, while the two ears of the original correlate at 0.76. Compare peaks and stereo with the source before blaming a layer.
+- **Too quiet to tell** (city, round 14): the lab matched loudness by turning everything down to the faintest recording. It now turns faint ones up.
 - What worked best for rain and dripping: real drops and slivers under a second, arranged at random.
 
 The scoring model liked rain the listener hated, and its favourite creaks are those of rounds 1 and 2 ("plastic tearing", "too spiky"). It scored the leaves lower in round 3, the listener's "massive improvement". Do not optimise for it alone.
@@ -102,14 +104,13 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-The listener has answered the questions of rounds 13 and 14, but not rated the sounds yet. What the answers ask for in the next round (ratings, when they come, go above this):
+Rounds 13 to 15 are not rated yet; round 15 acts on the answers to the questions of 13 and 14, and asks three more. Read its answers with these in mind:
 
-- Rustling leaves: back to round 9. Round 13 is "a huge downgrade", "several plastic bags slapping together": no single leaves, whatever the judge says (it preferred them).
-- Deep canopy: back to round 5, "deeper and calmer"; round 13 has "high noises" and distortion.
-- Rain on a tent: the real recording sounds more natural. Take away the drops added on top and keep the woven patter.
-- City traffic: the real one won, but both were too quiet to tell much. Make it louder (the reference is about -41 dB, so level it for listening too), and look for a recording to arrange, as promised.
+- Rustling leaves: round 9's rustle with round 13's silences. They chose round 9 over 13, but called the same version "too much like rushing water" in round 12, and the judge hears ocean waves in the new one. If it fails, stop synthesising and weave a kept recording (candidates `trees-rustling-leaves`, 2 and 3; 848978 goes from near silence to loud). Real leaves 87289 is non-commercial: reference only.
+- Swaying branches have the same single leaves (`foliage`) that were plastic bags in the leaves: `r15-branches-plastic` asks.
+- City traffic and the passing car were only made louder. Build them from kept recordings (candidates `human-city-city-traffic`, `human-city-car-passing`).
+- Deep canopy is round 5 again, which they rated 5, then 3 in round 12.
 - Light rain is settled: as good as the real recording, and preferred for its stereo. So is the stream (round 13) and the density of the crickets.
-- `input/reference/cricket/656r1b.wav` and `656r1a.wav` begin with someone speaking: cut that off before using them again.
 - The judge does not recognise the pot lid or the passing car either; expect those to need work, perhaps from recordings.
 - Guitar was added between rounds. It is phrased live, so it is not in the lab's rounds: it can be heard in the app, and its single notes on the Clips page.
 

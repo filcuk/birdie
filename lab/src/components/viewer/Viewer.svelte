@@ -174,7 +174,7 @@
   const loaded = $derived(sources.filter((s) => tracks[s.key]));
   const duration = $derived(Math.max(0.01, ...loaded.map((s) => tracks[s.key].duration)));
   const gains = $derived.by(() => {
-    const g = matchGains(sources.map((s) => tracks[s.key]?.loudness ?? null));
+    const g = matchGains(sources.map((s) => tracks[s.key]?.loudness ?? null), sources.map((s) => tracks[s.key]?.peak ?? 0));
     return Object.fromEntries(sources.map((s, i) => [s.key, match && many ? g[i] : 0]));
   });
   const active = $derived(sources.some((s) => s.key === chosen) ? chosen : sources[0].key);
@@ -382,9 +382,9 @@
           </label>
         {/each}
       </fieldset>
-      <label class="check" title="Everything is turned down to the quietest, so nothing clips"><input type="checkbox" bind:checked={match} /> Match loudness</label>
+      <label class="check" title="Quiet ones are turned up as far as their peaks allow, so nothing clips"><input type="checkbox" bind:checked={match} /> Match loudness</label>
     </div>
-    <p class="small soft">Switching carries on at the same moment. Keys 1 to {sources.length} switch, S goes back to the one before. Matching turns each down to the quietest, so nothing clips.</p>
+    <p class="small soft">Switching carries on at the same moment. Keys 1 to {sources.length} switch, S goes back to the one before. Matching turns quiet ones up as far as their peaks allow, and louder ones down to meet them, so nothing clips.</p>
   {/if}
 
   <div class="bar">

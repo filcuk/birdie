@@ -320,7 +320,7 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [3500, 8000], seconds: [5, 13], log: true },
+      frequency: { range: [2500, 7000], seconds: [5, 13], log: true },
       level: { range: [0.55, 1], seconds: [4, 10] },
     },
   },

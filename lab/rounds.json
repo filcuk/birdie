@@ -605,7 +605,7 @@
     },
     {
       "n": 14,
-      "commit": null,
+      "commit": "555f7c7",
       "date": "2026-12-31",
       "title": "Camp, city and summer",
       "summary": "New sounds only; nothing from round 13 has changed, so it can still be rated. Insects, rain and footsteps are arranged from recordings you kept; the cooking pot and the city are synthesised.",
@@ -681,6 +681,42 @@
         "human-walking-snapping-sticks": {
           "rating": 2,
           "note": "Your note on the recording still holds, and the model hears white noise first (margin -0.12)."
+        }
+      }
+    },
+    {
+      "n": 15,
+      "commit": null,
+      "date": "2026-12-31",
+      "title": "What you answered",
+      "summary": "Your answers to the questions of rounds 13 and 14. The lab now turns quiet sounds up when it matches loudness: before, one faint recording turned everything beside it down, which is why the city was hard to judge.",
+      "changes": {
+        "trees-rustling-leaves": "Round 9's soft rustle again, without the single leaves that slapped like plastic bags, but it now falls nearly silent between stirs instead of rushing on.",
+        "trees-deep-canopy": "Round 5 again: deep and calm, without the high noise.",
+        "human-camping-rain-on-a-tent": "The drops I had added are gone. The real rain's own drops close overhead now stand out as they do in the recording, and reach both ears.",
+        "human-city-city-traffic": "The same sound, 6 dB louder.",
+        "human-city-car-passing": "The car is louder too, to keep its place above the traffic."
+      },
+      "self": {
+        "trees-rustling-leaves": {
+          "rating": 3,
+          "note": "Loudness covers about 16 dB, against 2 in round 9 and 16 in Real leaves 87289. The model hears ocean waves (margin -0.02; round 9 had -0.14). Risk: as it swells it may still be water, or a wave. The real recordings on the Clips page may be the better way."
+        },
+        "trees-deep-canopy": {
+          "rating": 4,
+          "note": "The code of round 5, which you rated 5 then and 3 in round 12 (\"artificial\", \"too windy\")."
+        },
+        "human-camping-rain-on-a-tent": {
+          "rating": 4,
+          "note": "The added drops were too faint to matter; what differed was the recording's own drops, which I had turned down by about 7 dB. Risk: the same loud drop may be noticed coming back."
+        },
+        "human-city-city-traffic": {
+          "rating": 2,
+          "note": "Only louder. To be built from a real recording once you have kept one."
+        },
+        "human-city-car-passing": {
+          "rating": 2,
+          "note": "Only louder. Two real cars are on the Clips page."
         }
       }
     }

@@ -15,7 +15,7 @@ export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips
 /** Longest an event can last, with its echo, and how loud it peaks: their size is in the
  * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.
  * Logs run from a small settling to a heavy fall, so theirs is the most; see `LOG_FORCE`. */
-const EVENTS = { 'pot-lid': { seconds: 3, peak: 0.3 }, 'car-pass': { seconds: 9, peak: 0.45 }, 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
+const EVENTS = { 'pot-lid': { seconds: 3, peak: 0.3 }, 'car-pass': { seconds: 9, peak: 0.75 }, 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
 
 /** How hard the logs fall, clip by clip, as a share of their highest peak: mostly moderate, one or two heavy. */
 const LOG_FORCE = [0.55, 1, 0.45, 0.7, 0.5, 0.85, 0.4, 0.6];
