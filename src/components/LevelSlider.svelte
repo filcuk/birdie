@@ -3,6 +3,7 @@
   // segments behind it show how loud it is now, and a line sticks at the latest peak.
   // The meter has its own fixed dB scale, the same on every fader, so they compare.
   import { onMount } from 'svelte';
+  import { devicePixelRatio } from 'svelte/reactivity/window';
   import { METER_MIN_DB, METER_ZONES, meterHeight, meterStep, SILENT_METER } from './visualiser';
 
   interface Props {
@@ -51,7 +52,7 @@
 
 <div
   class={['fader', { muted, zones }]}
-  style="--value: {value / 100}; --amber: {percent(METER_ZONES.amber)}; --red: {percent(METER_ZONES.red)}"
+  style="--value: {value / 100}; --dot: {1 / (devicePixelRatio.current ?? 1)}px; --amber: {percent(METER_ZONES.amber)}; --red: {percent(METER_ZONES.red)}"
 >
   <div class="well" aria-hidden="true">
     <div class="set"></div>
@@ -247,18 +248,21 @@
     box-shadow: none;
   }
   /* One plain cap with a line, slim so it hides little of the meter. It is centred in the
-     thumb's width, so the two stay together. */
+     thumb's width, so the two stay together. Its place and width are whole pixels of the
+     screen (--dot), or its edges would round differently from one volume to the next and
+     it would change width. */
   .cap {
     position: absolute;
     inset-block: 0;
-    left: calc((100% - var(--cap)) * var(--value));
+    left: round((100% - var(--cap)) * var(--value), var(--dot));
     width: var(--cap);
     display: grid;
-    justify-items: center;
+    justify-items: start;
     pointer-events: none;
   }
   .key {
-    width: var(--slim);
+    width: round(var(--slim), var(--dot));
+    margin-left: round((var(--cap) - var(--slim)) / 2, var(--dot));
     border-radius: 0.25rem;
     background:
       linear-gradient(var(--line), var(--line)) center / 2px 50% no-repeat,
