@@ -1,42 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { positions, reveal, shelf, type Room } from './shelf';
+import { fronts, reveal, shelf, type Room } from './shelf';
 
-// Cassettes 100 wide, spines 20, gaps 10: four cassettes need 430.
-const room = (total: number, width = 450): Room => ({ total, width, cassette: 100, spine: 20, gap: 10 });
+// Cassettes 100 wide, spines 20, gaps 10.
+const room = (total: number, width: number): Room => ({ total, width, cassette: 100, spine: 20, gap: 10 });
 
 describe('shelf', () => {
-  it('shows every cassette when they fit, with no spines', () => {
-    expect(shelf(room(4), 0)).toEqual({ first: 0, count: 4, left: false, right: false });
+  it('shows every cassette face out when they fit', () => {
+    // Four need 430.
+    expect(shelf(room(4, 450), 0)).toEqual({ first: 0, count: 4, scroll: false });
   });
 
-  it('keeps room for the spine of the next one', () => {
-    // 450 - 30 for the spine leaves room for three.
-    expect(shelf(room(9), 0)).toEqual({ first: 0, count: 3, left: false, right: true });
+  it('folds the rest to spines beside as many as fit', () => {
+    // Ten: 3 face out take 300, 7 spines 140, 9 gaps 90 = 530.
+    expect(fronts(room(10, 530))).toBe(3);
+    expect(fronts(room(10, 610))).toBe(4);
+    expect(shelf(room(10, 610), 2)).toEqual({ first: 2, count: 4, scroll: false });
   });
 
-  it('has spines at both ends in the middle', () => {
-    expect(shelf(room(9), 3)).toEqual({ first: 3, count: 3, left: true, right: true });
+  it('keeps at least three face out, or two in less room, and scrolls the spines then', () => {
+    expect(shelf(room(10, 400), 0)).toEqual({ first: 0, count: 3, scroll: true });
+    expect(fronts(room(10, 250))).toBe(2);
+    expect(fronts(room(10, 150))).toBe(1);
+    expect(fronts(room(2, 400))).toBe(2);
+    expect(fronts(room(0, 400))).toBe(0);
   });
 
-  it('fills the shelf at the end instead of leaving a gap', () => {
-    // From 7 only two would show; with a spine on the left there is room for three (420).
-    expect(shelf(room(9), 7)).toEqual({ first: 6, count: 3, left: true, right: false });
-    expect(shelf(room(9), 99).first).toBe(6);
-    expect(shelf(room(9), -2).first).toBe(0);
+  it('stops at the end with as many face out', () => {
+    expect(shelf(room(10, 530), 9).first).toBe(7);
+    expect(shelf(room(10, 530), -1).first).toBe(0);
   });
 
-  it('always shows one, even in too little room', () => {
-    expect(shelf(room(5, 60), 2).count).toBe(1);
-  });
-
-  it('moves just far enough to show a cassette', () => {
-    expect(reveal(room(9), 0, 2).first).toBe(0);
-    expect(reveal(room(9), 0, 4)).toMatchObject({ first: 2, count: 3 });
-    expect(reveal(room(9), 5, 1).first).toBe(1);
-  });
-
-  it('places the cassettes after the left spine, and the right spine after them', () => {
-    expect(positions(room(9), shelf(room(9), 3))).toEqual({ shift: 30 - 330, right: 360 });
-    expect(positions(room(9), shelf(room(9), 0))).toEqual({ shift: 0, right: 330 });
+  it('moves just far enough to bring a cassette face out', () => {
+    expect(reveal(room(10, 530), 0, 2).first).toBe(0);
+    expect(reveal(room(10, 530), 0, 5).first).toBe(3);
+    expect(reveal(room(10, 530), 6, 1).first).toBe(1);
   });
 });
