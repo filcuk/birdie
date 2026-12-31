@@ -6,7 +6,7 @@
   // does not fit on the label's lines ends in "…" and is still read out in full.
   //
   // On the user's own mixes the name and the description can be written straight onto the
-  // label, and every change is kept at once. Writing on an unsaved mix saves it
+  // label, no more than fits on it (writing.ts), and every change is kept at once. Writing on an unsaved mix saves it
   // (`onnamed` comes first, so the picker keeps the cassette turned over). Below it are the
   // keys to export, import and delete.
   import Eject from '@lucide/svelte/icons/eject';
@@ -21,6 +21,7 @@
   import { closeOnBackground } from './dialog';
   import { downloadBlob } from './download';
   import LampKey from './LampKey.svelte';
+  import { keepWithin } from './writing';
 
   let { open = $bindable(false), onnamed }: { open?: boolean; onnamed?: () => void } = $props();
 
@@ -33,6 +34,8 @@
   /** What is being written; the saved copy is cleaned and gets a default name. */
   let name = $state('');
   let notes = $state('');
+  /** The same before the latest change, to go back to when it does not fit. */
+  let before = { name: '', notes: '' };
   /** Delete was pressed once. */
   let confirming = $state(false);
 
@@ -47,9 +50,18 @@
     untrack(() => {
       name = saved?.name ?? '';
       notes = saved?.description ?? '';
+      before = { name, notes };
       confirming = false;
     });
   });
+
+  function onwrite(e: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }) {
+    const field = e.currentTarget;
+    if (field === notesInput) notes = keepWithin(field, before.notes);
+    else name = keepWithin(field, before.name);
+    before = { name, notes };
+    write();
+  }
 
   function write() {
     if (saved) {
@@ -115,7 +127,7 @@
                 class="name"
                 aria-label="Name"
                 bind:value={name}
-                oninput={write}
+                oninput={onwrite}
                 onkeydown={(e) => onEnter(e, notesInput)}
                 maxlength={NAME_LENGTH}
                 placeholder={saved ? 'My mix' : 'Name this mix…'}
@@ -133,7 +145,7 @@
                 aria-label="Description"
                 bind:this={notesInput}
                 bind:value={notes}
-                oninput={write}
+                oninput={onwrite}
                 onkeydown={(e) => onEnter(e)}
                 maxlength={DESCRIPTION_LENGTH}
                 placeholder="What is it like?"

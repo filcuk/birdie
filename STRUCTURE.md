@@ -69,7 +69,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `LampKey.svelte`: a key with a light, a lamp or on small keys the icon itself; Play, Mute, Pop out and the bar above the cards are made of it
 - `PlayButton.svelte`: the play and pause key, for the page and the miniplayer
 - `MuteButton.svelte`: mute switch beside the master and group volumes
-- `CassetteBack.svelte`: the back of the chosen mix's cassette in a dialog, with handwritten notes on what is on it; on own mixes the name and description are written there, and it has Export, Import and Delete
+- `CassetteBack.svelte`: the back of the chosen mix's cassette in a dialog, with handwritten notes on what is on it; on own mixes the name and description are written there, no more than fits (`writing.ts`), and it has Export, Import and Delete
 - `InstallHint.svelte`: a line under the title suggesting to install the app, until it is closed or installed
 - `CloseButton.svelte`: the key that closes a dialog
 - `Modal.svelte`: the panel shared by the dialogs (Add a sound, About, Clear), with a title bar, keys and a scrolling well
