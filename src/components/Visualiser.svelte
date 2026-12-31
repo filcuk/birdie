@@ -76,6 +76,26 @@
     ),
   );
 
+  /** Whether the legend has more keys beyond its left and right edge, where it fades out. */
+  let more = $state({ left: false, right: false });
+  /** Keeps `more` up to date as the legend scrolls, changes width or gets other keys. */
+  function watchEdges(legend: HTMLElement) {
+    void shown;
+    const measure = () => {
+      const left = legend.scrollLeft > 1;
+      const right = legend.scrollLeft + legend.clientWidth < legend.scrollWidth - 1;
+      if (left !== more.left || right !== more.right) more = { left, right };
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(legend);
+    legend.addEventListener('scroll', measure, { passive: true });
+    untrack(measure);
+    return () => {
+      observer.disconnect();
+      legend.removeEventListener('scroll', measure);
+    };
+  }
+
   /** Categories heard right now, whose lamps are lit. */
   const sounding = $derived(new Set([...player.active].map((key) => VOICES_BY_ID.get(voiceOfKey(key))?.category)));
 
@@ -427,7 +447,7 @@
   </div>
   {#if shown.length}
     <!-- Pressing a category plays only its sounds, like pressing a voice's name. -->
-    <figcaption class="legend">
+    <figcaption class={['legend', { left: more.left, right: more.right }]} {@attach watchEdges}>
       {#each shown as c (c.id)}
         <!-- Around the button, as a disabled one does not notice the mouse. -->
         <span
@@ -539,8 +559,8 @@
     height: 0.25rem;
     border-radius: 0.125rem;
   }
-  /* One row; the rest scrolls sideways. A scrollbar would take room below the keys only; a key
-     cut off at the edge shows that there is more. */
+  /* One row; the rest scrolls sideways. No scrollbar, which would take room below the keys: it
+     fades out on a side where there is more, like the row of mixes (ModePicker). */
   .legend {
     display: flex;
     gap: 0.4rem;
@@ -551,6 +571,14 @@
     scrollbar-width: none;
     overscroll-behavior-x: contain;
     font-size: 0.9rem;
+    --fade: 3rem;
+    mask-image: linear-gradient(to right, transparent, #000 var(--from, 0px) calc(100% - var(--to, 0px)), transparent);
+  }
+  .legend.left {
+    --from: var(--fade);
+  }
+  .legend.right {
+    --to: var(--fade);
   }
   .empty {
     padding: 0.75rem 0.25rem 0.25rem;
