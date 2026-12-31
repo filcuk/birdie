@@ -381,9 +381,7 @@
   <div class="plot">
     <canvas bind:this={canvas}></canvas>
     <div class="glass" aria-hidden="true"></div>
-    {#if player.status === 'stopped' && shown.length}
-      <p class="hint">Press play to see what is playing.</p>
-    {:else if hover}
+    {#if hover && player.status !== 'stopped'}
       <div
         class="tooltip"
         style={hover.x < 0.5
@@ -431,30 +429,30 @@
 
 <style>
   .visualiser {
-    --edge: color-mix(in srgb, var(--surface-3), #000 30%);
+    /* As on the keys (LampKey). */
+    --edge: color-mix(in srgb, var(--surface-3), #000 28%);
     --top: 0.8;
-    /* How dark the strip's shaded edges are. */
-    --bevel: 0.13;
-    --key: color-mix(in srgb, var(--surface-3), #fff 55%);
-    /* Leaves 0.5rem below the strip's 2px side, as between the cards, instead of the page's 1rem. */
-    margin: 0 0 calc(2px - 0.5rem);
+    /* The rim of the screen, and of the strip below it. */
+    --rim: 0.18;
+    --dome: 0.08;
+    /* No light on the lower edge: on the white page it would only show as a gap above the strip. */
+    --lip: 0;
+    /* Leaves 0.5rem below the strip, as between the cards, instead of the page's 1rem. */
+    margin: 0 0 -0.5rem;
   }
   @media (prefers-color-scheme: dark) {
     .visualiser {
-      --edge: color-mix(in srgb, var(--surface-3), #000 60%);
+      --edge: color-mix(in srgb, var(--surface-3), #000 55%);
       --top: 0.12;
-      --bevel: 0.35;
-      --key: color-mix(in srgb, var(--surface-3), #fff 9%);
+      --rim: 0.4;
+      --dome: 0.22;
+      --lip: 0.12;
     }
   }
   .plot {
-    --roll: 0.32;
     --round: 1.2rem / 1rem;
-    --rim: 0.18;
-    --dome: 0.08;
+    --roll: 0.32;
     --gloss: 0.32;
-    /* None: on the white page it would only show as a gap above the strip. */
-    --lip: 0;
     position: relative;
     /* In front of the strip, which would cover its rim. */
     z-index: 1;
@@ -462,10 +460,7 @@
   @media (prefers-color-scheme: dark) {
     .plot {
       --roll: 0.5;
-      --rim: 0.4;
-      --dome: 0.22;
       --gloss: 0.07;
-      --lip: 0.12;
     }
   }
   /* Domed glass over the paper, set into the page: dark where it curves down to its rim, with
@@ -541,20 +536,9 @@
     height: 0.25rem;
     border-radius: 0.125rem;
   }
-  .hint {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    pointer-events: none;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-  }
   /* A control strip fixed to the screen from below, as on an old television set: only as wide
-     as its lamps, on the left, just clear of the screen's round corner. The screen's edge casts a
-     shadow on it. Its face is flat; the bevelled edges, the thick side below and the shadow
-     under it give it its depth. */
+     as its lamps, on the left, just clear of the screen's round corner. It has the screen's
+     colour and rim, and starts behind it (--behind), so the two look like one piece. */
   .legend,
   .empty {
     position: relative;
@@ -564,33 +548,33 @@
     width: fit-content;
     max-width: calc(100% - 2.4rem);
     margin: 0 1.2rem;
-    /* 6px of face shows around the keys on every side: more is needed where the strip's bevel
-       (2px) and the keys' own side (2px) take some of it. */
-    padding: 6px 8px 10px;
-    border: 1px solid var(--edge);
-    border-top: none;
-    border-radius: 0 0 0.9rem 0.9rem;
-    background: var(--surface-3);
+    --behind: 1rem;
+    margin-top: calc(-1 * var(--behind));
+    /* 6px around the keys, not counting the rim (1px). Below them 5px and their own side (1px),
+       as the screen's shadow makes the gap above look smaller. */
+    padding: calc(var(--behind) + 6px) 7px 7px;
+    /* As on the cards; the screen's own corners are too round for it. */
+    border-radius: 0 0 0.6rem 0.6rem;
+    background:
+      linear-gradient(rgb(0 0 0 / var(--rim)), transparent) 0 var(--behind) / 100% 4px no-repeat,
+      var(--surface-2);
     box-shadow:
-      inset 0 5px 4px -4px rgb(0 0 0 / 0.25),
-      inset 2px 0 0 rgb(255 255 255 / calc(var(--top) * 0.8)),
-      inset -2px 0 0 rgb(0 0 0 / calc(var(--bevel) * 0.6)),
-      inset 0 -2px 0 rgb(0 0 0 / var(--bevel)),
-      0 2px 0 var(--edge),
-      0 3px 4px rgb(0 0 0 / 0.12);
+      inset 0 0 0 1px rgb(0 0 0 / var(--rim)),
+      inset 0 0 1.1rem rgb(0 0 0 / var(--dome)),
+      0 1px 0 rgb(255 255 255 / var(--lip));
     font-size: 0.9rem;
     color: var(--text-primary);
   }
-  /* One row; the rest scrolls sideways. */
+  /* One row; the rest scrolls sideways. A scrollbar would take room below the keys only; a key
+     cut off at the edge shows that there is more. */
   .legend {
     overflow-x: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--edge) transparent;
+    scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
   .empty {
     align-items: center;
-    min-height: 2.85rem;
+    min-height: calc(var(--behind) + 2.7rem);
     padding-inline: 1rem;
     color: var(--text-secondary);
   }
@@ -606,13 +590,13 @@
     padding: 0;
     border: 1px solid var(--edge);
     border-radius: 0.4rem;
-    background-color: var(--key);
+    background-color: var(--surface-3);
     color: var(--text-primary);
     font-size: inherit;
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / var(--top)),
-      0 2px 0 var(--edge),
-      0 3px 3px rgb(0 0 0 / 0.15);
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
   }
   @media (pointer: fine) {
     .item {
@@ -621,9 +605,9 @@
   }
   .item:enabled:active,
   .item[aria-pressed='true'] {
-    translate: 0 2px;
-    background-color: color-mix(in srgb, var(--surface-3), #000 12%);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+    translate: 0 1px;
+    background-color: color-mix(in srgb, var(--surface-3), #000 10%);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25);
   }
   .item:focus-visible {
     outline: 2px solid var(--accent);
@@ -655,18 +639,15 @@
   .lamp {
     --tint: 75%;
     --c: color-mix(in srgb, var(--cat) var(--tint), var(--surface-3));
-    --hot: color-mix(in srgb, #fff calc(var(--lit) * 0.7), var(--c));
+    --hot: color-mix(in srgb, #fff calc(var(--lit) * 0.5), var(--c));
     flex: none;
     width: 1.5rem;
     border-right: 1px solid var(--edge);
     border-radius: calc(0.4rem - 1px) 0 0 calc(0.4rem - 1px);
-    background:
-      linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.08) 42%, transparent 46%),
-      radial-gradient(circle at 50% 55%, var(--hot), var(--c) 75%);
+    background: radial-gradient(circle, var(--hot), var(--c) 80%);
     box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / 0.14),
-      inset 0 -2px 3px rgb(0 0 0 / 0.18),
-      0 0 0.55rem color-mix(in srgb, var(--cat) var(--lit), transparent);
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 0 0.35rem color-mix(in srgb, var(--cat) var(--lit), transparent);
     transition:
       --tint 0.25s ease-out,
       --lit 0.25s ease-out;
