@@ -537,7 +537,7 @@
       ></span>
       <h2 id="timeline-title">Timeline</h2>
     </div>
-    <div class="tools">
+    <div class={['tools', { long: player.session }]}>
       <!-- Tape-style: faster is higher, slower lower. -->
       <div class="speed" role="group" aria-label="Speed">
         <LampKey small
@@ -583,7 +583,7 @@
         title={autoClearText ? `Clear the timeline and the chart (${autoClearText})` : 'Clear the timeline and the chart'}
         onclick={askClear}
       >
-        Clear
+        <Eraser /><span class="text">Clear</span>
       </LampKey>
       {#if player.session}
         <LampKey small label aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
@@ -1070,8 +1070,19 @@
     font-weight: 600;
   }
   /* Too narrow for the words: the tools keep their icons (and their names for screen readers). */
-  @container timeline (width < 44rem) {
+  @container timeline (width < 46rem) {
     .tools .text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* Sooner with Continue among them. */
+  @container timeline (width < 53rem) {
+    .tools.long .text {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -1095,7 +1106,7 @@
       padding: 0 0.4rem;
     }
   }
-  /* Narrow phones: tighter, so they stay on one row beside the word on Clear. */
+  /* Narrow phones: tighter, so they stay on one row. */
   @media (max-width: 27rem) {
     .tools {
       gap: 0.25rem;

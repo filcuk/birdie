@@ -362,7 +362,7 @@
     margin-right: auto;
   }
   /* Too narrow for the words: Wires, Sort and Manage keep their icons (and their names for screen readers). */
-  @container (width < 20rem) {
+  @container (width < 27rem) {
     .text {
       position: absolute;
       width: 1px;
