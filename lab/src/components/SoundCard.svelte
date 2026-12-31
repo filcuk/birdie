@@ -1,12 +1,14 @@
 <script lang="ts">
   import { lab } from '../lib/lab.svelte';
   import { hasAudio, lastSaid, ratedIn, roundOf, toReview, versionAt } from '../lib/model';
+  import { viewsInPlace } from '../lib/place.svelte';
   import { href } from '../lib/route';
   import FeedbackForm from './FeedbackForm.svelte';
   import Player from './Player.svelte';
   import RealPlayer from './RealPlayer.svelte';
   import Said from './Said.svelte';
   import Scores from './Scores.svelte';
+  import InPlace from './viewer/InPlace.svelte';
 
   /**
    * One sound as heard in round n: what changed, before and after, and the listener's form. In a
@@ -14,6 +16,7 @@
    */
   let { n, id }: { n: number; id: string } = $props();
 
+  const owner = $derived(`${n}/${id}`);
   const data = $derived(lab.data!);
   const before = $derived(n > 0 ? versionAt(data, n - 1, id) : undefined);
   const now = $derived(versionAt(data, n, id)!);
@@ -24,7 +27,7 @@
   const comparable = $derived(changed && before !== undefined && hasAudio(data, before, id) && hasAudio(data, n, id));
 </script>
 
-<section class={['card', { due }]}>
+<section class={['card', { due }]} {@attach viewsInPlace(owner)}>
   <div class="head">
     <h3>{data.sounds[id].group}: {data.sounds[id].name}{#if due}{' '}<span class="small warn">Not rated yet</span>{/if}</h3>
     <a href={`#sound/${id}`} class="small">Full history</a>
@@ -34,6 +37,7 @@
       <Player n={now} {id} label="The sound as it is now" />
       <RealPlayer {id} version={now} />
     </div>
+    <InPlace {owner} />
     <FeedbackForm {n} {id} />
     {#if ratedIn(data, n, id)}
       <div class="past">
@@ -70,6 +74,7 @@
     <Player n={now} {id} label={changed ? `Now (round ${n})` : `Unchanged since round ${now}`} />
   </div>
   {@render compare()}
+  <InPlace {owner} />
   <FeedbackForm {n} {id} />
   {#if changed || n === 0}<Scores {n} {id} own={changed} />{/if}
 {/snippet}

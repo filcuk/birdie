@@ -71,6 +71,7 @@
     onremove,
     sound,
     moment,
+    brief = false,
   }: {
     sources: LaneSource[];
     reference?: ReferenceSet | null;
@@ -79,9 +80,13 @@
     sound: string;
     /** A moment or stretch to start at. */
     moment?: Moment;
+    /** Charts, checks and levels folded away, to keep what follows it near. */
+    brief?: boolean;
   } = $props();
 
   const uid = $props.id();
+  let more = $state(untrack(() => !brief));
+  let box: HTMLElement;
   const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
   const RANGES = [60, 80, 100, 120];
 
@@ -187,7 +192,18 @@
 
   // The deck plays the sound being listened to, at its matching gain.
   $effect(() => {
-    if (activeTrack) deck.use(activeTrack, gains[active] ?? 0);
+    const [track, gain] = [activeTrack, gains[active] ?? 0];
+    // Not following the deck here: inside a card, a question beside it may play something else.
+    if (track) untrack(() => deck.use(track, gain));
+  });
+
+  // One of these sounds played from elsewhere, as by a question in the same card.
+  $effect(() => {
+    const track = deck.track;
+    untrack(() => {
+      const heard = loaded.find((s) => tracks[s.key] === track)?.key;
+      if (heard && heard !== active && activeTrack) chosen = heard;
+    });
   });
 
   // Showing the whole time line stays that way as longer sounds arrive.
@@ -247,7 +263,10 @@
 
   /** Listens to another sound, at the same moment. */
   function listen(key: string) {
-    if (key === active) return;
+    if (key === active) {
+      if (!mine && tracks[key]) deck.use(tracks[key], gains[key] ?? 0);
+      return;
+    }
     previous = active;
     chosen = key;
     const t = tracks[key];
@@ -294,7 +313,10 @@
   }
 
   function key(e: KeyboardEvent) {
-    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea, button, a')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, select, textarea, button, a, audio, summary')) return;
+    // Scrolled away from, it leaves the keys to the page.
+    const { top, bottom } = box.getBoundingClientRect();
+    if (bottom < 0 || top > innerHeight) return;
     const n = Number(e.key);
     if (e.key === ' ') toggle();
     else if (n >= 1 && n <= sources.length) listen(sources[n - 1].key);
@@ -350,7 +372,7 @@
 
 <svelte:window onkeydown={key} />
 
-<section class="viewer card" aria-label="Waveforms and spectrograms">
+<section class={['viewer', { card: !brief }]} bind:this={box} aria-label="Waveforms and spectrograms">
   <div class="bar">
     <button class="tool primary" onclick={toggle} disabled={!activeTrack}>{playing ? 'Pause' : 'Play'}</button>
     <span class="time">{formatTime(position)} of {formatTime(activeTrack?.duration ?? 0)}</span>
@@ -448,6 +470,11 @@
     onjump={jumpToPin}
   />
 
+  {#if brief}
+    <p><button aria-expanded={more} onclick={() => (more = !more)}>{more ? 'Fewer measurements' : 'More: loudness over time, spectrum, checks and levels'}</button></p>
+  {/if}
+
+  {#if more}
   <div class="over-time">
     <h3 class="part">Over time</h3>
     {#if many}
@@ -465,6 +492,7 @@
       <p class="soft">Measuring…</p>
     {/if}
   </div>
+  {/if}
 
   <div class="bar">
     <fieldset class="seg">
@@ -494,6 +522,7 @@
   </div>
   {#if many}<p class="small soft">Each spectrogram has its own colour scale, from its loudest moment down.</p>{/if}
 
+  {#if more}
   <h3 class="part">Average spectrum</h3>
   <div class="bar">
     <label class="pick">
@@ -554,6 +583,7 @@
       </tbody>
     </table>
   </div>
+  {/if}
 
   <p class="small soft">
     Click to jump, drag to loop a stretch, Ctrl + scroll or pinch to zoom, Shift + scroll to move along. Keys: Space plays and pauses, + and − zoom, 0 shows the whole sound, Esc stops looping, the arrows move the playhead. Loudness is in LUFS, as broadcasters measure it.

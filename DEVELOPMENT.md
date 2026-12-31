@@ -113,7 +113,7 @@ A number on a tab is what waits for you there: sounds to rate in a round, questi
 
 ### Viewer
 
-Every player links to the viewer: `#view/<sound>/<sources>`, for example `#view/water-running-trickle/7+6+stream~187293.wav`, optionally followed by a moment or stretch (`/12.5` or `/12.5-15`). It stacks up to four versions and real recordings from `input/reference/` on one time line, with a shared zoom, playhead and pointer line. Each lane has a waveform (amplitude, or decibels to show quiet noise) and a spectrogram (octaves or even frequencies).
+Every player links to the viewer. On a round's cards and the questions it opens inside the card, one at a time, with the charts and checks folded away; Ctrl + click, or "Open on its own page", opens the full page instead. Going back from there returns to where you were in the review. Its address is `#view/<sound>/<sources>`, for example `#view/water-running-trickle/7+6+stream~187293.wav`, optionally followed by a moment or stretch (`/12.5` or `/12.5-15`). It stacks up to four versions and real recordings from `input/reference/` on one time line, with a shared zoom, playhead and pointer line. Each lane has a waveform (amplitude, or decibels to show quiet noise) and a spectrogram (octaves or even frequencies).
 
 - Click to jump, drag to loop a stretch, Ctrl + scroll or pinch to zoom, Shift + scroll or the overview to move along.
 - Keys: Space plays and pauses, 1 to 4 switch between the sounds at the same moment (S goes back), + and − zoom, 0 shows the whole sound, Esc stops looping, the arrows move the playhead.

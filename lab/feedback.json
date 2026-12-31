@@ -746,7 +746,11 @@
   },
   "16": {
     "note": "",
-    "sounds": {},
+    "sounds": {
+      "human-city-car-passing": {
+        "rating": 4
+      }
+    },
     "answers": {
       "r16-leaves-real": {
         "choice": "r16",
@@ -754,6 +758,31 @@
       },
       "r16-branches-leaves": {
         "choice": "r16"
+      }
+    }
+  },
+  "17": {
+    "note": "",
+    "sounds": {
+      "wind-light-breeze": {
+        "rating": 4,
+        "note": "I think this is closer to gusts, more gentle and continous"
+      },
+      "trees-rustling-leaves": {
+        "rating": 4,
+        "note": "This is getting quite good"
+      }
+    },
+    "answers": {
+      "r17-stream-bubbling": {
+        "choice": "r13",
+        "note": "You've asked about the bubbling, both have too much bubbling, but A also sounds more like a raging stream or a river."
+      },
+      "r17-drips-size": {
+        "choice": "r17"
+      },
+      "r17-pops-real": {
+        "choice": "r17"
       }
     }
   },

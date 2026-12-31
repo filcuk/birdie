@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { deck } from './lib/deck.svelte';
   import { sessionPlayer } from './lib/session.svelte';
   import { lab, load, saver } from './lib/lab.svelte';
@@ -33,14 +33,21 @@
 
   const unrated = $derived(new Map(lab.data?.rounds.map((r) => [r.n, toReview(lab.data!, r.n).length])));
 
+  /** How far down each page was when it was left, to come back to the same sound. */
+  const left = new Map<string, number>();
+
   onMount(() => {
     void load();
+    history.scrollRestoration = 'manual';
     const show = () => {
       void saver.flush();
       // Another version of the sound in the viewer stays where it is on the page.
       const same = hash.startsWith('#view/') && location.hash.startsWith('#view/') && hash.split('/')[1] === location.hash.split('/')[1];
+      left.set(hash, scrollY);
+      // Back from a sound's own pages, a review is where it was; anything else starts at the top.
+      const back = /^#(view|sound)\//.test(hash) && !/^#(view|sound)\//.test(location.hash);
       hash = location.hash;
-      if (!same) scrollTo(0, 0);
+      if (!same) void tick().then(() => scrollTo(0, (back && left.get(hash)) || 0));
     };
     const leave = () => void saver.flush();
     // One sound at a time, here or in the viewer.

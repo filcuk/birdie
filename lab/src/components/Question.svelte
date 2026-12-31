@@ -5,8 +5,10 @@
   import { formatTime, matchGains } from '../lib/dsp';
   import { changeAnswer, lab } from '../lib/lab.svelte';
   import { parseSource, sourceLabel, sourceUrl, type Question } from '../lib/model';
+  import { viewsInPlace } from '../lib/place.svelte';
   import { href } from '../lib/route';
   import { loadTrack, type Track } from '../lib/tracks';
+  import InPlace from './viewer/InPlace.svelte';
 
   /**
    * One of the agent's questions: listen to each option at the same moment, matched in
@@ -83,7 +85,7 @@
   );
 </script>
 
-<section class="card question">
+<section class="card question" {@attach viewsInPlace(`question/${q.id}`)}>
   <p class="small soft">
     <a href={href({ page: 'sound', id: q.sound })}>{data.sounds[q.sound].group}: {data.sounds[q.sound].name}</a> · round {q.round}{q.blind ? ' · blind' : ''}
     {#if q.stretch}· {formatTime(q.stretch[0])} to {formatTime(q.stretch[1])}{/if}
@@ -124,12 +126,15 @@
   {#if q.blind && answer?.choice}
     <p class="small">Which was which: {options.map((o) => `${o.letter} was ${o.name}`).join(', ')}.</p>
   {/if}
-  {#if revealed}<p class="small"><a href={viewer}>Look at them in the viewer</a></p>{/if}
+  {#if revealed}<p class="small"><a href={viewer}>Waveforms and spectrograms</a></p>{/if}
+  <InPlace owner={`question/${q.id}`} />
 </section>
 
 <style>
   .question {
     display: grid;
+    /* Not wider than the card, however long the viewer's lines are. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.4rem;
   }
 
