@@ -1,45 +1,134 @@
 <script lang="ts">
-  // The mixes, as cassettes in one row that scrolls sideways (it fades out where there
-  // is more, with arrows for the mouse): the built-in modes, the user's saved mixes,
-  // Custom when there is an unsaved mix to show or bring back, and New for a blank mix.
+  // The mixes, as cassettes in one row: the built-in modes, the user's saved mixes, Custom
+  // when there is an unsaved mix to show or bring back, and Blank for a new, empty mix. On a
+  // touch screen the row scrolls sideways and fades out where there is more. With a mouse it
+  // is a shelf (shelf.ts): whole cassettes face out, and the spine of the next one stands
+  // at an end where there are more.
   // The reels of the chosen one turn with the playhead. Pressing it again turns it over
   // (CassetteBack): a built-in mode to read its back, an own mix also to name it, describe
   // it, export or delete it.
-  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import NotebookText from '@lucide/svelte/icons/notebook-text';
   import Pencil from '@lucide/svelte/icons/pencil';
-  import Plus from '@lucide/svelte/icons/plus';
   import CassetteBack from './CassetteBack.svelte';
-  import LampKey from './LampKey.svelte';
   import { onMount, tick } from 'svelte';
   import { MODES } from '../data/modes';
   import { mixCategories, modeGroups } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { STILL, windReels } from './reels';
+  import { positions, reveal, shelf, type Room, type Shelf } from './shelf';
 
   let chips: HTMLDivElement;
-  /** Whether there are cassettes out of view on either side. */
-  let more = $state({ left: false, right: false });
-  /** Kept clear beside the chosen one, so it is not under the fade or an arrow. */
+  let band: HTMLDivElement;
+  /** The nearest cassette out of view on either side, shown by its spine. */
+  type Spine = { name: string; own: boolean } | null;
+  let more: { left: Spine; right: Spine } = $state({ left: null, right: null });
+  /** Kept clear beside the chosen one, so it is not under the fade or a spine. */
   const CLEAR = 52;
+  /** How far a press on a spine moves the row, at most. */
+  const STEP = 3;
+  /** A spine's width, in rem (see `.spine`). */
+  const SPINE = 1.2;
 
-  function measure() {
-    const { scrollLeft, clientWidth, scrollWidth } = chips;
-    const left = scrollLeft > 4;
-    const right = scrollLeft + clientWidth < scrollWidth - 4;
-    if (left !== more.left || right !== more.right) more = { left, right };
+  /** With a mouse: the cassettes stand on a shelf. */
+  let onShelf = $state(false);
+  /** The first cassette face out on the shelf, how far they are moved and where the right spine stands. */
+  let first = 0;
+  let place: { shift: number; right: number; width: number } | null = $state(null);
+
+  const cassettes = () => [...chips.querySelectorAll<HTMLElement>(':scope > button')];
+  const spineOf = (b: Element | undefined): Spine =>
+    b ? { name: b.querySelector('.label')?.textContent ?? '', own: !!b.querySelector('.own') } : null;
+
+  function room(): Room {
+    const list = cassettes();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return {
+      total: list.length,
+      width: band.getBoundingClientRect().width,
+      cassette: list[0]?.getBoundingClientRect().width ?? 0,
+      spine: SPINE * rem,
+      gap: parseFloat(getComputedStyle(chips).columnGap) || 0,
+    };
   }
 
-  /** Moves on by most of what is in view, so one or two stay to go by. */
-  function page(direction: 1 | -1) {
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    chips.scrollBy({ left: direction * Math.max(140, chips.clientWidth * 0.7), behavior });
+  function arrange(s: Shelf, r = room()) {
+    const list = cassettes();
+    first = s.first;
+    const p = positions(r, s);
+    place = { ...p, width: Math.max(0, p.right - r.gap) };
+    const left = s.left ? spineOf(list[s.first - 1]) : null;
+    const right = s.right ? spineOf(list[s.first + s.count]) : null;
+    if (JSON.stringify({ left, right }) !== JSON.stringify(more)) more = { left, right };
+  }
+
+  function measure() {
+    if (onShelf) {
+      arrange(shelf(room(), first));
+      return;
+    }
+    const { scrollLeft, clientWidth, scrollWidth } = chips;
+    const fade = parseFloat(getComputedStyle(chips).getPropertyValue('--fade')) * 16 || 56;
+    let left: Spine = null;
+    let right: Spine = null;
+    for (const b of chips.querySelectorAll<HTMLElement>(':scope > button')) {
+      const x = b.offsetLeft - chips.offsetLeft - scrollLeft;
+      // Out of view: most of it is beyond the fade.
+      const middle = x + b.offsetWidth / 2;
+      if (scrollLeft > 4 && middle < fade / 2) left = spineOf(b);
+      if (!right && scrollLeft + clientWidth < scrollWidth - 4 && middle > clientWidth - fade / 2) right = spineOf(b);
+    }
+    if (JSON.stringify({ left, right }) !== JSON.stringify(more)) more = { left, right };
+  }
+
+  /**
+   * Turns the spine over, like taking the cassette out to look at it, while the shelf moves on
+   * by up to three cassettes; then the spine of the next one comes round.
+   */
+  async function flip(e: MouseEvent & { currentTarget: HTMLElement }, direction: 1 | -1) {
+    const spine = e.currentTarget;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const turn = (deg: number) => `perspective(12rem) rotateY(${deg}deg)`;
+    if (!still) {
+      await spine.animate([{ transform: turn(0) }, { transform: turn(direction * 90) }], { duration: 140, easing: 'ease-in' })
+        .finished;
+    }
+    arrange(shelf(room(), first + direction * STEP));
+    if (!still && spine.isConnected) {
+      spine.animate([{ transform: turn(-direction * 90) }, { transform: turn(0) }], { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  /** A cassette reached with the keyboard comes face out. */
+  function onfocusin(e: FocusEvent) {
+    if (!onShelf) return;
+    const i = cassettes().indexOf(e.target as HTMLElement);
+    if (i >= 0) arrange(reveal(room(), first, i));
   }
 
   onMount(() => {
+    const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+    const follow = () => {
+      onShelf = mouse.matches;
+      if (!onShelf) place = null;
+      tick().then(measure);
+    };
+    follow();
+    mouse.addEventListener('change', follow);
+    // Sideways scrolling (or Shift and the wheel) moves the shelf a cassette at a time.
+    let swept = 0;
+    const onwheel = (e: WheelEvent) => {
+      if (!onShelf) return;
+      const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (!by) return;
+      e.preventDefault();
+      swept += by;
+      if (Math.abs(swept) < 40) return;
+      arrange(shelf(room(), first + Math.sign(swept)));
+      swept = 0;
+    };
+    chips.addEventListener('wheel', onwheel, { passive: false });
     const observer = new ResizeObserver(measure);
-    observer.observe(chips);
+    observer.observe(band);
     // The reels follow the playhead, also while it is dragged. Written straight to the
     // cassette, as it changes every frame.
     const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,6 +152,8 @@
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      mouse.removeEventListener('change', follow);
+      chips.removeEventListener('wheel', onwheel);
     };
   });
 
@@ -98,6 +189,10 @@
       measure();
       const chip = chips?.querySelector<HTMLElement>('[aria-checked="true"]');
       if (!chip) return;
+      if (onShelf) {
+        arrange(reveal(room(), first, cassettes().indexOf(chip)));
+        return;
+      }
       const left = chip.offsetLeft - chips.offsetLeft;
       if (left - CLEAR < chips.scrollLeft) chips.scrollLeft = left - CLEAR;
       else if (left + chip.offsetWidth + CLEAR > chips.scrollLeft + chips.clientWidth)
@@ -108,8 +203,17 @@
 </script>
 
 <section class="modes" aria-label="Mix">
-  <div class="band">
-    <div class={['chips', { left: more.left, right: more.right }]} onscroll={measure} role="radiogroup" aria-label="Mix" bind:this={chips}>
+  <div class={['band', { shelf: onShelf }]} bind:this={band} style:--right={place && `${place.right}px`}>
+    <div
+      class={['chips', { left: !!more.left, right: !!more.right }]}
+      onscroll={measure}
+      {onfocusin}
+      role="radiogroup"
+      aria-label="Mix"
+      bind:this={chips}
+      style:--shift={place && `${place.shift}px`}
+      style:width={place && `${place.width}px`}
+    >
       {#each MODES as m (m.id)}
         <button
           role="radio"
@@ -151,18 +255,25 @@
         title="Start a blank mix"
         onclick={() => player.newMix()}
       >
-        {@render face('New', [])}
+        {@render face('Blank', [], undefined, true)}
       </button>
     </div>
     <!-- For the mouse only: fingers swipe, and the keyboard reaches every cassette itself. -->
     <div class="arrows" aria-hidden="true">
-      {#if more.left}<span class="arrow"><LampKey small tabindex={-1} title="More mixes" onclick={() => page(-1)}><ChevronLeft /></LampKey></span>{/if}
-      {#if more.right}<span class="arrow last"><LampKey small tabindex={-1} title="More mixes" onclick={() => page(1)}><ChevronRight /></LampKey></span>{/if}
+      {#if more.left}{@render spine(more.left, -1)}{/if}
+      {#if more.right}{@render spine(more.right, 1)}{/if}
     </div>
   </div>
 </section>
 
 <CassetteBack bind:open={turned} onnamed={() => (naming = true)} />
+
+<!-- The next cassette out of view, seen from its side: a narrow shell with its name along a strip of label. -->
+{#snippet spine(next: NonNullable<Spine>, direction: 1 | -1)}
+  <button class={['spine', { last: direction === 1 }]} tabindex={-1} title="More mixes" onclick={(e) => flip(e, direction)}>
+    <span class={['strip', { own: next.own }]}>{next.name}</span>
+  </button>
+{/snippet}
 
 <!-- A cassette from the front: a paper label with the name, the window with its two reels, and
      along the label's foot what the mix is made of, like the language bar of a code repository:
@@ -171,7 +282,6 @@
 {#snippet face(name: string, shares: { category: string; share: number }[], action?: string, own = false)}
   <span class={['paper', { own }]}>
     <span class="title">
-      {#if name === 'New' && !shares.length}<Plus />{/if}
       <span class="label">{name}</span>
       {#if action}<span class="visually-hidden">, {action}</span>{/if}
     </span>
@@ -199,10 +309,12 @@
     position: relative;
     min-width: 0;
   }
-  .chips {
+  .band {
     --edge: color-mix(in srgb, var(--surface-3), #000 28%);
     --top: 0.8;
     --paper: #fffdf5;
+  }
+  .chips {
     display: flex;
     gap: 0.4rem;
     margin: 0 -1rem;
@@ -228,19 +340,81 @@
       display: contents;
     }
   }
-  .arrow {
-    /* The key's size (LampKey). */
-    --control: 2rem;
+  /* As tall as the cassettes, with their shell. */
+  .spine {
     position: absolute;
-    top: calc(50% - 1rem);
-    left: -0.5rem;
+    top: 1px;
+    left: -0.4rem;
+    box-sizing: border-box;
+    display: flex;
+    width: 1.2rem;
+    height: 4.6rem;
+    padding: 0.35rem 0.2rem;
+    border: 1px solid var(--edge);
+    border-radius: 3px;
+    background-color: var(--surface-3);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.2);
   }
-  .arrow.last {
-    right: -0.5rem;
+  .spine.last {
+    right: -0.4rem;
     left: auto;
   }
+  /* With a mouse: a shelf, whole cassettes between the spines, moved along instead of scrolled. */
+  .shelf .chips {
+    margin: 0;
+    padding: 1px 0 5px;
+    /* Cut off exactly at the ends, but not the shadows below. */
+    overflow-x: clip;
+    overflow-y: visible;
+    mask-image: none;
+  }
+  .shelf .chips > button {
+    translate: var(--shift, 0px) 0;
+    transition: translate 0.3s ease;
+  }
+  .shelf .spine {
+    left: 0;
+  }
+  .shelf .spine.last {
+    left: var(--right);
+    right: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shelf .chips > button {
+      transition: none;
+    }
+  }
+  .strip {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+    color: var(--text-primary);
+    writing-mode: vertical-rl;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-size: 0.6rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .strip.own {
+    font-family: var(--font-hand);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
   @media (prefers-color-scheme: dark) {
-    .chips {
+    .band {
       --edge: color-mix(in srgb, var(--surface-3), #000 55%);
       --top: 0.12;
       --paper: #45423c;

@@ -24,8 +24,8 @@ To change the mix:
 - **Sort** puts the cards in the order of the **+ Add a sound** list.
 - **Manage** hides what is inside the cards so you can drag them into another order by their handles, across columns too, or remove one with **×**. Press **Done** when finished.
 - **+ Add a sound** opens the list of groups. Press as many as you like, the same one more than once too (for example a second robin from a different direction), then **Done**.
-- Changes to a saved mix are kept at once. Any change to a mode turns it into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom cassette brings it back. **+ New**, at the end of the row, starts an empty mix.
-- Press the selected cassette again to turn it over and read what is on it. On your own mixes (they show a pen) you can write the name and a description straight onto the label; it is kept as you type, and naming Custom saves it as a new mix. **Export** below it saves the mix as a small `.bim` file to keep or send to someone; **Import…** adds such a file (or an older `.json` one) as a new saved mix. Swipe the row sideways to see every mix.
+- Changes to a saved mix are kept at once. Any change to a mode turns it into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom cassette brings it back. **Blank**, at the end of the row, starts an empty mix.
+- Press the selected cassette again to turn it over and read what is on it. On your own mixes (they show a pen) you can write the name and a description straight onto the label; it is kept as you type, and naming Custom saves it as a new mix. **Export** below it saves the mix as a small `.bim` file to keep or send to someone; **Import…** adds such a file (or an older `.json` one) as a new saved mix. Swipe the row sideways to see every mix; with a mouse, press the cassette standing on its side at an end of the row, or scroll sideways.
 
 Your mixes, the latest unsaved mix and the volume are kept on the device.
 
