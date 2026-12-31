@@ -387,6 +387,14 @@ def regions(active: np.ndarray, mode: Mode, max_len: float) -> list[tuple[int, i
     return [(a, b) for a, b in merged if lo <= b - a <= hi]
 
 
+def tail(active: np.ndarray, end: int, mode: Mode) -> int:
+    """Samples to keep after a phrase that ends at frame `end`: `post`, or less where the next one starts sooner,
+    or the clip would end on its chopped start. Stops 20 ms before that, as a call swells before it counts as active."""
+    post = int(mode.post * SR)
+    following = np.flatnonzero(active[end : end + -(-post // HOP)])
+    return min(post, max(0, (int(following[0]) - 2) * HOP)) if len(following) else post
+
+
 def encode(samples: np.ndarray, path: Path, rate: str = "64k") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
@@ -742,7 +750,7 @@ def process(src: Source, input_dir: Path, previous: dict | None, out: Path = ROO
     if src.keep:
         chosen = [chosen[n - 1] for n in src.keep]
     ranges = [
-        (max(0, a * HOP - int(mode.pre * SR)), min(len(output), b * HOP + int(mode.post * SR)))
+        (max(0, a * HOP - int(mode.pre * SR)), min(len(output), b * HOP + (int(mode.post * SR) if src.cuts else tail(active, b, mode))))
         for _, a, b, _ in chosen
     ]
     parts = {"file": src.file, "mode": asdict(mode), "ranges": ranges, "format": 2}
