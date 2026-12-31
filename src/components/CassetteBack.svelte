@@ -112,10 +112,10 @@
   {#if open}
     <span class="close"><CloseButton onclick={() => (open = false)} /></span>
     <div class="shell">
-      <span class="screw" style:left="var(--screw)" style:top="var(--screw)" aria-hidden="true"></span>
-      <span class="screw" style:right="var(--screw)" style:top="var(--screw)" aria-hidden="true"></span>
-      <span class="screw" style:left="var(--screw)" style:bottom="var(--screw)" aria-hidden="true"></span>
-      <span class="screw" style:right="var(--screw)" style:bottom="var(--screw)" aria-hidden="true"></span>
+      <span class="dimple" style:left="var(--dimple)" style:top="var(--dimple)" aria-hidden="true"></span>
+      <span class="dimple" style:right="var(--dimple)" style:top="var(--dimple)" aria-hidden="true"></span>
+      <span class="dimple" style:left="var(--dimple)" style:bottom="var(--dimple)" aria-hidden="true"></span>
+      <span class="dimple" style:right="var(--dimple)" style:bottom="var(--dimple)" aria-hidden="true"></span>
       <div class={['sticker', { printed: mode }]}>
         <div class="label">
           <div class="top">
@@ -159,7 +159,7 @@
       </div>
       <div class="foot" aria-hidden="true">
         <span class="opening"></span>
-        <span class="screw"></span>
+        <span class="dimple"></span>
         <span class="opening"></span>
       </div>
     </div>
@@ -193,7 +193,8 @@
     --pen: #26407a;
     --ink: #2b2825;
     --line: calc(var(--u) * 1.35);
-    --screw: calc(var(--u) * 0.55);
+    --dimple: calc(var(--u) * 0.55);
+    --sunk: 0.1;
     margin: auto;
     padding: 3rem 0 0;
     border: none;
@@ -208,15 +209,13 @@
     dialog {
       --edge: color-mix(in srgb, var(--surface-3), #000 55%);
       --top: 0.12;
+      --sunk: 0.22;
       --paper: #45423c;
       --paper-back: #36342f;
       --rule: rgb(255 255 255 / 0.09);
       --margin: rgb(255 130 130 / 0.3);
       --pen: #dfe6f5;
       --ink: #ebe6dc;
-    }
-    .screw {
-      filter: brightness(0.6);
     }
   }
   @keyframes turn {
@@ -243,19 +242,17 @@
       0 1px 0 var(--edge),
       0 4px 8px rgb(0 0 0 / 0.3);
   }
-  /* A cross-head screw, sunk into the shell. */
-  .screw {
+  /* Where the halves of the shell are welded together: a shallow round dimple moulded into it, shaded
+     at its top edge and catching the light at its lower one. */
+  .dimple {
     position: absolute;
     width: calc(var(--u) * 0.75);
     height: calc(var(--u) * 0.75);
     border-radius: 50%;
-    background:
-      linear-gradient(transparent 42%, rgb(0 0 0 / 0.45) 42% 58%, transparent 58%),
-      linear-gradient(90deg, transparent 42%, rgb(0 0 0 / 0.45) 42% 58%, transparent 58%),
-      radial-gradient(circle at 40% 35%, #d9d6cf, #8e8a83);
+    background: rgb(0 0 0 / var(--sunk));
     box-shadow:
-      0 0 0 1px var(--edge),
-      inset 0 0 0 1px rgb(0 0 0 / 0.15);
+      inset 0 1px 2px rgb(0 0 0 / 0.35),
+      0 1px 0 rgb(255 255 255 / var(--top));
   }
   /* The label, stuck on slightly askew. */
   .sticker {
@@ -438,7 +435,7 @@
     background: linear-gradient(135deg, var(--paper-back) 30%, var(--paper) 100%);
     clip-path: polygon(100% 0, 18% 18%, 0 100%);
   }
-  /* The thicker foot, with the openings for the tape and the fifth screw. */
+  /* The thicker foot, with the openings for the tape and the fifth dimple. */
   .foot {
     position: absolute;
     bottom: 0;
@@ -454,7 +451,7 @@
     clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
     background: linear-gradient(rgb(0 0 0 / 0.25) 1px, rgb(0 0 0 / 0.1) 1px);
   }
-  .foot .screw {
+  .foot .dimple {
     position: static;
   }
   .opening {
