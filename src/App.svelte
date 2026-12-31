@@ -1,6 +1,7 @@
 <script lang="ts">
   import Credits from './components/Credits.svelte';
   import GroupList from './components/GroupList.svelte';
+  import LampKey from './components/LampKey.svelte';
   import LevelSlider from './components/LevelSlider.svelte';
   import ModePicker from './components/ModePicker.svelte';
   import Timeline from './components/Timeline.svelte';
@@ -41,7 +42,7 @@
   <main>
     <header>
       <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
-      <button class="credits" onclick={() => (showCredits = true)}>Credits</button>
+      <LampKey small label onclick={() => (showCredits = true)}>Credits</LampKey>
     </header>
 
     <ModePicker />
@@ -235,15 +236,6 @@
     align-items: center;
     justify-content: space-between;
     margin-top: 0.5rem;
-  }
-  .credits {
-    min-height: 2.75rem;
-    padding: 0 0.9rem;
-    border: none;
-    border-radius: 1.4rem;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.95rem;
   }
   h1 {
     margin: 0;
