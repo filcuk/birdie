@@ -94,6 +94,24 @@ export const MODES: Mode[] = [
     ],
   },
   {
+    id: 'village',
+    name: 'Village',
+    description: 'Garden birds, sheep in the next field, now and then church bells and someone passing on the gravel.',
+    groups: [
+      { group: 'wind', level: 24, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'human-countryside', level: 36, position: 0.6, channels: { 'human-countryside-church-bells': 'low' } },
+      { group: 'human-countryside', level: 34, position: -0.7, channels: { 'human-countryside-sheep': 'low' } },
+      { group: 'birds-blackbird', level: 48, position: -0.3, channels: { 'birds-blackbird-song': 'moderate' } },
+      {
+        group: 'birds-robin',
+        level: 42,
+        position: 0.4,
+        channels: { 'birds-robin-song': 'low', 'birds-robin-chirp': 'low' },
+      },
+      { group: 'human-walking', level: 45, position: 0.1, channels: { 'human-walking-gravel': 'low' } },
+    ],
+  },
+  {
     id: 'rain',
     name: 'Rainy day',
     description: 'Rain on the leaves, steady dripping and the odd bird.',
@@ -147,9 +165,11 @@ export const MODES: Mode[] = [
   {
     id: 'campfire',
     name: 'Campfire',
-    description: 'A crackling fire by a trickle of water, with frogs and an owl in the dusk.',
+    description: 'A crackling fire by a trickle of water, with frogs, owls and someone picking a guitar in the dusk.',
     groups: [
       { group: 'human-camping', level: 70, position: 0, channels: { 'human-camping-campfire': 'moderate' } },
+      // A card of its own, so it can sit below the fire.
+      { group: 'human-camping', level: 46, position: 0.4, channels: { 'human-camping-guitar': 'low' } },
       { group: 'water-running', level: 36, position: 0, channels: { 'water-running-trickle': 'moderate' } },
       { group: 'wind', level: 26, position: 0, channels: { 'wind-breeze': 'moderate' } },
       { group: 'frogs', level: 40, position: -0.6, channels: { 'frogs-croak': 'low', 'frogs-chirp': 'low' } },
@@ -157,6 +177,17 @@ export const MODES: Mode[] = [
       { group: 'birds-barn-owl', level: 30, position: 0.7, channels: { 'birds-barn-owl-call': 'low' } },
       { group: 'birds-blackbird', level: 30, position: 0.4, channels: { 'birds-blackbird-song': 'low' } },
       { group: 'birds-tawny-owl', level: 28, position: -0.3, channels: { 'birds-tawny-owl-call': 'low' } },
+    ],
+  },
+  {
+    id: 'summer-night',
+    name: 'Summer night',
+    description: 'Crickets in the warm dark, a tawny owl and, once in a while, a train far away.',
+    groups: [
+      { group: 'insects', level: 58, position: 0, channels: { 'insects-crickets': 'moderate' } },
+      { group: 'wind', level: 22, position: 0, channels: { 'wind-breeze': 'moderate' } },
+      { group: 'birds-tawny-owl', level: 36, position: -0.5, channels: { 'birds-tawny-owl-call': 'low' } },
+      { group: 'human-countryside', level: 32, position: 0.7, channels: { 'human-countryside-train-passing': 'low' } },
     ],
   },
   {

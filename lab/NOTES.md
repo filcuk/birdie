@@ -113,7 +113,7 @@ The listener has answered the questions of rounds 13 and 14, but not rated the s
 - The judge does not recognise the pot lid or the passing car either; expect those to need work, perhaps from recordings.
 - Guitar was added between rounds. It is phrased live, so it is not in the lab's rounds: it can be heard in the app, and its single notes on the Clips page.
 
-- Breeze: the sound rated in round 12 is now Strong wind and keeps the ID `wind-breeze`; the new breeze is `wind-light-breeze`. The ready-made modes still play Strong wind. Once the breeze is liked, move the calm modes to it.
+- Breeze: the sound rated in round 12 is now Strong wind and keeps the ID `wind-breeze`; the new breeze is `wind-light-breeze`. The ready-made modes, Village and Summer night included, still play Strong wind. Once the breeze is liked, move the calm modes to it.
 - Gusts lead the leaves, branches and creaks, so their longer lulls are heard in those too, but only in the app.
 - Ratings now measure against a real recording (`scale` in round 12): 5 could pass for one, 4 is given away only by close listening, 3 is believable at times. A 4 today is not a 4 from before; a sound that drops from 5 to 3 has not become worse.
 - Campfire accents (`fireEvent` in `src/synth/fire.ts`; pace in `ACCENTS`): the lab plays them over the fire, close together; their pace can only be judged in the app.

@@ -8,7 +8,7 @@ It runs in the browser and works offline once it has loaded. It is made for Fire
 
 ## Using it
 
-1. Open [the app](https://filcuk.github.io/birdie/) and pick a mode: **Forest** (birdsong, breeze, leaves and the odd creaking tree), **Pond** (a gentle stream, frogs and a few birds), **Meadow** (insects and hedge birds), **Rainy day**, **Windy wood** (strong wind, gusts, leaves and creaking trees), **Campfire** (a fire, a trickle of water, frogs and owls) or **African woodland** (a Kenyan woodland with a robin-chat, gonoleks and a red-chested cuckoo).
+1. Open [the app](https://filcuk.github.io/birdie/) and pick a mode: **Forest** (birdsong, breeze, leaves and the odd creaking tree), **Pond** (a gentle stream, frogs and a few birds), **Meadow** (insects and hedge birds), **Village** (garden birds, sheep, church bells and someone on the gravel), **Rainy day**, **Windy wood** (strong wind, gusts, leaves and creaking trees), **Campfire** (a fire, a trickle of water, frogs, owls and a quiet guitar), **Summer night** (crickets, an owl and a far train) or **African woodland** (a Kenyan woodland with a robin-chat, gonoleks and a red-chested cuckoo).
 2. Press **Play** and set the volume. These controls stay at the bottom of the screen as you scroll.
 3. Lock the phone. The title on the lock screen shows the mode, and you can pause from there.
 

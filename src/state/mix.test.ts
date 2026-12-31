@@ -402,6 +402,10 @@ describe('modes', () => {
     }
   });
 
+  it('leave thunder to the user, as it may unsettle cats', () => {
+    for (const mode of MODES) expect(mode.groups.flatMap((g) => Object.keys(g.channels)).filter((v) => v.includes('thunder')), mode.id).toEqual([]);
+  });
+
   it('number repeated groups', () => {
     const pond = MODES.find((m) => m.id === 'pond')!;
     expect(modeGroups(pond).filter((g) => g.group === 'frogs').map((g) => g.id)).toEqual(['frogs#1', 'frogs#2']);
