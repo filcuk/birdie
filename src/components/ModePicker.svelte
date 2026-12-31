@@ -13,6 +13,7 @@
   import { mixCategories, modeGroups } from '../state/mix';
   import { player } from '../state/player.svelte';
   import { STILL, windReels } from './reels';
+  import { centreOnSpine } from './spine';
   import { firstAt, reveal, scrollFor, shelf, travel, type Room, type Shelf } from './shelf';
 
   let chips: HTMLDivElement;
@@ -231,7 +232,7 @@
           title={on && !side(i) ? 'Read the back' : m.name}
           onclick={() => press(i, () => (on ? (turned = true) : player.applyMode(m.id)))}
         >
-          {@render face(m.name, modeShares.get(m.id) ?? [], on ? 'read the back' : undefined, false, side(i))}
+          {@render face(m.name, modeShares.get(m.id) ?? [], on ? 'read the back' : undefined, false, side(i), m.short)}
         </button>
       {/each}
       {#each player.savedMixes as m, j (m.id)}
@@ -278,10 +279,10 @@
 <!-- A cassette from the front: a paper label with the name, the window with its two reels, and
      along the label's foot what the mix is made of, like the language bar of a code repository:
      a segment per category, as wide as its share. Only the name is read out. `action` is what
-     pressing the chosen one does. -->
-{#snippet face(name: string, shares: { category: string; share: number }[], action?: string, own = false, side = false)}
+     pressing the chosen one does; `short` the name on the spine. -->
+{#snippet face(name: string, shares: { category: string; share: number }[], action?: string, own = false, side = false, short = name)}
   <!-- Two sides of a box, both always there: it turns from one to the other (--facing). -->
-  <span class="spine" aria-hidden="true"><span class={['strip', { own }]}>{name}</span></span>
+  <span class="spine" aria-hidden="true"><span class={['strip', { own }]} {@attach centreOnSpine}><span>{short}</span></span></span>
   <span class="front">
     <span class={['paper', { own }]}>
       <span class="title">
@@ -374,9 +375,14 @@
       transition: none;
     }
   }
+  /* All names in one size, so the row looks even; spine.ts centres them across the strip. */
   .strip {
     flex: 1;
     align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     min-height: 0;
     overflow: hidden;
     border-radius: 1px;
@@ -385,20 +391,25 @@
     color: var(--text-primary);
     writing-mode: vertical-rl;
     text-align: center;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-print);
+    font-family: var(--font-print-spine);
     font-stretch: semi-condensed;
     font-size: 0.6rem;
     font-weight: 600;
     line-height: 1;
-    letter-spacing: 0.03em;
     text-transform: uppercase;
+  }
+  /* Its line is wider than the strip, so that cutting off a long name leaves the tails of the letters. */
+  .strip > span {
+    flex: none;
+    max-height: 100%;
+    line-height: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .strip.own {
     font-family: var(--font-hand);
     font-weight: 400;
-    letter-spacing: 0;
     text-transform: none;
   }
   @media (prefers-color-scheme: dark) {

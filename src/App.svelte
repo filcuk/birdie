@@ -101,14 +101,23 @@
 </section>
 
 <style>
-  /* Caveat by Impallari Type (SIL Open Font License, public/licences/caveat.txt), cut down to Latin and
-     Cyrillic (see DEVELOPMENT.md). Its letters are small for their size, so it is scaled up to match others. */
+  /* Kalam by Indian Type Foundry (SIL Open Font License, public/licences/kalam.txt), Latin
+     only (see DEVELOPMENT.md). */
+  @font-face {
+    font-family: 'Kalam';
+    src: url('./assets/fonts/kalam.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
+  /* Caveat by Impallari Type (SIL Open Font License, public/licences/caveat.txt), for the Cyrillic letters
+     Kalam does not have; fetched only when a name uses them. */
   @font-face {
     font-family: 'Caveat';
-    src: url('./assets/fonts/caveat.woff2') format('woff2');
+    src: url('./assets/fonts/caveat-cyrillic.woff2') format('woff2');
     font-weight: 400 700;
     font-display: swap;
     size-adjust: 130%;
+    unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1;
   }
   /* Barlow Condensed by Jeremy Tribby (SIL Open Font License, public/licences/barlow.txt), Latin only. */
   @font-face {
@@ -123,12 +132,20 @@
     font-weight: 600 700;
     font-display: swap;
   }
+  /* Its less condensed sister, for the small lettering on the spines. */
+  @font-face {
+    font-family: 'Barlow Semi Condensed';
+    src: url('./assets/fonts/barlow-semi-condensed-semibold.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+  }
   :global(:root) {
     color-scheme: light;
     /* Lettering on cassettes: the narrow print of a bought tape, and the handwriting on one's own.
        Both are shipped, so they are the same everywhere; the rest are for letters they lack. */
     --font-print: 'Barlow Condensed', 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'DIN Alternate', 'Roboto Condensed', 'sans-serif-condensed', 'Arial Narrow', sans-serif;
-    --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
+    --font-print-spine: 'Barlow Semi Condensed', var(--font-print);
+    --font-hand: 'Kalam', 'Caveat', 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Neue', cursive;
     --surface-1: #ffffff;
     --surface-2: #f4f4f2;
     --surface-3: #e6e6e3;

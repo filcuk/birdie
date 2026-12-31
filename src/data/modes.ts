@@ -14,6 +14,8 @@ export interface ModeGroup {
 export interface Mode {
   id: string;
   name: string;
+  /** The name on the spine of its cassette, where the whole one does not fit (up to 12 letters). */
+  short?: string;
   description: string;
   groups: ModeGroup[];
 }
@@ -198,6 +200,7 @@ export const MODES: Mode[] = [
   {
     id: 'tent',
     name: 'Rain on the tent',
+    short: 'Rain on tent',
     description: 'Snug under canvas: rain on the tent, wind in the trees and a small brook outside.',
     groups: [
       // No owls: tawny owls call far less in the rain (Lengagne & Slater 2002).
@@ -211,6 +214,7 @@ export const MODES: Mode[] = [
   {
     id: 'mountain-pasture',
     name: 'Mountain pasture',
+    short: 'Mtn. pasture',
     description: 'Cowbells across the slope, a clear stream, choughs overhead and a redstart among the rocks.',
     groups: [
       { group: 'human-countryside', level: 42, position: -0.5, channels: { 'human-countryside-cowbells': 'moderate' } },
@@ -239,6 +243,7 @@ export const MODES: Mode[] = [
   {
     id: 'african-woodland',
     name: 'African woodland',
+    short: 'Afric. wood.',
     description: 'Warm wind in the leaves of a Kenyan woodland, a robin-chat singing and gonoleks duetting.',
     groups: [
       { group: 'wind', level: 36, position: 0, channels: { 'wind-light-breeze': 'moderate' } },

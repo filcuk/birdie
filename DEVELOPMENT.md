@@ -52,13 +52,17 @@ For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design
 
 ## Fonts
 
-`src/assets/fonts/caveat.woff2` is [Caveat](https://github.com/googlefonts/caveat), from `ofl/caveat` in [google/fonts](https://github.com/google/fonts), with all its weights but only its Latin and Cyrillic letters. To make it again from `Caveat[wght].ttf`:
+The fonts in `src/assets/fonts` come from [google/fonts](https://github.com/google/fonts), cut down to the letters needed. `kalam.woff2` is Kalam (`ofl/kalam`), Latin only. To make it again from `Kalam-Regular.ttf`:
 
 ```sh
-uvx --from 'fonttools[woff]' pyftsubset 'Caveat[wght].ttf' --unicodes='U+0020-007E,U+00A0-024F,U+0259,U+02BC,U+02C6-02DD,U+0300-0304,U+0306-030C,U+0326-0328,U+0400-045F,U+0490-0491,U+04B0-04B1,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2116,U+2122,U+2212' --layout-features='*' --flavor=woff2 --output-file=caveat.woff2
+uvx --from 'fonttools[woff]' pyftsubset Kalam-Regular.ttf --unicodes='U+0020-007E,U+00A0-024F,U+0259,U+02BC,U+02C6-02DD,U+0300-0304,U+0306-030C,U+0326-0328,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2116,U+2122,U+2212' --layout-features='*' --flavor=woff2 --output-file=kalam.woff2
 ```
 
-`barlow-condensed-*.woff2` are Regular and SemiBold (also used for bold) of [Barlow Condensed](https://github.com/jpt/barlow), from `ofl/barlowcondensed` there, made the same way without the Cyrillic ranges (`U+0400-045F`, `U+0490-0491`, `U+04B0-04B1`), which it does not have.
+Made the same way:
+
+- `barlow-condensed-*.woff2`: Regular and SemiBold (also used for bold) of [Barlow Condensed](https://github.com/jpt/barlow) (`ofl/barlowcondensed`).
+- `barlow-semi-condensed-semibold.woff2`: SemiBold of Barlow Semi Condensed (`ofl/barlowsemicondensed`), for the spines.
+- `caveat-cyrillic.woff2`: [Caveat](https://github.com/googlefonts/caveat) (`ofl/caveat`), all weights, only the Cyrillic letters Kalam lacks: `--unicodes='U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'`.
 
 ## Recordings
 

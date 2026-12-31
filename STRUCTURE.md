@@ -78,7 +78,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `GroupList.svelte`: the group cards, and the Manage mode: tiles the size of the cards, with remove and drag and drop
 - `GroupCard.svelte`: one group copy: its name (press to isolate the group), volume and mute, a module per voice with one switch (press its name to isolate it; a call's settings open in its slot), and the follow module
 - `VoicePicker.svelte`: adds groups; stays open for adding several
-- `ModePicker.svelte` (+ `reels.ts`, `shelf.ts`): the mixes as a row of cassettes; `reels.ts` turns the chosen one's reels with the playhead, `shelf.ts` works out which face out on the shelf and which stand on their side, also as it scrolls
+- `ModePicker.svelte` (+ `reels.ts`, `shelf.ts`, `spine.ts`): the mixes as a row of cassettes; `reels.ts` turns the chosen one's reels with the playhead, `shelf.ts` works out which face out on the shelf and which stand on their side, also as it scrolls, `spine.ts` centres the names on the spines
 - `About.svelte`: what Birdie aims for, and the credits: recordings and synthesised sounds
 - `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, a handle to scrub it, Replay for a pressed call, notes and reports on clips, moments and sections, composition download, load and replay, copyable list of marks
 - `TimelineMap.svelte`: the whole timeline in miniature below it, used as its scrollbar

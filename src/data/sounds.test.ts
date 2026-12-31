@@ -87,6 +87,12 @@ describe('bird origins', () => {
   });
 });
 
+describe('mode names', () => {
+  it('are short enough for the spine of a cassette, or have a shorter form that is', () => {
+    for (const mode of MODES) expect((mode.short ?? mode.name).length, mode.id).toBeLessThanOrEqual(12);
+  });
+});
+
 describe('recordings', () => {
   it('name the recording and credit the author of every clip when a voice takes several', () => {
     const several = SOUNDS.flatMap((s) => (s.type === 'call' && s.origin?.files ? [{ ...s, from: s.origin.files }] : []));
