@@ -264,12 +264,12 @@ def regions(active: np.ndarray, mode: Mode, max_len: float) -> list[tuple[int, i
     return [(a, b) for a, b in merged if lo <= b - a <= hi]
 
 
-def encode(samples: np.ndarray, path: Path) -> None:
+def encode(samples: np.ndarray, path: Path, rate: str = "64k") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         # bitexact and a fixed stream serial make the same clip encode to the same bytes.
         ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
-         "-c:a", "libopus", "-b:a", "64k", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+         "-c:a", "libopus", "-b:a", rate, "-fflags", "+bitexact", "-flags:a", "+bitexact",
          "-serial_offset", "1", str(path)],
         input=samples.astype(np.float32).tobytes(), check=True,
     )
@@ -659,6 +659,10 @@ def ring(x: np.ndarray, rng: np.random.Generator, bend: float) -> np.ndarray:
 # and how much of the grinding is heard through the log.
 PACE, UNEVEN, GRIND, BODY, WOODY = 0.55, 0.45, 0.5, 1.4, 1.0
 
+# How long the gust presses in each clip, as a share of the full length. The first is the long groan of round
+# 10 as it was; most are short, a creak or two, so a long one stays rare (the app picks clips evenly).
+LENGTHS = [1, 0.3, 0.5, 0.22, 0.65, 0.4, 0.25, 0.35]
+
 # Trees of different sizes, one per clip in turn: how much the gust is slowed (pitch and pace fall with it),
 # how much deep bass it has, and where its highs are softened (Hz). The thick trunk is round 10's creak,
 # unchanged ("a hundred steps in the right direction"); thinner, ordinary trees are slowed less, so they
@@ -766,8 +770,8 @@ def arrange_creaks(knocks: list[np.ndarray], groans: list[np.ndarray], count: in
     # drawn the same way for every size, so the thick trunks stay exactly as they were.
     for n in range(count):
         slow, depth, highs = TRUNKS[n % len(TRUNKS)]
-        press, pause = rng.uniform(1.4, 2.4), rng.uniform(0.1, 0.35)
-        release = 0 if n % 5 == 4 else rng.uniform(0.35, 0.7)
+        press, pause = rng.uniform(1.4, 2.4) * LENGTHS[n % len(LENGTHS)], rng.uniform(0.1, 0.35)
+        release = 0 if n % 4 == 3 else rng.uniform(0.35, 0.7) * min(1, 0.5 + LENGTHS[n % len(LENGTHS)] / 2)
         low, high = rng.uniform(40, 55), rng.uniform(70, 105)
         wood = [int(k) for k in rng.choice(len(clear), 5, replace=False)]
         out = np.zeros(int((press + pause + release + 0.4) * SR))
@@ -788,7 +792,7 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
     mode = MODES[src.mode]
     # The arranging code is part of it, so any change to it writes the clips again.
     code = "".join(inspect.getsource(f) for f in (arrange_creaks, grind, ring, groan, find_knocks, find_groans, soften))
-    code += str((PACE, UNEVEN, GRIND, BODY, WOODY, TRUNKS))
+    code += str((PACE, UNEVEN, GRIND, BODY, WOODY, TRUNKS, LENGTHS))
     signature = hashlib.sha1(json.dumps([src.file, asdict(mode), src.count, code]).encode()).hexdigest()[:16]
     files = [f"sounds/{src.voice}/{n}.ogg" for n in range(1, src.count + 1)]
     path = find_source(input_dir, src.file)
@@ -804,12 +808,14 @@ def process_creaks(src: Source, input_dir: Path, previous: dict | None) -> tuple
 
 
 def cut_air(path: Path, highpass: int, seconds: float) -> np.ndarray:
-    """An even stretch of the recording, with what sticks out turned down, for weaving into new texture."""
+    """An even stretch of the recording for weaving into new texture. Its drops stay as they fell: turned down
+    (above 4.5 times the average, as before round 13), rain sounds like a recording compressed over and over.
+    Only the odd one far above the rest is, as it would be heard again and again."""
     x = decode(path, highpass)
     x = x[int(1.5 * SR) : int((1.5 + seconds) * SR)]
     hop = 96
     top = np.abs(x[: len(x) // hop * hop].reshape(-1, hop)).max(axis=1)
-    allowed = np.sqrt((x**2).mean()) * 4.5
+    allowed = np.sqrt((x**2).mean()) * 8
     gain = np.minimum(1, allowed / (top + 1e-9))
     gain = np.array([gain[max(0, i - 4) : i + 5].min() for i in range(len(gain))])
     gain = np.convolve(np.pad(gain, 4, "edge"), np.ones(9) / 9, "valid")
@@ -868,7 +874,7 @@ LIGHT_RAIN = ("167034__soundrecorder7__light-rain.wav", "soundrecorder7", "https
 LEAF_RAIN = ("328995__davenatale__rain-in-discovery-park.wav", "davenatale", "https://freesound.org/people/davenatale/sounds/328995/")
 GUTTER = ("427602__michorvath__gutter-water-spout-rain.wav", "michorvath", "https://freesound.org/people/michorvath/sounds/427602/")
 MATERIALS = {
-    "rain-air": Material(*LIGHT_RAIN, cut=lambda p: cut_air(p, 150, 20)),
+    "rain-air": Material(*LIGHT_RAIN, cut=lambda p: cut_air(p, 150, 24)),
     "leaf-rain-air": Material(*LEAF_RAIN, cut=lambda p: cut_air(p, 250, 20)),
     "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12), slot=0.12),
     # Most drops in it also ring the gutter, near 570 Hz, which sounds like hollow wood.
@@ -882,7 +888,8 @@ def write_materials(input_dir: Path) -> None:
     for name, m in MATERIALS.items():
         x = m.cut(find_source(input_dir, m.file))
         file = f"sounds/material/{name}.ogg"
-        encode(x, ROOT / "public" / file)
+        # Steady noise is what a codec blurs first.
+        encode(x, ROOT / "public" / file, "64k" if m.slot else "128k")
         out[name] = {"file": file, "slot": m.slot,
                      "credits": [{"author": m.author, "source": m.url, "licence": m.licence}]}
         print(f"{name}: {len(x) / SR:.1f} s" + (f", {round(len(x) / SR / m.slot)} pieces" if m.slot else ""))

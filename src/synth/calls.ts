@@ -11,11 +11,16 @@ export type AccentKind = FireEvent;
 export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: AccentKind };
 
 /** Longest a fire event can last, with its echo, and how loud it peaks: their size is in the
- * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.  */
-const FIRE = { 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 0.85 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
+ * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.
+ * Logs run from a small settling to a heavy fall, so theirs is the most; see `LOG_FORCE`. */
+const FIRE = { 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
 
-function fireClip(kind: FireEvent, rng: Rng, sr: number): Float32Array {
-  const { seconds, peak } = FIRE[kind];
+/** How hard the logs fall, clip by clip, as a share of their highest peak: mostly moderate, one or two heavy. */
+const LOG_FORCE = [0.55, 1, 0.45, 0.7, 0.5, 0.85, 0.4, 0.6];
+
+function fireClip(kind: FireEvent, clip: number, rng: Rng, sr: number): Float32Array {
+  const { seconds } = FIRE[kind];
+  const peak = FIRE[kind].peak * (kind === 'fire-logs' ? LOG_FORCE[clip % LOG_FORCE.length] : 1);
   const t = new Texture(sr, seconds, rng);
   fireEvent(t, kind);
   // Ends where the last crackle has died away.
@@ -51,26 +56,38 @@ function chirp(baseFreq: number, rng: Rng, sr: number): Float32Array {
   return out;
 }
 
+/** Kinds of drip off one roof: seconds between drops, how hard they land, and how the drop is slowed (below 1 is bigger and deeper). */
+const DRIPS = {
+  small: { gap: [0.16, 0.42], force: [0.14, 0.32], rate: [1.25, 1.7], splashes: [0, 2] },
+  middling: { gap: [0.5, 1.1], force: [0.35, 0.6], rate: [0.9, 1.15], splashes: [1, 4] },
+  large: { gap: [1.1, 2.4], force: [0.8, 1], rate: [0.6, 0.78], splashes: [4, 9] },
+} satisfies Record<string, Record<string, [number, number]>>;
+
 /**
- * Water off the edge of a roof: a few spots along the eaves, each dripping at its own uneven
- * pace onto soft, wet ground. The drops are real ones; each spot keeps to a few that sound alike.
+ * Water off the edge of a roof: several spots along the eaves at once, each dripping at its own
+ * uneven pace onto soft, wet ground. Small drips patter quickly, large ones land now and then among
+ * them. The drops are real ones; each spot keeps to a few that sound alike.
  * Drops that ring long, and short close echoes, sound like a hollow wooden box.
  */
 function drips(rng: Rng, sr: number, material: Material): Float32Array {
-  const seconds = between(rng, 3, 5.5);
+  const seconds = between(rng, 4, 7);
   const t = new Texture(sr, seconds + 0.9, rng);
   const drops = piece(material, 'roof-drops');
   const spatter = piece(material, 'leaf-drops');
-  for (let spot = 2 + Math.floor(rng() * 2); spot > 0; spot--) {
-    const gap = logBetween(rng, 0.5, 1.7);
-    const level = between(rng, 0.4, 1);
+  const spots: (keyof typeof DRIPS)[] = ['small', 'large'];
+  if (rng() < 0.6) spots.push('small');
+  if (rng() < 0.7) spots.push('middling');
+  for (const spot of spots) {
+    const { gap: gaps, force: forces, rate: rates, splashes } = DRIPS[spot];
+    const gap = logBetween(rng, ...gaps);
+    const level = between(rng, ...forces);
     // Only drops that land flat are in the material; those ringing the gutter sounded like hollow wood.
     const kind = between(rng, 0, 0.8);
-    const rate = between(rng, 0.8, 1.1);
-    for (let at = between(rng, 0.02, gap); at < seconds; at += gap * between(rng, 0.75, 1.3)) {
-      const force = level * between(rng, 0.5, 1);
+    const rate = between(rng, ...rates);
+    for (let at = between(rng, 0.02, gap); at < seconds; at += gap * between(rng, 0.7, 1.35)) {
+      const force = level * between(rng, 0.6, 1);
       t.hit(drops, { at, which: kind + between(rng, 0, 0.1), level: force, rate: rate * between(rng, 0.94, 1.06) });
-      for (let i = Math.floor(between(rng, 2, 6)); i > 0; i--) {
+      for (let i = Math.floor(between(rng, ...splashes)); i > 0; i--) {
         t.hit(spatter, { at: at + between(rng, 0.02, 0.15), which: rng(), level: force * between(rng, 0.05, 0.16), rate: between(rng, 1, 1.6) });
       }
     }
@@ -104,7 +121,7 @@ export function callClips(generator: CallGenerator, sampleRate: number, seed: nu
       case 'drips':
         return setLevel(drips(rng, sampleRate, material), -20);
       default:
-        return fireClip(generator.kind, rng, sampleRate);
+        return fireClip(generator.kind, clip, rng, sampleRate);
     }
   });
 }

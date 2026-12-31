@@ -178,6 +178,53 @@
         { "key": "r10", "source": "10" }
       ],
       "blind": true
+    },
+    {
+      "id": "r13-rain-source",
+      "round": 13,
+      "sound": "water-rain-light-rain",
+      "ask": "Which is the more natural light rain?",
+      "why": "One is the real recording this rain is arranged from. If the recording itself sounds distorted to you, no arranging will help and I will propose another one.",
+      "options": [
+        { "key": "r13", "source": "13" },
+        { "key": "real", "source": "rain~167034.wav" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r13-canopy-idea",
+      "round": 13,
+      "sound": "trees-deep-canopy",
+      "ask": "Which is closer to what you would expect to hear standing deep in a wood?",
+      "why": "You were not sure what this sound should be. Round 13 is leaves far overhead, round 5 is wind rolling through the whole wood. If neither, I would drop the sound rather than keep polishing it.",
+      "options": [
+        { "key": "r13", "source": "13" },
+        { "key": "r5", "source": "5" }
+      ]
+    },
+    {
+      "id": "r13-leaves-single",
+      "round": 13,
+      "sound": "trees-rustling-leaves",
+      "ask": "Which sounds more like leaves and less like water or plastic?",
+      "why": "Single leaves are back in round 13. If they sound like plastic, I will keep the silences and soften the leaves.",
+      "options": [
+        { "key": "r13", "source": "13" },
+        { "key": "r9", "source": "9" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r13-stream-noise",
+      "round": 13,
+      "sound": "water-running-stream",
+      "ask": "Which has the right amount of water for a small stream?",
+      "why": "Round 13 took out most of the rush. If it is now too thin, I will settle between the two.",
+      "options": [
+        { "key": "r13", "source": "13" },
+        { "key": "r6", "source": "6" }
+      ],
+      "blind": true
     }
   ]
 }

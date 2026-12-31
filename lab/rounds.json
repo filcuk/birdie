@@ -1,6 +1,11 @@
 {
   "sounds": {
     "wind-breeze": {
+      "name": "Strong wind",
+      "group": "Wind",
+      "reference": "wind"
+    },
+    "wind-light-breeze": {
       "name": "Breeze",
       "group": "Wind",
       "reference": "wind"
@@ -390,7 +395,7 @@
     },
     {
       "n": 12,
-      "commit": null,
+      "commit": "36169bd",
       "date": "2026-12-30",
       "title": "Fresh ears",
       "review": true,
@@ -414,6 +419,117 @@
         "trees-creaking-wood": {
           "rating": 3,
           "note": "Between 800 Hz and 2 kHz the thinner trees are now at most 4 dB above the same creaks as thick trunks; in round 11 they were 3 to 7 dB above. The model likes it a little less (margin -0.03, against +0.03 in round 11 and -0.01 in round 10) and still hears some radio static in it. Risk: the sizes are closer together, so they may all sound like one big tree again."
+        }
+      }
+    },
+    {
+      "n": 13,
+      "commit": null,
+      "date": "2026-12-31",
+      "title": "Room to breathe",
+      "summary": "Your round 12 notes, sound by sound. Most of it is contrast: leaves that fall nearly silent, wind that is no longer even, waves with a pause and a retreat, rain with its own drops left alone, and calmer running water. What was called Breeze is now Strong wind, unchanged, and there is a new, real breeze.",
+      "changes": {
+        "wind-light-breeze": "New: soft, low puffs of air drifting past from side to side over quiet, moving air, without the roar of strong wind.",
+        "wind-gusts": "Uneven: long lulls, mostly moderate gusts and a strong one now and then, at no steady pace, and rough, torn air with buffets inside each gust.",
+        "wind-whistling": "Mostly between about 500 and 1000 Hz, where it used to hover above 1200; it still climbs to 2000 now and then.",
+        "wind-howling": "Travels much further, from a low moan to a high wail and back over several seconds, with spells of each; its bass thins out as it climbs, as in the real one.",
+        "trees-rustling-leaves": "From almost nothing to a full rustle and back, with single leaves fluttering that you can make out; much less steady hush, and quieter on average.",
+        "trees-deep-canopy": "Remade: a soft sea of leaves far overhead, breathing slowly from tree to tree, with a nearer crown stirring now and then. No roar and little bass.",
+        "trees-swaying-branches": "Now made of leaves and twigs dragged one way and back, with quick starts and small dull knocks, instead of broad air that rolled in like surf.",
+        "trees-creaking-wood": "Creaks from 2 to 7 seconds long: half are just a creak or two, and only one of the eight is the long groan.",
+        "water-running-stream": "Much less rush under it and fewer bubbles, so it is a small, shallow stream.",
+        "water-running-trickle": "The pitch and pace of the bubbles hold nearly still instead of swaying up and down.",
+        "water-running-babbling-brook": "The bubbles are softer and run more evenly, and the flow under them no longer surges, which was the sloshing.",
+        "water-shore-lapping-waves": "Remade with the highs open: each small wave tips over with a soft slap, runs up hissing and drains back in a fizz of tiny bubbles.",
+        "water-shore-waves-on-rocks": "Waves 7 to 13 seconds apart instead of 4 to 9, almost none of the echo, softer impacts, and the water drawing back off the rocks after each crash.",
+        "water-rain-light-rain": "The real rain's own small drops are left as they fell, where they used to be squashed, and it is woven from pieces of 1.6 to 4 seconds instead of a fraction of one.",
+        "water-rain-rain-on-leaves": "The same cure for the rain behind it; the tapping on the leaves is as it was.",
+        "water-rain-dripping": "Two to four drips at once: quick small ones, slow large ones and sometimes one between. Several times as many drops, and the clips follow each other sooner in the app.",
+        "human-camping-campfire": "Pops come in three kinds: a dull thump inside a log, a dry snap, and a high one with steam shrieking out.",
+        "human-camping-fire-pops": "The same three kinds of pop, mixed in every cascade.",
+        "human-camping-fire-logs": "From a small settling to a heavy fall about 8 dB louder.",
+        "human-camping-fire-bang": "Each its own, from a deep boom inside a thick log to a high, splitting crack."
+      },
+      "self": {
+        "wind-light-breeze": {
+          "rating": 2,
+          "note": "The model's first guess is ocean waves (margin -0.16), though its loudness and colour are close to real wind. Risk: surf, or simply quieter strong wind."
+        },
+        "wind-gusts": {
+          "rating": 3,
+          "note": "The level leans low, with gaps of 0.7 to 8 s. Leaves, branches and creaks that follow gusts now get longer lulls too. Risk: the texture and the engine's gusts together may be too restless."
+        },
+        "wind-whistling": {
+          "rating": 4,
+          "note": "Only its pitch range changed. Risk: lower, it comes closer to the howl."
+        },
+        "wind-howling": {
+          "rating": 4,
+          "note": "The pitch now sweeps over more than an octave. The model likes it slightly less. Risk: several voices moving together where the real one has a single broad one."
+        },
+        "trees-rustling-leaves": {
+          "rating": 3,
+          "note": "The model hears leaves now (margin +0.06, before -0.14 with white noise as the closest). Loudness covers about 21 dB, against 23 in Real leaves 87289. Risk: single leaves were plastic bags in rounds 1 to 4; these start softer and stay near the hush."
+        },
+        "trees-deep-canopy": {
+          "rating": 2,
+          "note": "A guess at what the name promises, so there is a question on it. Risk: even and quiet, it may be plain hiss."
+        },
+        "trees-swaying-branches": {
+          "rating": 3,
+          "note": "Ocean waves were the model's first guess before (margin -0.23) and score below the wanted sound now (+0.07). Risk: too close to the rustling leaves."
+        },
+        "trees-creaking-wood": {
+          "rating": 4,
+          "note": "The long groan is the same file as before. Risk: the shortest may sound cut off."
+        },
+        "water-running-stream": {
+          "rating": 3,
+          "note": "The flow is mixed in at about a third of what it was. Real streams have more above 4 kHz than this, so it may sound a little dull."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Pitch wanders over a third of the range it had. Risk: too even, like a tap."
+        },
+        "water-running-babbling-brook": {
+          "rating": 4,
+          "note": "The model likes it better than before (+0.19 against +0.14)."
+        },
+        "water-shore-lapping-waves": {
+          "rating": 3,
+          "note": "It has 18 dB more at 8 kHz and now matches real shores there; margin +0.03 against -0.12. Risk: the fizz as it drains may sound like a fizzy drink."
+        },
+        "water-shore-waves-on-rocks": {
+          "rating": 4,
+          "note": "Echo is down from 0.25 to 0.07. Risk: if what you heard was not the reverb, the distortion is still there."
+        },
+        "water-rain-light-rain": {
+          "rating": 3,
+          "note": "In one ear it has 6.9 small drops a second, as the real recording does (7.2); before it was 3.7. The model hears no difference, so the blind question against the recording itself matters."
+        },
+        "water-rain-rain-on-leaves": {
+          "rating": 4,
+          "note": "Only the rain behind the tapping changed."
+        },
+        "water-rain-dripping": {
+          "rating": 4,
+          "note": "Closer to real gutters by every measure (closeness 0.84 against 0.64). Risk: the quick small drips may tick like a clock."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Pops are rare in the bed itself; judge them in the cascades."
+        },
+        "human-camping-fire-pops": {
+          "rating": 3,
+          "note": "Steam shrieks are new here and made of narrow noise, never a clean tone. Risk: a squeak or a toy."
+        },
+        "human-camping-fire-logs": {
+          "rating": 4,
+          "note": "The knocks themselves are as before; only how hard each falls differs."
+        },
+        "human-camping-fire-bang": {
+          "rating": 4,
+          "note": "Eight bangs spread between deep and high."
         }
       }
     }

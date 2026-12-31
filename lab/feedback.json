@@ -436,6 +436,109 @@
       }
     }
   },
+  "12": {
+    "note": "",
+    "sounds": {
+      "wind-breeze": {
+        "rating": 4,
+        "note": "The problem is this is not breeze, but strong wind. I would rename this and try to add breeze as a new synth."
+      },
+      "wind-gusts": {
+        "rating": 3,
+        "note": "Too regular, smooth"
+      },
+      "wind-whistling": {
+        "rating": 3,
+        "note": "The whistling is always too high. It can sometimes go this high on frequency, but should hover lower on average."
+      },
+      "wind-howling": {
+        "rating": 4,
+        "note": "Comparing to Real howl 145230, I think it's only missing range/variety of the real howl, otherwise very good and quite believable."
+      },
+      "trees-rustling-leaves": {
+        "rating": 2,
+        "note": "Too much like rushing water, and that's partly due to my previous feedback being wrong. Listening to Real leaves 87289 as an example, there can be individual rustling and leaves heard. It should also be less intense on average with the background noise and a bit more varied in silence to rustling."
+      },
+      "trees-deep-canopy": {
+        "rating": 3,
+        "note": "It feels artificial. It feels too windy. Frankly I'm not sure what to expect from deep canopy and the real recordings aren't matching."
+      },
+      "trees-swaying-branches": {
+        "rating": 2,
+        "note": "This needs to follow rustling leaves improvements, it sounds too much like waves crashing on a shore."
+      },
+      "trees-creaking-wood": {
+        "rating": 3,
+        "note": "Compared to the real creak, I quite like this. It should have more duration variety, shorter versions with just a couple of creaks and let the long ones be quite rare. Currently they're all long."
+      },
+      "water-running-stream": {
+        "rating": 3,
+        "note": "Sounds too much like rushing river with a waterfall in the background. Too noisy for a stream."
+      },
+      "water-running-river": {
+        "rating": 5
+      },
+      "water-running-trickle": {
+        "rating": 4,
+        "note": "The trickle is too 'unstable', it sways around on the sound scale."
+      },
+      "water-running-babbling-brook": {
+        "rating": 4,
+        "note": "The trickle is too aggressive and too much sloshing around still."
+      },
+      "water-shore-lapping-waves": {
+        "rating": 3,
+        "note": "It feels like it's clipped, I hear some lows, mids, but not highs. It makes the sound flat and like I'm listening through a closed door."
+      },
+      "water-shore-waves-on-rocks": {
+        "rating": 3,
+        "note": "I like this, but it should be slowed down a bit. It's currently hammering the rocks a bit too quickly one after another. I can also see distortion in what I think is the reverb. There can also be an after sound after crash as the water retreats."
+      },
+      "water-rain-light-rain": {
+        "rating": 2,
+        "note": "I don't know when this happened but the rain is bad. It sounds distorted, like listening to a recording compressed over and over. Completely unnatural."
+      },
+      "water-rain-rain-on-leaves": {
+        "rating": 3,
+        "note": "This rain sounds less bad than the light right, but could also use improving. The tapping on leaves is actually quite good."
+      },
+      "water-rain-dripping": {
+        "rating": 3,
+        "note": "The dripping isn't bad. Make it a lot more frequent. Separate it into several drips. A small frequent drip. A large less frequent drip. Stack them."
+      },
+      "water-waterfall-waterfall": {
+        "rating": 4
+      },
+      "water-waterfall-cascades": {
+        "rating": 3
+      },
+      "human-camping-campfire": {
+        "rating": 3,
+        "note": "The pops are dull. They should be varied. One dull pop. One high shrieking pop."
+      },
+      "human-camping-fire-pops": {
+        "rating": 3,
+        "note": "Already left notes on Campfire, which apply here too."
+      },
+      "human-camping-fire-logs": {
+        "rating": 3,
+        "note": "Some shifts can be louder/more intense."
+      },
+      "human-camping-fire-bang": {
+        "rating": 4,
+        "note": "Good, though same as pops, it can use better stage variety, from low bassy to high."
+      }
+    },
+    "answers": {
+      "r12-trickle-round2": {
+        "choice": "r12"
+      },
+      "r12-creak-ceramic": {
+        "choice": "r10",
+        "note": "Honestly they both sound ok. A sounds deeper, like a larger tree. B sounds like a moderately to large-sized tree."
+      }
+    }
+  },
   "candidates": {
     "birds-barn-owl-call": {
       "clips": {

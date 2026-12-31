@@ -76,6 +76,15 @@ describe('beds', () => {
     });
   }
 
+  it('lets the leaves fall nearly silent between stirs, rather than hush at one level', () => {
+    const [left] = bedSamples('leaves', sr, 1);
+    const levels = Array.from({ length: bedSeconds('leaves') }, (_, i) => {
+      const part = left.slice(i * sr, (i + 1) * sr);
+      return 10 * Math.log10(part.reduce((sum, x) => sum + x * x, 0) / part.length);
+    }).sort((a, b) => a - b);
+    expect(levels.at(-6)! - levels[5]).toBeGreaterThan(8);
+  });
+
   it('swells both channels of the waves together', () => {
     const [left, right] = bedSamples('waves', sr, 1).map((ch) =>
       Array.from({ length: 120 }, (_, i) => {
@@ -154,6 +163,19 @@ describe('DriftQueue', () => {
         last = p.time;
       }
     }
+  });
+
+  it('leans towards the bottom of the range when asked, still within it', () => {
+    const mean = (lean?: number) => {
+      const q = new DriftQueue({ ...spec, log: false, lean }, seededRng(8), 2000);
+      q.start(0);
+      const values = q.refill(0).map((p) => p.value);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(200);
+      expect(Math.max(...values)).toBeLessThanOrEqual(800);
+      return values.reduce((a, b) => a + b, 0) / values.length;
+    };
+    expect(mean()).toBeGreaterThan(450);
+    expect(mean(2)).toBeLessThan(430);
   });
 
   it('reads back the planned value, and carries on from it after a restart', () => {

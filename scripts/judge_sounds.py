@@ -40,6 +40,7 @@ SOUNDS = {
     "trees-deep-canopy": ("leaves", "strong wind blowing through a forest", ["ocean waves", "traffic"]),
     "trees-swaying-branches": ("leaves", "tree branches swaying in the wind", ["being underwater", "ocean waves"]),
     "trees-creaking-wood": ("treecreak", "a creaking tree", ["a frog croaking", "a person snoring", "a motor"]),
+    "wind-light-breeze": ("wind", "a light breeze outdoors", ["ocean waves", "traffic", "a storm"]),
     "wind-howling": ("howl", "howling wind", ["a siren", "a flute", "a ghost moaning"]),
     "water-running-river": ("river", "a rushing river", ["rain", "ocean waves"]),
     "water-running-rushing-stream": ("river", "a rushing river", ["rain", "ocean waves"]),

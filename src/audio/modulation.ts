@@ -10,6 +10,8 @@ export interface DriftSpec {
   seconds: [number, number];
   /** Pick values on a log scale, which suits frequencies. */
   log?: boolean;
+  /** Above 1, values lean towards the bottom of the range and the top is reached only now and then. */
+  lean?: number;
 }
 
 export interface DriftPoint {
@@ -37,7 +39,7 @@ export class DriftQueue {
 
   /** A random value in range. */
   pick(): number {
-    return interpolate(...this.spec.range, this.rng(), this.spec.log);
+    return interpolate(...this.spec.range, this.rng() ** (this.spec.lean ?? 1), this.spec.log);
   }
 
   /** Time of the last planned point. */

@@ -83,7 +83,9 @@ const water = (name: string, voices: VoiceSpec[]) => kind('water', name, voices)
 
 export const GROUPS: Group[] = [
   categoryGroup('wind', 'Wind', [
-    ['bed', 'Breeze'],
+    // Was called Breeze; it keeps its ID.
+    ['bed', 'Strong wind', 'breeze'],
+    ['bed', 'Breeze', 'light-breeze'],
     ['bed', 'Gusts'],
     ['bed', 'Whistling'],
     ['bed', 'Howling'],

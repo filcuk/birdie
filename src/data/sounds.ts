@@ -170,8 +170,8 @@ const TIMING: Record<string, CallTiming> = {
   'frogs-squeak': { busiestGap: 1.5, quietestGap: 30, pattern: 'runs' },
   'frogs-bellow': { busiestGap: 5, quietestGap: 75, pattern: 'runs' },
   'trees-creaking-wood': { busiestGap: 12, quietestGap: 150 },
-  // Each clip is a few seconds of several spots dripping, so at the top they overlap.
-  'water-rain-dripping': { busiestGap: 3, quietestGap: 30 },
+  // Each clip is several seconds of small and large drips together; from the middle up they run into each other.
+  'water-rain-dripping': { busiestGap: 2.5, quietestGap: 14 },
   'insects-grasshopper': { busiestGap: 6, quietestGap: 75 },
   'insects-bumblebee': { busiestGap: 15, quietestGap: 180 },
 };
@@ -229,16 +229,29 @@ export const SOUNDS: Sound[] = [
     },
   },
   {
+    id: 'wind-light-breeze',
+    category: 'wind',
+    type: 'bed',
+    generator: 'breeze',
+    // The puffs are in the texture.
+    filter: 'lowpass',
+    q: 0.5,
+    drift: {
+      frequency: { range: [3000, 8000], seconds: [5, 13], log: true },
+      level: { range: [0.6, 1], seconds: [4, 11] },
+    },
+  },
+  {
     id: 'wind-gusts',
     category: 'wind',
     type: 'bed',
-    generator: 'wind',
-    // Fast, wide swings, from almost nothing to a full gust.
-    filter: 'bandpass',
-    q: 0.7,
+    generator: 'gusts',
+    // Wide swings at an uneven pace, from almost nothing to a full gust; mostly low, so the strong ones stand out.
+    filter: 'lowpass',
+    q: 0.5,
     drift: {
-      frequency: { range: [180, 1400], seconds: [1.5, 5], log: true },
-      level: { range: [0.07, 1.4], seconds: [1.5, 5] },
+      frequency: { range: [500, 5000], seconds: [0.8, 7], log: true },
+      level: { range: [0.06, 1.5], seconds: [0.7, 8], lean: 1.7 },
     },
   },
   {
@@ -250,7 +263,8 @@ export const SOUNDS: Sound[] = [
     filter: 'bandpass',
     q: 18,
     drift: {
-      frequency: { range: [700, 2200], seconds: [2, 7], log: true },
+      // Mostly around 500 to 1000 Hz; only now and then right up.
+      frequency: { range: [430, 2000], seconds: [2, 8], log: true, lean: 2 },
       level: { range: [0.4, 4], seconds: [2, 6] },
     },
   },
@@ -287,7 +301,7 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [2500, 7000], seconds: [5, 13], log: true },
+      frequency: { range: [3500, 8000], seconds: [5, 13], log: true },
       level: { range: [0.55, 1], seconds: [4, 10] },
     },
   },
@@ -360,7 +374,8 @@ export const SOUNDS: Sound[] = [
     filter: 'lowpass',
     q: 0.5,
     drift: {
-      frequency: { range: [1800, 5000], seconds: [6, 15], log: true },
+      // Open: any lower is heard as through a closed door.
+      frequency: { range: [8000, 15000], seconds: [6, 15], log: true },
       level: { range: [0.7, 1], seconds: [5, 12] },
     },
   },

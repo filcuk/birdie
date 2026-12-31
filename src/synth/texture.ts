@@ -288,19 +288,23 @@ export class Texture {
 
   /**
    * Weaves new texture from short pieces of a recording, picked at random and blended
-   * into each other, separately per ear. The recording itself is never heard in order.
+   * into each other, separately per ear. `piece` is how long they are, `blend` how long one runs into the
+   * next (seconds), `pitch` how far each is sped up or slowed down.
    */
-  weave(from: Piece, gain: number | Curve) {
+  weave(from: Piece, gain: number | Curve, { piece = [0.2, 0.6] as [number, number], blend: overlap = 0.12, pitch = 0.08 } = {}) {
     const { sr, rng, length, blocks } = this;
     const level = constant(gain);
-    const blend = Math.round(0.12 * sr);
+    const blend = Math.round(overlap * sr);
+    // The last piece, up to twice as long as the others, still has to fit in the recording.
+    const longest = Math.min(piece[1], (from.data.length / sr - overlap) / (2 * (1 + pitch)));
+    const lengths: [number, number] = [Math.min(piece[0], longest / 2), longest];
     for (const out of [this.left, this.right]) {
       const cuts = [0];
-      while (cuts[cuts.length - 1] < length - 0.5 * sr) cuts.push(cuts[cuts.length - 1] + Math.round(between(rng, 0.2, 0.6) * sr));
+      while (cuts[cuts.length - 1] < length - 0.83 * longest * sr) cuts.push(cuts[cuts.length - 1] + Math.round(between(rng, ...lengths) * sr));
       cuts[cuts.length - 1] = length;
       for (let c = 0; c + 1 < cuts.length; c++) {
         const size = cuts[c + 1] - cuts[c] + blend;
-        const rate = between(rng, 0.92, 1.08);
+        const rate = between(rng, 1 - pitch, 1 + pitch);
         const start = rng() * Math.max(0, from.data.length - size * rate - 2);
         for (let i = 0; i < size; i++) {
           const p = start + i * rate;

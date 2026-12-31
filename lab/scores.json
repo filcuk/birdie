@@ -375,6 +375,184 @@
       "want": 0.28
     }
   },
+  "13": {
+    "human-camping-campfire": {
+      "bad": 0.21,
+      "closest unwanted": "rain",
+      "highest spike": 29.55,
+      "margin": 0.22,
+      "ref": 1.07,
+      "spec": 4.44,
+      "spikes": 2.73,
+      "want": 0.43
+    },
+    "human-camping-fire-bang": {
+      "bad": 0.19,
+      "closest unwanted": "a drum",
+      "highest spike": 29.1,
+      "margin": 0.23,
+      "ref": 1.02,
+      "spec": 7.11,
+      "spikes": 2.75,
+      "want": 0.42
+    },
+    "human-camping-fire-logs": {
+      "bad": 0.21,
+      "closest unwanted": "footsteps",
+      "highest spike": 28.89,
+      "margin": 0.11,
+      "ref": 0.99,
+      "spec": 3.77,
+      "spikes": 3.38,
+      "want": 0.33
+    },
+    "human-camping-fire-pops": {
+      "bad": 0.22,
+      "closest unwanted": "rain",
+      "highest spike": 30.31,
+      "margin": 0.19,
+      "ref": 1.02,
+      "spec": 4.11,
+      "spikes": 3.38,
+      "want": 0.41
+    },
+    "trees-creaking-wood": {
+      "bad": 0.29,
+      "closest unwanted": "a person snoring",
+      "margin": 0.02,
+      "ref": 0.49,
+      "spec": 3.39,
+      "want": 0.31
+    },
+    "trees-deep-canopy": {
+      "bad": 0.34,
+      "closest unwanted": "white noise",
+      "highest spike": 13.74,
+      "margin": 0.05,
+      "ref": 1.08,
+      "spec": 6.59,
+      "spikes": 0.0,
+      "want": 0.38
+    },
+    "trees-rustling-leaves": {
+      "bad": 0.34,
+      "closest unwanted": "rain",
+      "highest spike": 19.78,
+      "margin": 0.06,
+      "ref": 1.03,
+      "spec": 6.97,
+      "spikes": 0.28,
+      "want": 0.4
+    },
+    "trees-swaying-branches": {
+      "bad": 0.33,
+      "closest unwanted": "ocean waves",
+      "highest spike": 20.05,
+      "margin": 0.07,
+      "ref": 1.05,
+      "spec": 5.44,
+      "spikes": 0.25,
+      "want": 0.4
+    },
+    "water-rain-dripping": {
+      "bad": 0.27,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.08,
+      "ref": 0.83,
+      "spec": 3.58,
+      "want": 0.35
+    },
+    "water-rain-light-rain": {
+      "bad": 0.16,
+      "closest unwanted": "frying food",
+      "highest spike": 17.99,
+      "margin": 0.14,
+      "ref": 1.03,
+      "spec": 2.46,
+      "spikes": 0.0,
+      "want": 0.29
+    },
+    "water-rain-rain-on-leaves": {
+      "bad": 0.15,
+      "closest unwanted": "frying food",
+      "highest spike": 21.54,
+      "margin": 0.15,
+      "ref": 1.07,
+      "spec": 4.64,
+      "spikes": 0.3,
+      "want": 0.3
+    },
+    "water-running-babbling-brook": {
+      "bad": 0.17,
+      "closest unwanted": "white noise",
+      "highest spike": 16.11,
+      "margin": 0.2,
+      "ref": 0.98,
+      "spec": 4.98,
+      "spikes": 0.0,
+      "want": 0.37
+    },
+    "water-running-stream": {
+      "bad": 0.18,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 17.87,
+      "margin": 0.16,
+      "ref": 0.83,
+      "spec": 5.45,
+      "spikes": 0.0,
+      "want": 0.34
+    },
+    "water-running-trickle": {
+      "bad": 0.22,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 18.84,
+      "margin": 0.08,
+      "ref": 0.8,
+      "spec": 9.62,
+      "spikes": 0.15,
+      "want": 0.3
+    },
+    "water-shore-lapping-waves": {
+      "bad": 0.25,
+      "closest unwanted": "white noise",
+      "highest spike": 14.0,
+      "margin": 0.01,
+      "ref": 0.95,
+      "spec": 3.69,
+      "spikes": 0.0,
+      "want": 0.27
+    },
+    "water-shore-waves-on-rocks": {
+      "bad": 0.27,
+      "closest unwanted": "white noise",
+      "highest spike": 15.53,
+      "margin": 0.12,
+      "ref": 0.74,
+      "spec": 5.31,
+      "spikes": 0.0,
+      "want": 0.38
+    },
+    "wind-howling": {
+      "bad": 0.36,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 13.19,
+      "margin": 0.03,
+      "ref": 0.69,
+      "spec": 4.64,
+      "spikes": 0.0,
+      "want": 0.4
+    },
+    "wind-light-breeze": {
+      "bad": 0.47,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.74,
+      "margin": -0.16,
+      "ref": 0.93,
+      "spec": 6.55,
+      "spikes": 0.0,
+      "want": 0.31
+    }
+  },
   "2": {
     "trees-creaking-wood": {
       "bad": 0.23,
