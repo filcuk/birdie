@@ -113,7 +113,7 @@
     {#each rows as row, i (row.id)}
       <g style:--cat="var(--cat-{row.category})">
         {#each row.beds.filter((s) => s.start < to && s.end > from) as s (`${s.key}:${s.start}`)}
-          <rect class="bed" x={s.start} y={i + 0.1} width={s.end - s.start} height="0.8" />
+          <rect class="bed" x={s.start} y={i + 0.1} width={player.bedEnd(s, clock) - s.start} height="0.8" />
           {@render faded(player.mutedParts(s.key, s.start, s.end), i)}
         {/each}
         {#each row.calls.filter((e) => e.time < to && e.time + e.duration > from) as e (eventId(e))}

@@ -210,7 +210,8 @@
       const now = player.engine.now();
       if (now !== clock) clock = now;
       if (grip?.moved) pull();
-      if (following && scroller) keepUp();
+      // Once the timeline has grown to the new time, or the view would trail it by a frame.
+      if (following) void tick().then(() => following && scroller && keepUp());
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
@@ -680,7 +681,7 @@
                 <button
                   class={['bed', { selected: selected === id }]}
                   style:left="{x(s.start)}px"
-                  style:width="{Math.max(2, x(s.end) - x(s.start))}px"
+                  style:width="{Math.max(2, x(player.bedEnd(s, clock)) - x(s.start))}px"
                   aria-pressed={selected === id}
                   aria-label={bedLabel(s)}
                   title={player.keyLabel(s.key, voiceOfKey(s.key))}

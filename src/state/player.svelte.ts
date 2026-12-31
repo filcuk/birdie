@@ -306,6 +306,17 @@ export class Player {
     this.bedsAt = now;
   }
 
+  /**
+   * Where a bed's span ends when drawn at playing time `now`. Spans are brought up to date a few
+   * times a second; one still being heard reaches `now`, so it keeps up with the playhead.
+   */
+  bedEnd(span: BedSpan, now: number): number {
+    const open =
+      this.status === 'playing' && !this.session && span.end === this.bedsAt && this.engine.isBedActive(span.key);
+    // Brought up to date since the frame `now` is from, it would run ahead; while scrubbing `now` is far back.
+    return open && now > span.end - 2 * (TICK_MS / 1000) * this.speed ? Math.max(span.start, now) : span.end;
+  }
+
   /** Shows the mix a session has at this moment, and carries on live once it is over. */
   private followSession() {
     if (!this.session) return;
