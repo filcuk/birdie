@@ -1,26 +1,102 @@
 <script lang="ts">
   // The back of the chosen mix's cassette, turned over in a dialog: a plain shell like the
-  // ones in the row, without the window, with a stick-on label, peeling at one corner, on which someone has
-  // written what the mix is like and which sounds are on it. It is always the same size
-  // (only scaled down as a whole on a narrow screen), so the writing never moves; what does
-  // not fit on the label's lines ends in "…" and is still read out in full.
-  import { groupLabels } from '../state/mix';
+  // ones in the row, without the window, with a stick-on label, peeling at one corner, on
+  // which is written what the mix is like and which sounds are on it. It is always the same
+  // size (only scaled down as a whole on a narrow screen), so the writing never moves; what
+  // does not fit on the label's lines ends in "…" and is still read out in full.
+  //
+  // On the user's own mixes the name and the description can be written straight onto the
+  // label, and every change is kept at once. Writing on an unsaved mix saves it
+  // (`onnamed` comes first, so the picker keeps the cassette turned over). Below it are the
+  // keys to export, import and delete.
+  import Download from '@lucide/svelte/icons/download';
+  import Trash from '@lucide/svelte/icons/trash';
+  import Upload from '@lucide/svelte/icons/upload';
+  import { untrack } from 'svelte';
+  import { MODES } from '../data/modes';
+  import { DESCRIPTION_LENGTH, groupLabels, NAME_LENGTH } from '../state/mix';
+  import { packText, unpackText } from '../state/packed-file';
   import { player } from '../state/player.svelte';
   import CloseButton from './CloseButton.svelte';
   import { closeOnBackground } from './dialog';
+  import { downloadBlob } from './download';
+  import LampKey from './LampKey.svelte';
 
-  let { open = $bindable(false), name, notes }: { open?: boolean; name: string; notes: string } = $props();
+  let { open = $bindable(false), onnamed }: { open?: boolean; onnamed?: () => void } = $props();
 
   let dialog: HTMLDialogElement;
+  let fileInput: HTMLInputElement | undefined = $state();
+  let notesInput: HTMLTextAreaElement | undefined = $state();
+  const mode = $derived(player.mode ? MODES.find((m) => m.id === player.mode) : undefined);
+  const saved = $derived(player.savedMix(player.savedId));
   const sounds = $derived([...groupLabels(player.groups).values()].join(', '));
+  /** What is being written; the saved copy is cleaned and gets a default name. */
+  let name = $state('');
+  let notes = $state('');
+  /** Delete was pressed once. */
+  let confirming = $state(false);
 
   $effect(() => {
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   });
+
+  // Starts from what the mix has each time it is turned over.
+  $effect(() => {
+    if (!open) return;
+    untrack(() => {
+      name = saved?.name ?? '';
+      notes = saved?.description ?? '';
+      confirming = false;
+    });
+  });
+
+  function write() {
+    if (saved) {
+      if (name !== saved.name) player.renameSaved(saved.id, name);
+      if (notes !== (saved.description ?? '')) player.describeSaved(saved.id, notes);
+    } else if (name.trim() || notes.trim()) {
+      onnamed?.();
+      player.saveMix(name, notes);
+    }
+  }
+
+  /** One paragraph: Enter moves on instead of starting a line. */
+  function onEnter(e: KeyboardEvent, next?: HTMLElement) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (next) next.focus();
+    else (e.currentTarget as HTMLElement).blur();
+  }
+
+  async function exportMix() {
+    const { name, text } = player.exportMix();
+    try {
+      downloadBlob(await packText(text), name);
+    } catch {
+      player.error = 'Could not save the mix.';
+    }
+  }
+
+  async function importMix(e: Event & { currentTarget: HTMLInputElement }) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!file) return;
+    const text = await unpackText(file);
+    if (text === null || !player.importMix(text)) player.error = `“${file.name}” is not a Birdie mix.`;
+  }
+
+  function remove() {
+    if (!confirming) {
+      confirming = true;
+      return;
+    }
+    if (saved) player.deleteSaved(saved.id);
+    open = false;
+  }
 </script>
 
-<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-labelledby="cassette-title">
+<dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-label="The back of “{player.mixName}”">
   {#if open}
     <span class="close"><CloseButton onclick={() => (open = false)} /></span>
     <div class="shell">
@@ -32,11 +108,40 @@
         <div class="label">
           <div class="top">
             <span class="side" aria-hidden="true">B</span>
-            <h2 id="cassette-title">{name}</h2>
+            {#if mode}
+              <h2>{mode.name}</h2>
+            {:else}
+              <input
+                class="name"
+                aria-label="Name"
+                bind:value={name}
+                oninput={write}
+                onkeydown={(e) => onEnter(e, notesInput)}
+                maxlength={NAME_LENGTH}
+                placeholder={saved ? 'My mix' : 'Name this mix…'}
+                autocomplete="off"
+                spellcheck="false"
+              />
+            {/if}
           </div>
-          <p class="lines">
-            {notes}{#if sounds}<br />On it: {sounds}{/if}
-          </p>
+          <div class="lines">
+            {#if mode}
+              <p class="notes">{mode.description}</p>
+            {:else}
+              <textarea
+                class="notes"
+                aria-label="Description"
+                bind:this={notesInput}
+                bind:value={notes}
+                oninput={write}
+                onkeydown={(e) => onEnter(e)}
+                maxlength={DESCRIPTION_LENGTH}
+                placeholder="What is it like?"
+                rows="3"
+              ></textarea>
+            {/if}
+            {#if sounds}<p class="sounds">On it: {sounds}</p>{/if}
+          </div>
         </div>
         <span class="curl" aria-hidden="true"><span></span></span>
       </div>
@@ -46,6 +151,19 @@
         <span class="opening"></span>
       </div>
     </div>
+    {#if !mode}
+      <div class="keys">
+        <LampKey small label title="Save this mix as a file to share or keep" onclick={exportMix}><Download />Export</LampKey>
+        <LampKey small label title="Add a mix from a file as a new saved mix" onclick={() => fileInput?.click()}><Upload />Import…</LampKey>
+        {#if saved}
+          <LampKey small label light={confirming ? 'var(--critical)' : undefined} title="Delete this saved mix" onclick={remove}>
+            <Trash />{confirming ? 'Delete for good' : 'Delete'}
+          </LampKey>
+        {/if}
+      </div>
+      <!-- Any file can be picked: Android knows no type for .bim and could hide them. Older .json mixes read too. -->
+      <input bind:this={fileInput} type="file" hidden onchange={importMix} />
+    {/if}
   {/if}
 </dialog>
 
@@ -183,20 +301,74 @@
     text-overflow: ellipsis;
     rotate: -1deg;
   }
+  /* The printed ruling, which the writing follows: three lines to write on, two for the sounds. */
   .lines {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    overflow: hidden;
     height: calc(var(--line) * 5);
-    margin: 0;
     padding-left: calc(var(--u) * 1.6);
     font-size: calc(var(--u) * 0.9);
     line-height: var(--line);
-    overflow-wrap: anywhere;
-    /* The printed ruling, which the writing follows. */
     background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) 0 var(--line));
+  }
+  .notes,
+  .sounds {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .notes {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    height: calc(var(--line) * 3);
+  }
+  /* Clear of the peeled corner. */
+  .sounds {
+    padding-right: calc(var(--u) * 1.4);
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  /* Writing straight onto the label: no box, only the pen's caret and a faint highlighter while focused. */
+  input,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 2px;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    resize: none;
+  }
+  textarea {
+    display: block;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: currentColor;
+    opacity: 0.4;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    background: rgb(255 230 120 / 0.18);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    font-size: calc(var(--u) * 1.25);
+    font-weight: 600;
+    line-height: 1.3;
+    rotate: -1deg;
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
   }
   /* The lifted corner: the back of the paper, with a little shadow under it. */
   .curl {

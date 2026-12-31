@@ -37,6 +37,8 @@ import {
   cleanName,
   deleteSaved,
   edited,
+  editedSaved,
+  describeSaved,
   parseSaved,
   importSaved,
   mixCategories,
@@ -47,7 +49,6 @@ import {
   RENAMED_VOICES,
   renameSaved,
   saveMix,
-  updateSaved,
   modeGroups,
   restoreCustom,
   DEFAULT_MIX,
@@ -474,19 +475,30 @@ describe('saved mixes', () => {
     expect(saveMix(mix, list, 'Again').list.map((m) => m.id)).toEqual(['mix-1', 'mix-2']);
   });
 
-  it('keep the saved copy apart from later edits', () => {
+  it('save edits to a saved mix straight away, in a copy of their own', () => {
     const { mix, list } = saveMix(mine(), [], 'A');
-    const changed = edited(mix, setGroupLevel(mix.groups, 'birds-robin#1', 5));
+    const groups = setGroupLevel(mix.groups, 'birds-robin#1', 5);
+    const changed = editedSaved(mix, list, groups);
+    expect(changed.mix).toMatchObject({ savedId: 'mix-1', base: null });
+    expect(changed.list[0].groups[0].level).toBe(5);
+    expect(changed.list[0].groups).not.toBe(groups);
     expect(list[0].groups[0].level).toBe(60);
-    expect(changed).toMatchObject({ savedId: null, base: 'mix-1' });
   });
 
-  it('save changes back to the mix they came from', () => {
-    const first = saveMix(mine(), [], 'A');
-    const changed = edited(first.mix, setGroupLevel(first.mix.groups, 'birds-robin#1', 5));
-    const { mix, list } = updateSaved(changed, first.list);
-    expect(list[0].groups[0].level).toBe(5);
-    expect(mix).toMatchObject({ savedId: 'mix-1', base: null });
+  it('leave the list alone when an unsaved mix or a mode is edited', () => {
+    const { list } = saveMix(mine(), [], 'A');
+    const changed = editedSaved(DEFAULT_MIX, list, []);
+    expect(changed.list).toBe(list);
+    expect(changed.mix).toMatchObject({ mode: null, savedId: null });
+  });
+
+  it('keep a description, cleaned, and drop an empty one', () => {
+    const { list } = saveMix(mine(), [], 'A', '  For   rainy\n mornings ');
+    expect(list[0].description).toBe('For rainy mornings');
+    expect(describeSaved(list, 'mix-1', '   ')[0]).not.toHaveProperty('description');
+    expect(describeSaved(list, 'mix-1', 'x'.repeat(300))[0].description).toHaveLength(160);
+    expect(parseSaved(JSON.stringify(list))).toEqual(list);
+    expect(parseMixFile(mixFile('A', robin(), 'Calm'))?.description).toBe('Calm');
   });
 
   it('remember the last unsaved mix while a saved mix or mode plays', () => {

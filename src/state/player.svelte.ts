@@ -53,7 +53,7 @@ import {
   applySaved,
   autoPauseAction,
   deleteSaved,
-  edited,
+  editedSaved,
   isCustom,
   parseSaved,
   importSaved,
@@ -63,7 +63,7 @@ import {
   renameSaved,
   restoreCustom,
   saveMix,
-  updateSaved,
+  describeSaved,
   engineVoices,
   groupKeys,
   groupLabels,
@@ -777,17 +777,16 @@ export class Player {
   }
 
   /** Saves the current groups as a new named mix. */
-  saveMix(name: string) {
-    this.setSaved(saveMix(this.state(), this.savedMixes, name));
-  }
-
-  /** Saves the changes back to the saved mix the current custom mix came from. */
-  updateSaved() {
-    this.setSaved(updateSaved(this.state(), this.savedMixes));
+  saveMix(name: string, description = '') {
+    this.setSaved(saveMix(this.state(), this.savedMixes, name, description));
   }
 
   renameSaved(id: string, name: string) {
     this.setSaved({ mix: this.state(), list: renameSaved(this.savedMixes, id, name) });
+  }
+
+  describeSaved(id: string, description: string) {
+    this.setSaved({ mix: this.state(), list: describeSaved(this.savedMixes, id, description) });
   }
 
   deleteSaved(id: string) {
@@ -796,8 +795,9 @@ export class Player {
 
   /** The current mix as a file to share, named after the saved mix or the one it came from. */
   exportMix(): { name: string; text: string } {
-    const name = this.savedMix(this.savedId)?.name ?? this.savedMix(this.base)?.name ?? 'Custom mix';
-    return { name: mixFileName(name), text: mixFile(name, this.groups) };
+    const saved = this.savedMix(this.savedId);
+    const name = saved?.name ?? this.savedMix(this.base)?.name ?? 'Custom mix';
+    return { name: mixFileName(name), text: mixFile(name, this.groups, saved?.description) };
   }
 
   /** Adds a mix file as a new saved mix and switches to it. False if the file is not a Birdie mix. */
@@ -806,7 +806,7 @@ export class Player {
     if (!read) return false;
     this.takeOver();
     this.solo = [];
-    this.setSaved(importSaved(this.state(), this.savedMixes, read.name, read.groups));
+    this.setSaved(importSaved(this.state(), this.savedMixes, read.name, read.groups, read.description));
     return true;
   }
 
@@ -841,10 +841,15 @@ export class Player {
     };
   }
 
-  /** Any edit to groups makes the mix custom. */
+  /** Any edit to groups is saved straight away in a saved mix, and makes anything else custom. */
   private change(groups: GroupState[]) {
     this.takeOver();
-    this.set(edited(this.state(), groups));
+    const next = editedSaved(this.state(), this.savedMixes, groups);
+    if (next.mix.savedId) {
+      this.savedMixes = next.list;
+      writeStorage(SAVED_KEY, JSON.stringify(next.list));
+    }
+    this.set(next.mix);
   }
 
   private set(mix: MixState) {
