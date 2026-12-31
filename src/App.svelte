@@ -41,7 +41,7 @@
 <div class="page" tabindex="-1" bind:clientWidth={pageWidth} {@attach (page) => page.focus({ preventScroll: true })}>
   <main>
     <header>
-      <h1><img src="./icon.svg" alt="" width="32" height="32" />Birdie</h1>
+      <h1><img src="./icon.svg" alt="" width="28" height="28" />Birdie</h1>
       <LampKey small label onclick={() => (showCredits = true)}>Credits</LampKey>
     </header>
 
@@ -237,12 +237,34 @@
     justify-content: space-between;
     margin-top: 0.5rem;
   }
+  /* A maker's badge: a small plate let into the page, printed like the cassettes. */
   h1 {
+    --plate: var(--surface-3);
+    --sunk: 0.3;
     margin: 0;
-    font-size: 1.5rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    padding: 0.25rem 0.6rem 0.25rem 0.45rem;
+    border-radius: 0.4rem;
+    background: var(--plate);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / var(--sunk));
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  @media (prefers-color-scheme: dark) {
+    h1 {
+      --plate: color-mix(in srgb, var(--surface-1), #000 40%);
+      --sunk: 0.8;
+      box-shadow:
+        inset 0 1px 2px rgb(0 0 0 / var(--sunk)),
+        0 1px 0 rgb(255 255 255 / 0.12);
+    }
   }
   h1 img {
     display: block;
