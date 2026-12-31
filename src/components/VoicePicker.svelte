@@ -148,7 +148,7 @@
     }
   }
   /* A key with a coloured lens at one end, like those under the chart (Visualiser). Every one
-     is the same size: one line of name, two of voices, one for the note. */
+     is the same size: one line of name and two of voices. */
   .group {
     --edge: color-mix(in srgb, var(--surface-3), #000 28%);
     --top: 0.8;
@@ -156,7 +156,7 @@
     display: flex;
     align-items: stretch;
     min-width: 0;
-    height: 5.8rem;
+    height: 4.45rem;
     padding: 0;
     border: 1px solid var(--edge);
     border-radius: 0.5rem;
@@ -184,6 +184,7 @@
     outline-offset: 2px;
   }
   .print {
+    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -263,6 +264,8 @@
     }
   }
   small {
+    /* Never squeezed, which would cut the tails of g and p. */
+    flex: none;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -273,11 +276,21 @@
     /* Stronger than usual secondary text, to stay readable on the key. */
     color: color-mix(in srgb, var(--text-secondary) 60%, var(--text-primary));
   }
+  /* A label stuck over the end of the second line, so it needs no room of its own. */
   em {
-    margin-top: auto;
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.4rem;
+    padding: 0 0.35rem;
+    border-radius: 0.2rem;
+    background: color-mix(in srgb, var(--cat) 28%, var(--surface-1));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--cat) 45%, var(--edge)),
+      0 1px 2px rgb(0 0 0 / 0.25);
     font-style: normal;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
+    line-height: 1.4;
     color: var(--text-primary);
   }
   /* Listed so it is known to be coming, but it cannot be added yet. */
@@ -292,6 +305,8 @@
     --tint: 20%;
   }
   em.later {
+    background: var(--surface-1);
+    box-shadow: 0 0 0 1px var(--edge);
     font-weight: 500;
     color: var(--text-secondary);
   }
