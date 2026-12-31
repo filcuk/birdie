@@ -109,7 +109,7 @@ const LEAD_IN = 2;
 const SCRUB_SLACK = 0.5;
 const SOUNDS_BY_ID = new Map(ENGINE_SOUNDS.map((s) => [s.id, s]));
 
-function readStorage(key: string): string | null {
+export function readStorage(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -117,7 +117,7 @@ function readStorage(key: string): string | null {
   }
 }
 
-function writeStorage(key: string, value: string) {
+export function writeStorage(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch {

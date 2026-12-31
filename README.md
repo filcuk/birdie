@@ -36,7 +36,7 @@ The **Timeline** shows everything played since you opened the app, like an audio
 
 ## Install
 
-In Firefox on Android, open the menu and choose **Install** (or **Add to Home screen**). In Chrome the option is **Install app**. The app then starts from the home screen and works without a connection. Updates download in the background and apply the next time you open it.
+In Firefox on Android, open the menu and choose **Install** (or **Add to Home screen**). In Chrome the option is **Install app**. A line at the top of the page suggests this until you close it; in Chrome it has an **Install** key. The app then starts from the home screen and works without a connection. Updates download in the background and apply the next time you open it.
 
 ## Troubleshooting
 

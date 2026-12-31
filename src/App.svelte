@@ -1,6 +1,7 @@
 <script lang="ts">
   import About from './components/About.svelte';
   import GroupList from './components/GroupList.svelte';
+  import InstallHint from './components/InstallHint.svelte';
   import LampKey from './components/LampKey.svelte';
   import LevelSlider from './components/LevelSlider.svelte';
   import ModePicker from './components/ModePicker.svelte';
@@ -47,6 +48,8 @@
       </div>
       <LampKey small label onclick={() => (showAbout = true)}>About</LampKey>
     </header>
+
+    <InstallHint />
 
     <ModePicker />
 
