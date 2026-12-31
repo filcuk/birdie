@@ -1,17 +1,19 @@
 <script lang="ts">
   // The mixes, as cassettes in one row that scrolls sideways (it fades out where there
-  // is more, with arrows for the mouse). The reels of the chosen one turn with the playhead: the built-in modes, the user's saved
-  // mixes, Custom when there is an unsaved mix to show or bring back, and New for a
-  // blank mix. The selected saved or unsaved mix shows a pen; pressing it again
-  // opens its actions (save, rename, delete) in a dialog. Below the row, what the
-  // current mix is.
+  // is more, with arrows for the mouse): the built-in modes, the user's saved mixes,
+  // Custom when there is an unsaved mix to show or bring back, and New for a blank mix.
+  // The reels of the chosen one turn with the playhead. Pressing it again turns a
+  // built-in mode over to read its back; a saved or unsaved mix opens its actions
+  // (save, rename, delete, read the back) in a dialog.
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Download from '@lucide/svelte/icons/download';
+  import NotebookText from '@lucide/svelte/icons/notebook-text';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash from '@lucide/svelte/icons/trash';
   import Upload from '@lucide/svelte/icons/upload';
+  import CassetteBack from './CassetteBack.svelte';
   import CloseButton from './CloseButton.svelte';
   import LampKey from './LampKey.svelte';
   import { onMount, tick } from 'svelte';
@@ -85,13 +87,14 @@
 
   const modeShares = new Map(MODES.map((m) => [m.id, mixCategories(modeGroups(m))]));
 
-  const description = $derived.by(() => {
-    if (player.mode) return MODES.find((m) => m.id === player.mode)?.description;
-    if (current) return 'Your saved mix. Press it again to rename or delete it.';
-    if (blank) return 'A new mix. Add sounds below.';
-    if (base) return `Changed from “${base.name}”, not saved. Press Custom again to save it.`;
-    return 'Your own mix, not saved. Press Custom again to save it.';
+  /** What is written on the back of the chosen cassette. */
+  const notes = $derived.by(() => {
+    if (player.mode) return MODES.find((m) => m.id === player.mode)?.description ?? '';
+    if (current) return 'My own mix.';
+    return base ? `Changed from “${base.name}”, not saved yet.` : 'My own mix, not saved yet.';
   });
+  /** Whether the chosen cassette is turned over. */
+  let turned = $state(false);
 
   // Whatever the mix changes to, a half-finished dialog no longer applies.
   $effect(() => {
@@ -99,6 +102,7 @@
     void player.savedId;
     void player.base;
     editing = null;
+    turned = false;
   });
 
   $effect(() => {
@@ -164,6 +168,11 @@
     if (text === null || !player.importMix(text)) player.error = `“${file.name}” is not a Birdie mix.`;
   }
 
+  function turnOver() {
+    editing = null;
+    turned = true;
+  }
+
   function saveChanges() {
     player.updateSaved();
     editing = null;
@@ -178,9 +187,10 @@
           role="radio"
           aria-checked={player.mode === m.id}
           class={{ active: player.mode === m.id }}
-          onclick={() => player.applyMode(m.id)}
+          title={player.mode === m.id ? 'Read the back' : m.name}
+          onclick={() => (player.mode === m.id ? (turned = true) : player.applyMode(m.id))}
         >
-          {@render face(m.name, modeShares.get(m.id) ?? [])}
+          {@render face(m.name, modeShares.get(m.id) ?? [], player.mode === m.id ? 'read the back' : undefined)}
         </button>
       {/each}
       {#each player.savedMixes as m (m.id)}
@@ -222,8 +232,9 @@
       {#if more.right}<span class="arrow last"><LampKey small tabindex={-1} title="More mixes" onclick={() => page(1)}><ChevronRight /></LampKey></span>{/if}
     </div>
   </div>
-  <p>{description}</p>
 </section>
+
+<CassetteBack bind:open={turned} name={current?.name ?? player.mixName} {notes} />
 
 <!-- A cassette from the front: a paper label with the name, the window with its two reels, and
      along the label's foot what the mix is made of, like the language bar of a code repository:
@@ -234,7 +245,7 @@
     <span class="title">
       {#if name === 'New' && !shares.length}<Plus />{/if}
       <span class="label">{name}</span>
-      {#if action}<Pencil class="pen" /><span class="visually-hidden">, {action}</span>{/if}
+      {#if action}<span class="visually-hidden">, {action}</span>{/if}
     </span>
     <span class="window" aria-hidden="true"><span class="reel"></span><span class="reel"></span></span>
     <span class="shares" aria-hidden="true">
@@ -244,6 +255,9 @@
     </span>
   </span>
   <span class="foot" aria-hidden="true"></span>
+  {#if action}
+    <span class="mark" aria-hidden="true">{#if action === 'read the back'}<NotebookText />{:else}<Pencil />{/if}</span>
+  {/if}
 {/snippet}
 
 <dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (editing = null)} aria-labelledby="mix-dialog-title">
@@ -284,6 +298,7 @@
         </div>
       </form>
       <footer class="row">
+        <button title="Turn the cassette over" onclick={turnOver}><NotebookText />Read the back</button>
         <button title="Save this mix as a file to share or keep" onclick={exportMix}><Download />Export</button>
         <button title="Add a mix from a file as a new saved mix" onclick={() => fileInput.click()}><Upload />Import…</button>
         {#if editing === 'edit'}
@@ -404,9 +419,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .title :global(.pen) {
-    width: 0.8rem;
-    height: 0.8rem;
+  /* What pressing the chosen one does, on the shell beside the foot. */
+  .mark {
+    position: absolute;
+    right: 3px;
+    bottom: 2px;
+    display: grid;
+    color: var(--on-accent);
+  }
+  .mark :global(.lucide-icon) {
+    width: 0.85rem;
+    height: 0.85rem;
   }
   .window {
     flex: none;

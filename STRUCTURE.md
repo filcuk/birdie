@@ -66,6 +66,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `LampKey.svelte`: a key with a light, a lamp or on small keys the icon itself; Play, Mute, Pop out and the bar above the cards are made of it
 - `PlayButton.svelte`: the play and pause key, for the page and the miniplayer
 - `MuteButton.svelte`: mute switch beside the master and group volumes
+- `CassetteBack.svelte`: the back of the chosen mix's cassette in a dialog, with handwritten notes on what is on it
 - `CloseButton.svelte`: the round close button in the corner of each dialog
 - `MakingIcon.svelte`: the icon for how a sound is made (recorded, arranged, synthesised)
 - `PopOut.svelte`: the Pop out button, desktop only; opens `MiniPlayer.svelte` (name, play, volume, mute) in a Document Picture-in-Picture window, or else shows `PopOutVideo.svelte`, the player drawn on a canvas and played as a muted video for the browser's own picture-in-picture (`miniplayer-canvas.ts`: which kind, play/pause sync, title fitting)
