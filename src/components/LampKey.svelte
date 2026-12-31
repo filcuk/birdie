@@ -1,21 +1,25 @@
 <script lang="ts">
   // A key like those on a mixing desk, with a light: a lamp above its icon, or on a small
-  // key the icon itself. It keeps its size in every state. The icon is its content.
+  // key the icon itself. It keeps its size in every state. Its content is an icon, and words
+  // on a `label` key.
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
 
   interface Props extends HTMLButtonAttributes {
     /** Colour of the light, or nothing while it is off. */
     light?: string;
+    /** A shallower key without a lamp, whose icon lights up. */
     small?: boolean;
+    /** As wide as its words. */
+    label?: boolean;
     children: Snippet;
   }
-  let { light, small = false, children, ...rest }: Props = $props();
+  let { light, small = false, label = false, children, ...rest }: Props = $props();
 </script>
 
-<button {...rest} class={{ small, lit: light }} style:--light={light}>
+<button {...rest} class={{ small, label, lit: light }} style:--light={light}>
   {#if !small}<span class="lamp" aria-hidden="true"></span>{/if}
-  {@render children()}
+  <span class="face">{@render children()}</span>
 </button>
 
 <style>
@@ -41,9 +45,19 @@
       0 3px 5px rgb(0 0 0 / 0.2);
   }
   /* Pushed in: it sinks by its side, and does not shrink. */
-  button:active {
+  button:enabled:active {
     translate: 0 2px;
     box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  /* The key stays solid; only what is printed on it fades. */
+  button:disabled {
+    color: color-mix(in srgb, var(--text-primary) 40%, var(--surface-3));
+    cursor: default;
+  }
+  .face {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
   }
   button:focus-visible {
     outline: 2px solid var(--accent);
@@ -93,7 +107,7 @@
       0 1px 0 var(--edge),
       0 2px 3px rgb(0 0 0 / 0.15);
   }
-  .small:active {
+  .small:enabled:active {
     translate: 0 1px;
     box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.25);
   }
@@ -105,6 +119,23 @@
   .small.lit :global(.lucide-icon) {
     color: var(--light);
     filter: drop-shadow(0 0 0.2rem color-mix(in srgb, var(--light) 70%, transparent));
+  }
+  .label {
+    width: auto;
+    min-width: 3rem;
+    padding: 0 0.75rem;
+    font-size: 0.85rem;
+  }
+  .label.small {
+    min-width: 0;
+  }
+  .label.small:enabled {
+    color: var(--text-primary);
+  }
+  /* As large as the icons of the keys beside it. */
+  .label:not(.small) :global(.lucide-icon) {
+    width: 1.265rem;
+    height: 1.265rem;
   }
   @media (prefers-reduced-motion: reduce) {
     .lamp,

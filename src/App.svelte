@@ -104,6 +104,8 @@
     --text-secondary: #666666;
     /* The logo's teal; kept apart from the category colours (water and wind are the nearest). */
     --accent: #2c6e7f;
+    /* The accent as a light on a key (LampKey). */
+    --accent-light: #1f87a0;
     --on-accent: #ffffff;
     /* Category colours, checked as a set with the dataviz palette validator. */
     --cat-wind: #77849a;
@@ -128,6 +130,7 @@
       --text-primary: #efefef;
       --text-secondary: #9c9c9c;
       --accent: #327f91;
+      --accent-light: #4fb3cb;
       --on-accent: #ffffff;
       --cat-wind: #8693ab;
       --cat-trees: #0aac23;

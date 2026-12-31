@@ -16,6 +16,7 @@
   import GroupCard, { rowSpan } from './GroupCard.svelte';
   import { columnsFor, packColumns, type Place } from './columns';
   import FollowWires from './FollowWires.svelte';
+  import LampKey from './LampKey.svelte';
 
   /** Opens the list of sounds to add. */
   const { onadd }: { onadd: () => void } = $props();
@@ -192,29 +193,34 @@
 <div class="bar">
   {#if managing && canManage}
     {const hint = $derived(canDrag ? 'Drag the cards by their handles to change the order, or × to remove one.' : 'Press × to remove the card.')}
-    <span title={hint}>{hint}</span>
+    <span class="hint" title={hint}>{hint}</span>
   {:else}
-    <button class="add" onclick={onadd}><Plus /><span class="text">Add a sound</span></button>
+    <LampKey small label onclick={onadd}><Plus />Add a sound</LampKey>
     {#if canDrag}
-      <button
+      <LampKey
+        small
+        label
         title="Put the cards in the order of the Add a sound list"
         aria-label="Sort"
         disabled={player.isSorted}
         onclick={() => player.sort()}
       >
         <ArrowDownWideNarrow /><span class="text">Sort</span>
-      </button>
+      </LampKey>
     {/if}
   {/if}
   {#if canManage}
-    <button
+    <LampKey
+      small
+      label
+      light={managing ? 'var(--accent-light)' : undefined}
       aria-pressed={managing}
       aria-label={managing ? 'Done' : 'Manage'}
       title={managing ? 'Done' : 'Remove cards or change their order'}
       onclick={() => (managing = !managing)}
     >
       {#if managing}<Check />{:else}<LayoutGrid />{/if}<span class="text">{managing ? 'Done' : 'Manage'}</span>
-    </button>
+    </LampKey>
   {/if}
 </div>
 
@@ -271,31 +277,23 @@
     font-size: 0.85rem;
     color: var(--text-secondary);
   }
-  .bar span {
+  .bar .hint {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .bar button {
+  .bar > :global(button) {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 2.25rem;
-    padding: 0 0.75rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: var(--surface-3);
-    color: var(--text-primary);
   }
-  .bar .add {
+  /* Add a sound on the left, the rest on the right. */
+  .bar > :global(button:first-child) {
     margin-right: auto;
   }
   /* Too narrow for the words: Sort and Manage keep their icons (and their names for screen readers). */
   @container (width < 20rem) {
-    .bar button:not(.add) .text {
+    .text {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -313,16 +311,6 @@
   .handle :global(.lucide-icon) {
     width: 1.25rem;
     height: 1.25rem;
-  }
-  .bar button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .bar button[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
-    font-weight: 600;
   }
   .groups {
     list-style: none;
