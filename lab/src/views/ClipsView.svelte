@@ -12,7 +12,7 @@
   import { goneFrom, refsOf, sameClip, type ClipNote, type ClipRef, type Recordings } from '../lib/clip-notes';
   import { background, formatDb, formatTime } from '../lib/dsp';
   import { changeCandidateNote, changeClipNote, changeVerdict, lab } from '../lib/lab.svelte';
-  import type { Candidate, ClipVerdict } from '../lib/verdicts';
+  import { needsYou, standing, type Candidate, type ClipVerdict, type Standing } from '../lib/verdicts';
   import { parseComposition } from '../lib/orchestra';
   import { clipBuffer, sessionPlayer } from '../lib/session.svelte';
 
@@ -35,6 +35,9 @@
   const total = voices.reduce((n, v) => n + v.files.length, 0);
   let noisyFirst = $state(false);
   let onlySaid = $state(false);
+  let onlyNoisy = $state(false);
+  /** A group of the catalogue, or all of them. */
+  let inGroup = $state('');
 
   $effect(() => {
     let stop = false;
@@ -79,28 +82,90 @@
 
   const rowsOf = (v: (typeof voices)[number]) => {
     const all = v.files.map((file, i) => ({ file, n: i + 1, ref: refs[v.id][i], entry: notesOn(v.id).find((e) => sameClip(e, refs[v.id][i])), start: v.origin?.starts[i], m: measured[file], reported: reports.get(`${v.id}/${i + 1}`) ?? 0 }));
-    const rows = onlySaid ? all.filter((r) => r.entry || writing[r.file]) : all;
+    const rows = all.filter((r) => (!onlySaid || r.entry || writing[r.file]) && (!onlyNoisy || noisy(v.id, r.m)));
     return noisyFirst ? [...rows].sort((a, b) => (a.m?.gap ?? Infinity) - (b.m?.gap ?? Infinity)) : rows;
   };
-  const noisy = (m?: Measured) => m !== undefined && m.length >= SHORTEST_SECONDS && m.gap < NOISY_DB;
+  /** Bells, a train or a murmur sound all the time, so they have no quiet to stand above. */
+  const ANIMALS = ['birds', 'frogs', 'insects'];
+  const noisy = (id: string, m?: Measured) => ANIMALS.includes(VOICES_BY_ID.get(id)?.category ?? '') && m !== undefined && m.length >= SHORTEST_SECONDS && m.gap < NOISY_DB;
+  const groupOf = (id: string) => VOICES_BY_ID.get(id)?.group ?? id;
+  const appGroups = [...new Set(voices.map((v) => groupOf(v.id)))].map((id) => ({ id, name: GROUPS_BY_ID.get(id)?.name ?? id })).sort((a, b) => a.name.localeCompare(b.name));
+  const shownVoices = $derived(voices.filter((v) => (!inGroup || groupOf(v.id) === inGroup) && rowsOf(v).length));
+
   /** Recordings proposed for the app, waiting for the listener: other sounds first, by group, then birds, the European ones first. */
   const isBird = (c: Candidate) => c.voice.startsWith('birds-');
   const near = (c: Candidate) => (!isBird(c) ? 0 : c.origin === 'Europe' ? 1 : 2);
   const candidates = $derived(Object.values(data.candidates ?? {}).sort((a, b) => near(a) - near(b) || a.origin.localeCompare(b.origin) || a.species.localeCompare(b.species)));
   const verdictOf = (voice: string) => data.verdicts?.[voice] ?? {};
   const bar = $derived(candidates.find((c) => c.bar !== null)?.bar);
-  const decided = $derived(candidates.filter((c) => verdictOf(c.voice).verdict).length);
-  /** Pressing the verdict already given takes it back. */
-  const toggle = <V extends ClipVerdict>(voice: string, current: V | undefined, v: V, clip?: string) => changeVerdict(voice, current === v ? null : v, clip);
 
-  const flagged = $derived(voices.flatMap((v) => v.files.filter((f) => noisy(measured[f])).map((f) => ({ id: v.id, file: f }))));
+  const FILTERS = [
+    { id: 'todo', name: 'Needs you', of: needsYou },
+    { id: 'kept', name: 'Kept', of: (s: Standing) => s === 'kept' },
+    { id: 'rejected', name: 'Rejected', of: (s: Standing) => s === 'rejected' },
+    { id: 'all', name: 'All', of: () => true },
+  ] as const;
+  type Filter = (typeof FILTERS)[number]['id'];
+  const LABEL: Record<Standing, string> = { open: 'Needs a verdict', choose: 'Choose a version', kept: 'Kept', rejected: 'Rejected', empty: 'No clips' };
+  const standingOf = (c: Candidate) => standing(c, verdictOf(c.voice));
+  const passes = (c: Candidate, f: Filter) => FILTERS.find((x) => x.id === f)!.of(standingOf(c));
+  const count = (f: Filter) => candidates.filter((c) => passes(c, f)).length;
+  const waiting = $derived(count('todo'));
+
+  let tab = $state<'proposed' | 'app'>(Object.keys(lab.data!.candidates ?? {}).length ? 'proposed' : 'app');
+  let filter = $state<Filter>('todo');
+  let origin = $state('');
+  /** Decided or noted since the filter was set: they stay in view, so nothing vanishes under the pointer. */
+  let touched = $state<Record<string, boolean>>({});
+  const matching = $derived(candidates.filter((c) => passes(c, filter) || touched[c.voice]));
+  const origins = $derived([...new Set(candidates.map((c) => c.origin))].map((o) => ({ name: o, n: matching.filter((c) => c.origin === o).length })));
+  const shown = $derived(matching.filter((c) => !origin || c.origin === origin));
+  function choose(f: Filter) {
+    filter = f;
+    touched = {};
+    if (origin && !candidates.some((c) => c.origin === origin && passes(c, f))) origin = '';
+  }
+
+  /** Keeps the recording, with the same version for every clip not judged yet. */
+  function keepAll(c: Candidate, v: 'keep' | 'clean') {
+    touched[c.voice] = true;
+    for (const clip of c.clips) if (!verdictOf(c.voice).clips?.[clip.file]) changeVerdict(c.voice, v, clip.file);
+    if (verdictOf(c.voice).verdict !== 'keep') changeVerdict(c.voice, 'keep');
+  }
+  /** Pressing the verdict already given takes it back. */
+  const toggle = <V extends ClipVerdict>(voice: string, current: V | undefined, v: V, clip?: string) => {
+    touched[voice] = true;
+    changeVerdict(voice, current === v ? null : v, clip);
+  };
+
+  const flagged = $derived(voices.flatMap((v) => v.files.filter((f) => noisy(v.id, measured[f])).map((f) => ({ id: v.id, file: f }))));
 </script>
 
-{#if candidates.length}
+<div class="tabs" role="group" aria-label="Which clips">
+  <button class="pick" aria-pressed={tab === 'proposed'} onclick={() => (tab = 'proposed')}>Proposed{waiting ? ` (${waiting} need you)` : ''}</button>
+  <button class="pick" aria-pressed={tab === 'app'} onclick={() => (tab = 'app')}>In the app ({total})</button>
+</div>
+
+{#if tab === 'proposed'}
   <h2>Candidates</h2>
+  <div class="bar filters">
+    <span class="bar tight" role="group" aria-label="Show">
+      {#each FILTERS as f (f.id)}
+        <button class={['pick', f.id === 'todo' && waiting && 'due']} aria-pressed={filter === f.id} onclick={() => choose(f.id)}>{f.name} ({count(f.id)})</button>
+      {/each}
+    </span>
+    <label class="small">Group
+      <select bind:value={origin}>
+        <option value="">All groups</option>
+        {#each origins as o (o.name)}<option value={o.name} disabled={!o.n}>{o.name} ({o.n})</option>{/each}
+      </select>
+    </label>
+  </div>
+  <details class="small">
+  <summary>How to judge</summary>
   <p class="soft">
     Recordings proposed for the app, cut the way its clips are. Nothing reaches the app until you keep it. Listen for what the description says, and for anything else in the clip, above all people
-    talking; keep or reject each clip, then the whole recording. {decided} of {candidates.length} recordings decided.
+    talking; keep or reject each clip, then the whole recording.
   </p>
   {#if bar}
     <p class="soft">
@@ -109,12 +174,18 @@
       sounds better and still natural.
     </p>
   {/if}
-  {#each candidates as c (c.voice)}
+  </details>
+  {#if !shown.length}
+    <p class="card">{filter === 'todo' ? 'Nothing here is waiting for you.' : 'None.'}</p>
+  {/if}
+  {#each shown as c (c.voice)}
     {const v = $derived(verdictOf(c.voice))}
     {const cleaned = $derived(c.clips.some((clip) => clip.cleaned))}
-    <section class={['card', 'candidate', v.verdict]}>
+    {const state = $derived(standingOf(c))}
+    <section class={['card', 'candidate', state]}>
       <div class="bar">
         <h3>{c.species} <span class="soft small">{c.origin}</span></h3>
+        <span class={['badge', needsYou(state) && 'due']}>{LABEL[state]}</span>
         <span class="verdict" role="group" aria-label={`Verdict on ${c.species}`}>
           <button aria-pressed={v.verdict === 'keep'} onclick={() => toggle(c.voice, v.verdict, 'keep')}>Keep</button>
           <button aria-pressed={v.verdict === 'reject'} onclick={() => toggle(c.voice, v.verdict, 'reject')}>Reject</button>
@@ -126,6 +197,17 @@
       {#if c.listen}<p class="small"><strong>Listen for:</strong> {c.listen}</p>{/if}
       {#if c.cleanBand && (c.cleanBand[0] > 0 || c.cleanBand[1] < 24000)}<p class="small soft">Cleaned keeps {(c.cleanBand[0] / 1000).toFixed(1)} to {(c.cleanBand[1] / 1000).toFixed(1)} kHz.</p>{/if}
       {#if c.doubts}<p class="small warn">▲ {c.doubts}</p>{/if}
+      {#if state === 'choose'}
+        <p class="small due-text">You kept this recording. Which version should the app play? Choose for all clips here, or clip by clip below.</p>
+      {/if}
+      {#if cleaned && needsYou(state)}
+        <p class="bar tight">
+          <button class="pick" onclick={() => keepAll(c, 'clean')}>Keep all cleaned</button>
+          <button class="pick" onclick={() => keepAll(c, 'keep')}>Keep all as recorded</button>
+        </p>
+      {/if}
+      <details open={needsYou(state) || touched[c.voice]}>
+      <summary class="small">{c.clips.length} {c.clips.length === 1 ? 'clip' : 'clips'} and your note</summary>
       {#if c.clips.length}
         <div class="scroll">
           <table class="small">
@@ -157,16 +239,17 @@
       {/if}
       <label class="small note">
         Note
-        <textarea value={v.note ?? ''} oninput={(e) => changeCandidateNote(c.voice, e.currentTarget.value)} placeholder="What you heard: another bird, someone talking, not like the description…"></textarea>
+        <textarea value={v.note ?? ''} oninput={(e) => { touched[c.voice] = true; changeCandidateNote(c.voice, e.currentTarget.value); }} placeholder="What you heard: another bird, someone talking, not like the description…"></textarea>
       </label>
+      </details>
     </section>
   {/each}
-{/if}
+{:else}
 
 <h2>Recorded clips</h2>
 <p class="soft">
   Each clip the app plays, with how far its call stands above the noise around it: the level of its loud moments against its quietest tenth. Under {NOISY_DB} dB the background (wind, traffic, hiss) is
-  close behind the call. Clips under {SHORTEST_SECONDS} s have no pause to measure, so their figure says little.
+  close behind the call. Sounds that are not animals go on all the time, so they are not marked. Clips under {SHORTEST_SECONDS} s have no pause to measure, so their figure says little.
 </p>
 
 <section class="card">
@@ -177,6 +260,13 @@
         {#if flagged.length}<span class="warn">▲ {flagged.length} noisy</span>: {[...new Set(flagged.map((f) => name(f.id)))].join(', ')}.{:else}None noisy.{/if}
       </span>
     {/if}
+    <label class="small">Group
+      <select bind:value={inGroup}>
+        <option value="">All groups</option>
+        {#each appGroups as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
+      </select>
+    </label>
+    <label class="small"><input type="checkbox" bind:checked={onlyNoisy} /> Only noisy ({flagged.length})</label>
     <label class="small"><input type="checkbox" bind:checked={noisyFirst} /> Noisiest first</label>
     <label class="small"><input type="checkbox" bind:checked={onlySaid} /> Only reported or noted ({said.length})</label>
   </div>
@@ -202,7 +292,8 @@
   </section>
 {/if}
 
-{#each voices.filter((v) => rowsOf(v).length) as v (v.id)}
+{#if !shownVoices.length}<p class="card">{done < total ? 'None measured so far.' : 'None.'}</p>{/if}
+{#each shownVoices as v (v.id)}
   <section class="card">
     <h3>{name(v.id)}</h3>
     <p class="small soft">From {v.origin ? [...new Set(v.origin.files ?? [v.origin.file])].join(', ') : 'unknown'}</p>
@@ -221,7 +312,7 @@
               <td>{r.m ? formatDb(r.m.floor) : ''}</td>
               <td>
                 {#if r.m}
-                  {#if noisy(r.m)}<span class="warn">▲ {formatDb(r.m.gap)} noisy</span>{:else}{formatDb(r.m.gap)}{r.m.length < SHORTEST_SECONDS ? ' (short)' : ''}{/if}
+                  {#if noisy(v.id, r.m)}<span class="warn">▲ {formatDb(r.m.gap)} noisy</span>{:else}{formatDb(r.m.gap)}{r.m.length < SHORTEST_SECONDS ? ' (short)' : ''}{/if}
                 {/if}
               </td>
               <td>{r.start === undefined ? '' : `${r.start} s`}</td>
@@ -256,8 +347,74 @@
     </div>
   </section>
 {/each}
+{/if}
 
 <style>
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 1rem 0;
+  }
+
+  .tight {
+    gap: 0.4rem;
+  }
+
+  .filters {
+    margin: 0.6rem 0;
+  }
+
+  .pick {
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--card);
+    text-decoration: none;
+  }
+
+  .pick.due {
+    border-color: var(--warn);
+  }
+
+  .pick[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  select {
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.2rem 0.4rem;
+  }
+
+  .badge {
+    padding: 0 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    color: var(--soft);
+  }
+
+  .badge.due {
+    border-color: var(--warn);
+    color: var(--warn);
+    font-weight: 600;
+  }
+
+  .due-text {
+    color: var(--warn);
+  }
+
+  .candidate.open,
+  .candidate.choose {
+    border-left: 4px solid var(--warn);
+  }
+
   .bar {
     display: flex;
     flex-wrap: wrap;
@@ -294,11 +451,11 @@
     min-height: 3rem;
   }
 
-  .candidate.keep {
+  .candidate.kept {
     border-left: 4px solid var(--accent);
   }
 
-  .candidate.reject {
+  .candidate.rejected {
     opacity: 0.7;
   }
 

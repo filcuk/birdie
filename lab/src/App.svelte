@@ -9,6 +9,7 @@
   import SessionsView from './views/SessionsView.svelte';
   import ClipsView from './views/ClipsView.svelte';
   import { openQuestions } from './lib/collab';
+  import { needsYou, standing } from './lib/verdicts';
   import RoundView from './views/RoundView.svelte';
   import SoundsView from './views/SoundsView.svelte';
   import SoundView from './views/SoundView.svelte';
@@ -27,6 +28,7 @@
   );
 
   const asked = $derived(lab.data ? openQuestions(lab.data).length : 0);
+  const proposed = $derived(Object.values(lab.data?.candidates ?? {}).filter((c) => needsYou(standing(c, lab.data?.verdicts?.[c.voice]))).length);
 
   onMount(() => {
     void load();
@@ -69,7 +71,7 @@
     <a href="#sounds" aria-current={route.page === 'sounds' || route.page === 'sound' ? 'page' : undefined}>All sounds</a>
     <a href="#questions" aria-current={route.page === 'questions' ? 'page' : undefined}>Questions{asked ? ` (${asked})` : ''}</a>
     <a href="#sessions" aria-current={route.page === 'sessions' ? 'page' : undefined}>Sessions</a>
-    <a href="#clips" aria-current={route.page === 'clips' ? 'page' : undefined}>Clips</a>
+    <a href="#clips" aria-current={route.page === 'clips' ? 'page' : undefined}>Clips{proposed ? ` (${proposed})` : ''}</a>
     <a href="#notes" aria-current={route.page === 'notes' ? 'page' : undefined}>Lessons</a>
   </nav>
   <main>

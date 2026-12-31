@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import feedbackFile from '../../feedback.json';
-import { applyVerdict, publicListing, roundsOnly, type Candidate } from './verdicts';
+import { applyVerdict, needsYou, publicListing, roundsOnly, standing, type Candidate } from './verdicts';
 
 // A copy of the listener's real feedback: the file itself is never written.
 const copy = (): Record<string, unknown> => structuredClone(feedbackFile) as Record<string, unknown>;
@@ -71,6 +71,18 @@ describe('candidate verdicts', () => {
     applyVerdict(all, listing, { voice: 'thunder', clip: 'thunder/1.ogg', verdict: 'keep' });
     expect(() => applyVerdict(all, listing, { voice: 'thunder', clip: 'thunder/1.ogg', verdict: 'clean' })).toThrow('No cleaned clip');
     expect(all.candidates).toEqual({ thunder: { verdict: 'keep', clips: { 'thunder/1.ogg': 'keep' } } });
+  });
+
+  it('knows what still needs the listener', () => {
+    expect(standing(listing.owl, undefined)).toBe('open');
+    expect(standing(listing.owl, { note: 'clean it' })).toBe('open');
+    expect(standing(listing.owl, { verdict: 'reject' })).toBe('rejected');
+    // Kept, but not whether cleaned or as recorded.
+    expect(standing(listing.owl, { verdict: 'keep' })).toBe('choose');
+    expect(standing(listing.owl, { verdict: 'keep', clips: { 'owl/1.ogg': 'clean' } })).toBe('kept');
+    expect(standing(thunder, { verdict: 'keep' })).toBe('kept');
+    expect(standing({ ...listing.owl, clips: [] }, undefined)).toBe('empty');
+    expect((['open', 'choose', 'kept', 'rejected', 'empty'] as const).filter(needsYou)).toEqual(['open', 'choose']);
   });
 
   it('gives the rest of the lab the rounds only', () => {

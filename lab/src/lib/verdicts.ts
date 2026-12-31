@@ -59,6 +59,22 @@ export interface CandidateChange {
   note?: string;
 }
 
+/**
+ * Where a candidate stands. `open`: no verdict yet. `choose`: kept, but it has cleaned clips and no clip says which
+ * version to use (a cleaned version made after the verdict, for example). `empty`: no clips to judge.
+ */
+export type Standing = 'open' | 'choose' | 'kept' | 'rejected' | 'empty';
+
+export function standing(c: Candidate, v: CandidateVerdict | undefined): Standing {
+  if (v?.verdict === 'reject') return 'rejected';
+  if (!c.clips.length) return 'empty';
+  if (v?.verdict !== 'keep') return 'open';
+  return c.clips.some((clip) => clip.cleaned) && !Object.keys(v.clips ?? {}).length ? 'choose' : 'kept';
+}
+
+/** Whether the listener still has something to decide. */
+export const needsYou = (s: Standing) => s === 'open' || s === 'choose';
+
 const VERDICTS: readonly unknown[] = ['keep', 'reject'];
 const CLIP_VERDICTS: readonly unknown[] = [...VERDICTS, 'clean'];
 
