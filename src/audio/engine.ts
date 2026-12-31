@@ -55,9 +55,20 @@ export interface Follow {
   level?: [number, number];
   /** The share of its calls the voice keeps while the leading bed plays, instead of following its swells. */
   keep?: number;
-  /** Reacts to calls instead of a bed: keys of all the walkers it minds, and whether it is an alarm call. */
-  startle?: { keys: string[]; alarm: boolean };
+  /** Reacts to calls, or to rare events in a bed, instead of a bed's swells; `alarm`: it is an alarm call. */
+  startle?: { by: Startler[]; alarm: boolean };
 }
+
+/** A sound that startles: walkers, or with `sudden` a bang. */
+export interface Startler {
+  /** Key of the voice it comes from. */
+  key: string;
+  sound: string;
+  sudden?: boolean;
+}
+
+/** The voices that startle this one, to tell whether they changed. */
+const startlers = (follow?: Follow) => String(follow?.startle?.by.map((s) => s.key));
 
 /** What a voice's gain should be. */
 const voiceGain = (mix: VoiceMix) => gainForSlider(mix.muted ? 0 : mix.level);
@@ -65,7 +76,7 @@ const voiceGain = (mix: VoiceMix) => gainForSlider(mix.muted ? 0 : mix.level);
 /** A follower's calls are planned this much denser, as on average half are dropped in lulls. */
 const FOLLOW_DENSITY = 2;
 
-/** Seconds a voice remembers people walking past: long enough to know how often they come. */
+/** Seconds a voice remembers what startled it: long enough to know how often that happens. */
 const STARTLE_MEMORY = 400;
 
 /** How far a single call can stray from its voice's position. */
@@ -198,9 +209,9 @@ interface Channel {
   /** The bed this voice is following right now. */
   leader?: Channel;
   queue?: CallQueue;
-  /** How far its calls are planned, in playing time. */
+  /** How far its calls, or a bed's rare events, are planned, in playing time. */
   plannedUntil?: number;
-  /** How it has reacted to people walking past. */
+  /** How it has reacted to people walking past and to bangs. */
   startle?: Startle;
   /** Rare events in a bed, each kind planned on its own. */
   accents: Accent[];
@@ -310,9 +321,9 @@ export class AudioEngine {
     if (ch) {
       this.ramp(ch.gain.gain, voiceGain(mix), fadeSeconds);
       ch.position = mix.position;
-      const minded = String(ch.follow?.startle?.keys);
+      const minded = startlers(ch.follow);
       ch.follow = mix.follow;
-      if (ch.queue && (ch.rate !== mix.rate || String(mix.follow?.startle?.keys) !== minded)) {
+      if (ch.queue && (ch.rate !== mix.rate || startlers(mix.follow) !== minded)) {
         ch.rate = mix.rate;
         this.requeue(ch);
         this.requeueStartled(key);
@@ -949,12 +960,14 @@ export class AudioEngine {
     const queue = new CallQueue(buffers.length, sound.timing, this.rng, undefined, buffers.map((b) => b.duration));
     queue.reset(ACCENT_RATE, this.now());
     ch.accents.push({ sound: id, buffers, queue });
-    if (this._state === 'playing' && !this.replay) this.refillChannel(ctx, ch);
+    if (this._state !== 'playing' || this.replay) return;
+    this.refillChannel(ctx, ch);
+    this.requeueStartled(ch.key, id);
   }
 
-  /** The bed a voice should follow, if it is playing. */
+  /** The bed a voice should follow, if it is playing. One that only startles it is not followed. */
   private leaderOf(ch: Channel): Channel | undefined {
-    const leader = ch.follow && this.channels.get(ch.follow.key);
+    const leader = ch.follow?.startle ? undefined : ch.follow && this.channels.get(ch.follow.key);
     return leader?.drifts && leader !== ch ? leader : undefined;
   }
 
@@ -990,26 +1003,30 @@ export class AudioEngine {
         ? this.startled(ctx, ch, now)
         : lead && (keep !== undefined ? { until: Infinity, chance: () => keep } : { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) });
       for (const call of ch.queue.refill(now, gate, ahead)) this.schedule(ctx, ch, call);
-      ch.plannedUntil = now + ahead;
     }
     for (const a of ch.accents) for (const call of a.queue.refill(now, undefined, ahead)) this.schedule(ctx, ch, call, a);
+    ch.plannedUntil = now + ahead;
   }
 
-  /** What lets a voice's calls through that falls silent as people walk past; an alarm call is given at some of them. */
+  /** What lets a voice's calls through that falls silent as people walk past or something bangs; an alarm call is given at some of them. */
   private startled(ctx: AudioContext, ch: Channel, now: number): CallGate {
-    const { keys, alarm } = ch.follow!.startle!;
+    const { by, alarm } = ch.follow!.startle!;
     const startle = (ch.startle ??= new Startle(this.rng, alarm));
     startle.forget(now - STARTLE_MEMORY);
     const from = this.history.findLastIndex((e) => e.time < now - STARTLE_MEMORY) + 1;
-    const walks = this.history.slice(from).filter((e) => keys.includes(e.key));
-    for (const at of startle.notice(walks, now)) for (const call of ch.queue!.run(at)) this.schedule(ctx, ch, call);
-    // No further than the walks are known.
-    return startle.gate(Math.min(...keys.map((key) => this.channels.get(key)?.plannedUntil ?? Infinity)));
+    const frights = this.history.slice(from).flatMap(({ key, sound, time, duration }) => {
+      const s = by.find((b) => b.key === key && b.sound === sound);
+      return s ? [{ time, duration, sudden: s.sudden }] : [];
+    });
+    for (const at of startle.notice(frights, now)) for (const call of ch.queue!.run(at)) this.schedule(ctx, ch, call);
+    // No further than the frights are known.
+    return startle.gate(Math.min(...by.map(({ key }) => this.channels.get(key)?.plannedUntil ?? Infinity)));
   }
 
-  /** Plans the voices again that mind walker `key`, once its walks have changed. */
-  private requeueStartled(key: string) {
-    for (const ch of this.channels.values()) if (ch.queue && ch.follow?.startle?.keys.includes(key)) this.requeue(ch);
+  /** Plans the voices again that `key` startles (with one sound of its, if given), once its plans have changed. */
+  private requeueStartled(key: string, sound?: string) {
+    const minds = (s: Startler) => s.key === key && (!sound || s.sound === sound);
+    for (const ch of this.channels.values()) if (ch.queue && ch.follow?.startle?.by.some(minds)) this.requeue(ch);
   }
 
   /** Plans more drift for a bed. */

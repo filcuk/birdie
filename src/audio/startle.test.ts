@@ -25,6 +25,29 @@ describe('Startle', () => {
     expect(Math.max(...back) - Math.min(...back)).toBeGreaterThan(35);
   });
 
+  it('falls silent at once at a bang, perhaps with an alarm just after it', () => {
+    const bang = { time: 100, duration: 3, sudden: true };
+    let [silent, alarms] = [0, 0];
+    for (let seed = 1; seed <= 100; seed++) {
+      const s = new Startle(seededRng(seed * 7919), true);
+      const given = s.notice([bang], 0);
+      const { chance } = s.gate(1000);
+      expect(chance(99.9)).toBe(1);
+      expect(chance(163.1)).toBe(1);
+      if (chance(100) === 0) silent++;
+      expect(chance(112)).toBe(chance(100));
+      for (const at of given) {
+        alarms++;
+        expect(at).toBeGreaterThan(100.5);
+        expect(at).toBeLessThan(103.1);
+      }
+    }
+    expect(silent).toBeGreaterThan(75);
+    expect(silent).toBeLessThan(100);
+    expect(alarms).toBeGreaterThan(25);
+    expect(alarms).toBeLessThan(65);
+  });
+
   it('judges a walk once', () => {
     const s = new Startle(seededRng(3), true);
     let alarms = 0;

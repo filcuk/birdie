@@ -1,7 +1,8 @@
 // Sounds that can react to another one. On by default; the user can switch it off per group.
 // - Swells: gusts make the leaves rustle. The leading bed's level drives the follower.
 // - Hush: tawny owls call far less while it rains.
-// - Startle: someone walking past silences the birds and frogs near by, and may be given an alarm call.
+// - Startle: someone walking past, or a bang from the campfire, silences the birds and frogs near by, and may be
+//   given an alarm call.
 // Each reaction of an animal needs a source.
 
 export interface Link {
@@ -13,7 +14,7 @@ export interface Link {
   level?: [number, number];
   /** Hush: the share of its calls a voice keeps while the leading bed plays. */
   keep?: number;
-  /** Startle: what a passing walker does to the voice: `silence`, or `alarm` for a voice that is an alarm call. */
+  /** Startle: what a passing walker or a bang does to the voice: `silence`, or `alarm` for a voice that is an alarm call. */
   startle?: 'silence' | 'alarm';
 }
 
@@ -26,6 +27,16 @@ const OWLS_IN_RAIN = 0.11;
 
 /** Paths where few people pass. Birds along busy streets are used to them, so the road is left out, and the beach has other birds. */
 const WALKERS = ['human-walking-gravel', 'human-walking-dry-leaves', 'human-walking-snapping-sticks', 'human-walking-snow'];
+
+/**
+ * Beds that startle only with one of their rare events (`ACCENTS`), by voice. Bangs do disturb birds: fireworks send
+ * them up, songbirds too, and the effect outlasts the noise (Hoekstra et al. 2024, Front. Ecol. Environ.). For frogs the
+ * evidence is mixed: a túngara chorus falls silent at the first sign of danger (Dapper et al. 2011, Biotropica 43: 380),
+ * while three other species called on through bursts of noise (Animals 2022, 12: 3537).
+ */
+export const BANGS: Record<string, string> = { 'human-camping-campfire': 'human-camping-fire-bang' };
+
+const STARTLING = [...WALKERS, ...Object.keys(BANGS)];
 
 /** Woodland and garden birds that sing within earshot of a path, and frogs, which mostly fall silent as people arrive (TRCA wetland amphibian monitoring protocol, 2016). */
 const SHY = [
@@ -54,6 +65,6 @@ export const LINKS: Record<string, Link> = {
     lag: 0,
     keep: OWLS_IN_RAIN,
   },
-  ...Object.fromEntries(SHY.map((voice) => [voice, { leaders: WALKERS, lag: 0, startle: 'silence' as const }])),
-  ...Object.fromEntries(ALARMS.map((voice) => [voice, { leaders: WALKERS, lag: 0, startle: 'alarm' as const }])),
+  ...Object.fromEntries(SHY.map((voice) => [voice, { leaders: STARTLING, lag: 0, startle: 'silence' as const }])),
+  ...Object.fromEntries(ALARMS.map((voice) => [voice, { leaders: STARTLING, lag: 0, startle: 'alarm' as const }])),
 };

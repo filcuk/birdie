@@ -3,7 +3,7 @@
 
 import type { EngineState, VoiceMix } from '../audio/engine';
 import { CATEGORIES, GROUPS, GROUPS_BY_ID, VOICES_BY_ID, type Group } from '../data/catalogue';
-import { LINKS } from '../data/links';
+import { BANGS, LINKS } from '../data/links';
 import { MODES_BY_ID, type Mode } from '../data/modes';
 import { MIX_EXTENSION } from './packed-file';
 
@@ -388,7 +388,7 @@ export const voiceOfKey = (key: string) => key.split('/')[1];
 
 /**
  * The voices that `voice` in group copy `id` can follow right now: a leader that is on in the same
- * copy, else in the first copy that has one; for one that is startled, every walker there is.
+ * copy, else in the first copy that has one; for one that is startled, everything there is to startle it.
  */
 export function findLeaders(groups: GroupState[], id: string, voice: string): { key: string; voice: string }[] {
   const link = LINKS[voice];
@@ -479,6 +479,9 @@ export function soloParts(
 export const keepSolo = (solo: readonly string[], groups: GroupState[]): string[] =>
   solo.filter((key) => groups.some((g) => g.id === groupOfKey(key) && isOn(g.channels[voiceOfKey(key)])));
 
+/** What to listen for in a leader that startles: its own calls, or one kind of event in a bed. */
+const startler = ({ key, voice }: { key: string; voice: string }) => (BANGS[voice] ? { key, sound: BANGS[voice], sudden: true } : { key, sound: voice });
+
 /**
  * Every voice that should be playing, one per group copy and switched-on channel.
  * Voices in muted groups stay, marked as muted, so they carry on unheard and what follows them still can.
@@ -500,7 +503,7 @@ export function engineVoices(groups: GroupState[], solo: readonly string[] = [])
       const [leader, ...others] = findLeaders(groups, g.id, voice).filter((l) => groupOfKey(l.key) === g.id || follows(g));
       if (leader) {
         const { lag, level, keep, startle } = LINKS[voice];
-        mix.follow = { key: leader.key, lag, level, ...(keep !== undefined && { keep }), ...(startle && { startle: { keys: [leader, ...others].map((l) => l.key), alarm: startle === 'alarm' } }) };
+        mix.follow = { key: leader.key, lag, level, ...(keep !== undefined && { keep }), ...(startle && { startle: { by: [leader, ...others].map(startler), alarm: startle === 'alarm' } }) };
       }
       out.push({ key: voiceKey(g.id, voice), sound: voice, mix });
     }

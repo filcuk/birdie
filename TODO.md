@@ -19,9 +19,8 @@ Ideas for after v1. Not scheduled.
 - Better synthesis: layered gusts; lapping waves from single events, like the other water.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.
 - Sets across species: a shared conductor for all call voices, for moments such as a hush when a hawk passes (everything stops, an alarm call or two, then the birds come back one by one) or a dawn-chorus swell. Bouts and answers within one species are in.
-- More ways for sounds to follow each other (`src/data/links.ts` today: a bed leads a bed or call, rain hushes tawny owls, and walkers startle birds and frogs). Each needs a cited source for how long and how strongly the animals react before it is built (see Faithful birds in `AGENTS.md`):
+- More ways for sounds to follow each other (`src/data/links.ts` today: a bed leads a bed or call, rain hushes tawny owls, and walkers and the campfire's bang startle birds and frogs). Each needs a cited source for how long and how strongly the animals react before it is built (see Faithful birds in `AGENTS.md`):
   - Wind hushes insects and birds: grasshoppers and bumblebees thin out as gusts rise, and singing birds a little. An inverse follow: the same thinning of calls as now, with the chance of keeping a call falling as the leader rises.
-  - A bang startles the wildlife: the campfire's bang (and, more mildly, logs shifting) silences nearby birds and frogs for some tens of seconds, then they come back one by one; a blackbird or wren may give one real alarm call straight after. `Startle` in `src/audio/startle.ts` can do it once a bed's events (accents) can lead.
   - Crickets and grasshoppers pause when disturbed: Lewkiewicz & Zuk 2004 measured it in another species (Teleogryllus oceanicus); figures for field crickets still to find. Crickets are a bed, so they would need to fade.
   - Rain quiets birdsong, and song comes after the shower: birds follow rain inversely, with a short burst of song when it eases.
   - Frogs set each other off: one frog calling raises the others' chance of calling for a few seconds, so choruses come in bouts with silences between. Needs a call as leader.

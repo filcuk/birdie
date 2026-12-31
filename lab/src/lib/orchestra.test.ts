@@ -61,6 +61,23 @@ describe('orchestra', () => {
     expect(near).toBeLessThan(0.45 * far);
   });
 
+  it('silences the birds and frogs by the campfire after a bang', () => {
+    const campfire = modeGroups(MODES_BY_ID.get('campfire')!);
+    const shy = ['birds-blackbird-song', 'frogs-croak', 'frogs-chirp'];
+    const lengths = Object.fromEntries(shy.map((s) => [s, recordedFiles(s).map(() => 3)]));
+    let [bangs, before, after] = [0, 0, 0];
+    for (let seed = 1; seed <= 30; seed++) {
+      const { calls } = simulate(campfire, { minutes: 60, seed, clipSeconds: lengths, mixName: '' });
+      for (const b of calls.filter((c) => c.sound === 'human-camping-fire-bang')) {
+        bangs++;
+        before += calls.filter((c) => shy.includes(c.sound) && c.time > b.time - 13 && c.time < b.time).length;
+        after += calls.filter((c) => shy.includes(c.sound) && c.time > b.time && c.time < b.time + 13).length;
+      }
+    }
+    expect(bangs).toBeGreaterThan(150);
+    expect(after).toBeLessThan(0.35 * before);
+  });
+
   it('reads compositions and turns away anything else', () => {
     const c = comp([['a', 5, 1], ['a', 1, 1]]);
     expect(parseComposition(JSON.stringify(c))!.calls.map((e) => e.time)).toEqual([1, 5]);

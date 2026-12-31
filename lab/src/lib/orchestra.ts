@@ -4,9 +4,9 @@
 
 import { DriftQueue } from '../../../src/audio/modulation';
 import { CallQueue, type CallGate, type Rng } from '../../../src/audio/scheduler';
-import { Startle, type Walk } from '../../../src/audio/startle';
+import { Startle, type Fright } from '../../../src/audio/startle';
 import { VOICES_BY_ID } from '../../../src/data/catalogue';
-import { SOUNDS, type Sound } from '../../../src/data/sounds';
+import { ACCENTS, SOUNDS, type Sound } from '../../../src/data/sounds';
 import { engineVoices, groupLabels, groupOfKey, type GroupState } from '../../../src/state/mix';
 import { COMPOSITION_KIND, parseComposition as parseInApp, type Composition, type Score } from '../../../src/state/timeline';
 import { CLIPS_PER_SPECIES } from '../../../src/synth/calls';
@@ -20,6 +20,8 @@ const REFILL_SECONDS = 5;
 const SYNTH_SECONDS = 0.6;
 /** And for someone walking past, on average. */
 const WALK_SECONDS = 10;
+/** And for a bang. */
+const BANG_SECONDS = 3;
 
 /** A small seeded generator (mulberry32), so a simulation can be run again exactly. */
 export function seeded(seed: number): Rng {
@@ -52,14 +54,15 @@ export interface SimulateOptions {
 /**
  * Plays a mix out the way the engine does, without sound: every call voice's queue topped up
  * every few seconds, and voices that follow a bed (creaking wood after gusts) gated by that
- * bed's drifting level, hushed by rain or startled by someone walking past. The result reads like a composition downloaded from the app.
+ * bed's drifting level, hushed by rain or startled by someone walking past or a bang. Of the
+ * rare events in beds only those that startle a voice are played. The result reads like a composition downloaded from the app.
  */
 export function simulate(groups: GroupState[], { minutes, seed, clipSeconds, mixName }: SimulateOptions): Composition {
   const rng = seeded(seed);
   const labels = groupLabels(groups);
   const voices = engineVoices(groups);
   const length = minutes * 60;
-  const label = (key: string, sound: string) => `${labels.get(groupOfKey(key)) ?? groupOfKey(key)} · ${VOICES_BY_ID.get(sound)?.name ?? sound}`;
+  const label = (key: string, sound: string) => `${labels.get(groupOfKey(key)) ?? groupOfKey(key)} · ${VOICES_BY_ID.get(sound)?.name ?? ACCENTS.find((a) => a.id === sound)?.name ?? sound}`;
 
   const drifts = new Map<string, DriftQueue>();
   for (const v of voices) {
@@ -80,22 +83,38 @@ export function simulate(groups: GroupState[], { minutes, seed, clipSeconds, mix
     const startle = v.mix.follow?.startle && new Startle(rng, v.mix.follow.startle.alarm);
     return [{ voice: v, sound, queue, seconds, startle }];
   });
-  // Walkers first, as the others react to them.
+  // Walkers and bangs first, as the others react to them.
   queues.sort((a, b) => Number(!!a.startle) - Number(!!b.startle));
-  const walks = new Map<string, Walk[]>();
+  const startlers = new Map(voices.flatMap((v) => v.mix.follow?.startle?.by ?? []).map((s) => [`${s.key} ${s.sound}`, s]));
+  const bangs = [...startlers.values()].flatMap(({ key, sound, sudden }) => {
+    const accent = sudden && ACCENTS.find((a) => a.id === sound);
+    if (!accent) return [];
+    const queue = new CallQueue(CLIPS_PER_SPECIES, accent.timing, rng);
+    queue.reset(100, 0);
+    return [{ key, sound, queue }];
+  });
+  const frights = new Map<string, Fright[]>();
+  const frighten = (key: string, fright: Fright) => frights.set(key, [...(frights.get(key) ?? []), fright]);
 
   const calls: Composition['calls'] = [];
   for (let now = 0; now < length; now += REFILL_SECONDS) {
     for (const d of drifts.values()) d.refill(now);
+    for (const { key, sound, queue } of bangs) {
+      for (const c of queue.refill(now)) {
+        frighten(key, { time: c.time, duration: BANG_SECONDS, sudden: true });
+        if (c.time >= length) continue;
+        calls.push({ group: groupOfKey(key), label: label(key, sound), sound, clip: c.clip + 1, file: '(synthesised)', time: round(c.time), duration: round(BANG_SECONDS / c.rate) });
+      }
+    }
     for (const { voice, sound, queue, seconds, startle } of queues) {
       const lead = voice.mix.follow && drifts.get(voice.mix.follow.key);
       const { lag = 0, keep } = voice.mix.follow ?? {};
       let gate: CallGate | undefined = lead ? (keep !== undefined ? { until: Infinity, chance: () => keep } : { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) }) : undefined;
-      const alarms = startle?.notice(voice.mix.follow!.startle!.keys.flatMap((k) => walks.get(k) ?? []), now).flatMap((at) => queue.run(at)) ?? [];
+      const alarms = startle?.notice(voice.mix.follow!.startle!.by.flatMap((s) => frights.get(s.key) ?? []), now).flatMap((at) => queue.run(at)) ?? [];
       if (startle) gate = startle.gate(Infinity);
       const walking = voice.sound.startsWith('human-walking-');
       for (const c of [...alarms, ...queue.refill(now, gate)]) {
-        if (walking) walks.set(voice.key, [...(walks.get(voice.key) ?? []), { time: c.time, duration: WALK_SECONDS }]);
+        if (walking) frighten(voice.key, { time: c.time, duration: WALK_SECONDS });
         if (c.time >= length) continue;
         calls.push({
           group: groupOfKey(voice.key),
