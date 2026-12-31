@@ -61,7 +61,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 ## src/components
 
-- `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with a category legend that isolates a category and a pointer/tap readout
+- `Visualiser.svelte` (+ `visualiser.ts`): live stacked area on rolling chart paper, a shade per channel, with a category legend that isolates a category or dims the others and a pointer/tap readout
 - `LevelSlider.svelte`: volume fader with a level meter in its track, for the master and each group
 - `LampKey.svelte`: a key with a light, a lamp or on small keys the icon itself; Play, Mute, Pop out and the bar above the cards are made of it
 - `PlayButton.svelte`: the play and pause key, for the page and the miniplayer
