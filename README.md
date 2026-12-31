@@ -24,7 +24,7 @@ To change the mix:
 - **Sort** puts the cards in the order of the **+ Add a sound** list.
 - **Manage** hides what is inside the cards so you can drag them into another order by their handles, across columns too, or remove one with **×**. Press **Done** when finished.
 - **+ Add a sound** opens the list of groups. Press as many as you like, the same one more than once too (for example a second robin from a different direction), then **Done**.
-- Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom chip brings it back. **+ New**, at the end of the row, starts an empty mix.
+- Any change turns the mix into **Custom**. Picking a mode or saved mix keeps your latest unsaved mix, and the Custom cassette brings it back. **+ New**, at the end of the row, starts an empty mix.
 - The selected Custom or saved mix shows a pen. Press it again to save it under a name, save the changes back to the mix it came from, or rename or delete a saved mix. **Export** there saves the mix as a small `.bim` file to keep or send to someone; **Import…** adds such a file (or an older `.json` one) as a new saved mix. Swipe the row sideways to see every mix.
 
 Your mixes, the latest unsaved mix and the volume are kept on the device.

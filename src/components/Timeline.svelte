@@ -80,6 +80,10 @@
   let draft: { from: number; to: number } | null = $state(null);
   /** Where the playhead is being dragged to, until playing goes on from there. */
   let scrub: number | null = $state(null);
+  // The cassette's reels wind along with it (ModePicker).
+  $effect(() => {
+    player.scrubbing = scrub;
+  });
   /** The pointer dragging it, from the left of the view, and how far off the playhead it took hold. */
   let grip: { x: number; off: number; from: number; followed: boolean; moved: boolean } | null = $state.raw(null);
   let copied = $state(false);

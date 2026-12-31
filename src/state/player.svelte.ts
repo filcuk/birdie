@@ -201,6 +201,8 @@ export class Player {
   autoPaused = $state(false);
   /** How fast playing time runs, pitch and all (see AudioEngine.setSpeed). Not saved: every visit starts at 1. */
   speed = $state(1);
+  /** Where the playhead is being moved to on the timeline, until playing goes on from there. */
+  scrubbing: number | null = $state(null);
   /**
    * What a tap on the chart picked: a call (`eventId`) or a bed span (`bedId`), or nothing (`id`
    * null, a tap on empty space), with the moment tapped. A new object each tap, so the timeline
