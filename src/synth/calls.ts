@@ -59,11 +59,12 @@ function chirp(baseFreq: number, rng: Rng, sr: number): Float32Array {
   return out;
 }
 
-/** Kinds of drip off one roof: seconds between drops, how hard they land, and how the drop is slowed (below 1 is bigger and deeper). */
+/** Kinds of drip off one roof: seconds between drops, how hard they land, and how fast it is played. All
+ * splash at nearly the speed they were recorded: slowed down, large drops sound like gel. What makes them large is their force and what they throw up. */
 const DRIPS = {
-  small: { gap: [0.16, 0.42], force: [0.14, 0.32], rate: [1.25, 1.7], splashes: [0, 2] },
-  middling: { gap: [0.5, 1.1], force: [0.35, 0.6], rate: [0.9, 1.15], splashes: [1, 4] },
-  large: { gap: [1.1, 2.4], force: [0.8, 1], rate: [0.6, 0.78], splashes: [4, 9] },
+  small: { gap: [0.16, 0.42], force: [0.14, 0.32], rate: [1.05, 1.2], splashes: [0, 2] },
+  middling: { gap: [0.5, 1.1], force: [0.35, 0.6], rate: [0.95, 1.1], splashes: [1, 4] },
+  large: { gap: [1.1, 2.4], force: [0.8, 1], rate: [0.9, 1], splashes: [4, 9] },
 } satisfies Record<string, Record<string, [number, number]>>;
 
 /**

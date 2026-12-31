@@ -369,6 +369,42 @@
         }
       ],
       "blind": true
+    },
+    {
+      "id": "r17-stream-bubbling",
+      "round": 17,
+      "sound": "water-running-stream",
+      "ask": "Which has the right amount of bubbling for a gentle stream?",
+      "why": "One has far fewer bubbles and more flow. If neither fits, I will go halfway or build it from a real stream.",
+      "options": [
+        { "key": "r17", "source": "17" },
+        { "key": "r13", "source": "13" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r17-drips-size",
+      "round": 17,
+      "sound": "water-rain-dripping",
+      "ask": "In which do the large drops sound more like water?",
+      "why": "One plays every drop at its real speed, the other slows the large ones down.",
+      "options": [
+        { "key": "r17", "source": "17" },
+        { "key": "r13", "source": "13" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r17-pops-real",
+      "round": 17,
+      "sound": "human-camping-fire-pops",
+      "ask": "Which pops are more like a real fire?",
+      "why": "If the brighter ones win, the logs and the bang get the same treatment as far as it goes.",
+      "options": [
+        { "key": "r17", "source": "17" },
+        { "key": "r13", "source": "13" }
+      ],
+      "blind": true
     }
   ]
 }

@@ -436,7 +436,7 @@ export const SOUNDS: Sound[] = [
     q: 0.5,
     drift: {
       frequency: { range: [8000, 15000], seconds: [6, 15], log: true },
-      level: { range: [0.65, 1], seconds: [4, 12] },
+      level: { range: [0.88, 1], seconds: [8, 20] },
     },
   },
   {

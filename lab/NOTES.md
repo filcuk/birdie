@@ -96,6 +96,12 @@ What the listener heard, and what caused it:
 - The test `has events that stand out` guards against plain hiss (kurtosis 3). The old stream sat right at 4, so a smoother stream has its own lower bound.
 - **Less natural than the real one** (rain on a tent, round 14): the drops added on top were 19 dB below the rest and made no difference. The recording's own loud drops had been turned down (peaks 19 dB above the average, 26 in the original), and each reached one ear only, while the two ears of the original correlate at 0.76. Compare peaks and stereo with the source before blaming a layer.
 - **Too quiet to tell** (city, round 14): the lab matched loudness by turning everything down to the faintest recording. It now turns faint ones up.
+- **Dull fire, all the same pop, logs not heard** (rounds 13 to 16): a low tone under every snap held nearly all the energy (middle near 145 Hz, against about 3 kHz in real fires), so the varied part on top was buried. Compare where the middle of single events lies, not only of the whole sound.
+- **A creature in the fire**: steam as a narrow, falling band, however rough. Leave it out.
+- **Steel pots in the rain** (round 13): a guess, that each real drop held a pitch for some 25 ms afterwards. `without_ringing` takes only that out.
+- **Gel** (dripping): real drops slowed to 0.6 to 0.8 of their speed. Keep them within about 10 to 20%.
+- **Shallow** (driving rain): the material's lows had been filtered out, and it swelled half as much as the recording.
+- **A rusty gate** (leaves, round 16): short squeaks in the source. Look for pitches that stand out for 50 ms or more before weaving a recording: woven, one squeak comes back many times.
 - What worked best for rain and dripping: real drops and slivers under a second, arranged at random.
 
 The scoring model liked rain the listener hated, and its favourite creaks are those of rounds 1 and 2 ("plastic tearing", "too spiky"). It scored the leaves lower in round 3, the listener's "massive improvement". Do not optimise for it alone.
@@ -104,17 +110,12 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Rounds 13 to 15 are rated; round 16's questions are answered but its leaves, branches and passing cars are not rated yet. To act on next (rating of the current version, then what they said):
+Round 17 acts on the ratings of rounds 13 to 16 with the recordings at hand: leaves, branches, campfire and its events, driving rain, light rain, rain on leaves, dripping, stream, lapping waves and breeze. Wait for its ratings. Still open from those rounds:
 
 - Leave alone (5): howling, crickets, cicadas, tent, and footsteps on gravel, snow and dry leaves.
-- Leaves and branches (round 16): great progress, but remove the squeak "like a rusty gate" from the material.
-- Campfire 4: pops too dull, worst in the cascade where all sound the same. Pops 3: the high "tsch" is too frequent and sounds like a creature. Logs 2: not heard. Bang 2: a shriek like a creature.
-- Cooking pot 1, lid 1: way off; compare with a real bubbling pot. Snapping sticks 1: hardly any snaps, and no walking.
-- Driving rain 2: shallow. Light rain 3: like drops on steel pots. Rain on leaves 4: the volume wavers. Dripping 3: large drops sound like gel; perhaps every splash needs the same speed.
-- Stream 3: too much bubbling. Trickle 3, brook 3: they want small real streams to compare with. Lapping waves 4: builds up too fast, lacks depth. Waves on rocks 4: very good.
-- Breeze 4: should come and go more. Gusts 4, whistling 4: much better. Creaking wood 4: perhaps some bass. Canopy 3: lacks something.
-- City 4: a motorcycle or tram, rarely. Passing cars 4 in round 15; in round 14 too quick for how far they sounded.
-- Footsteps on road 3: birds in the recording, find another. Sand 4: the source is very wet sand.
+- New recordings to propose: a bubbling pot and its lid (both rated 1, way off), snapping sticks (1: hardly any snaps, and no walking), road footsteps without birds, drier sand, a motorcycle and a tram for the city (rare), and small real streams to compare the trickle and brook with (both 3).
+- Creaking wood 4: perhaps some bass. Canopy 3: lacks something. Passing cars: too quick for how far they sounded in round 14, 4 in round 15; round 16's real ones are not rated.
+- Gusts, whistling and waves on rocks 4: liked, nothing asked.
 
 Background from rounds 13 to 16:
 

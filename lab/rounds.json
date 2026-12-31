@@ -722,7 +722,7 @@
     },
     {
       "n": 16,
-      "commit": null,
+      "commit": "687340d",
       "date": "2026-12-31",
       "title": "A real tree",
       "summary": "Your answers and verdicts from round 15. Leaves are now real ones, from the Cardiff tree you kept, and the city has real vehicles.",
@@ -743,6 +743,82 @@
         "human-city-car-passing": {
           "rating": 3,
           "note": "Risk: only four vehicles, so you may come to know them, and none is a motorbike."
+        }
+      }
+    },
+    {
+      "n": 17,
+      "commit": null,
+      "date": "2026-12-31",
+      "title": "What you rated",
+      "summary": "Your notes on rounds 13 to 16, for the sounds that could be mended with what we have. The cooking pot, snapping sticks, road and sand footsteps, and rarer city vehicles need new recordings, which come next.",
+      "changes": {
+        "trees-rustling-leaves": "The squeaks like a rusty gate are cut out. Otherwise the same real tree.",
+        "trees-swaying-branches": "The same squeaks cut out of its leaves.",
+        "human-camping-campfire": "Its louder snaps lost the low thump under them, and lone pops are the new ones.",
+        "human-camping-fire-pops": "Brighter pops, each with its own pitch, length and share of wood. The high \"tsch\" is gone.",
+        "human-camping-fire-logs": "The knocks of the falling logs are woody and clear instead of only bass, and embers crumble under them.",
+        "human-camping-fire-bang": "A dry crack that tears for a moment, with a lighter thump and no shriek.",
+        "wind-storm-driving-rain": "Deeper and wider: the recording keeps its lows, a second downpour sounds further off, the wind pushes behind it, and the sheets swell and slacken more.",
+        "water-rain-light-rain": "The drops no longer ring on like steel pots. The ones close by are softer and never sped up.",
+        "water-rain-rain-on-leaves": "The rain behind the drops holds its level; only the drops come and go.",
+        "water-rain-dripping": "All drops splash at close to their real speed. Large ones are louder and throw up more, instead of being slowed down.",
+        "water-running-stream": "Far less bubbling, above all the low, round bubbles, with a faint shimmer of water over stones on top.",
+        "water-shore-lapping-waves": "Waves gather over two to four seconds instead of one or so, come less often, and smaller ones land dully further along the shore.",
+        "wind-light-breeze": "It dies away almost completely between puffs, and the puffs come at longer, less even gaps."
+      },
+      "self": {
+        "trees-rustling-leaves": {
+          "rating": 4,
+          "note": "I found seven short squeaks in the recording and use only the stretches between them. Risk: a fainter one is left, and there is less of the tree to draw from (24 s instead of 40), so a rustle may come back sooner."
+        },
+        "trees-swaying-branches": {
+          "rating": 4,
+          "note": "Nothing else changed."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Same steady fire. Snaps now have their middle near 2 kHz, as in real fires."
+        },
+        "human-camping-fire-pops": {
+          "rating": 4,
+          "note": "Nearly all their energy was a low thump near 145 Hz, in every one; now it is near 2.3 kHz, and real fires have about 3. Risk: too snappy, like twigs."
+        },
+        "human-camping-fire-logs": {
+          "rating": 3,
+          "note": "They were near 130 Hz, which most speakers hardly play. Risk: hollow or like furniture being moved."
+        },
+        "human-camping-fire-bang": {
+          "rating": 3,
+          "note": "Risk: without the shriek and the boom it may be only a bigger pop."
+        },
+        "wind-storm-driving-rain": {
+          "rating": 4,
+          "note": "Lows and swells now match the real recording it is made from, where they were 12 dB and half as much. Risk: the wind behind it rumbles, or the sheets come in like surf (the model hears waves more than before)."
+        },
+        "water-rain-light-rain": {
+          "rating": 4,
+          "note": "The recording itself rang: each drop held a pitch for a moment, more than in the rain on leaves you like. Only that is taken out. Risk: it is a guess that this is what you heard."
+        },
+        "water-rain-rain-on-leaves": {
+          "rating": 4,
+          "note": "Its loudness now moves by 2 dB instead of 3, slower, and the app moves it less too. Risk: a little too even."
+        },
+        "water-rain-dripping": {
+          "rating": 3,
+          "note": "Your idea. Risk: small and large drops are now harder to tell apart."
+        },
+        "water-running-stream": {
+          "rating": 3,
+          "note": "Its colour is now within the range of 14 real streams. Risk: more flow has sounded like a big river before."
+        },
+        "water-shore-lapping-waves": {
+          "rating": 4,
+          "note": "The model likes it a little less than before (margin -0.04, was +0.01). Risk: the gathering may now be too slow for small waves."
+        },
+        "wind-light-breeze": {
+          "rating": 4,
+          "note": "Between puffs it falls by about 17 dB, before 7. Risk: too empty when played alone."
         }
       }
     }

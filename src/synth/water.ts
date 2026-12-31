@@ -95,17 +95,19 @@ export function river(t: Texture) {
  * many bubbles that they blur, is a big river with a waterfall behind it.
  */
 export function stream(t: Texture) {
-  t.layer({ filter: 'band', hz: 800, q: 0.4, gain: 0.01 });
+  t.layer({ filter: 'band', hz: 1000, q: 0.35, gain: 0.02 });
   // The flow keeps its colour: rushes that brighten as they swell make it oscillate.
   const steady = { depth: 0.25, gap: [2, 5] as [number, number], sweep: 0.1, flicker: 0.1 };
-  rush(t, 600, 0.02, -0.45, steady);
-  rush(t, 1100, 0.016, 0.5, steady);
-  // Even runs of small, alike bubbles; variety belongs to the brook.
-  for (const [lo, hi, pan, level] of [[420, 900, -0.55, 0.06], [600, 1300, 0.35, 0.06], [900, 2100, -0.1, 0.058], [1300, 3200, 0.7, 0.052]]) {
-    babble(t, { pan, hz: [lo, hi], perSecond: 34, level, gap: [2, 5], shape: 0.8, rarity: 2.6, calm: 0.65, drift: 0.5 });
+  rush(t, 650, 0.024, -0.45, steady);
+  rush(t, 1400, 0.024, 0.5, steady);
+  // The shimmer over the stones: real streams reach up here, and without it only the bubbling is heard.
+  rush(t, 3400, 0.017, 0.15, steady);
+  // Even runs of small, alike bubbles; variety belongs to the brook. The low, round ones are few and soft: they are the bubbling.
+  for (const [lo, hi, pan, level] of [[420, 900, -0.55, 0.028], [650, 1400, 0.35, 0.033], [1000, 2300, -0.1, 0.042], [1500, 3800, 0.7, 0.046]]) {
+    babble(t, { pan, hz: [lo, hi], perSecond: 34, level, gap: [2, 5], shape: 0.8, rarity: 3, calm: 0.65, drift: 0.5 });
   }
-  sparkle(t, 130, 0.028, [1800, 6000]);
-  t.space(0.12, 0.3, 2500);
+  sparkle(t, 170, 0.03, [2000, 7500]);
+  t.space(0.12, 0.3, 3500);
 }
 
 /**
@@ -160,14 +162,18 @@ export function cascades(t: Texture) {
 export function lapping(t: Texture) {
   const { rng, seconds } = t;
   const waves: { start: number; rise: number; size: number; side: number }[] = [];
-  for (let at = between(rng, 0, 1); at < seconds - 3; at += between(rng, 2.8, 7.5)) {
-    waves.push({ start: at, rise: between(rng, 0.8, 1.8), size: between(rng, 0.4, 1), side: between(rng, -0.45, 0.45) });
+  for (let at = between(rng, 0, 1); at < seconds - 5; at += between(rng, 4.5, 9)) {
+    // Water gathers slowly before it tips over; under two seconds it is a splash.
+    waves.push({ start: at, rise: between(rng, 2.2, 4), size: between(rng, 0.4, 1), side: between(rng, -0.45, 0.45) });
   }
   const swell = t.humps(waves.map((w) => ({ ...w, fall: between(rng, 1.3, 2.4) })));
-  const wash = t.humps(waves.map((w) => ({ start: w.start + w.rise * 0.55, rise: 0.9, fall: between(rng, 1.6, 3), size: w.size })));
+  const wash = t.humps(waves.map((w) => ({ start: w.start + w.rise * 0.45, rise: w.rise * 0.55 + 0.35, fall: between(rng, 2, 3.8), size: w.size })));
   const drain = t.humps(waves.map((w) => ({ start: w.start + w.rise + 0.7, rise: 0.7, fall: between(rng, 1.8, 3.2), size: w.size })));
-  t.layer({ filter: 'low', hz: 420, gain: t.curve((_, b) => 0.12 + 0.6 * swell(b)) });
-  t.layer({ filter: 'band', hz: t.curve((_, b) => 650 + 500 * wash(b)), q: 0.5, gain: t.curve((_, b) => 0.03 + 0.42 * wash(b)) });
+  // The rest of the lake: small waves landing further along the shore, dull, never quite still. It gives the near ones a place.
+  const far = t.humps(Array.from({ length: Math.round(seconds / 2.4) }, () => ({ start: rng() * seconds, rise: between(rng, 1.2, 2.6), fall: between(rng, 1.8, 3.5), size: between(rng, 0.3, 1) })));
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 380 + 260 * far(b)), q: 0.5, gain: t.curve((_, b) => 0.02 + 0.07 * far(b)) });
+  t.layer({ filter: 'low', hz: t.curve((_, b) => 300 + 260 * swell(b)), gain: t.curve((_, b) => 0.1 + 0.5 * swell(b)) });
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 600 + 550 * wash(b)), q: 0.5, gain: t.curve((_, b) => 0.03 + 0.55 * wash(b)) });
   t.layer({ filter: 'band', hz: t.curve((_, b) => 2600 + 1600 * wash(b)), q: 0.4, gain: t.curve((_, b) => 0.012 + 0.26 * wash(b)) });
   t.layer({ filter: 'band', hz: 6000, q: 0.4, gain: t.curve((_, b) => 0.006 + 0.07 * wash(b) + 0.06 * drain(b)) });
   for (const w of waves) {
@@ -242,15 +248,16 @@ export function lightRain(t: Texture, material: Material) {
   const density = t.wander([3, 9]);
   t.weave(piece(material, 'rain-air'), t.curve((_, b) => 0.8 + 0.25 * density(b)), RAIN_WEAVE);
   const drops = piece(material, 'leaf-drops');
-  for (const at of t.times(4, t.curve((_, b) => 0.3 + 0.7 * density(b)))) {
-    t.hit(drops, { at, which: rng(), level: 0.45 * natural(rng, 0.25, 2.5), rate: between(rng, 0.9, 1.4), pan: between(rng, -0.8, 0.8) });
+  // Never faster than they fell: sped up, they knock on steel pots. Many soft ones, so that none stands alone.
+  for (const at of t.times(7, t.curve((_, b) => 0.3 + 0.7 * density(b)))) {
+    t.hit(drops, { at, which: rng(), level: 0.27 * natural(rng, 0.3, 3), rate: between(rng, 0.72, 1), pan: between(rng, -0.8, 0.8) });
   }
 }
 
 /** One drop on a leaf, then what rolls off it lands lower down. Heavy drops also knock the leaf itself. */
 function leafDrop(t: Texture, drops: Piece, at: number, level: number, pan: number) {
   const { rng } = t;
-  t.hit(drops, { at, which: rng(), level, rate: between(rng, 0.8, 1.4), pan });
+  t.hit(drops, { at, which: rng(), level, rate: between(rng, 0.8, 1.15), pan });
   if (level > 0.7) t.hit(drops, { at, which: between(rng, 0.3, 1), level: level * 0.9, rate: between(rng, 0.42, 0.62), pan });
   if (rng() < 0.4) {
     const later = at + between(rng, 0.08, 0.22);
@@ -261,11 +268,12 @@ function leafDrop(t: Texture, drops: Piece, at: number, level: number, pan: numb
 /** Rain on leaves, arranged from a real one: its texture woven anew, single drops falling on leaves close by. */
 export function leafRain(t: Texture, material: Material) {
   const { rng } = t;
-  const density = t.wander([2, 7]);
-  t.weave(piece(material, 'leaf-rain-air'), t.curve((_, b) => 0.6 + 0.3 * density(b)), RAIN_WEAVE);
-  t.weave(piece(material, 'rain-air'), t.curve((_, b) => 0.3 + 0.2 * density(b)), RAIN_WEAVE);
+  const density = t.wander([4, 11]);
+  // The rain itself holds its level, or the whole sound wavers; only the drops close by come and go.
+  t.weave(piece(material, 'leaf-rain-air'), 0.75, RAIN_WEAVE);
+  t.weave(piece(material, 'rain-air'), 0.4, RAIN_WEAVE);
   const drops = piece(material, 'leaf-drops');
-  for (const at of t.times(17, t.curve((_, b) => 0.35 + 0.65 * density(b)))) {
+  for (const at of t.times(15, t.curve((_, b) => 0.55 + 0.45 * density(b)))) {
     leafDrop(t, drops, at, 1.25 * natural(rng, 0.2, 1.8), between(rng, -0.85, 0.85));
   }
 }
@@ -281,7 +289,8 @@ export function tentRain(t: Texture, material: Material) {
 
 /**
  * Driving rain: a real downpour in the wind, thrown past in sheets that build over a few seconds and slacken
- * again, with heavy drops spattering close by at the height of each.
+ * again, with heavy drops spattering close by at the height of each. Its depth is in the lows: the wind pushing behind
+ * the rain, and the ground drumming under it. Thin rain that hardly swells is shallow.
  */
 export function drivingRain(t: Texture, material: Material) {
   const { rng, seconds } = t;
@@ -290,7 +299,13 @@ export function drivingRain(t: Texture, material: Material) {
     sheets.push({ start: at, rise: between(rng, 1.2, 3), fall: between(rng, 2.5, 6), size: natural(rng, 0.35, 1.4) });
   }
   const heavy = t.humps(sheets);
-  t.weave(piece(material, 'storm-rain-air'), t.curve((_, b) => 0.5 + 0.55 * Math.min(1.3, heavy(b))), RAIN_WEAVE);
+  const force = t.curve((_, b) => Math.min(1.3, heavy(b)));
+  const buffet = t.wander([0.4, 2]);
+  // A second downpour further off, duller, a little behind the near one.
+  t.weave(piece(material, 'storm-rain-air'), t.curve((s) => 0.16 + 0.3 * t.at(force, s - 0.8)), { ...RAIN_WEAVE, pitch: 0.06 });
+  t.space(0.2, 0.5, 1500);
+  t.layer({ noise: 'brown', filter: 'low', hz: t.curve((_, b) => 130 + 130 * force(b)), gain: t.curve((_, b) => 0.05 + 0.2 * force(b) * (0.6 + 0.4 * buffet(b))) });
+  t.weave(piece(material, 'storm-rain-air'), t.curve((_, b) => 0.3 + 0.75 * force(b)), { ...RAIN_WEAVE, cross: 0.3 });
   const drops = piece(material, 'leaf-drops');
   for (const at of t.times(38, t.curve((_, b) => Math.min(1, 0.12 + 0.8 * heavy(b))))) {
     t.hit(drops, { at, which: rng(), level: 0.5 * natural(rng, 0.2, 2.2), rate: between(rng, 0.6, 1.1), pan: between(rng, -0.95, 0.95) });

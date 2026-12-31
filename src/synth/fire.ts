@@ -14,7 +14,7 @@ function crack(t: Texture, at: number, level: number, pan: number) {
     t.grain({ at, level: level * 0.8, hz: logBetween(rng, 500, 1300), q: 1.2, decay: between(rng, 0.003, 0.007), pan });
     t.grain({ at: at + between(rng, 0.004, 0.012), level: level * 0.25, hz: hz * 0.5, q: 0.6, attack: 0.002, decay: 0.012, pan: -pan * 0.6 });
   }
-  if (level > 0.4) t.tone({ at, level: level * 0.4, hz: between(rng, 110, 240), decay: 0.014, rise: -0.15, attack: 0.001, pan });
+  if (level > 0.4) t.grain({ at, level: level * 0.6, hz: between(rng, 250, 480), q: 1, attack: 0.001, decay: 0.008, pan });
 }
 
 /** How loud the flames are, beside round 9, where they sounded like wind. */
@@ -78,51 +78,38 @@ export function fire(t: Texture) {
   }
 }
 
-/** Steam forced through a crack in the wood: a thin, rough squeal that drops as the pressure goes. Noise in a narrow band, as a clean tone is a video game. */
-function shriek(t: Texture, at: number, level: number, pan: number) {
-  const { rng } = t;
-  const hz = logBetween(rng, 2600, 6000);
-  const seconds = between(rng, 0.05, 0.22);
-  const fall = between(rng, 0.72, 1.05);
-  for (let s = 0; s < seconds; s += between(rng, 0.004, 0.009)) {
-    const u = s / seconds;
-    t.grain({ at: at + s, level: level * Math.min(1, u / 0.15) * (1 - u) ** 0.8 * between(rng, 0.5, 1), hz: hz * fall ** u * between(rng, 0.96, 1.04), q: 9, attack: 0.002, decay: between(rng, 0.004, 0.01), pan });
-  }
-}
-
-/** Sap or water trapped in a log bursting: louder and fuller than a crack. No two alike: dull thumps, dry snaps, and high ones that shriek. */
+/**
+ * Sap or water trapped in a log bursting: louder and fuller than a crack, and still bright. Real ones have their
+ * middle near 3 kHz and little below 500 Hz; a low tone under each buried that, and made all of them the same dull
+ * thump. No two alike: each has its own pitch, length and share of wood.
+ */
 function pop(t: Texture, at: number, size: number, pan: number) {
   const { rng } = t;
-  const kind = rng();
-  if (kind < 0.33) {
-    // From inside a thick log: a soft thump with no edge.
-    t.tone({ at, level: 1.2 * size, hz: between(rng, 65, 130), decay: between(rng, 0.03, 0.055), rise: -0.2, attack: 0.002, pan });
-    t.grain({ at, level: 1.8 * size, hz: logBetween(rng, 280, 750), q: 0.8, attack: 0.001, decay: between(rng, 0.008, 0.018), pan });
-    t.grain({ at, level: 0.5 * size, hz: logBetween(rng, 1200, 2400), q: 0.6, attack: 0.0006, decay: 0.003, pan });
-  } else if (kind < 0.72) {
-    // Dry and bright: a snap with a little wood behind it.
-    t.grain({ at, level: 2.7 * size, hz: logBetween(rng, 3200, 9000), q: 0.5, decay: between(rng, 0.0008, 0.002), pan });
-    t.grain({ at, level: 1.1 * size, hz: logBetween(rng, 700, 2200), q: 0.7, decay: between(rng, 0.003, 0.006), pan });
-    t.tone({ at, level: 0.3 * size, hz: between(rng, 110, 210), decay: 0.015, rise: -0.2, attack: 0.001, pan });
-  } else {
-    // High: a splitting snap, and steam shrieking out after it.
-    t.grain({ at, level: 3 * size, hz: logBetween(rng, 6500, 12000), q: 0.6, decay: between(rng, 0.0008, 0.0018), pan });
-    t.grain({ at, level: 0.8 * size, hz: logBetween(rng, 2200, 4200), q: 1.4, decay: between(rng, 0.003, 0.007), pan });
-    shriek(t, at + between(rng, 0.001, 0.02), size * between(rng, 0.3, 0.7), pan);
+  // 0 is deep in a thick log, 1 a dry splinter at the front.
+  const dry = rng();
+  const hz = 1500 * 5 ** dry * between(rng, 0.8, 1.25);
+  // The burst itself, then a rough tail as the fibres tear, longer for some.
+  t.grain({ at, level: 2.6 * size, hz, q: between(rng, 0.45, 0.9), decay: logBetween(rng, 0.0008, 0.0035), pan });
+  t.grain({ at: at + 0.001, level: between(rng, 0.15, 0.6) * size, hz: hz * between(rng, 0.6, 1.1), q: 0.5, attack: 0.001, decay: logBetween(rng, 0.004, 0.016), pan });
+  // The log's own knock: every piece of wood has another.
+  t.grain({ at, level: (1.9 - 1.2 * dry) * size, hz: logBetween(rng, 420, 1700), q: between(rng, 0.9, 2.4), attack: 0.0004, decay: logBetween(rng, 0.004, 0.014), pan });
+  if (dry < 0.25) t.grain({ at, level: 1.1 * size, hz: between(rng, 190, 380), q: 0.9, attack: 0.001, decay: between(rng, 0.012, 0.022), pan });
+  // Some burst twice, or tear on in a short run.
+  if (rng() < 0.35) {
+    let later = at;
+    for (let i = 1 + Math.floor(rng() * 4); i > 0; i--) crack(t, (later += between(rng, 0.012, 0.07)), size * between(rng, 0.3, 0.9), pan);
   }
-  // Some burst twice.
-  if (rng() < 0.3) crack(t, at + between(rng, 0.03, 0.12), size * between(rng, 0.4, 0.9), pan);
   // Sparks and bits of bark landing after it; the dry ones throw more.
-  for (let i = Math.floor(between(rng, 2, kind < 0.33 ? 5 : 12)); i > 0; i--) {
+  for (let i = Math.floor(between(rng, 2, 5 + 7 * dry)); i > 0; i--) {
     const later = at + 0.02 + 0.7 * rng() ** 2;
-    (rng() < 0.5 ? spark : crack)(t, later, 0.25 * size * rng(), pan + between(rng, -0.4, 0.4));
+    (rng() < 0.4 ? spark : crack)(t, later, 0.25 * size * rng(), pan + between(rng, -0.4, 0.4));
   }
 }
 
 /** Steam or resin hissing out of the wood: uneven, fading, never a clean "tss". */
 function hiss(t: Texture, at: number, level: number, seconds: number) {
   const { rng } = t;
-  const hz = logBetween(rng, 3000, 6500);
+  const hz = logBetween(rng, 1800, 4000);
   for (let s = 0; s < seconds; s += between(rng, 0.03, 0.09)) {
     const fade = Math.min(1, s / 0.1) * (1 - s / seconds) ** 1.5;
     t.grain({ at: at + s, level: level * fade * between(rng, 0.3, 1), hz: hz * between(rng, 0.8, 1.25), q: 0.6, attack: between(rng, 0.015, 0.04), decay: between(rng, 0.03, 0.08) });
@@ -145,12 +132,14 @@ function cascade(t: Texture, start: number, seconds: number, size: number) {
   }
 }
 
-/** A heavy piece of wood knocking against another or landing in the coals: dull, short and low, no ring. */
+/** A heavy piece of wood knocking against another or landing in the coals: short, with a woody knock over the thump, no ring. */
 function thud(t: Texture, at: number, level: number) {
   const { rng } = t;
-  t.tone({ at, level: level * 0.8, hz: between(rng, 65, 110), decay: between(rng, 0.03, 0.06), rise: -0.15, attack: 0.003 });
-  t.grain({ at, level: level * 1.6, hz: between(rng, 180, 420), q: 0.8, attack: 0.002, decay: between(rng, 0.015, 0.035) });
-  t.grain({ at, level: level * 0.5, hz: between(rng, 900, 1900), q: 0.6, attack: 0.001, decay: between(rng, 0.006, 0.015) });
+  t.tone({ at, level: level * 0.16, hz: between(rng, 75, 120), decay: between(rng, 0.03, 0.05), rise: -0.15, attack: 0.003 });
+  t.grain({ at, level: level * 1.5, hz: between(rng, 260, 520), q: 1.2, attack: 0.0015, decay: between(rng, 0.015, 0.03) });
+  // The wood itself, which is what tells a log from a thump: without it only the bass was left, too low for most speakers.
+  t.grain({ at, level: level * 1.9, hz: between(rng, 700, 1500), q: 1.5, attack: 0.0008, decay: between(rng, 0.008, 0.018) });
+  t.grain({ at, level: level * 1.1, hz: between(rng, 2200, 4500), q: 0.6, attack: 0.0005, decay: between(rng, 0.003, 0.008) });
 }
 
 /** A log burnt through: it creaks and splits, gives way, tumbles into the coals and stirs them up. */
@@ -166,31 +155,32 @@ function logs(t: Texture) {
   for (let i = 1 + Math.floor(rng() * 4); i > 0; i--) {
     thud(t, at, level);
     // Embers crumble under it.
-    for (let j = Math.floor(between(rng, 5, 14)); j > 0; j--) {
-      t.grain({ at: at + between(rng, 0, 0.25), level: level * 0.25 * rng(), hz: logBetween(rng, 600, 3500), q: 0.8, attack: 0.0015, decay: between(rng, 0.003, 0.012) });
+    for (let j = Math.floor(between(rng, 14, 32)); j > 0; j--) {
+      t.grain({ at: at + between(rng, 0, 0.35), level: level * 0.7 * rng(), hz: logBetween(rng, 900, 5500), q: 0.8, attack: 0.0008, decay: between(rng, 0.002, 0.009) });
     }
     at += between(rng, 0.09, 0.38);
     level *= between(rng, 0.45, 0.85);
   }
-  hiss(t, at - 0.1, 0.07, between(rng, 1, 2.4));
+  hiss(t, at - 0.1, 0.035, between(rng, 1, 2.4));
   cascade(t, at - 0.15, between(rng, 1.8, 3.2), between(rng, 0.35, 0.6));
 }
 
-/** A big pocket of sap going off: a crack like a shot, its thump, and a shower of sparks. From a deep boom inside a thick log to a high, splitting one. */
+/** A big pocket of sap going off: a crack like a shot, its thump, and a shower of sparks. From one deep in a thick log to a dry, splitting one; steam shrieking after it was a creature. */
 function bang(t: Texture) {
   const { rng } = t;
   const at = 0.02;
   // 0 is all boom, 1 all crack.
   const high = rng();
   const up = 0.55 * 3.4 ** high;
-  t.grain({ at, level: 1.2 + 3.2 * high, hz: 3000 * up, q: 0.4, decay: between(rng, 0.002, 0.004) });
+  t.grain({ at, level: 3 + 2.4 * high, hz: 2600 * up, q: 0.4, decay: between(rng, 0.002, 0.004) });
   t.grain({ at, level: 3, hz: between(rng, 600, 900) * up, q: 0.5, decay: between(rng, 0.01, 0.018) / up ** 0.5 });
   t.grain({ at: at + 0.002, level: 3 - 1.6 * high, hz: between(rng, 170, 260) * up ** 0.6, q: 0.7, attack: 0.002, decay: between(rng, 0.03, 0.055) / up ** 0.6 });
-  t.tone({ at, level: 2.6 - 1.9 * high, hz: between(rng, 58, 80) * up ** 0.4, decay: between(rng, 0.06, 0.1) / up ** 0.5, rise: -0.25, attack: 0.002 });
-  if (high > 0.55) shriek(t, at + 0.01, 0.5 * high, 0);
+  t.tone({ at, level: 0.9 - 0.7 * high, hz: between(rng, 58, 80) * up ** 0.4, decay: between(rng, 0.06, 0.1) / up ** 0.5, rise: -0.25, attack: 0.002 });
+  // It tears on for a moment as the wood splits.
+  for (let i = Math.floor(between(rng, 3, 8)); i > 0; i--) crack(t, at + 0.006 + 0.09 * rng() ** 1.5, between(rng, 0.5, 1.6), 0);
   // Bark and embers thrown out, raining down.
   for (let i = Math.floor(between(rng, 25, 50)); i > 0; i--) (rng() < 0.6 ? spark : crack)(t, at + 0.04 + 1.6 * rng() ** 2, 0.5 * natural(rng, 0.08, 1.4), 0);
-  hiss(t, at + 0.05, 0.08, between(rng, 0.8, 1.6));
+  hiss(t, at + 0.05, 0.035, between(rng, 0.8, 1.6));
   if (rng() < 0.3 + 0.4 * (1 - high)) thud(t, at + between(rng, 0.3, 0.8), 0.35);
 }
 

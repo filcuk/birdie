@@ -7,16 +7,17 @@ import { between } from './util';
 /**
  * A light breeze: soft, low puffs of air that drift past from one side to the other over quiet, moving
  * air. Little bass and no roar, which is what makes wind sound strong; and no bright hiss that
- * swells and falls, which is a wave on a shore.
+ * swells and falls, which is a wave on a shore. Between the puffs there is next to nothing: air that never
+ * stops is background noise.
  */
 export function breeze(t: Texture) {
   const { rng, seconds } = t;
   const still = t.wander([1.5, 6]);
-  t.layer({ filter: 'band', hz: t.curve((_, b) => 260 + 120 * still(b)), q: 0.5, gain: t.curve((_, b) => 0.1 + 0.05 * still(b)) });
+  t.layer({ filter: 'band', hz: t.curve((_, b) => 260 + 120 * still(b)), q: 0.5, gain: t.curve((_, b) => 0.018 + 0.022 * still(b)) });
   const places = [-0.7, -0.25, 0.25, 0.7];
   const puffs: { start: number; rise: number; fall: number; size: number; from: number; to: number }[] = [];
-  for (let at = between(rng, 0, 2); at < seconds - 2; at += logBetween(rng, 2, 9)) {
-    puffs.push({ start: at, rise: between(rng, 0.7, 3), fall: between(rng, 1, 5), size: natural(rng, 0.3, 2.2), from: between(rng, -1, 1), to: between(rng, -1, 1) });
+  for (let at = between(rng, 0, 2); at < seconds - 2; at += logBetween(rng, 3, 12)) {
+    puffs.push({ start: at, rise: between(rng, 1, 3.2), fall: between(rng, 1.5, 5), size: natural(rng, 0.3, 2.2), from: between(rng, -1, 1), to: between(rng, -1, 1) });
   }
   for (const pan of places) {
     // Each place hears a puff as it goes by, sooner or later and more or less of it.
@@ -27,9 +28,9 @@ export function breeze(t: Texture) {
     }));
     const flutter = t.wander([0.12, 0.7]);
     const force = t.curve((_, b) => Math.min(1.1, air(b)) * (0.55 + 0.9 * flutter(b)));
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 230 + 330 * force(b)), q: 0.7, gain: t.curve((_, b) => 0.03 + 0.24 * force(b)), pan });
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 230 + 330 * force(b)), q: 0.7, gain: t.curve((_, b) => 0.008 + 0.24 * force(b)), pan });
     // The air itself, up high: a faint hush.
-    t.layer({ filter: 'band', hz: t.curve((_, b) => 1100 + 600 * force(b)), q: 0.5, gain: t.curve((_, b) => 0.008 + 0.022 * force(b)), pan });
+    t.layer({ filter: 'band', hz: t.curve((_, b) => 1100 + 600 * force(b)), q: 0.5, gain: t.curve((_, b) => 0.002 + 0.022 * force(b)), pan });
   }
 }
 

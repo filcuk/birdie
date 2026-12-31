@@ -1012,6 +1012,19 @@ def cut_air(path: Path, highpass: int, seconds: float, start: float = 1.5, peaks
     return x / np.sqrt((x**2).mean()) * 0.1
 
 
+def without_ringing(x: np.ndarray, spare_db: float = 3.5) -> np.ndarray:
+    """Turns down what rings on after a drop: a pitch that stands more than `spare_db` above its neighbours for some 25 ms,
+    from 300 Hz to 9 kHz, comes down to that. Water splashes over many pitches at once, so the drops themselves stay as they fell."""
+    win, hop = 1024, 256
+    spec, w, size = _stft(x, win, hop)
+    power = np.apply_along_axis(np.convolve, 0, np.abs(spec) ** 2, np.ones(5) / 5, "same")
+    around = np.array([np.median(np.lib.stride_tricks.sliding_window_view(np.pad(p, 10, "edge"), 21), axis=1) for p in power])
+    over = 10 * np.log10((power + 1e-15) / (around + 1e-15)) - spare_db
+    f = np.fft.rfftfreq(win, 1 / SR)
+    gain = np.where((f > 300) & (f < 9000), 10 ** (-np.clip(over, 0, 18) / 20), 1)
+    return _istft(spec * gain, w, size, len(x), win, hop)
+
+
 def flatness_of(hit: np.ndarray) -> tuple[float, float]:
     """How even a drop's spectrum is from 300 Hz to 8 kHz (1 is noise-like), and its strongest pitch."""
     spectrum = np.abs(np.fft.rfft(hit * np.hanning(len(hit)))) + 1e-9
@@ -1021,9 +1034,10 @@ def flatness_of(hit: np.ndarray) -> tuple[float, float]:
     return float(np.exp(np.log(s).mean()) / s.mean()), float(f[band][np.argmax(s)])
 
 
-def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: float | None = None) -> np.ndarray:
+def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: float | None = None, tail_db: float | None = None) -> np.ndarray:
     """Single drops that stand clear of the background, one per slot of `slot` seconds, shortest ring first.
-    With `ring_hz`, drops that ring at that pitch (something hollow struck along with the water) are left out."""
+    With `ring_hz`, drops that ring at that pitch (something hollow struck along with the water) are left out;
+    with `tail_db`, those where one pitch stands that far out of what follows the first 12 ms, like a pot being struck."""
     x = decode(path, highpass)
     hop = 240
     db = 20 * np.log10(np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1)) + 1e-9)
@@ -1042,6 +1056,12 @@ def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: f
         if ring_hz:
             flat, peak = flatness_of(hit)
             if flat < 0.8 or abs(peak / ring_hz - 1) < 0.12:
+                continue
+        if tail_db:
+            tail = hit[int(0.012 * SR) :]
+            power = np.abs(np.fft.rfft(tail * np.hanning(len(tail)), 16384)) ** 2
+            heard = power[int(300 / SR * 16384) : int(9000 / SR * 16384)]
+            if 10 * np.log10(heard.max() / np.median(heard)) > tail_db:
                 continue
         out.append((ring, np.pad(hit / np.abs(hit).max() * 0.7, (0, size - len(hit)))))
     return np.concatenate([h for _, h in sorted(out, key=lambda o: o[0])])
@@ -1157,9 +1177,10 @@ LEAF_RAIN = ("328995__davenatale__rain-in-discovery-park.wav", "davenatale", "ht
 GUTTER = ("427602__michorvath__gutter-water-spout-rain.wav", "michorvath", "https://freesound.org/people/michorvath/sounds/427602/")
 
 MATERIALS = {
-    "rain-air": Material(*LIGHT_RAIN, cut=lambda p: cut_air(p, 150, 24)),
+    # Its drops ring on a little, which was heard as steel pots left out in the rain.
+    "rain-air": Material(*LIGHT_RAIN, cut=lambda p: without_ringing(cut_air(p, 150, 24))),
     "leaf-rain-air": Material(*LEAF_RAIN, cut=lambda p: cut_air(p, 250, 20)),
-    "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12), slot=0.12),
+    "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12, tail_db=16.4), slot=0.12),
     # Most drops in it also ring the gutter, near 570 Hz, which sounds like hollow wood.
     "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2, ring_hz=570), slot=0.2),
     # Footsteps: single steps, walked afresh by src/synth/steps.ts. Kept by the listener as candidates.
@@ -1170,9 +1191,10 @@ MATERIALS = {
     "steps-dry-leaves": Material(*freesound("SpliceSound", 218305), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
     "steps-sticks": Material(*freesound("ZoshP", 552006), cut=lambda p: cut_ranges(p, 120, 0.5, [(0.1, 0.7), (1.82, 2.3), (2.96, 3.5), (4.74, 5.2),
                              (5.96, 6.5), (7.86, 8.4), (10.86, 11.4), (12.88, 13.25)]), slot=0.5),
-    # A real tree in the wind, the two stretches the listener kept.
-    "leaves-air": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 250, [(12, 30), (104, 126)])),
-    "leaves-even": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 300, [(12, 30), (104, 126)], even=True)),
+    # A real tree in the wind, from the two stretches the listener kept, without its squeaks (13.4, 15.3, 27.5, 106, 109.0 to 109.7, 123.2 and
+    # 124.7 s), which sounded like a rusty gate.
+    "leaves-air": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 250, [(15.7, 27.1), (110.1, 122.8)])),
+    "leaves-even": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 300, [(15.7, 27.1), (110.1, 122.8)], even=True)),
     # Insects: single chirps for src/synth/insects.ts.
     "cricket-chirps": Material("BioAcoustica_432_2_Gryllus_campestris_656r1b.flac", NHM, COMMONS + "BioAcoustica_432_2_Gryllus_campestris_656r1b.flac",
                                cut=lambda p: cut_pulses(p, 2500, 0.15, 32, 0.09, (6, 43)), slot=0.15, licence="CC BY 3.0"),
@@ -1180,7 +1202,7 @@ MATERIALS = {
                               cut=lambda p: cut_pulses(p, 2800, 0.15, 48, 0.055, (3, 60)), slot=0.15, licence="Public domain"),
     # Rain on canvas, from inside a tent, with the drops that hit close overhead left as loud as they are, and a downpour in a gale.
     "tent-air": Material(*freesound("Bronxio", 397916), cut=lambda p: cut_air(p, 100, 40, 5, peaks=20)),
-    "storm-rain-air": Material(*freesound("sonicwars", 213872), cut=lambda p: cut_air(p, 300, 24, 2)),
+    "storm-rain-air": Material(*freesound("sonicwars", 213872), cut=lambda p: cut_air(p, 60, 24, 2)),
 }
 
 
