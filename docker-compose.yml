@@ -3,6 +3,9 @@ services:
     image: ghcr.io/filcuk/birdie:latest
     build:
       context: .
+      args:
+        # Shown in the app; set by `npm run docker:export`.
+        BIRDIE_VERSION: ${BIRDIE_VERSION:-}
       # Keeps the exported file a plain single image.
       provenance: false
     platform: linux/amd64

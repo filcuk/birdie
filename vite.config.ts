@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { VitePWA } from 'vite-plugin-pwa';
+import { appVersion } from './scripts/app-version.mjs';
 import { soundVersion } from './scripts/sound-version.mjs';
 
 // `npm run dev:phone` serves over HTTPS on the LAN so a phone can open it
@@ -9,7 +10,7 @@ import { soundVersion } from './scripts/sound-version.mjs';
 export default defineConfig(({ mode }) => ({
   base: './',
   worker: { format: 'es' },
-  define: { __SOUND_VERSION__: JSON.stringify(soundVersion()) },
+  define: { __APP_VERSION__: JSON.stringify(appVersion()), __SOUND_VERSION__: JSON.stringify(soundVersion()) },
   plugins: [
     svelte(),
     VitePWA({

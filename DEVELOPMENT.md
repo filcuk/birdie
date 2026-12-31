@@ -176,6 +176,8 @@ git push --follow-tags origin main
 
 `npm version` raises the version in `package.json`, commits it and tags the commit. To publish `main` again without a new version, start the workflow by hand: Actions → Deploy → Run workflow.
 
+The app shows the latest git tag beside its title, read when Vite starts (`scripts/app-version.mjs`), so restart the dev server after tagging. Commits after a tag still show that tag. Where there is no git history, set `BIRDIE_VERSION`, as `npm run docker:export` does.
+
 The build uses relative paths (`base: './'`), so it also works from any other static host: upload the contents of `dist/`. The host must serve HTTPS for install and offline.
 
 ### Docker

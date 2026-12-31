@@ -2,6 +2,7 @@
 // Tagged `latest` plus the latest git tag, if there is one.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { appVersion } from './app-version.mjs';
 
 const IMAGE = 'ghcr.io/filcuk/birdie';
 const cwd = fileURLToPath(new URL('..', import.meta.url));
@@ -16,15 +17,11 @@ function docker(...args) {
   if (status !== 0) process.exit(status || 1);
 }
 
-function latestGitTag() {
-  try {
-    return git('describe', '--tags', '--abbrev=0');
-  } catch {
-    return null;
-  }
-}
-
-const version = latestGitTag();
+// The tag itself, whatever the environment says.
+delete process.env.BIRDIE_VERSION;
+const version = appVersion();
+// For the build, which has no git history (docker-compose.yml).
+if (version) process.env.BIRDIE_VERSION = version;
 if (!version) {
   console.warn('No git tag found: exporting as latest only.');
 } else {

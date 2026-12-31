@@ -41,7 +41,10 @@
 <div class="page" tabindex="-1" bind:clientWidth={pageWidth} {@attach (page) => page.focus({ preventScroll: true })}>
   <main>
     <header>
-      <h1><img src="./icon.svg" alt="" width="28" height="28" />Birdie</h1>
+      <div class="title">
+        <h1><img src="./icon.svg" alt="" width="28" height="28" />Birdie</h1>
+        {#if __APP_VERSION__}<span class="version" title="Version {__APP_VERSION__.replace(/^v/, '')}">{__APP_VERSION__}</span>{/if}
+      </div>
       <LampKey small label onclick={() => (showAbout = true)}>About</LampKey>
     </header>
 
@@ -268,6 +271,49 @@
   }
   h1 img {
     display: block;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+  }
+  /* A small metal plate, riveted on askew over the end of the badge, with the version stamped in. */
+  .version {
+    --rivet: radial-gradient(circle at 40% 35%, #fff 0 12%, #8d9297 45%, #4c5054 75%, transparent 80%);
+    margin-left: -0.3rem;
+    padding: 0.2rem 0.65rem;
+    rotate: -8deg;
+    border-radius: 0.2rem;
+    background:
+      var(--rivet) 0.2rem 50% / 0.25rem 0.25rem no-repeat,
+      var(--rivet) calc(100% - 0.2rem) 50% / 0.25rem 0.25rem no-repeat,
+      linear-gradient(100deg, #b4b9be, #e9ecee 28%, #bfc4c8 50%, #dde0e3 70%, #a4a9ae);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.8),
+      inset 0 -1px 0 rgb(0 0 0 / 0.3),
+      0 1px 3px rgb(0 0 0 / 0.45);
+    color: #2b2f33;
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.7);
+  }
+  @media (prefers-color-scheme: dark) {
+    .version {
+      background:
+        var(--rivet) 0.2rem 50% / 0.25rem 0.25rem no-repeat,
+        var(--rivet) calc(100% - 0.2rem) 50% / 0.25rem 0.25rem no-repeat,
+        linear-gradient(100deg, #878c91, #bcc0c4 28%, #92979c 50%, #aeb3b7 70%, #7b8085);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.45),
+        inset 0 -1px 0 rgb(0 0 0 / 0.4),
+        0 1px 3px rgb(0 0 0 / 0.7);
+      color: #17191b;
+      text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+    }
   }
   .playback {
     position: relative;
