@@ -7,8 +7,6 @@
   // The reels of the chosen one turn with the playhead. Pressing it again turns it over
   // (CassetteBack): a built-in mode to read its back, an own mix also to name it, describe
   // it, export or delete it.
-  import NotebookText from '@lucide/svelte/icons/notebook-text';
-  import Pencil from '@lucide/svelte/icons/pencil';
   import CassetteBack from './CassetteBack.svelte';
   import { onMount, tick } from 'svelte';
   import { MODES } from '../data/modes';
@@ -53,8 +51,28 @@
 
   /** Pressing a spine brings it face out; pressing a cassette face out does what it does. */
   function press(i: number, act: () => void) {
-    if (side(i)) arrange(reveal(room(), view.first, i));
+    if (side(i)) bring(i);
     else act();
+  }
+
+  /** Brings cassette `i` face out, and into view when the shelf is too long and scrolls. */
+  function bring(i: number) {
+    arrange(reveal(room(), view.first, i));
+    if (!view.scroll) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Once the cassettes have turned (see `.shelf .chips > button`), so the row has its width.
+    setTimeout(
+      () => {
+        const r = room();
+        let x = 0;
+        for (let j = 0; j < i; j++) x += (side(j) ? r.spine : r.cassette) + r.gap;
+        const end = x + (side(i) ? r.spine : r.cassette);
+        const behavior = still ? 'auto' : 'smooth';
+        if (x < chips.scrollLeft) chips.scrollTo({ left: x, behavior });
+        else if (end > chips.scrollLeft + chips.clientWidth) chips.scrollTo({ left: end - chips.clientWidth, behavior });
+      },
+      still ? 0 : 260,
+    );
   }
 
   function measure() {
@@ -73,7 +91,7 @@
     const target = e.target as HTMLElement;
     if (!onShelf || !target.matches(':focus-visible')) return;
     const i = cassettes().indexOf(target);
-    if (i >= 0) arrange(reveal(room(), view.first, i));
+    if (i >= 0) bring(i);
   }
 
   onMount(() => {
@@ -161,7 +179,7 @@
       const chip = chips?.querySelector<HTMLElement>('[aria-checked="true"]');
       if (!chip) return;
       if (onShelf) {
-        arrange(reveal(room(), view.first, cassettes().indexOf(chip)));
+        bring(cassettes().indexOf(chip));
         return;
       }
       const left = chip.offsetLeft - chips.offsetLeft;
@@ -259,7 +277,8 @@
   </span>
   <span class="foot" aria-hidden="true"></span>
   {#if action}
-    <span class="mark" aria-hidden="true">{#if action === 'read the back'}<NotebookText />{:else}<Pencil />{/if}</span>
+    <!-- What pressing the chosen one again does, on a red sticker slapped on its corner. -->
+    <span class="sticker" aria-hidden="true">{action === 'name it' ? 'Press to save' : 'Press to turn'}</span>
   {/if}
   {/if}
 {/snippet}
@@ -306,6 +325,7 @@
     mask-image: none;
   }
   .shelf .chips > button {
+    /* Clipped while they turn. */
     overflow: hidden;
     transition:
       width 0.25s ease,
@@ -432,17 +452,25 @@
     text-transform: none;
     rotate: -2deg;
   }
-  /* What pressing the chosen one does, on the shell beside the foot. */
-  .mark {
+  /* What pressing the chosen one again does: a red sticker slapped across its corner, over the
+     stripe and the shell, clear of the name. */
+  .sticker {
     position: absolute;
-    right: 3px;
-    bottom: 2px;
-    display: grid;
-    color: var(--on-accent);
-  }
-  .mark :global(.lucide-icon) {
-    width: 0.85rem;
-    height: 0.85rem;
+    right: 4px;
+    bottom: 4px;
+    padding: 2px 4px 1px;
+    border-radius: 2px;
+    background: #d23a32;
+    color: #fff;
+    box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.35);
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    rotate: -8deg;
   }
   .window {
     flex: none;
