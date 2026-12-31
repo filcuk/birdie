@@ -538,69 +538,74 @@
       <h2 id="timeline-title">Timeline</h2>
     </div>
     <div class={['tools', { long: player.session }]}>
-      <!-- Tape-style: faster is higher, slower lower. -->
-      <div class="speed" role="group" aria-label="Speed">
-        <LampKey small
-          aria-label="Slower"
-          title="Slower"
-          disabled={player.speed <= MIN_SPEED}
-          onclick={() => player.setSpeed(stepSpeed(player.speed, -1))}
+      <!-- What plays, then the timeline itself; they wrap as two rows where they do not fit on one. -->
+      <div class="cluster" style:--keys={player.session ? 4 : 3}>
+        <!-- Tape-style: faster is higher, slower lower. -->
+        <div class="speed" role="group" aria-label="Speed">
+          <LampKey small
+            aria-label="Slower"
+            title="Slower"
+            disabled={player.speed <= MIN_SPEED}
+            onclick={() => player.setSpeed(stepSpeed(player.speed, -1))}
+          >
+            <Minus />
+          </LampKey>
+          <button
+            class={['rate', { on: player.speed !== 1 }]}
+            aria-label="Speed {player.speed}×{player.speed === 1 ? '' : ', press for normal'}"
+            title={player.speed === 1 ? 'Normal speed' : 'Back to normal speed'}
+            onclick={() => player.setSpeed(1)}
+          >
+            {player.speed}×
+          </button>
+          <LampKey small
+            aria-label="Faster"
+            title="Faster"
+            disabled={player.speed >= MAX_SPEED}
+            onclick={() => player.setSpeed(stepSpeed(player.speed, 1))}
+          >
+            <Plus />
+          </LampKey>
+        </div>
+        <LampKey small label
+          light={following ? 'var(--accent-light)' : undefined}
+          aria-pressed={following}
+          aria-label="Follow"
+          title={following ? 'Following the playhead' : 'Follow the playhead again'}
+          onclick={toNow}
         >
-          <Minus />
+          <LocateFixed /><span class="text">Follow</span>
         </LampKey>
-        <button
-          class={['rate', { on: player.speed !== 1 }]}
-          aria-label="Speed {player.speed}×{player.speed === 1 ? '' : ', press for normal'}"
-          title={player.speed === 1 ? 'Normal speed' : 'Back to normal speed'}
-          onclick={() => player.setSpeed(1)}
+        {#if player.session}
+          <LampKey small label aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
+            <SkipForward /><span class="text">Continue</span>
+          </LampKey>
+        {/if}
+      </div>
+      <div class="cluster" style:--keys={4}>
+        <LampKey small label aria-label="Note" title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>
+          <MessageSquarePlus /><span class="text">Note</span>
+        </LampKey>
+        <LampKey small label
+          stages={[player.autoClear.unused, player.autoClear.onSwitch]}
+          aria-label={autoClearText ? `Clear, ${autoClearText}` : 'Clear'}
+          title={autoClearText ? `Clear the timeline and the chart (${autoClearText})` : 'Clear the timeline and the chart'}
+          onclick={askClear}
         >
-          {player.speed}×
-        </button>
-        <LampKey small
-          aria-label="Faster"
-          title="Faster"
-          disabled={player.speed >= MAX_SPEED}
-          onclick={() => player.setSpeed(stepSpeed(player.speed, 1))}
+          <Eraser /><span class="text">Clear</span>
+        </LampKey>
+        <LampKey small label aria-label="Load" title="Play a downloaded timeline again" onclick={() => fileInput.click()}>
+          <FolderOpen /><span class="text">Load</span>
+        </LampKey>
+        <LampKey small label
+          aria-label="Download"
+          title="Save the timeline as a file"
+          onclick={download}
+          disabled={!hasContent && !player.notes.length && !player.reports.length}
         >
-          <Plus />
+          <Download /><span class="text">Download</span>
         </LampKey>
       </div>
-      <LampKey small label
-        light={following ? 'var(--accent-light)' : undefined}
-        aria-pressed={following}
-        aria-label="Follow"
-        title={following ? 'Following the playhead' : 'Follow the playhead again'}
-        onclick={toNow}
-      >
-        <LocateFixed /><span class="text">Follow</span>
-      </LampKey>
-      <LampKey small label aria-label="Note" title="Add a note at the playhead" onclick={() => addNote(clock)} disabled={!hasContent}>
-        <MessageSquarePlus /><span class="text">Note</span>
-      </LampKey>
-      <LampKey small label
-        stages={[player.autoClear.unused, player.autoClear.onSwitch]}
-        aria-label={autoClearText ? `Clear, ${autoClearText}` : 'Clear'}
-        title={autoClearText ? `Clear the timeline and the chart (${autoClearText})` : 'Clear the timeline and the chart'}
-        onclick={askClear}
-      >
-        <Eraser /><span class="text">Clear</span>
-      </LampKey>
-      {#if player.session}
-        <LampKey small label aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
-          <SkipForward /><span class="text">Continue</span>
-        </LampKey>
-      {/if}
-      <LampKey small label aria-label="Load" title="Play a downloaded timeline again" onclick={() => fileInput.click()}>
-        <FolderOpen /><span class="text">Load</span>
-      </LampKey>
-      <LampKey small label
-        aria-label="Download"
-        title="Save the timeline as a file"
-        onclick={download}
-        disabled={!hasContent && !player.notes.length && !player.reports.length}
-      >
-        <Download /><span class="text">Download</span>
-      </LampKey>
       <!-- Any file can be picked: Android knows no type for .bit and could hide them. -->
       <input
         bind:this={fileInput}
@@ -1043,6 +1048,10 @@
     margin-left: auto;
     gap: 0.5rem;
   }
+  .cluster {
+    display: flex;
+    gap: inherit;
+  }
   /* Slower and faster, with the speed in a small window between them. */
   .speed {
     display: flex;
@@ -1101,17 +1110,28 @@
       flex-wrap: wrap;
       gap: 0.35rem;
     }
-    .tools > :global(button) {
+    /* Shares out what room is left by its number of keys, so they all grow alike. */
+    .cluster {
+      flex: var(--keys) 1 auto;
+    }
+    .cluster > :global(button) {
       flex: 1 1 auto;
       padding: 0 0.4rem;
     }
+    /* Slower and Faster; the speed between them keeps its size. */
+    .speed {
+      flex: 2 1 auto;
+    }
+    .speed > :global(button:not(.rate)) {
+      flex: 1 1 auto;
+    }
   }
-  /* Narrow phones: tighter, so they stay on one row. */
+  /* Narrow phones: tighter, so they stay on one row as long as they can. */
   @media (max-width: 27rem) {
     .tools {
       gap: 0.25rem;
     }
-    .tools > :global(button) {
+    .cluster > :global(button) {
       padding: 0 0.3rem;
     }
     .speed {
