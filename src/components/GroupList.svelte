@@ -1,9 +1,10 @@
 <script lang="ts">
-  // The groups in the mix, below a bar to add, sort and manage them. "Manage" swaps each card for a tile of the same size
+  // The groups in the mix, below a bar to add them, show or hide the follow cables, sort and manage them. "Manage" swaps each card for a tile of the same size
   // and place with only its name, a grip and an eject key, so the layout does not
   // jump. A tile can be dropped anywhere in any column, and the cards then stay in the columns
   // they were left in; Sort puts them back in even ones.
   import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow';
+  import Cable from '@lucide/svelte/icons/cable';
   import Check from '@lucide/svelte/icons/check';
   import Eject from '@lucide/svelte/icons/eject';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
@@ -11,7 +12,7 @@
   import { tick } from 'svelte';
   import { flip } from 'svelte/animate';
   import { CATEGORIES, GROUPS_BY_ID } from '../data/catalogue';
-  import type { GroupState } from '../state/mix';
+  import { groupLeaders, type GroupState } from '../state/mix';
   import { player } from '../state/player.svelte';
   import GroupCard, { rowSpan, UNIT } from './GroupCard.svelte';
   import { columnsFor, dropIndex, placeCards, type Place } from './columns';
@@ -58,6 +59,8 @@
 
   const canManage = $derived(player.groups.length > 0);
   const canDrag = $derived(player.groups.length > 1);
+  /** Whether any card follows a sound in another, so there is a cable to show. */
+  const hasWires = $derived(player.groups.some((g) => groupLeaders(player.groups, g).length > 0));
   /** Removing the last group leaves Manage. */
   $effect(() => {
     if (!canManage) managing = false;
@@ -244,6 +247,18 @@
     <span class="hint" title={hint}>{hint}</span>
   {:else}
     <LampKey small label onclick={onadd}><Plus />Add a sound</LampKey>
+    <LampKey
+      small
+      label
+      light={hasWires && player.showWires ? 'var(--accent-light)' : undefined}
+      aria-pressed={player.showWires}
+      aria-label="Wires"
+      title={hasWires ? (player.showWires ? 'Hide the cables between the cards' : 'Show the cables between the cards') : 'No card follows a sound in another, so there are no cables'}
+      disabled={!hasWires}
+      onclick={() => player.toggleWires()}
+    >
+      <Cable /><span class="text">Wires</span>
+    </LampKey>
     {#if canDrag}
       <LampKey
         small
@@ -316,7 +331,7 @@
     {#each player.groups as group (group.id)}
       <GroupCard {group} column={places.get(group.id)?.column} row={area(places.get(group.id), group.id)} bind:height={heights[group.id]} />
     {/each}
-    <FollowWires {list} />
+    {#if player.showWires}<FollowWires {list} />{/if}
   </ul>
 {/if}
 
@@ -346,7 +361,7 @@
   .bar > :global(button:first-child) {
     margin-right: auto;
   }
-  /* Too narrow for the words: Sort and Manage keep their icons (and their names for screen readers). */
+  /* Too narrow for the words: Wires, Sort and Manage keep their icons (and their names for screen readers). */
   @container (width < 20rem) {
     .text {
       position: absolute;

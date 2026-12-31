@@ -100,6 +100,8 @@ const REPORTS_KEY = 'birdie.reports';
 const SAVED_KEY = 'birdie.saved.v1';
 // How the timeline clears itself.
 const AUTO_CLEAR_KEY = 'birdie.autoclear';
+// Whether the follow cables are shown.
+const WIRES_KEY = 'birdie.wires';
 const TICK_MS = 100;
 /** Playing from a call or note starts this much before it, as the sound fades in. */
 const LEAD_IN = 2;
@@ -212,6 +214,8 @@ export class Player {
   private forgotten = new Map<string, number>();
   /** When the timeline clears itself. Kept on the device. */
   autoClear: AutoClear = $state(readAutoClear());
+  /** Whether the follow cables between the cards are shown. On unless switched off; kept on the device. */
+  showWires = $state(readStorage(WIRES_KEY) !== 'off');
   /** Counts clears, so the chart knows to empty itself too. */
   clears = $state(0);
   /** Clips reported or noted. Kept on the device, as clips stay the same from session to session. */
@@ -616,6 +620,12 @@ export class Player {
     this.beds = this.beds.filter((s) => !unused.has(s.key));
     const id = this.focus?.id?.replace(/^bed:/, '');
     if (id && unused.has(id.slice(0, id.lastIndexOf(':')))) this.focus = null;
+  }
+
+  /** Shows or hides the follow cables. */
+  toggleWires() {
+    this.showWires = !this.showWires;
+    writeStorage(WIRES_KEY, this.showWires ? 'on' : 'off');
   }
 
   /** Switches clearing by itself on or off. What is unused already goes at once, or when a session goes live. */
