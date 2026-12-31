@@ -11,7 +11,9 @@ const bird = (voice: string): Candidate => ({
   voice, species: voice, origin: 'Europe', file: `${voice}.ogg`, recordist: 'R', url: 'u', licence: 'CC BY 4.0', recorded: '', shelfmark: '',
   listen: '', doubts: '', clips: [clip(voice, 1), clip(voice, 2)], bar: 25,
 });
-const listing = { owl: bird('owl'), lark: bird('lark') };
+/** Not a bird: no cleaned clips and no bar. */
+const thunder: Candidate = { ...bird('thunder'), origin: 'Storm', bar: null, cleanBand: null, clips: [{ file: 'thunder/1.ogg', start: 1, length: 9, clear: 5 }] };
+const listing = { owl: bird('owl'), lark: bird('lark'), thunder };
 
 describe('candidate verdicts', () => {
   it('keeps and rejects birds and clips without touching the rounds', () => {
@@ -60,6 +62,15 @@ describe('candidate verdicts', () => {
     // Cleaned is a choice between a clip's two versions, not a verdict on the bird.
     expect(() => applyVerdict(all, listing, { voice: 'owl', verdict: 'clean' })).toThrow('Unknown verdict');
     expect(JSON.stringify(all)).toBe(before);
+  });
+
+  it('keeps a sound that is not a bird, but never a cleaned clip it does not have', () => {
+    const all = copy();
+    delete all.candidates;
+    applyVerdict(all, listing, { voice: 'thunder', verdict: 'keep' });
+    applyVerdict(all, listing, { voice: 'thunder', clip: 'thunder/1.ogg', verdict: 'keep' });
+    expect(() => applyVerdict(all, listing, { voice: 'thunder', clip: 'thunder/1.ogg', verdict: 'clean' })).toThrow('No cleaned clip');
+    expect(all.candidates).toEqual({ thunder: { verdict: 'keep', clips: { 'thunder/1.ogg': 'keep' } } });
   });
 
   it('gives the rest of the lab the rounds only', () => {

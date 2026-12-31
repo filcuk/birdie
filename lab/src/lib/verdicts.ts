@@ -14,16 +14,18 @@ export interface CandidateClip {
   length: number;
   /** dB above the recording's background. */
   clear: number;
-  /** The same clip with the steady background noise reduced, as `<voice>/<n>-clean.ogg`. */
-  cleaned: string;
+  /** The same clip with the steady background noise reduced, as `<voice>/<n>-clean.ogg`. Birds only. */
+  cleaned?: string;
   /** dB above the background once cleaned. */
-  cleanClear: number;
+  cleanClear?: number;
 }
 
 /** A candidate as listed in input/candidates/candidates.json. */
 export interface Candidate {
   voice: string;
+  /** The species, or what the sound is. */
   species: string;
+  /** Where the bird is from, or the catalogue group another sound would join. */
   origin: string;
   file: string;
   recordist: string;
@@ -31,13 +33,13 @@ export interface Candidate {
   licence: string;
   recorded: string;
   shelfmark: string;
-  /** What the species sounds like, from a published description. */
+  /** What a species sounds like, from a published description, or what to judge in another sound. */
   listen: string;
   doubts: string;
   /** Every clip found, the noisy ones included. */
   clips: CandidateClip[];
-  /** dB above the background a clip needs for the app; those under it are marked, not hidden. */
-  bar: number;
+  /** dB above the background a clip needs for the app; those under it are marked, not hidden. `null` for sounds that are not birds: rain or a murmur has no quiet to stand above. */
+  bar: number | null;
   /** The band the cleaning keeps (Hz); frequencies well outside it are turned down. */
   cleanBand?: [number, number] | null;
 }
@@ -49,7 +51,7 @@ export interface CandidateVerdict {
   clips?: Record<string, ClipVerdict>;
 }
 
-/** One change from the page: the verdict or note on a bird, or the verdict on one of its clips. `null` clears a verdict. */
+/** One change from the page: the verdict or note on a candidate, or the verdict on one of its clips. `null` clears a verdict. */
 export interface CandidateChange {
   voice: string;
   clip?: string;
@@ -73,6 +75,7 @@ export function applyVerdict(all: Record<string, unknown>, listing: Record<strin
   const allowed = change.clip === undefined ? VERDICTS : CLIP_VERDICTS;
   if (change.verdict !== undefined && change.verdict !== null && !allowed.includes(change.verdict)) throw new Error('Unknown verdict');
   if (change.clip !== undefined && !candidate.clips.some((c) => c.file === change.clip)) throw new Error('Unknown clip');
+  if (change.verdict === 'clean' && !candidate.clips.find((c) => c.file === change.clip)?.cleaned) throw new Error('No cleaned clip');
   const verdicts = (all.candidates ??= {}) as Record<string, CandidateVerdict>;
   const entry: CandidateVerdict = { ...verdicts[change.voice] };
   if (change.clip !== undefined) {

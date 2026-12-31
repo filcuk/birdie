@@ -5,7 +5,7 @@ Ideas for after v1. Not scheduled.
 - Games: automatic, audio only, using left/right speaker placement.
 - More bird species.
 - Woodpecker drumming: the removed recording ([428146](https://freesound.org/people/naturenotesuk/sounds/428146/)) was rejected again as a candidate (other birds in it).
-- Recordings for woodpecker drumming, great tit and chaffinch calls, and frog trill, ticking and shriek.
+- Recordings for great tit and chaffinch calls, and frog trill, ticking and shriek: no openly licensed source of a named frog species found yet (the green toad and marsh frog files on Commons are CC BY-SA). A marsh frog and two more woodpeckers drumming wait as candidates.
 - Bookmarked birds: kept by the listener as candidates, but with too few clips (fewer than four) to add yet. They stay in `CANDIDATES` with their verdicts; add them when a second recording gives more.
   - Woodpecker call ([459676](https://freesound.org/people/Karola3206/sounds/459676/)): 4 kept cleaned, but clips 3 and 4 are loudest at 5.1 kHz against 2 kHz for 1 and 2, so possibly another bird; only 1 and 2 are sure.
   - Great tit call ([384524](https://freesound.org/people/UrbanSoundBcn/sounds/384524/)): 2 (clips 7 and 8, cleaned).
@@ -15,7 +15,7 @@ Ideas for after v1. Not scheduled.
   - East Africa: slate-coloured boubou 3, spotted morning thrush 3, joyful greenbul 2 and hadada ibis 2 (insects behind it), all cleaned (BL, A.R. Gregory).
   - Second recordings of birds now in the app, for more clips: tawny owl ([848240](https://freesound.org/people/jacekksiazek/sounds/848240/), 7), song thrush ([151297](https://freesound.org/people/reinsamba/sounds/151297/), 6), chaffinch ([423701](https://freesound.org/people/straget/sounds/423701/), 6, but 8 may have a woodpecker in it), curlew ([72892](https://freesound.org/people/Benboncan/sounds/72892/), 1) and cuckoo ([352125](https://freesound.org/people/YleArkisto/sounds/352125/), 1). Mixing two recordings in one voice needs `prepare_clips.py` to take several sources per voice.
 - Sounds for the voices marked "coming later" (crickets, cicadas, …).
-- Recordings for human-made city traffic, distant voices, church bells and train passing. A first CC0 search on Freesound found little that is long and clean; candidates to check: [city ambience, distant traffic](https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/) (has station announcements), [distant train passing](https://freesound.org/people/FunWithSound/sounds/593082/) (taken from a video, check its source).
+- City traffic has no sound yet. Church bells, train passing, distant voices, sheep, cowbells, thunder, footsteps, crickets and cicadas have candidates on the lab's Clips page, waiting for the listener.
 - Better synthesis: layered gusts; lapping waves from single events, like the other water.
 - Bird resynthesis: follow pitch and level from a CC0 recording and vary it on each call.
 - Sets across species: a shared conductor for all call voices, for moments such as a hush when a hawk passes (everything stops, an alarm call or two, then the birds come back one by one) or a dawn-chorus swell. Bouts and answers within one species are in.
