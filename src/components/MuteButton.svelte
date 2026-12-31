@@ -1,7 +1,7 @@
 <script lang="ts">
   // Mute switch next to a volume slider, lit red while muted; `label` names what it mutes.
   // `small` is for the cards. The speaker icons are Lucide's volume-2 and volume-x (ISC
-  // licence, credited in Credits).
+  // licence, credited in About).
   import Volume2 from '@lucide/svelte/icons/volume-2';
   import VolumeX from '@lucide/svelte/icons/volume-x';
   import LampKey from './LampKey.svelte';

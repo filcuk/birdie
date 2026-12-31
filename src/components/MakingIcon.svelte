@@ -12,7 +12,7 @@
 <script lang="ts">
   // How a sound is made, as a small icon: Lucide's mic (a real recording), blend
   // (arranged from pieces of real recordings) and audio-waveform (synthesised).
-  // ISC licence, credited in Credits. It takes the colour of the text around it.
+  // ISC licence, credited in About. It takes the colour of the text around it.
   // `hidden` leaves it out for screen readers, where the label around it already says it.
   import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
   import Blend from '@lucide/svelte/icons/blend';

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Credits from './components/Credits.svelte';
+  import About from './components/About.svelte';
   import GroupList from './components/GroupList.svelte';
   import LampKey from './components/LampKey.svelte';
   import LevelSlider from './components/LevelSlider.svelte';
@@ -15,7 +15,7 @@
   import { player } from './state/player.svelte';
 
   let picking = $state(false);
-  let showCredits = $state(false);
+  let showAbout = $state(false);
   /** Width of the page without its scrollbar, so the playback panel lines up with it. */
   let pageWidth = $state(0);
 
@@ -42,7 +42,7 @@
   <main>
     <header>
       <h1><img src="./icon.svg" alt="" width="28" height="28" />Birdie</h1>
-      <LampKey small label onclick={() => (showCredits = true)}>Credits</LampKey>
+      <LampKey small label onclick={() => (showAbout = true)}>About</LampKey>
     </header>
 
     <ModePicker />
@@ -56,7 +56,7 @@
     <Timeline />
 
     <VoicePicker bind:open={picking} />
-    <Credits bind:open={showCredits} />
+    <About bind:open={showAbout} />
   </main>
 </div>
 
@@ -230,7 +230,7 @@
     flex-direction: column;
     gap: 1rem;
   }
-  /* The margin is on the header rather than the title, so Credits is centred on the title. */
+  /* The margin is on the header rather than the title, so About is centred on the title. */
   header {
     display: flex;
     align-items: center;

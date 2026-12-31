@@ -68,14 +68,14 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `MuteButton.svelte`: mute switch beside the master and group volumes
 - `CassetteBack.svelte`: the back of the chosen mix's cassette in a dialog, with handwritten notes on what is on it; on own mixes the name and description are written there, and it has Export, Import and Delete
 - `CloseButton.svelte`: the key that closes a dialog
-- `Modal.svelte`: the panel shared by the dialogs (Add a sound, Credits, Clear), with a title bar, keys and a scrolling well
+- `Modal.svelte`: the panel shared by the dialogs (Add a sound, About, Clear), with a title bar, keys and a scrolling well
 - `MakingIcon.svelte`: the icon for how a sound is made (recorded, arranged, synthesised)
 - `PopOut.svelte`: the Pop out button, desktop only; opens `MiniPlayer.svelte` (name, play, volume, mute) in a Document Picture-in-Picture window, or else shows `PopOutVideo.svelte`, the player drawn on a canvas and played as a muted video for the browser's own picture-in-picture (`miniplayer-canvas.ts`: which kind, play/pause sync, title fitting)
 - `GroupList.svelte`: the group cards, and the Manage mode: tiles the size of the cards, with remove and drag and drop
 - `GroupCard.svelte`: one group copy: its name (press to isolate the group), volume and mute, a module per voice with one switch (press its name to isolate it; a call's settings open in its slot), and the follow module
 - `VoicePicker.svelte`: adds groups; stays open for adding several
 - `ModePicker.svelte` (+ `reels.ts`, `shelf.ts`): the mixes as a row of cassettes; `reels.ts` turns the chosen one's reels with the playhead, `shelf.ts` works out which face out on the shelf a mouse sees and which stand on their side
-- `Credits.svelte`: recordings and synthesised sounds
+- `About.svelte`: what Birdie aims for, and the credits: recordings and synthesised sounds
 - `Timeline.svelte`: rows per group with calls and beds, sideways scroll that follows the playhead, a handle to scrub it, Replay for a pressed call, notes and reports on clips, moments and sections, composition download, load and replay, copyable list of marks
 - `TimelineMap.svelte`: the whole timeline in miniature below it, used as its scrollbar
 - `FollowWires.svelte` (+ `wires.ts`): the cables from each Follow module to the sound it follows in another card, lit by that sound's level; `wires.ts` shapes the sag and finds the parts in front of the cards
