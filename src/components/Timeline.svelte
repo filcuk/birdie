@@ -43,8 +43,6 @@
   const AHEAD = 48;
   /** Shortest a call is drawn, so a chirp can still be pressed. */
   const MIN_CALL = 8;
-  const SESSION_HINT = 'Playing again. Change the mix to go live.';
-  const HINT = 'Sounds appear here as they play. Press a call to replay or report it, and the time bar to add a note.';
 
   interface Row {
     id: string;
@@ -197,7 +195,6 @@
   });
   const keptNotes = $derived(player.notes.filter(isKept).sort((a, b) => a.time - b.time));
   const hasContent = $derived(player.calls.length > 0 || player.beds.length > 0 || !!player.session);
-  const hint = $derived(player.session ? SESSION_HINT : hasContent ? '' : HINT);
 
   // The playhead moves smoothly, and the view follows it.
   $effect(() => {
@@ -530,8 +527,6 @@
       ></span>
       <h2 id="timeline-title">Timeline</h2>
     </div>
-    <!-- Kept when empty, so the buttons stay put once sounds appear. -->
-    <p class="hint" title={hint || undefined}>{hint}</p>
     <div class="tools">
       <!-- Tape-style: faster is higher, slower lower. -->
       <div class="speed" role="group" aria-label="Speed">
@@ -1013,19 +1008,10 @@
   .rec.on {
     --lit: 100%;
   }
-  .hint {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
   .tools {
     display: flex;
     flex: none;
+    margin-left: auto;
     gap: 0.5rem;
   }
   /* Slower and faster, with the speed in a small window between them. */
@@ -1065,7 +1051,7 @@
       white-space: nowrap;
     }
   }
-  /* Phones: the buttons share a row of their own below the title and hint. */
+  /* Phones: the buttons share a row of their own below the title. */
   @media (max-width: 36rem) {
     header {
       flex-wrap: wrap;

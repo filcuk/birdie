@@ -1473,6 +1473,33 @@
     },
     "trees-rustling-leaves-3": {
       "verdict": "keep"
+    },
+    "human-camping-fire-logs-2": {
+      "clips": {
+        "human-camping-fire-logs-2/1.ogg": "reject"
+      },
+      "verdict": "reject",
+      "note": "Metal is heard all throughout"
+    },
+    "human-camping-cooking-pot": {
+      "verdict": "keep"
+    },
+    "human-camping-cooking-pot-2": {
+      "note": "This is a very aggressive boil, not sure we want this.",
+      "verdict": "keep"
+    },
+    "human-camping-cooking-pot-3": {
+      "note": "There is a whine (fan?) in the background",
+      "verdict": "keep"
+    },
+    "human-camping-fire-logs": {
+      "verdict": "keep"
+    },
+    "human-camping-pot-lid": {
+      "verdict": "keep"
+    },
+    "human-city-motorcycle": {
+      "verdict": "keep"
     }
   }
 }
