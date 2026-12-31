@@ -1,10 +1,10 @@
 <script lang="ts">
   // Patch cables between the cards: one from each Follow module to the sound it follows in
   // another card, hanging in one smooth sag below the lower of the two cards (`cable` in
-  // wires.ts). It is in front of each jack's own card until it clears its shadow, and behind the
-  // cards after that, so it shows in the gaps and under them, tucked away. It glows
-  // as the followed sound swells, and is a faint dashed line while Follow is off. Never in
-  // the way of a press.
+  // wires.ts). It is plugged in at the lower edge of each dot, so the lamps stay clear, and is in
+  // front of each dot's own card until it clears its shadow, and behind the cards after that, so
+  // it shows in the gaps and under them, tucked away. It glows as the followed sound swells, not
+  // while it is silent, and is a faint dashed line while Follow is off. Never in the way of a press.
   import { tick } from 'svelte';
   import { GROUPS_BY_ID, VOICES_BY_ID } from '../data/catalogue';
   import { follows, groupLeaders } from '../state/mix';
@@ -26,6 +26,11 @@
     from: { x: number; y: number };
     to: { x: number; y: number };
   }
+
+  /** Radius of the round ends, the core's half width. */
+  const CAP = 1;
+  /** Radius of the glow's round ends. */
+  const GLOW_CAP = 3;
 
   let holder: HTMLLIElement | undefined = $state();
   let wires: Wire[] = $state([]);
@@ -72,14 +77,14 @@
     tick().then(() => {
       if (cancelled || !list || !holder) return;
       const box = holder.getBoundingClientRect();
-      /** A jack's centre, and its card, in the layers' coordinates. */
+      /** Where a cable plugs in, just under a dot so it never covers the lamp, and its card, in the layers' coordinates. */
       const jack = (el: Element | null) => {
         const card = el?.closest('.group')?.getBoundingClientRect();
         if (!el || !card) return null;
         const r = el.getBoundingClientRect();
         return {
           x: r.left + r.width / 2 - box.left,
-          y: r.top + r.height / 2 - box.top,
+          y: r.bottom + CAP - box.top,
           card: { left: card.left - box.left, top: card.top - box.top, right: card.right - box.left, bottom: card.bottom - box.top },
         };
       };
@@ -137,10 +142,18 @@
   <svg class="front">
     {#each wires as w (w.id)}
       <g class={['wire', { on: w.on }]} data-id={w.id} style:--wire={w.colour}>
-        <path class="glow" d={w.front} />
-        <path class="core" d={w.front} />
-        <circle class="jack" cx={w.from.x} cy={w.from.y} r="5" />
-        <circle class="jack" cx={w.to.x} cy={w.to.y} r="5" />
+        <!-- Round ends only at the dots: a cap where the layers meet would overlap and show darker. Each
+             layer's opacity is on its group, so a cap and its line do not add up either. -->
+        <g class="glow">
+          <path d={w.front} />
+          <circle class="cap" cx={w.from.x} cy={w.from.y} r={GLOW_CAP} />
+          <circle class="cap" cx={w.to.x} cy={w.to.y} r={GLOW_CAP} />
+        </g>
+        <g class="core">
+          <path d={w.front} />
+          <circle class="cap" cx={w.from.x} cy={w.from.y} r={CAP} />
+          <circle class="cap" cx={w.to.x} cy={w.to.y} r={CAP} />
+        </g>
       </g>
     {/each}
   </svg>
@@ -169,10 +182,18 @@
   .front {
     z-index: 1;
   }
-  path,
-  .jack {
+  path {
     fill: none;
     stroke: var(--wire);
+  }
+  /* Round ends, but not on the dashed line. */
+  .cap {
+    display: none;
+    fill: var(--wire);
+    stroke: none;
+  }
+  .on .cap {
+    display: inline;
   }
   .wire {
     --activity: 0;
@@ -183,8 +204,7 @@
     stroke-dasharray: 3 4;
     opacity: 0.35;
   }
-  .glow,
-  .jack {
+  .glow {
     opacity: 0;
   }
   .on .core {
@@ -195,9 +215,5 @@
   .on .glow {
     stroke-width: 6;
     opacity: calc(var(--activity) * 0.26);
-  }
-  .on .jack {
-    stroke-width: 1.5;
-    opacity: 0.6;
   }
 </style>

@@ -1,4 +1,4 @@
-// The shape of a follow cable (FollowWires): one smooth sag from jack to jack, and the part of
+// The shape of a follow cable (FollowWires): one smooth sag from dot to dot, and the part of
 // it in front of the cards, from each jack until it clears that jack's own card and its shadow.
 
 export interface Point {

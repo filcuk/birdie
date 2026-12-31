@@ -137,11 +137,14 @@ export const NEW_SWING: Swing = { low: 1, high: 0, activity: 0.5 };
 const SWING_RISE = 0.4;
 const SWING_FALL = 0.2;
 
-/** How strongly a followed sound moves now (0–1), scaled to its own recent range; 0.5 while it barely moves. */
+/** Below this display level a followed sound counts as silent. */
+const SWING_SILENT = 0.02;
+
+/** How strongly a followed sound moves now (0–1), scaled to its own recent range; 0.5 while it barely moves, 0 while it is silent. */
 export function swingStep(swing: Swing, level: number): { swing: Swing; activity: number } {
   const low = Math.min(level, swing.low + 0.002);
   const high = Math.max(level, swing.high - 0.002);
-  const target = high - low > 0.02 ? (level - low) / (high - low) : 0.5;
+  const target = level < SWING_SILENT ? 0 : high - low > 0.02 ? (level - low) / (high - low) : 0.5;
   const activity = smooth(swing.activity, target, SWING_RISE, SWING_FALL);
   return { swing: { low, high, activity }, activity };
 }

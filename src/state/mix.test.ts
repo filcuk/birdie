@@ -743,6 +743,12 @@ describe('visualiser helpers', () => {
     for (let i = 0; i < 60; i++) swing = swingStep(swing, 0.6).swing;
     expect(swing.activity).toBeGreaterThan(0.9);
   });
+
+  it('goes dark while the followed sound is silent', () => {
+    let swing = swingStep(NEW_SWING, 0.6).swing;
+    for (let i = 0; i < 60; i++) swing = swingStep(swing, 0).swing;
+    expect(swing.activity).toBeLessThan(0.01);
+  });
 });
 
 describe('level meter', () => {
