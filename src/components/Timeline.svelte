@@ -128,6 +128,20 @@
   /** The playhead's place in the view, for its handle; behind the names or out of view it has none. */
   const handle = $derived(pinned ? (ahead ? middle : viewWidth - AHEAD) : LABEL + x(head) - scrolled);
 
+  /** Seconds the timeline is wide and seconds in view, for the map. */
+  const total = $derived(Math.max(width, viewWidth - LABEL) / PPS);
+  const inView = $derived((viewWidth - LABEL) / PPS);
+  /**
+   * Seconds scrolled past, for the map. While the view follows this is where it is headed, not
+   * where it has scrolled to: that comes in whole pixels and a frame after the timeline has
+   * grown, so the map's frame would jitter.
+   */
+  const mapLeft = $derived.by(() => {
+    if (!following) return scrolled / PPS;
+    const last = total - inView;
+    return ahead ? Math.min(last, Math.max(0, head - start + (LABEL - middle) / PPS)) : last;
+  });
+
   /** The stretch to draw; hours of calls at once would be slow. */
   const from = $derived(drawFrom(start + scrolled / PPS));
   const to = $derived(drawTo(start + (scrolled + viewWidth) / PPS));
@@ -751,9 +765,9 @@
     {start}
     clock={head}
     end={player.session || scrub !== null ? end : head}
-    total={Math.max(width, viewWidth - LABEL) / PPS}
-    view={(viewWidth - LABEL) / PPS}
-    left={scrolled / PPS}
+    {total}
+    view={inView}
+    left={mapLeft}
     controls="timeline-view"
     onscrollto={scrollToSeconds}
   />
