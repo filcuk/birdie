@@ -1,5 +1,5 @@
 // The shape of a follow cable (FollowWires): one smooth sag from jack to jack, and the part of
-// it in front of the cards, from each jack until it leaves that jack's own card.
+// it in front of the cards, from each jack until it clears that jack's own card and its shadow.
 
 export interface Point {
   x: number;
@@ -12,6 +12,9 @@ export interface Box {
   right: number;
   bottom: number;
 }
+
+/** How far a card's side and shadow reach beyond it (`.group` in GroupCard), in pixels. They would cover a cable that went behind any sooner. */
+export const RIM = { side: 2, bottom: 6 };
 
 type Cubic = [Point, Point, Point, Point];
 
@@ -57,13 +60,14 @@ function leaves(curve: Cubic, box: Box, from: number, to: number): number {
 }
 
 const path = ([p0, p1, p2, p3]: Cubic) =>
-  `M${p0.x.toFixed(1)},${p0.y.toFixed(1)} C${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)} ${p3.x.toFixed(1)},${p3.y.toFixed(1)}`;
+  `M${p0.x.toFixed(2)},${p0.y.toFixed(2)} C${p1.x.toFixed(2)},${p1.y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)} ${p3.x.toFixed(2)},${p3.y.toFixed(2)}`;
 
 /**
  * A cable from jack `a` on card `aCard` to jack `b` on card `bCard`. It leaves and reaches each
  * jack hanging straight down and sags below the lower card, lower the further it reaches.
- * `back` is all of it (drawn under the cards), `front` the stretch from each jack to where it
- * first leaves its own card.
+ * `front` is the stretch from each jack to where it first clears its own card and the shadow
+ * under it, `back` the rest (drawn under the cards). They meet without overlapping, as they are
+ * see-through and would show a darker spot.
  */
 export function cable(a: Point, aCard: Box, b: Point, bCard: Box): { front: string; back: string } {
   const low = Math.max(aCard.bottom, bCard.bottom) + 18 + Math.abs(b.x - a.x) * 0.08;
@@ -71,8 +75,14 @@ export function cable(a: Point, aCard: Box, b: Point, bCard: Box): { front: stri
   // gets three quarters of the way to them.
   const pull = (low - Math.max(a.y, b.y)) / 0.75;
   const curve: Cubic = [a, { x: a.x, y: Math.max(a.y, b.y) + pull }, { x: b.x, y: Math.max(a.y, b.y) + pull }, b];
-  const tA = leaves(curve, aCard, 0, 1);
-  const tB = leaves(curve, bCard, 1, 0);
+  const rim = (card: Box): Box => ({
+    left: card.left - RIM.side,
+    top: card.top,
+    right: card.right + RIM.side,
+    bottom: card.bottom + RIM.bottom,
+  });
+  const tA = leaves(curve, rim(aCard), 0, 1);
+  const tB = leaves(curve, rim(bCard), 1, 0);
   const front = [split(curve, tA)[0], split(curve, tB)[1]].map(path).join(' ');
-  return { front, back: path(curve) };
+  return { front, back: tA < tB ? path(split(split(curve, tB)[0], tA / tB)[1]) : '' };
 }

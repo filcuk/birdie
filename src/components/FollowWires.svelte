@@ -1,7 +1,7 @@
 <script lang="ts">
   // Patch cables between the cards: one from each Follow module to the sound it follows in
   // another card, hanging in one smooth sag below the lower of the two cards (`cable` in
-  // wires.ts). It is in front of each jack's own card until it leaves it, and behind the
+  // wires.ts). It is in front of each jack's own card until it clears its shadow, and behind the
   // cards after that, so it shows in the gaps and under them, tucked away. It glows
   // as the followed sound swells, and is a faint dashed line while Follow is off. Never in
   // the way of a press.
@@ -173,7 +173,6 @@
   .jack {
     fill: none;
     stroke: var(--wire);
-    stroke-linecap: round;
   }
   .wire {
     --activity: 0;

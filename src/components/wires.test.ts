@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cable, split } from './wires';
+import { cable, RIM, split } from './wires';
 
 const nums = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
 
@@ -10,19 +10,28 @@ describe('cable', () => {
   const { front, back } = cable({ x: 200, y: 40 }, lead, { x: 30, y: 230 }, follow);
 
   it('sags below the lower card', () => {
-    const [x0, y0, , c1y, , c2y, x3, y3] = nums(back);
-    expect([x0, y0, x3, y3]).toEqual([200, 40, 30, 230]);
-    // The lowest point of the curve, three quarters of the way to the controls.
-    expect(0.25 * Math.max(y0, y3) + 0.75 * Math.min(c1y, c2y)).toBeGreaterThan(follow.bottom);
+    const v = nums(front);
+    expect([v[0], v[1], v[14], v[15]]).toEqual([200, 40, 30, 230]);
+    // The lowest point of the part behind.
+    const [, y0, , c1y, , c2y, , y3] = nums(back);
+    const y = (t: number) => (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * c1y + 3 * (1 - t) * t ** 2 * c2y + t ** 3 * y3;
+    expect(Math.max(...Array.from({ length: 101 }, (_, i) => y(i / 100)))).toBeGreaterThan(follow.bottom);
   });
 
-  it('is in front only until it leaves each jack\'s own card', () => {
+  it('is in front only until it clears each jack\'s own card and its shadow', () => {
     const parts = front.split(' M').length;
     expect(parts).toBe(2);
     const v = nums(front);
-    // The first part ends at the lead card's lower edge, the second starts at the follower's.
-    expect(v[7]).toBeCloseTo(lead.bottom, 0);
-    expect(v[9]).toBeCloseTo(follow.bottom, 0);
+    // The first part ends below the lead card's lower edge, the second starts below the follower's.
+    expect(v[7]).toBeCloseTo(lead.bottom + RIM.bottom, 0);
+    expect(v[9]).toBeCloseTo(follow.bottom + RIM.bottom, 0);
+  });
+
+  it('goes on behind the cards exactly where the front parts end', () => {
+    const f = nums(front);
+    const b = nums(back);
+    expect(b.slice(0, 2)).toEqual(f.slice(6, 8));
+    expect(b.slice(6)).toEqual(f.slice(8, 10));
   });
 });
 
