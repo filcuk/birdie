@@ -4,7 +4,8 @@
   // Channels are shades of their category's colour. Pointing at the chart (or
   // tapping it) names the channel there and everything else sounding then; pointing
   // at a category in the legend dims the others. It is drawn as chart paper running
-  // from a roller on the right to one on the left, behind domed glass.
+  // from a roller on the right to one on the left, behind glass let into a panel, with the
+  // legend's keys on the panel below it.
   import { onMount, untrack } from 'svelte';
   import { CATEGORIES, GROUPS_BY_ID, VOICES_BY_ID, type CategoryId } from '../data/catalogue';
   import { categoryKeys, voiceOfKey } from '../state/mix';
@@ -108,7 +109,7 @@
     const readColours = () => {
       const style = getComputedStyle(canvas);
       colours = new Map(CATEGORIES.map((c) => [c.id, style.getPropertyValue(`--cat-${c.id}`).trim()]));
-      surface = style.getPropertyValue('--surface-2').trim();
+      surface = style.getPropertyValue('--surface-1').trim();
       ink = style.getPropertyValue('--text-primary').trim();
       shading = Number(style.getPropertyValue('--roll'));
     };
@@ -428,78 +429,55 @@
 </figure>
 
 <style>
+  /* A module like the group cards (GroupCard) and the timeline, with their edge and shadow. */
   .visualiser {
-    /* As on the keys (LampKey). */
     --edge: color-mix(in srgb, var(--surface-3), #000 28%);
     --top: 0.8;
-    /* The rim of the screen, and of the strip below it. */
-    --rim: 0.18;
-    --dome: 0.08;
-    /* No light on the lower edge: on the white page it would only show as a gap above the strip. */
-    --lip: 0;
-    /* Leaves 0.5rem below the strip, as between the cards, instead of the page's 1rem. */
-    margin: 0 0 -0.5rem;
+    --sunk: 0.16;
+    /* How dark the paper gets on its rollers, and how bright the reflection is. */
+    --roll: 0.22;
+    --gloss: 0.35;
+    margin: 0;
+    padding: 0.6rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.75rem;
+    background: var(--surface-2);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--top)),
+      0 1px 0 var(--edge),
+      0 2px 3px rgb(0 0 0 / 0.15);
   }
   @media (prefers-color-scheme: dark) {
     .visualiser {
       --edge: color-mix(in srgb, var(--surface-3), #000 55%);
-      --top: 0.12;
-      --rim: 0.4;
-      --dome: 0.22;
-      --lip: 0.12;
+      --top: 0.1;
+      --sunk: 0.5;
+      --roll: 0.45;
+      --gloss: 0.05;
     }
   }
   .plot {
-    --round: 1.2rem / 1rem;
-    --roll: 0.32;
-    --gloss: 0.32;
     position: relative;
-    /* In front of the strip, which would cover its rim. */
-    z-index: 1;
   }
-  @media (prefers-color-scheme: dark) {
-    .plot {
-      --roll: 0.5;
-      --gloss: 0.07;
-    }
-  }
-  /* Domed glass over the paper, set into the page: dark where it curves down to its rim, with
-     the light caught along the top and a little at the bottom. */
+  /* Flat glass over the paper, in a well with the rim of the timeline's, and one soft
+     reflection along its top like that on the meters (LevelSlider). */
   .glass {
     position: absolute;
     inset: 0;
-    overflow: hidden;
-    border-radius: var(--round);
+    border-radius: 0.5rem;
+    background: linear-gradient(rgb(255 255 255 / var(--gloss)), transparent 38%);
     box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / var(--rim)),
-      inset 0 2px 5px rgb(0 0 0 / var(--rim)),
-      inset 0 0 1.1rem rgb(0 0 0 / var(--dome)),
-      0 1px 0 rgb(255 255 255 / var(--lip));
+      inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.8)),
+      inset 0 2px 4px rgb(0 0 0 / var(--sunk)),
+      0 1px 0 rgb(255 255 255 / var(--top));
     pointer-events: none;
-  }
-  .glass::before,
-  .glass::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0.6rem;
-  }
-  .glass::before {
-    top: 0.25rem;
-    height: 30%;
-    border-radius: 0.9rem 0.9rem 50% 50% / 0.75rem 0.75rem 35% 35%;
-    background: linear-gradient(rgb(255 255 255 / var(--gloss)), rgb(255 255 255 / calc(var(--gloss) * 0.12)));
-  }
-  .glass::after {
-    bottom: 0;
-    height: 0.7rem;
-    background: radial-gradient(50% 100% at 50% 100%, rgb(255 255 255 / calc(var(--gloss) * 0.6)), transparent);
   }
   canvas {
     display: block;
     width: 100%;
     height: 7rem;
-    background: var(--surface-2);
-    border-radius: var(--round);
+    background: var(--surface-1);
+    border-radius: 0.5rem;
     cursor: crosshair;
     /* Sideways drags explore the chart; vertical ones still scroll the page. */
     touch-action: pan-y;
@@ -536,46 +514,22 @@
     height: 0.25rem;
     border-radius: 0.125rem;
   }
-  /* A control strip fixed to the screen from below, as on an old television set: only as wide
-     as its lamps, on the left, just clear of the screen's round corner. It has the screen's
-     colour and rim, and starts behind it (--behind), so the two look like one piece. */
-  .legend,
-  .empty {
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    gap: 6px;
-    width: fit-content;
-    max-width: calc(100% - 2.4rem);
-    margin: 0 1.2rem;
-    --behind: 1rem;
-    margin-top: calc(-1 * var(--behind));
-    /* 6px around the keys, not counting the rim (1px). Below them 5px and their own side (1px),
-       as the screen's shadow makes the gap above look smaller. */
-    padding: calc(var(--behind) + 6px) 7px 7px;
-    /* As on the cards; the screen's own corners are too round for it. */
-    border-radius: 0 0 0.6rem 0.6rem;
-    background:
-      linear-gradient(rgb(0 0 0 / var(--rim)), transparent) 0 var(--behind) / 100% 4px no-repeat,
-      var(--surface-2);
-    box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / var(--rim)),
-      inset 0 0 1.1rem rgb(0 0 0 / var(--dome)),
-      0 1px 0 rgb(255 255 255 / var(--lip));
-    font-size: 0.9rem;
-    color: var(--text-primary);
-  }
   /* One row; the rest scrolls sideways. A scrollbar would take room below the keys only; a key
      cut off at the edge shows that there is more. */
   .legend {
+    display: flex;
+    gap: 0.4rem;
+    /* Room for the keys' shadows, which scrolling would cut off. */
+    margin: 0 -0.2rem -0.25rem;
+    padding: 0.5rem 0.2rem 0.25rem;
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
+    font-size: 0.9rem;
   }
   .empty {
-    align-items: center;
-    min-height: calc(var(--behind) + 2.7rem);
-    padding-inline: 1rem;
+    padding: 0.75rem 0.25rem 0.25rem;
+    font-size: 0.9rem;
     color: var(--text-secondary);
   }
   .entry {
