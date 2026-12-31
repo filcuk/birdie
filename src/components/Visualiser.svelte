@@ -316,7 +316,13 @@
     };
     redraw = refresh;
     reset = () => {
-      for (const s of series) s.history.fill(0);
+      const inMix = new Set(player.engine.keys());
+      series = series.filter((s) => inMix.has(s.key));
+      for (const s of series) {
+        s.history.fill(0);
+        // Or what sounded just before would still fade out onto the empty chart.
+        s.current = 0;
+      }
       withData = new Set();
       yMax = yGoal = scaleMax();
       refresh();
