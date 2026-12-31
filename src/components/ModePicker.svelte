@@ -544,7 +544,8 @@
     position: absolute;
     right: 4px;
     bottom: 4px;
-    padding: 2px 4px 1px;
+    /* Less above: the font leaves more room over its capitals than under them. */
+    padding: 0.75px 4px 2.25px;
     border-radius: 2px;
     background: #d23a32;
     color: #fff;
