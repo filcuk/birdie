@@ -63,6 +63,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 
 - `Visualiser.svelte` (+ `visualiser.ts`): live stacked area, a shade per channel, with a category legend that isolates a category and a pointer/tap readout
 - `LevelSlider.svelte`: volume fader with a level meter in its track, for the master and each group
+- `PlayButton.svelte`: the square play and pause key with its lamp, for the page and the miniplayer
 - `MuteButton.svelte`: mute switch beside the master and group volumes
 - `CloseButton.svelte`: the round close button in the corner of each dialog
 - `MakingIcon.svelte`: the icon for how a sound is made (recorded, arranged, synthesised)

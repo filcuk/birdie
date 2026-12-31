@@ -79,15 +79,23 @@
       ctx.fillStyle = colour('--surface-1');
       ctx.fillRect(0, 0, width, height);
 
-      // Play state: a filled circle with the symbol the play button shows.
+      // Play state: the square key of PlayButton, with its lamp and the symbol it shows.
       const r = 48;
       const cx = pad + r;
-      const cy = 88;
-      ctx.fillStyle = colour('--accent');
+      const top = 40;
+      ctx.fillStyle = colour('--surface-3');
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      ctx.roundRect(pad, top, 2 * r, 2 * r, 16);
       ctx.fill();
-      ctx.fillStyle = colour('--on-accent');
+      ctx.fillStyle =
+        player.status === 'loading' ? colour('--warning') : player.playing ? colour('--good') : colour('--text-secondary');
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, top + 14, 44, 11, 5);
+      ctx.fill();
+      // The symbol sits a little low, below the lamp; the text is centred on the key.
+      const cy = top + r + 10;
+      const textY = top + r;
+      ctx.fillStyle = colour('--text-primary');
       if (player.playing) {
         ctx.fillRect(cx - 16, cy - 20, 11, 40);
         ctx.fillRect(cx + 5, cy - 20, 11, 40);
@@ -105,10 +113,10 @@
       ctx.textBaseline = 'middle';
       ctx.fillStyle = colour('--text-primary');
       ctx.font = '600 40px system-ui, sans-serif';
-      ctx.fillText(fitText(player.mixName, textWidth, (s) => ctx.measureText(s).width), x, cy - 22);
+      ctx.fillText(fitText(player.mixName, textWidth, (s) => ctx.measureText(s).width), x, textY - 22);
       ctx.fillStyle = colour('--text-secondary');
       ctx.font = '28px system-ui, sans-serif';
-      ctx.fillText(statusText(), x, cy + 24);
+      ctx.fillText(statusText(), x, textY + 24);
 
       // The two master meter bars, laid flat.
       const barWidth = width - 2 * pad;

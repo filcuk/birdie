@@ -1,12 +1,11 @@
 <script lang="ts">
-  import Pause from '@lucide/svelte/icons/pause';
-  import Play from '@lucide/svelte/icons/play';
   import Credits from './components/Credits.svelte';
   import GroupList from './components/GroupList.svelte';
   import LevelSlider from './components/LevelSlider.svelte';
   import ModePicker from './components/ModePicker.svelte';
   import Timeline from './components/Timeline.svelte';
   import MuteButton from './components/MuteButton.svelte';
+  import PlayButton from './components/PlayButton.svelte';
   import PopOut from './components/PopOut.svelte';
   import Visualiser from './components/Visualiser.svelte';
   import VoicePicker from './components/VoicePicker.svelte';
@@ -78,10 +77,7 @@
       </div>
     {/if}
     <div class="controls">
-      <button class="play" onclick={() => player.toggle()} aria-label={player.toggleLabel}>
-        {#if player.playing}<Pause fill="currentColor" />{:else}<Play fill="currentColor" />{/if}
-        <span>{player.toggleLabel}</span>
-      </button>
+      <PlayButton />
       <LevelSlider
         value={player.master}
         label="Volume"
@@ -287,20 +283,6 @@
     grid-auto-flow: column;
     align-items: center;
     gap: 0.75rem;
-  }
-  .play {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 3rem;
-    padding: 0 1.4rem;
-    border: none;
-    border-radius: 1.75rem;
-    background: var(--accent);
-    color: var(--on-accent);
-    --shade: #000;
-    font-size: 1.15rem;
-    font-weight: 600;
   }
   .solo {
     display: flex;
