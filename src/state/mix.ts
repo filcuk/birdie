@@ -387,17 +387,19 @@ export const groupOfKey = (key: string) => key.split('/')[0];
 export const voiceOfKey = (key: string) => key.split('/')[1];
 
 /**
- * The voice that `voice` in group copy `id` can follow right now: a leader that is
- * on in the same copy, else in the first copy that has one. Null if there is none.
+ * The voices that `voice` in group copy `id` can follow right now: a leader that is on in the same
+ * copy, else in the first copy that has one; for one that is startled, every walker there is.
  */
-export function findLeader(groups: GroupState[], id: string, voice: string): { key: string; voice: string } | null {
+export function findLeaders(groups: GroupState[], id: string, voice: string): { key: string; voice: string }[] {
+  const link = LINKS[voice];
+  if (!link) return [];
   const ownFirst = [...groups.filter((g) => g.id === id), ...groups.filter((g) => g.id !== id)];
-  for (const g of ownFirst) {
-    const leader = LINKS[voice]?.leaders.find((v) => isOn(g.channels[v]));
-    if (leader) return { key: voiceKey(g.id, leader), voice: leader };
-  }
-  return null;
+  const all = ownFirst.flatMap((g) => link.leaders.filter((v) => isOn(g.channels[v])).map((v) => ({ key: voiceKey(g.id, v), voice: v })));
+  return link.startle ? all : all.slice(0, 1);
 }
+
+/** The first of them, or null if there is none. */
+export const findLeader = (groups: GroupState[], id: string, voice: string) => findLeaders(groups, id, voice)[0] ?? null;
 
 /**
  * Every leader in another group that the switched-on voices of a group can follow
@@ -407,8 +409,8 @@ export function findLeader(groups: GroupState[], id: string, voice: string): { k
 export function groupLeaders(groups: GroupState[], group: GroupState): { key: string; voice: string }[] {
   const out = new Map<string, { key: string; voice: string }>();
   for (const [voice, setting] of Object.entries(group.channels)) {
-    const leader = isOn(setting) ? findLeader(groups, group.id, voice) : null;
-    if (leader && groupOfKey(leader.key) !== group.id) out.set(leader.key, leader);
+    if (!isOn(setting)) continue;
+    for (const leader of findLeaders(groups, group.id, voice)) if (groupOfKey(leader.key) !== group.id) out.set(leader.key, leader);
   }
   return [...out.values()];
 }
@@ -494,10 +496,12 @@ export function engineVoices(groups: GroupState[], solo: readonly string[] = [])
         position: g.position,
         ...(muted && { muted: true }),
       };
-      const found = findLeader(groups, g.id, voice);
       // Within a group following is implied; the switch only covers other groups.
-      const leader = found && (groupOfKey(found.key) === g.id || follows(g)) ? found : null;
-      if (leader) mix.follow = { key: leader.key, lag: LINKS[voice].lag, level: LINKS[voice].level };
+      const [leader, ...others] = findLeaders(groups, g.id, voice).filter((l) => groupOfKey(l.key) === g.id || follows(g));
+      if (leader) {
+        const { lag, level, keep, startle } = LINKS[voice];
+        mix.follow = { key: leader.key, lag, level, ...(keep !== undefined && { keep }), ...(startle && { startle: { keys: [leader, ...others].map((l) => l.key), alarm: startle === 'alarm' } }) };
+      }
       out.push({ key: voiceKey(g.id, voice), sound: voice, mix });
     }
   }

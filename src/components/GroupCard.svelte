@@ -59,6 +59,8 @@
   const leaderNames = $derived(leaders.map((l) => player.keyLabel(l.key, l.voice)).join(', '));
   const leaderCategory = $derived(leaders.length ? VOICES_BY_ID.get(leaders[0].voice)?.category : undefined);
   const following = $derived(follows(group));
+  /** Leaves follow a gust; animals react to rain or someone walking past. */
+  const verb = $derived(['birds', 'frogs'].includes(category.id) ? 'React to' : 'Follow');
   /** What pressing the card's name isolates: every voice switched on, as the group's name on the Timeline. */
   const onKeys = $derived(groupKeys(player.groups, group.id));
   const groupSoloed = $derived(allSoloed(player.solo, onKeys));
@@ -195,15 +197,15 @@
         style="--lead: var(--cat-{leaderCategory ?? catalogue.category}); --activity: {Math.round(activity * 100)}%"
       >
         <div class="face">
-          <span class="channel-name" title="Follow {leaderNames}">
+          <span class="channel-name" title="{verb} {leaderNames}">
             <span class="dot" aria-hidden="true"></span>
-            <span class="channel-label">Follow {leaderNames}</span>
+            <span class="channel-label">{verb} {leaderNames}</span>
           </span>
           <button
             class={['switch', { active: following }]}
             role="switch"
             aria-checked={following}
-            aria-label="{label}: follow {leaderNames}"
+            aria-label="{label}: {verb.toLowerCase()} {leaderNames}"
             onclick={() => player.setFollow(group.id, !following)}
           >
             {following ? 'On' : 'Off'}

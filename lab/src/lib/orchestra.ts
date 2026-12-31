@@ -3,7 +3,8 @@
 // bouts, silences and overlaps). Pure, so it can be tested.
 
 import { DriftQueue } from '../../../src/audio/modulation';
-import { CallQueue, type Rng } from '../../../src/audio/scheduler';
+import { CallQueue, type CallGate, type Rng } from '../../../src/audio/scheduler';
+import { Startle, type Walk } from '../../../src/audio/startle';
 import { VOICES_BY_ID } from '../../../src/data/catalogue';
 import { SOUNDS, type Sound } from '../../../src/data/sounds';
 import { engineVoices, groupLabels, groupOfKey, type GroupState } from '../../../src/state/mix';
@@ -17,6 +18,8 @@ const SOUNDS_BY_ID = new Map<string, Sound>(SOUNDS.map((s) => [s.id, s]));
 const REFILL_SECONDS = 5;
 /** Length shown for a synthesised call, whose clips are only made in the app. */
 const SYNTH_SECONDS = 0.6;
+/** And for someone walking past, on average. */
+const WALK_SECONDS = 10;
 
 /** A small seeded generator (mulberry32), so a simulation can be run again exactly. */
 export function seeded(seed: number): Rng {
@@ -49,7 +52,7 @@ export interface SimulateOptions {
 /**
  * Plays a mix out the way the engine does, without sound: every call voice's queue topped up
  * every few seconds, and voices that follow a bed (creaking wood after gusts) gated by that
- * bed's drifting level. The result reads like a composition downloaded from the app.
+ * bed's drifting level, hushed by rain or startled by someone walking past. The result reads like a composition downloaded from the app.
  */
 export function simulate(groups: GroupState[], { minutes, seed, clipSeconds, mixName }: SimulateOptions): Composition {
   const rng = seeded(seed);
@@ -74,17 +77,25 @@ export function simulate(groups: GroupState[], { minutes, seed, clipSeconds, mix
     const count = sound.files.length || CLIPS_PER_SPECIES;
     const queue = new CallQueue(count, sound.timing, rng, undefined, seconds);
     queue.reset(v.mix.rate, 0);
-    return [{ voice: v, sound, queue, seconds }];
+    const startle = v.mix.follow?.startle && new Startle(rng, v.mix.follow.startle.alarm);
+    return [{ voice: v, sound, queue, seconds, startle }];
   });
+  // Walkers first, as the others react to them.
+  queues.sort((a, b) => Number(!!a.startle) - Number(!!b.startle));
+  const walks = new Map<string, Walk[]>();
 
   const calls: Composition['calls'] = [];
   for (let now = 0; now < length; now += REFILL_SECONDS) {
     for (const d of drifts.values()) d.refill(now);
-    for (const { voice, sound, queue, seconds } of queues) {
+    for (const { voice, sound, queue, seconds, startle } of queues) {
       const lead = voice.mix.follow && drifts.get(voice.mix.follow.key);
-      const lag = voice.mix.follow?.lag ?? 0;
-      const gate = lead ? { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) } : undefined;
-      for (const c of queue.refill(now, gate)) {
+      const { lag = 0, keep } = voice.mix.follow ?? {};
+      let gate: CallGate | undefined = lead ? (keep !== undefined ? { until: Infinity, chance: () => keep } : { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) }) : undefined;
+      const alarms = startle?.notice(voice.mix.follow!.startle!.keys.flatMap((k) => walks.get(k) ?? []), now).flatMap((at) => queue.run(at)) ?? [];
+      if (startle) gate = startle.gate(Infinity);
+      const walking = voice.sound.startsWith('human-walking-');
+      for (const c of [...alarms, ...queue.refill(now, gate)]) {
+        if (walking) walks.set(voice.key, [...(walks.get(voice.key) ?? []), { time: c.time, duration: WALK_SECONDS }]);
         if (c.time >= length) continue;
         calls.push({
           group: groupOfKey(voice.key),
@@ -93,7 +104,7 @@ export function simulate(groups: GroupState[], { minutes, seed, clipSeconds, mix
           clip: c.clip + 1,
           file: sound.files[c.clip] ?? '(synthesised)',
           time: round(c.time),
-          duration: round((seconds[c.clip] ?? SYNTH_SECONDS) / c.rate),
+          duration: round((seconds[c.clip] ?? (walking ? WALK_SECONDS : SYNTH_SECONDS)) / c.rate),
         });
       }
     }

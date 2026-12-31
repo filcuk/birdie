@@ -222,6 +222,17 @@ export class CallQueue {
     return out;
   }
 
+  /** One run of calls from `time` on, on top of what is planned, which stays as it is. */
+  run(time: number): ScheduledCall[] {
+    const { nextTime, bout, lastSinger } = this;
+    this.bout = { ...this.startBout(), left: 3 + Math.floor(this.rng() * 5) };
+    this.nextTime = time;
+    const out: ScheduledCall[] = [];
+    while (this.bout) out.push(this.inBout(this.nextTime));
+    Object.assign(this, { nextTime, bout, lastSinger });
+    return out;
+  }
+
   private newSinger(awayFrom?: number): Singer {
     let pan = between(this.rng, -0.8, 0.8);
     // A neighbour answering sits elsewhere.

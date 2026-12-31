@@ -103,7 +103,7 @@ export const MODES: Mode[] = [
       { group: 'wind', level: 29, position: 0, channels: { 'wind-light-breeze': 'moderate' } },
       { group: 'human-countryside', level: 36, position: 0.6, channels: { 'human-countryside-church-bells': 'low' } },
       { group: 'human-countryside', level: 34, position: -0.7, channels: { 'human-countryside-sheep': 'low' } },
-      { group: 'birds-blackbird', level: 48, position: -0.3, channels: { 'birds-blackbird-song': 'moderate' } },
+      { group: 'birds-blackbird', level: 48, position: -0.3, channels: { 'birds-blackbird-song': 'moderate', 'birds-blackbird-chirp': 'low' } },
       {
         group: 'birds-robin',
         level: 42,

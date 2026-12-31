@@ -23,7 +23,8 @@ import { createKeepAlive } from './keep-alive';
 import { setMediaTitle, setPlaybackState, setupMediaSession } from './media-session';
 import { DriftQueue, type DriftPoint } from './modulation';
 import { envelopes, glideValue, PerformanceLog, Reader, type BedLog, type DriftName, type LoopMark } from './performance';
-import { CallQueue, LOOKAHEAD_SECONDS, type Rng, type ScheduledCall } from './scheduler';
+import { CallQueue, LOOKAHEAD_SECONDS, type Rng, type ScheduledCall, type CallGate } from './scheduler';
+import { Startle } from './startle';
 
 export type EngineState = 'stopped' | 'loading' | 'playing' | 'paused';
 
@@ -52,6 +53,10 @@ export interface Follow {
   lag: number;
   /** Level range for a bed while following; its own drift range if missing. */
   level?: [number, number];
+  /** The share of its calls the voice keeps while the leading bed plays, instead of following its swells. */
+  keep?: number;
+  /** Reacts to calls instead of a bed: keys of all the walkers it minds, and whether it is an alarm call. */
+  startle?: { keys: string[]; alarm: boolean };
 }
 
 /** What a voice's gain should be. */
@@ -59,6 +64,9 @@ const voiceGain = (mix: VoiceMix) => gainForSlider(mix.muted ? 0 : mix.level);
 
 /** A follower's calls are planned this much denser, as on average half are dropped in lulls. */
 const FOLLOW_DENSITY = 2;
+
+/** Seconds a voice remembers people walking past: long enough to know how often they come. */
+const STARTLE_MEMORY = 400;
 
 /** How far a single call can stray from its voice's position. */
 const POSITION_SPREAD = 0.25;
@@ -190,6 +198,10 @@ interface Channel {
   /** The bed this voice is following right now. */
   leader?: Channel;
   queue?: CallQueue;
+  /** How far its calls are planned, in playing time. */
+  plannedUntil?: number;
+  /** How it has reacted to people walking past. */
+  startle?: Startle;
   /** Rare events in a bed, each kind planned on its own. */
   accents: Accent[];
   queued: Set<Queued>;
@@ -298,10 +310,12 @@ export class AudioEngine {
     if (ch) {
       this.ramp(ch.gain.gain, voiceGain(mix), fadeSeconds);
       ch.position = mix.position;
+      const minded = String(ch.follow?.startle?.keys);
       ch.follow = mix.follow;
-      if (ch.queue && ch.rate !== mix.rate) {
+      if (ch.queue && (ch.rate !== mix.rate || String(mix.follow?.startle?.keys) !== minded)) {
         ch.rate = mix.rate;
         this.requeue(ch);
+        this.requeueStartled(key);
       }
       // A changed link takes effect now rather than at the next refill.
       if (this._state === 'playing' && this.leaderOf(ch) !== ch.leader) this.refillChannel(this.ctx!, ch);
@@ -862,7 +876,8 @@ export class AudioEngine {
     if (this._state !== 'playing') return;
     this.refillChannel(ctx, ch);
     // Voices that were waiting for this one to follow.
-    for (const other of this.channels.values()) if (other.follow?.key === key) this.refillChannel(ctx, other);
+    for (const other of this.channels.values()) if (other.follow?.key === key && !other.follow.startle) this.refillChannel(ctx, other);
+    this.requeueStartled(key);
   }
 
   /** Sets a bed going live from playing time `time`, at random. */
@@ -970,10 +985,31 @@ export class AudioEngine {
       this.glide(ch, swell, lead ? swell.queue.follow(lead, lag, now, level) : swell.queue.refill(now, ahead));
     }
     if (ch.queue) {
-      const gate = lead && { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) };
+      const { keep } = ch.follow ?? {};
+      const gate = ch.follow?.startle
+        ? this.startled(ctx, ch, now)
+        : lead && (keep !== undefined ? { until: Infinity, chance: () => keep } : { until: lead.plannedUntil + lag, chance: (t: number) => lead.positionAt(t - lag) });
       for (const call of ch.queue.refill(now, gate, ahead)) this.schedule(ctx, ch, call);
+      ch.plannedUntil = now + ahead;
     }
     for (const a of ch.accents) for (const call of a.queue.refill(now, undefined, ahead)) this.schedule(ctx, ch, call, a);
+  }
+
+  /** What lets a voice's calls through that falls silent as people walk past; an alarm call is given at some of them. */
+  private startled(ctx: AudioContext, ch: Channel, now: number): CallGate {
+    const { keys, alarm } = ch.follow!.startle!;
+    const startle = (ch.startle ??= new Startle(this.rng, alarm));
+    startle.forget(now - STARTLE_MEMORY);
+    const from = this.history.findLastIndex((e) => e.time < now - STARTLE_MEMORY) + 1;
+    const walks = this.history.slice(from).filter((e) => keys.includes(e.key));
+    for (const at of startle.notice(walks, now)) for (const call of ch.queue!.run(at)) this.schedule(ctx, ch, call);
+    // No further than the walks are known.
+    return startle.gate(Math.min(...keys.map((key) => this.channels.get(key)?.plannedUntil ?? Infinity)));
+  }
+
+  /** Plans the voices again that mind walker `key`, once its walks have changed. */
+  private requeueStartled(key: string) {
+    for (const ch of this.channels.values()) if (ch.queue && ch.follow?.startle?.keys.includes(key)) this.requeue(ch);
   }
 
   /** Plans more drift for a bed. */
@@ -1016,9 +1052,15 @@ export class AudioEngine {
     if (this._state === 'playing') this.refillChannel(ctx, ch);
   }
 
+  /** A voice that is hushed is meant to call less, so nothing makes up for it. */
+  private density(ch: Channel) {
+    return ch.leader && ch.follow?.keep === undefined ? FOLLOW_DENSITY : 1;
+  }
+
   private replan(ch: Channel, now: number) {
     this.cancelQueued(ch, now + 0.05 * this.anchor.speed);
-    ch.queue?.reset(ch.rate, now, ch.leader ? FOLLOW_DENSITY : 1);
+    ch.startle = undefined;
+    ch.queue?.reset(ch.rate, now, this.density(ch));
     for (const a of ch.accents) a.queue.reset(ACCENT_RATE, now);
   }
 
@@ -1286,7 +1328,7 @@ export class AudioEngine {
     const end = Math.max(now, length);
     // A bed that had not started yet has nothing to carry on from.
     if (ch.drifts && (!ch.loops.some((l) => l.until === Infinity) || !ch.drifts.level.queue.plannedUntil)) this.startBed(ch, end);
-    ch.queue?.reset(ch.rate, end, ch.leader ? FOLLOW_DENSITY : 1);
+    ch.queue?.reset(ch.rate, end, this.density(ch));
     for (const a of ch.accents) a.queue.reset(ACCENT_RATE, end);
     return true;
   }

@@ -346,13 +346,14 @@ describe('links', () => {
   const withGusts = () => setChannel(addGroup(trees(), 'wind', canPlay), 'wind#1', 'wind-gusts', 'moderate');
   const leaves = (groups: GroupState[]) => engineVoices(groups).find((v) => v.sound === 'trees-rustling-leaves')!;
 
-  it('only link playable voices to playable beds that follow nothing themselves', () => {
+  it('only link playable voices to playable beds, or walkers that startle, that follow nothing themselves', () => {
     for (const [follower, link] of Object.entries(LINKS)) {
       expect(canPlay(follower), follower).toBe(true);
       for (const leader of link.leaders) {
         expect(canPlay(leader), leader).toBe(true);
-        expect(VOICES_BY_ID.get(leader)!.kind).toBe('bed');
-        expect(LINKS[leader]).toBeUndefined();
+        expect(VOICES_BY_ID.get(leader)!.kind).toBe(link.startle ? 'call' : 'bed');
+        // The driving rain only follows gusts, and the owls only mind that it rains.
+        if (link.keep === undefined) expect(LINKS[leader]).toBeUndefined();
       }
     }
   });
@@ -393,6 +394,22 @@ describe('links', () => {
     groups = setChannel(groups, 'trees#1', 'trees-creaking-wood', 'off');
     groups = setChannel(groups, 'trees#1', 'trees-rustling-leaves', 'off');
     expect(groupLeaders(groups, groups[0])).toEqual([]);
+  });
+
+  it('startle a bird by every walker, unless its Follow is off', () => {
+    let groups = setChannel(addGroup(addGroup([], 'birds-robin', canPlay), 'human-walking', canPlay), 'human-walking#1', 'human-walking-gravel', 'low');
+    groups = setChannel(setChannel(groups, 'human-walking#1', 'human-walking-snapping-sticks', 'low'), 'birds-robin#1', 'birds-robin-chirp', 'low');
+    const follow = (sound: string, g = groups) => engineVoices(g).find((v) => v.sound === sound)!.mix.follow;
+    const keys = ['human-walking#1/human-walking-gravel', 'human-walking#1/human-walking-snapping-sticks'];
+    expect(follow('birds-robin-song')?.startle).toEqual({ keys, alarm: false });
+    expect(follow('birds-robin-chirp')?.startle).toEqual({ keys, alarm: true });
+    expect(groupLeaders(groups, groups[0]).map((l) => l.key)).toEqual(keys);
+    expect(follow('birds-robin-song', setFollow(groups, 'birds-robin#1', false))).toBeUndefined();
+  });
+
+  it('hush the tawny owl in the rain', () => {
+    const groups = addGroup(addGroup([], 'birds-tawny-owl', canPlay), 'water-rain', canPlay);
+    expect(engineVoices(groups).find((v) => v.sound === 'birds-tawny-owl-call')!.mix.follow?.keep).toBeLessThan(0.2);
   });
 
   it('are stored with the mix, dropping malformed settings', () => {

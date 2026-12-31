@@ -46,6 +46,21 @@ describe('orchestra', () => {
     expect(songs.bouts.largest).toBeGreaterThan(1);
   });
 
+  it('quietens the village birds while someone passes', () => {
+    const village = modeGroups(MODES_BY_ID.get('village')!);
+    let [near, far] = [0, 0];
+    for (let seed = 1; seed <= 20; seed++) {
+      const { calls } = simulate(village, { minutes: 60, seed, clipSeconds, mixName: '' });
+      const walks = calls.filter((c) => c.sound === 'human-walking-gravel');
+      const songs = calls.filter((c) => c.sound.startsWith('birds-') && c.sound.endsWith('-song'));
+      for (const w of walks) {
+        near += songs.filter((c) => c.time > w.time + 5 && c.time < w.time + 20).length;
+        far += songs.filter((c) => c.time > w.time - 20 && c.time < w.time - 5).length;
+      }
+    }
+    expect(near).toBeLessThan(0.45 * far);
+  });
+
   it('reads compositions and turns away anything else', () => {
     const c = comp([['a', 5, 1], ['a', 1, 1]]);
     expect(parseComposition(JSON.stringify(c))!.calls.map((e) => e.time)).toEqual([1, 5]);
