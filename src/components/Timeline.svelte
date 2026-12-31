@@ -945,6 +945,10 @@
     --edge: color-mix(in srgb, var(--surface-3), #000 28%);
     --top: 0.8;
     --sunk: 0.16;
+    /* The glass over the lanes and the map: a reflection along the top and a little shade at the
+       foot, fainter than on the chart, as there is more to read here. */
+    --gloss: 0.28;
+    --dim: 0.05;
     border: 1px solid var(--edge);
     border-radius: 0.75rem;
     background: var(--surface-2);
@@ -959,6 +963,8 @@
       --edge: color-mix(in srgb, var(--surface-3), #000 55%);
       --top: 0.1;
       --sunk: 0.5;
+      --gloss: 0.04;
+      --dim: 0.18;
     }
   }
   header {
@@ -1063,13 +1069,16 @@
   .viewport {
     position: relative;
   }
-  /* The rim of the well the lanes sit in, over everything that scrolls under it. */
+  /* Glass over the well the lanes sit in, and its rim, over everything that scrolls under it. */
   .viewport::after {
     content: '';
     position: absolute;
     inset: 0;
     z-index: 3;
     border-radius: 0.5rem;
+    background:
+      linear-gradient(rgb(255 255 255 / var(--gloss)), transparent 3rem),
+      linear-gradient(to top, rgb(0 0 0 / var(--dim)), transparent 2.5rem);
     box-shadow:
       inset 0 0 0 1px rgb(0 0 0 / calc(var(--sunk) * 0.8)),
       inset 0 2px 4px rgb(0 0 0 / var(--sunk)),
