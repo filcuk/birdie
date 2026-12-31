@@ -459,15 +459,26 @@
       0 2px 3px rgb(0 0 0 / 0.15);
     transform-origin: left;
   }
+  /* Where the two sides meet, neither has rounded corners or an edge while it turns, or the page
+     would show between them (--met: 0 at rest, 1 turning). */
   .spine {
     --away: var(--facing);
+    --met: min(1, var(--facing) * 60);
+    border-top-right-radius: calc(0.4rem * (1 - var(--met)));
+    border-bottom-right-radius: calc(0.4rem * (1 - var(--met)));
+    border-right-color: color-mix(in srgb, var(--edge) calc(100% * (1 - var(--met))), transparent);
     width: var(--spine);
     padding: 0.35rem 0.2rem;
     transform: scaleX(calc(1 - var(--facing)));
   }
   .front {
     --away: calc(1 - var(--facing));
-    left: calc(var(--spine) * (1 - var(--facing)));
+    --met: min(1, (1 - var(--facing)) * 60);
+    border-top-left-radius: calc(0.4rem * (1 - var(--met)));
+    border-bottom-left-radius: calc(0.4rem * (1 - var(--met)));
+    border-left-color: color-mix(in srgb, var(--edge) calc(100% * (1 - var(--met))), transparent);
+    /* Overlapping a little, as the two rarely meet on a whole pixel. */
+    left: max(0px, var(--spine) * (1 - var(--facing)) - 1.5px * var(--met));
     width: var(--front);
     padding: 5px 6px 0;
     transform: scaleX(var(--facing));

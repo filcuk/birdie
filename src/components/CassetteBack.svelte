@@ -111,56 +111,64 @@
 <dialog bind:this={dialog} {@attach closeOnBackground} onclose={() => (open = false)} aria-label="The back of “{player.mixName}”">
   {#if open}
     <span class="close"><CloseButton onclick={() => (open = false)} /></span>
-    <div class="shell">
-      <span class="dimple" style:left="var(--dimple)" style:top="var(--dimple)" aria-hidden="true"></span>
-      <span class="dimple" style:right="var(--dimple)" style:top="var(--dimple)" aria-hidden="true"></span>
-      <span class="dimple" style:left="var(--dimple)" style:bottom="var(--dimple)" aria-hidden="true"></span>
-      <span class="dimple" style:right="var(--dimple)" style:bottom="var(--dimple)" aria-hidden="true"></span>
-      <div class={['sticker', { printed: mode }]}>
-        <div class="label">
-          <div class="top">
-            <span class="side" aria-hidden="true">B</span>
-            {#if mode}
-              <h2>{mode.name}</h2>
-            {:else}
-              <input
-                class="name"
-                aria-label="Name"
-                bind:value={name}
-                oninput={onwrite}
-                onkeydown={(e) => onEnter(e, notesInput)}
-                maxlength={NAME_LENGTH}
-                placeholder={saved ? 'My mix' : 'Name this mix…'}
-                autocomplete="off"
-                spellcheck="false"
-              />
-            {/if}
+    <div class="box">
+      <!-- Its spine, seen only while it turns. -->
+      <div class="edge" aria-hidden="true"><span class={['strip', { printed: mode }]}>{mode?.short ?? player.mixName}</span></div>
+      {#each [11.25, 33.75, 56.25, 78.75] as angle (angle)}
+        <span class="bend" style:--bend="{angle}deg" style:--end="1" style:--at="var(--round)" aria-hidden="true"></span>
+        <span class="bend" style:--bend="{angle}deg" style:--end="-1" style:--at="calc(var(--u) * 15.3 + 2px - var(--round))" aria-hidden="true"></span>
+      {/each}
+      <div class="shell">
+        <span class="dimple" style:left="var(--dimple)" style:top="var(--dimple)" aria-hidden="true"></span>
+        <span class="dimple" style:right="var(--dimple)" style:top="var(--dimple)" aria-hidden="true"></span>
+        <span class="dimple" style:left="var(--dimple)" style:bottom="var(--dimple)" aria-hidden="true"></span>
+        <span class="dimple" style:right="var(--dimple)" style:bottom="var(--dimple)" aria-hidden="true"></span>
+        <div class={['sticker', { printed: mode }]}>
+          <div class="label">
+            <div class="top">
+              <span class="side" aria-hidden="true">B</span>
+              {#if mode}
+                <h2>{mode.name}</h2>
+              {:else}
+                <input
+                  class="name"
+                  aria-label="Name"
+                  bind:value={name}
+                  oninput={onwrite}
+                  onkeydown={(e) => onEnter(e, notesInput)}
+                  maxlength={NAME_LENGTH}
+                  placeholder={saved ? 'My mix' : 'Name this mix…'}
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              {/if}
+            </div>
+            <div class="lines">
+              {#if mode}
+                <p class="notes">{mode.description}</p>
+              {:else}
+                <textarea
+                  class="notes"
+                  aria-label="Description"
+                  bind:this={notesInput}
+                  bind:value={notes}
+                  oninput={onwrite}
+                  onkeydown={(e) => onEnter(e)}
+                  maxlength={DESCRIPTION_LENGTH}
+                  placeholder="What is it like?"
+                  rows="4"
+                ></textarea>
+              {/if}
+              {#if sounds}<p class="sounds">Contains: {sounds}</p>{/if}
+            </div>
           </div>
-          <div class="lines">
-            {#if mode}
-              <p class="notes">{mode.description}</p>
-            {:else}
-              <textarea
-                class="notes"
-                aria-label="Description"
-                bind:this={notesInput}
-                bind:value={notes}
-                oninput={onwrite}
-                onkeydown={(e) => onEnter(e)}
-                maxlength={DESCRIPTION_LENGTH}
-                placeholder="What is it like?"
-                rows="4"
-              ></textarea>
-            {/if}
-            {#if sounds}<p class="sounds">Contains: {sounds}</p>{/if}
-          </div>
+          {#if !mode}<span class="curl" aria-hidden="true"><span></span></span>{/if}
         </div>
-        {#if !mode}<span class="curl" aria-hidden="true"><span></span></span>{/if}
-      </div>
-      <div class="foot" aria-hidden="true">
-        <span class="opening"></span>
-        <span class="dimple"></span>
-        <span class="opening"></span>
+        <div class="foot" aria-hidden="true">
+          <span class="opening"></span>
+          <span class="dimple"></span>
+          <span class="opening"></span>
+        </div>
       </div>
     </div>
     {#if !mode}
@@ -202,9 +210,6 @@
     box-shadow: none;
     overflow: visible;
   }
-  dialog[open] {
-    animation: turn 0.35s ease-out;
-  }
   @media (prefers-color-scheme: dark) {
     dialog {
       --edge: color-mix(in srgb, var(--surface-3), #000 55%);
@@ -218,9 +223,117 @@
       --ink: #ebe6dc;
     }
   }
+  /* It turns over like the box it is: from its spine, as it stands on the shelf, round to its back. */
+  .box {
+    --deep: calc(var(--u) * 3);
+    --round: calc(var(--u) * 0.7);
+    --turning: 0.45s cubic-bezier(0.3, 0.1, 0.3, 1);
+    position: relative;
+    width: calc(var(--u) * 24);
+    transform-style: preserve-3d;
+    transform-origin: 50% 50% calc(var(--deep) / -2);
+    animation: turn var(--turning);
+  }
+  /* Moved back by half its depth, so that it ends with its back exactly in place. */
   @keyframes turn {
     from {
-      transform: perspective(60rem) rotateY(-90deg);
+      transform: perspective(70rem) translateZ(calc(var(--deep) / -2)) rotateY(90deg);
+    }
+    to {
+      transform: perspective(70rem) translateZ(calc(var(--deep) / -2)) rotateY(0deg);
+    }
+  }
+  .edge,
+  .bend {
+    position: absolute;
+    right: 100%;
+    box-sizing: border-box;
+    width: var(--deep);
+    border-left: 1px solid var(--edge);
+    background: var(--surface-3);
+    transform-origin: right;
+    backface-visibility: hidden;
+  }
+  .edge {
+    top: calc(var(--round) - 1px);
+    bottom: calc(var(--round) - 1px);
+    padding: calc(var(--u) * 0.2) calc(var(--u) * 0.45);
+    transform: rotateY(-90deg);
+  }
+  /* The rounded corners above and below the spine, each bent out of four narrow strips (--bend: the
+     angle of this one; --end: 1 at the top, -1 at the bottom). */
+  .bend {
+    top: calc(var(--u) * -0.17);
+    height: calc(var(--u) * 0.34);
+    transform: translate(var(--round), var(--at)) rotate(calc(var(--bend) * var(--end))) translateX(calc(var(--round) * -1)) rotateY(-90deg);
+  }
+  .strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--pen);
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    font-family: var(--font-hand);
+    font-size: calc(var(--u) * 1.4);
+    line-height: 1;
+  }
+  .strip.printed {
+    color: var(--ink);
+    font-family: var(--font-print-spine);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  /* Darker the further a side is turned away from the light. */
+  .edge::after,
+  .bend::after,
+  .shell::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    animation: lighten var(--turning);
+  }
+  .edge::after,
+  .bend::after {
+    animation-name: darken;
+  }
+  @keyframes lighten {
+    from {
+      opacity: 0.5;
+    }
+  }
+  @keyframes darken {
+    to {
+      opacity: 0.5;
+    }
+  }
+  /* Its shadow falls once it is nearly flat; turned, browsers draw it far too dark. */
+  @keyframes settle {
+    from,
+    50% {
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / var(--top)),
+        0 0 0 transparent,
+        0 4px 8px transparent;
+    }
+  }
+  .close,
+  .keys {
+    animation: appear 0.45s;
+  }
+  @keyframes appear {
+    from,
+    60% {
+      opacity: 0;
     }
   }
   .close {
@@ -235,7 +348,8 @@
     width: calc(var(--u) * 24);
     height: calc(var(--u) * 15.3);
     border: 1px solid var(--edge);
-    border-radius: calc(var(--u) * 0.7);
+    border-radius: var(--round);
+    animation: settle var(--turning);
     background-color: var(--surface-3);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / var(--top)),
@@ -462,7 +576,13 @@
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
   }
   @media (prefers-reduced-motion: reduce) {
-    dialog[open] {
+    .box,
+    .shell,
+    .edge::after,
+    .bend::after,
+    .shell::after,
+    .close,
+    .keys {
       animation: none;
     }
   }
