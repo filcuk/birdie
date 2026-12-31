@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cable, RIM, split } from './wires';
+import { cable, RIM, sag, split } from './wires';
 
 const nums = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
 
@@ -32,6 +32,32 @@ describe('cable', () => {
     const b = nums(back);
     expect(b.slice(0, 2)).toEqual(f.slice(6, 8));
     expect(b.slice(6)).toEqual(f.slice(8, 10));
+  });
+});
+
+describe('cable to a lead far below', () => {
+  const lead = { left: 0, top: 900, right: 300, bottom: 1040 };
+  const follow = { left: 0, top: 0, right: 300, bottom: 100 };
+
+  it.each([
+    ['straight below', 30, 30],
+    ['across the card', 270, 30],
+  ])('comes up from under it, not down over its header: %s', (_, x, leadX) => {
+    const { front, back } = cable({ x, y: 80 }, follow, { x: leadX, y: 950 }, lead);
+    const f = nums(front);
+    expect(f[7]).toBeCloseTo(follow.bottom + RIM.bottom, 0);
+    expect(f[9]).toBeCloseTo(lead.bottom + RIM.bottom, 0);
+    const [, y0, , c1y, , c2y, , y3] = nums(back);
+    const y = (t: number) => (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * c1y + 3 * (1 - t) * t ** 2 * c2y + t ** 3 * y3;
+    const low = Math.max(...Array.from({ length: 1001 }, (_, i) => y(i / 1000)));
+    expect(low).toBeCloseTo(lead.bottom + sag(Math.abs(x - leadX)), 0);
+  });
+
+  it('is the same from either end', () => {
+    const down = nums(cable({ x: 30, y: 80 }, follow, { x: 200, y: 950 }, lead).front);
+    const up = nums(cable({ x: 200, y: 950 }, lead, { x: 30, y: 80 }, follow).front);
+    expect(up[7]).toBeCloseTo(down[9], 1);
+    expect(up[9]).toBeCloseTo(down[7], 1);
   });
 });
 

@@ -16,6 +16,9 @@ export interface Box {
 /** How far a card's side and shadow reach beyond it (`.group` in GroupCard), in pixels. They would cover a cable that went behind any sooner. */
 export const RIM = { side: 2, bottom: 6 };
 
+/** How far a cable reaching `across` pixels sideways hangs below the lower card: clear of its shadow, and never down behind the timeline, which starts some 26 pixels below the last card. */
+export const sag = (across: number) => Math.min(22, 12 + across * 0.04);
+
 type Cubic = [Point, Point, Point, Point];
 
 const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -62,6 +65,30 @@ function leaves(curve: Cubic, box: Box, from: number, to: number): number {
 const path = ([p0, p1, p2, p3]: Cubic) =>
   `M${p0.x.toFixed(2)},${p0.y.toFixed(2)} C${p1.x.toFixed(2)},${p1.y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)} ${p3.x.toFixed(2)},${p3.y.toFixed(2)}`;
 
+/** The lowest point (largest y) of a curve between heights `a` and `b` with both control points at `pull`, below them. */
+function lowest(a: number, b: number, pull: number): number {
+  // The slope is 3(pull - a)(1 - t)^2 - 3(pull - b)t^2, zero at this t.
+  const u = Math.sqrt(pull - a);
+  const v = Math.sqrt(pull - b);
+  const t = u / (u + v);
+  return pull - (pull - a) * (1 - t) ** 3 - (pull - b) * t ** 3;
+}
+
+/**
+ * How low the control points must be for the curve to reach down to `low`. Between level ends it gets three
+ * quarters of the way to them; the higher one end is above the other, the less of a dip is left below the lower one.
+ */
+function pullFor(a: number, b: number, low: number): number {
+  let near = low;
+  let far = low + (low - Math.min(a, b));
+  for (let i = 0; i < 40; i++) {
+    const mid = (near + far) / 2;
+    if (lowest(a, b, mid) < low) near = mid;
+    else far = mid;
+  }
+  return far;
+}
+
 /**
  * A cable from jack `a` on card `aCard` to jack `b` on card `bCard`. It leaves and reaches each
  * jack hanging straight down and sags below the lower card, lower the further it reaches.
@@ -70,11 +97,9 @@ const path = ([p0, p1, p2, p3]: Cubic) =>
  * see-through and would show a darker spot.
  */
 export function cable(a: Point, aCard: Box, b: Point, bCard: Box): { front: string; back: string } {
-  const low = Math.max(aCard.bottom, bCard.bottom) + 18 + Math.abs(b.x - a.x) * 0.08;
-  // Control points this far below the lowest point the curve should reach, as a cubic only
-  // gets three quarters of the way to them.
-  const pull = (low - Math.max(a.y, b.y)) / 0.75;
-  const curve: Cubic = [a, { x: a.x, y: Math.max(a.y, b.y) + pull }, { x: b.x, y: Math.max(a.y, b.y) + pull }, b];
+  const low = Math.max(aCard.bottom, bCard.bottom) + sag(Math.abs(b.x - a.x));
+  const pull = pullFor(a.y, b.y, low);
+  const curve: Cubic = [a, { x: a.x, y: pull }, { x: b.x, y: pull }, b];
   const rim = (card: Box): Box => ({
     left: card.left - RIM.side,
     top: card.top,
