@@ -1500,6 +1500,63 @@
     },
     "human-city-motorcycle": {
       "verdict": "keep"
+    },
+    "human-city-motorcycle-2": {
+      "verdict": "keep"
+    },
+    "human-city-motorcycle-3": {
+      "note": "More like a moped, but good",
+      "verdict": "keep"
+    },
+    "human-city-tram": {
+      "verdict": "keep"
+    },
+    "human-city-tram-2": {
+      "verdict": "keep"
+    },
+    "water-running-stream": {
+      "note": "It is more of a trickle, agreed, but good",
+      "verdict": "keep"
+    },
+    "water-running-stream-2": {
+      "note": "Perfect stream sound",
+      "verdict": "keep"
+    },
+    "water-running-stream-3": {
+      "note": "It sounds strange, as if blocked - wouldn't focus on this one too much",
+      "verdict": "keep"
+    },
+    "water-running-stream-4": {
+      "note": "This does sound like small river",
+      "verdict": "keep"
+    },
+    "human-walking-road-3": {
+      "note": "Traffic noise in background, would need cleaning; voices on clip 3"
+    },
+    "human-walking-road-4": {
+      "note": "Inconsistent",
+      "verdict": "reject"
+    },
+    "human-walking-road-5": {
+      "note": "Background hum, using heels, explosion in the middle of the clip",
+      "verdict": "keep"
+    },
+    "human-walking-sand-3": {
+      "note": "Yes needs cleaning",
+      "verdict": "keep"
+    },
+    "human-walking-sand-4": {
+      "note": "Far too noisy, only if you can clean it"
+    },
+    "human-walking-snapping-sticks-4": {
+      "verdict": "keep"
+    },
+    "human-walking-snapping-sticks-5": {
+      "note": "More for campfire. Sounds like bundle of stics being snapped.",
+      "verdict": "keep"
+    },
+    "human-walking-snapping-sticks-6": {
+      "verdict": "keep"
     }
   }
 }

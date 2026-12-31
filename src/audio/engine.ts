@@ -1402,8 +1402,8 @@ async function loadBuffers(ctx: AudioContext, sound: Sound): Promise<AudioBuffer
     }),
   );
   const job = { sampleRate: ctx.sampleRate, seed: hash(sound.id), material };
-  if (sound.type === 'bed') return [toBuffer(ctx, await renderSamples({ bed: sound.generator, ...job }))];
-  return (await renderSamples({ call: sound.generator, ...job })).map((c) => toBuffer(ctx, [c]));
+  const clips = await renderSamples(sound.type === 'bed' ? { bed: sound.generator, ...job } : { call: sound.generator, ...job });
+  return clips.map((c) => toBuffer(ctx, c));
 }
 
 function toBuffer(ctx: BaseAudioContext, channels: Float32Array[]): AudioBuffer {

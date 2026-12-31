@@ -1,5 +1,5 @@
 // Someone walking past on foot, put together from single real steps: they come nearer, pass and
-// fade away. Dry sticks snap now and then under a foot in the same way.
+// fade away. In the forest a dry stick snaps under a foot now and then.
 
 import { piece, type Material, type MaterialName } from './material';
 import { Texture } from './texture';
@@ -9,19 +9,21 @@ import { between, type Rng } from './util';
 const PACE = {
   'steps-gravel': [0.6, 0.72],
   'steps-snow': [0.62, 0.78],
-  'steps-road': [0.6, 0.74],
+  'steps-road': [0.57, 0.62],
   'steps-dry-leaves': [0.58, 0.72],
-  'steps-sand': [0.6, 0.76],
+  'steps-sand': [0.89, 1.04],
+  'steps-forest': [0.78, 1.02],
 } satisfies Partial<Record<MaterialName, [number, number]>>;
 
 export type Ground = keyof typeof PACE;
 export const GROUNDS = Object.keys(PACE) as Ground[];
-export type StepKind = Ground | 'steps-sticks';
 
 /** Where in its piece each step is loudest, in seconds (`STEP_PEAK` in scripts/prepare_clips.py). */
 const STEP_PEAK = 0.25;
 /** Fewest and most steps heard as someone passes. */
 export const STEP_COUNT: [number, number] = [6, 20];
+/** Nobody is heard for longer than this, in seconds, so slow walkers take fewer steps. */
+const LONGEST = 15.7;
 
 export interface Step {
   /** Seconds from the start of the clip to the step at its loudest. */
@@ -33,7 +35,8 @@ export interface Step {
 
 /** When each step of one walker falls: an even pace, never exact, slowing or quickening a little on the way. */
 export function walk(rng: Rng, [quick, slow]: [number, number]): Step[] {
-  const count = STEP_COUNT[0] + Math.floor(rng() * (STEP_COUNT[1] - STEP_COUNT[0] + 1));
+  const most = Math.min(STEP_COUNT[1], Math.floor(LONGEST / slow));
+  const count = STEP_COUNT[0] + Math.floor(rng() * (most - STEP_COUNT[0] + 1));
   const pace = between(rng, quick, slow);
   const drift = between(rng, -0.04, 0.04);
   // One foot lands a touch later than the other.
@@ -74,7 +77,7 @@ function fadeOut(x: Float32Array, sr: number, seconds: number) {
   for (let i = 0; i < n; i++) x[x.length - 1 - i] *= i / n;
 }
 
-function passer(ground: Ground, rng: Rng, sr: number, material: Material): Float32Array {
+export function stepsClip(ground: Ground, rng: Rng, sr: number, material: Material): Float32Array {
   const steps = walk(rng, PACE[ground]);
   const from = piece(material, ground);
   const t = new Texture(sr, steps[steps.length - 1].at + 1.1, rng);
@@ -93,33 +96,23 @@ function passer(ground: Ground, rng: Rng, sr: number, material: Material): Float
     const rate = weight * feet[foot].rate * between(rng, 0.98, 1.02);
     t.hit(from, { at: at - STEP_PEAK / rate, which, level: loudness(near) * feet[foot].level * between(rng, 0.8, 1), rate });
   }
+  if (ground === 'steps-forest') snaps(t, steps, material);
   dull(t.left, sr, steps);
   t.space(0.04, 0.4, 2500);
   fadeOut(t.left, sr, 0.3);
   return t.left;
 }
 
-/** One to three dry sticks that give way under a foot in the leaves, at uneven moments. */
-function sticks(rng: Rng, sr: number, material: Material): Float32Array {
-  const snaps = piece(material, 'steps-sticks');
-  const leaves = piece(material, 'steps-dry-leaves');
-  const count = 1 + Math.floor(rng() * 3);
-  const at: number[] = [between(rng, 0.35, 0.5)];
-  while (at.length < count) at.push(at[at.length - 1] + between(rng, 0.45, 1.9));
-  const t = new Texture(sr, at[at.length - 1] + 1.3, rng);
-  let last = -1;
-  for (const time of at) {
-    let which = rng();
-    if (last >= 0 && Math.abs(which - last) < 0.13) which = (which + 0.4) % 1;
-    last = which;
-    // Thicker sticks snap lower. The foot is heard pressing on the litter just before.
-    t.hit(snaps, { at: time, which, level: between(rng, 0.55, 1), rate: between(rng, 0.75, 1.05) });
-    t.hit(leaves, { at: time - STEP_PEAK + between(rng, 0, 0.06), which: rng(), level: between(rng, 0.14, 0.28), rate: between(rng, 0.9, 1.05) });
+/** One to four dry sticks giving way as a foot comes down on them, the clearest of them near by. */
+function snaps(t: Texture, steps: Step[], material: Material) {
+  const { rng } = t;
+  const from = piece(material, 'stick-snaps');
+  const near = steps.filter((s) => s.near > 0.3);
+  let which = rng();
+  for (let i = Math.min(near.length, 1 + Math.floor(rng() * 4)); i > 0; i--) {
+    const [step] = near.splice(Math.floor(rng() * near.length), 1);
+    // Another stick each time, as the foot takes its weight.
+    which = (which + between(rng, 0.15, 0.4)) % 1;
+    t.hit(from, { at: step.at + between(rng, -0.12, 0.06), which, level: loudness(step.near) * between(rng, 0.5, 1), rate: between(rng, 0.85, 1.05) });
   }
-  t.space(0.06, 0.5, 2500);
-  fadeOut(t.left, sr, 0.3);
-  return t.left;
 }
-
-export const stepsClip = (kind: StepKind, rng: Rng, sr: number, material: Material): Float32Array =>
-  kind === 'steps-sticks' ? sticks(rng, sr, material) : passer(kind, rng, sr, material);

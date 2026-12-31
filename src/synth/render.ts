@@ -8,11 +8,11 @@ const MOST_WORKERS = 3;
 let running = 0;
 const waiting: (() => void)[] = [];
 
-function inWorker(job: SynthJob): Promise<Float32Array[]> {
+function inWorker(job: SynthJob): Promise<Float32Array[][]> {
   return new Promise((resolve, reject) => {
     // One worker per job: its memory is freed as soon as it is done.
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }: MessageEvent<Float32Array[]>) => {
+    worker.onmessage = ({ data }: MessageEvent<Float32Array[][]>) => {
       worker.terminate();
       resolve(data);
     };
@@ -24,7 +24,7 @@ function inWorker(job: SynthJob): Promise<Float32Array[]> {
   });
 }
 
-export async function renderSamples(job: SynthJob): Promise<Float32Array[]> {
+export async function renderSamples(job: SynthJob): Promise<Float32Array[][]> {
   const most = Math.max(1, Math.min(MOST_WORKERS, (navigator.hardwareConcurrency || 2) - 1));
   if (running >= most) await new Promise<void>((next) => waiting.push(next));
   else running++;

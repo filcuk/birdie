@@ -70,8 +70,8 @@
     "slot": 0.7,
     "credits": [
       {
-        "author": "Daphne_in_Wonderland",
-        "source": "https://freesound.org/people/Daphne_in_Wonderland/sounds/383490/",
+        "author": "felix.blume",
+        "source": "https://freesound.org/people/felix.blume/sounds/705743/",
         "licence": "CC0 1.0"
       }
     ]
@@ -81,8 +81,8 @@
     "slot": 0.7,
     "credits": [
       {
-        "author": "JohnsonBrandEditing",
-        "source": "https://freesound.org/people/JohnsonBrandEditing/sounds/244310/",
+        "author": "pascalcolors",
+        "source": "https://freesound.org/people/pascalcolors/sounds/787466/",
         "licence": "CC0 1.0"
       }
     ]
@@ -98,13 +98,90 @@
       }
     ]
   },
-  "steps-sticks": {
-    "file": "sounds/material/steps-sticks.ogg",
-    "slot": 0.5,
+  "steps-forest": {
+    "file": "sounds/material/steps-forest.ogg",
+    "slot": 0.7,
     "credits": [
       {
-        "author": "ZoshP",
-        "source": "https://freesound.org/people/ZoshP/sounds/552006/",
+        "author": "Alex_hears_things",
+        "source": "https://freesound.org/people/Alex_hears_things/sounds/636832/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "stick-snaps": {
+    "file": "sounds/material/stick-snaps.ogg",
+    "slot": 0.4,
+    "credits": [
+      {
+        "author": "Alex_hears_things",
+        "source": "https://freesound.org/people/Alex_hears_things/sounds/636832/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "log-knocks": {
+    "file": "sounds/material/log-knocks.ogg",
+    "slot": 0.4,
+    "credits": [
+      {
+        "author": "Benboncan",
+        "source": "https://freesound.org/people/Benboncan/sounds/64100/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "log-shifts": {
+    "file": "sounds/material/log-shifts.ogg",
+    "slot": 1.1,
+    "credits": [
+      {
+        "author": "Benboncan",
+        "source": "https://freesound.org/people/Benboncan/sounds/64100/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "twig-snaps": {
+    "file": "sounds/material/twig-snaps.ogg",
+    "slot": 0.25,
+    "credits": [
+      {
+        "author": "xkeril",
+        "source": "https://freesound.org/people/xkeril/sounds/610126/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "stream-air": {
+    "file": "sounds/material/stream-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "SiliconeSound",
+        "source": "https://freesound.org/people/SiliconeSound/sounds/848247/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "trickle-air": {
+    "file": "sounds/material/trickle-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "dcsimon",
+        "source": "https://freesound.org/people/dcsimon/sounds/137069/",
+        "licence": "CC BY 3.0"
+      }
+    ]
+  },
+  "pot-air": {
+    "file": "sounds/material/pot-air.ogg",
+    "slot": 0,
+    "credits": [
+      {
+        "author": "monsterthing",
+        "source": "https://freesound.org/people/monsterthing/sounds/456382/",
         "licence": "CC0 1.0"
       }
     ]

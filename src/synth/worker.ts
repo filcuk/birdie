@@ -3,9 +3,9 @@
 import { samples, type SynthJob } from './samples';
 
 self.onmessage = ({ data }: MessageEvent<SynthJob>) => {
-  const channels = samples(data);
+  const clips = samples(data);
   (self as unknown as Worker).postMessage(
-    channels,
-    channels.map((c) => c.buffer),
+    clips,
+    clips.flat().map((c) => c.buffer),
   );
 };

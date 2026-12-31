@@ -35,7 +35,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `texture.ts`: the stereo loop the other beds are built on: noise layers, bubbles, short bursts, slow curves
 - `water.ts`, `air.ts`, `fire.ts`: running water, shore, rain (on a tent and driving too) and cascades; howling and trees; campfire
 - `insects.ts`: crickets and cicadas, arranged from single real chirps
-- `people.ts`: cooking pot, its rattling lid and city traffic
+- `people.ts`: cooking pot and city traffic
 - `calls.ts`: dripping, bird stand-in chirps, rare events of the campfire, pot and city
 - `steps.ts`: someone walking past, step by step, and sticks snapping underfoot
 - `material.ts`: which pieces of recordings rain, leaves, footsteps and insects are arranged from

@@ -69,7 +69,7 @@ The script finds each original by its file name anywhere under `input/sources/` 
 
 `creak` mode cuts the recording into knocks and stretches of bass groan and arranges them into sways, so its clips have no start time in the original.
 
-`MATERIALS` lists recordings that are cut into pieces for the synthesised rain, dripping, footsteps, crickets and cicadas; the app arranges them, so they are never looped.
+`MATERIALS` lists recordings that are cut into pieces for rain, dripping, stream, trickle, cooking pot, leaves, footsteps, the campfire's wood, crickets and cicadas; the app arranges them, so they are never looped.
 
 ### `input/`
 

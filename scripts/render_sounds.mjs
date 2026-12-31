@@ -75,6 +75,7 @@ try {
     const raw = execFileSync('ffmpeg', args, { maxBuffer: 2 ** 28 });
     return new Float32Array(new Uint8Array(raw).buffer);
   };
+  const materialOf = (sound) => Object.fromEntries(materialFor(sound).map((name) => [name, { data: decode(MATERIAL[name].file), slot: MATERIAL[name].slot }]));
   const { bedSamples } = await load('/src/synth/beds.ts');
   const { callClips } = await load('/src/synth/calls.ts');
   const { hash, seededRng } = await load('/src/synth/util.ts');
@@ -109,24 +110,28 @@ try {
     if (only.length && !only.some((part) => sound.id.includes(part))) continue;
     const n = SECONDS * SR;
     let out = [new Float32Array(n), new Float32Array(n)];
-    const pieces = materialFor(sound).map((name) => [name, { data: decode(MATERIAL[name].file), slot: MATERIAL[name].slot }]);
-    const material = Object.fromEntries(pieces);
-    const recorded = sound.type === 'call' && sound.files.map(decode);
+    const material = materialOf(sound);
+    const recorded = sound.type === 'call' && sound.files.map((file) => [decode(file)]);
     const started = performance.now();
     let took;
     if (sound.type === 'bed') {
       out = playBed(sound, material, n);
       took = performance.now() - started;
     } else if (bedOf(sound.id)) {
-      out = playBed(bedOf(sound.id), {}, n);
+      out = playBed(bedOf(sound.id), materialOf(bedOf(sound.id)), n);
       const clips = recorded.length ? recorded : callClips(sound.generator, SR, hash(sound.id), material);
       took = performance.now() - started;
       let at = SR;
       for (const clip of clips) {
-        if (at + clip.length > n) break;
-        // As the engine places it in the middle, at the average call's level.
-        for (let i = 0; i < clip.length; i++) for (const ch of out) ch[at + i] += 0.8 * Math.SQRT1_2 * clip[i];
-        at += clip.length + 2 * SR;
+        const length = clip[0].length;
+        if (at + length > n) break;
+        // As the engine places it in the middle, at the average call's level: mono is shared between the ears.
+        out.forEach((ch, side) => {
+          const from = clip[side] ?? clip[0];
+          const gain = 0.8 * (clip.length > 1 ? 1 : Math.SQRT1_2);
+          for (let i = 0; i < length; i++) ch[at + i] += gain * from[i];
+        });
+        at += length + 2 * SR;
       }
     } else {
       const clips = recorded.length ? recorded : callClips(sound.generator, SR, hash(sound.id), material);
@@ -134,7 +139,7 @@ try {
       const queue = new CallQueue(clips.length, sound.timing, seededRng(99));
       queue.reset(100, 0);
       for (const call of queue.refill(0)) {
-        const clip = clips[call.clip];
+        const [clip] = clips[call.clip];
         const angle = ((call.pan * 0.25 + 1) * Math.PI) / 4;
         for (let i = 0; i * call.rate < clip.length - 1; i++) {
           const at = Math.floor(call.time * SR) + i;

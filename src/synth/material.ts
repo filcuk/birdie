@@ -1,8 +1,10 @@
-// Pieces of real recordings that rain, leaves, footsteps and insects are arranged from.
+// Pieces of real recordings that water, leaves, footsteps, insects, the pot and the fire's wood are arranged from.
 
-export type MaterialName = 'rain-air' | 'leaf-rain-air' | 'leaf-drops' | 'roof-drops' | 'steps-gravel' | 'steps-snow' | 'steps-road' | 'steps-dry-leaves' | 'steps-sand' | 'steps-sticks'
+export type MaterialName = 'rain-air' | 'leaf-rain-air' | 'leaf-drops' | 'roof-drops' | 'steps-gravel' | 'steps-snow' | 'steps-road' | 'steps-dry-leaves' | 'steps-sand' | 'steps-forest' | 'stick-snaps'
   | 'cricket-chirps' | 'cicada-pulses' | 'tent-air' | 'storm-rain-air'
-  | 'leaves-air' | 'leaves-even';
+  | 'leaves-air' | 'leaves-even'
+  | 'stream-air' | 'trickle-air' | 'pot-air'
+  | 'log-knocks' | 'log-shifts' | 'twig-snaps';
 
 export interface Piece {
   data: Float32Array;
@@ -28,7 +30,14 @@ export const NEEDS: Partial<Record<string, MaterialName[]>> = {
   cicadas: ['cicada-pulses'],
   tent: ['tent-air'],
   'driving-rain': ['storm-rain-air', 'leaf-drops'],
-  'steps-sticks': ['steps-sticks', 'steps-dry-leaves'],
+  'steps-forest': ['steps-forest', 'stick-snaps'],
+  stream: ['stream-air'],
+  trickle: ['trickle-air'],
+  pot: ['pot-air'],
+  fire: ['log-knocks', 'twig-snaps'],
+  'fire-pops': ['log-knocks', 'twig-snaps'],
+  'fire-logs': ['log-knocks', 'log-shifts', 'twig-snaps'],
+  'fire-bang': ['log-knocks', 'twig-snaps'],
 };
 
 export function piece(material: Material, name: MaterialName): Piece {

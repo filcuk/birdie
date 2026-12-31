@@ -1,39 +1,39 @@
-// Mono call clips: water dripping off a roof, someone walking past (steps.ts), and simple chirps
+// Call clips: water dripping off a roof, someone walking past (steps.ts), and simple chirps
 // that stand in for birds until their recordings are added.
 
 import { fireEvent, type FireEvent } from './fire';
 import { piece, type Material } from './material';
-import { peopleEvent, type PeopleEvent } from './people';
-import { stepsClip, type StepKind } from './steps';
+import { stepsClip, type Ground } from './steps';
 import { logBetween, Texture } from './texture';
 import { between, limit, seededRng, type Rng } from './util';
 
 /** Rare events that a bed drops in (see `ACCENTS` in `src/data/sounds.ts`). */
-export type AccentKind = FireEvent | PeopleEvent;
-export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: StepKind } | { kind: AccentKind };
+export type AccentKind = FireEvent;
+export type CallGenerator = { kind: 'chirp'; baseFreq: number } | { kind: 'drips' } | { kind: Ground } | { kind: AccentKind };
 
 /** Longest an event can last, with its echo, and how loud it peaks: their size is in the
  * peak, not the average. The bang goes above 1: played at a call's level and place it ends up just below.
  * Logs run from a small settling to a heavy fall, so theirs is the most; see `LOG_FORCE`. */
-const EVENTS = { 'pot-lid': { seconds: 3, peak: 0.3 }, 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
+const EVENTS = { 'fire-pops': { seconds: 6, peak: 0.8 }, 'fire-logs': { seconds: 7, peak: 1.4 }, 'fire-bang': { seconds: 3, peak: 1.4 } } as const;
 
 /** How hard the logs fall, clip by clip, as a share of their highest peak: mostly moderate, one or two heavy. */
 const LOG_FORCE = [0.55, 1, 0.45, 0.7, 0.5, 0.85, 0.4, 0.6];
 
-function eventClip(kind: AccentKind, clip: number, rng: Rng, sr: number): Float32Array {
+/** In stereo, as a fire is as wide as its bed. */
+function eventClip(kind: AccentKind, clip: number, rng: Rng, sr: number, material: Material): Float32Array[] {
   const { seconds } = EVENTS[kind];
   const peak = EVENTS[kind].peak * (kind === 'fire-logs' ? LOG_FORCE[clip % LOG_FORCE.length] : 1);
   const t = new Texture(sr, seconds, rng);
-  if (kind === 'pot-lid') peopleEvent(t, kind);
-  else fireEvent(t, kind);
+  fireEvent(t, kind, material);
+  const ears = [t.left, t.right];
   // Ends where the last of it has died away.
-  const top = t.left.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  const top = Math.max(...ears.map((ear) => ear.reduce((m, x) => Math.max(m, Math.abs(x)), 0)));
   let end = t.length;
-  while (end > 1 && Math.abs(t.left[end - 1]) < top * 0.002) end--;
-  const out = t.left.slice(0, end);
-  const fade = Math.min(end, Math.round(0.03 * sr));
-  for (let i = 0; i < end; i++) out[i] *= (peak / top) * Math.min(1, (end - 1 - i) / fade);
-  return out;
+  while (end > 1 && ears.every((ear) => Math.abs(ear[end - 1]) < top * 0.002)) end--;
+  const fade = Math.min(end, 0.05 * sr);
+  // A mono clip in the middle reaches each ear at this share of its level.
+  const level = (peak * Math.SQRT1_2) / top;
+  return ears.map((ear) => ear.slice(0, end).map((x, i) => x * level * Math.min(1, (end - 1 - i) / fade)));
 }
 
 export const CLIPS_PER_SPECIES = 8;
@@ -64,7 +64,7 @@ function chirp(baseFreq: number, rng: Rng, sr: number): Float32Array {
 const DRIPS = {
   small: { gap: [0.16, 0.42], force: [0.14, 0.32], rate: [1.05, 1.2], splashes: [0, 2] },
   middling: { gap: [0.5, 1.1], force: [0.35, 0.6], rate: [0.95, 1.1], splashes: [1, 4] },
-  large: { gap: [1.1, 2.4], force: [0.8, 1], rate: [0.9, 1], splashes: [4, 9] },
+  large: { gap: [1.1, 2.4], force: [0.8, 1], rate: [0.95, 1.05], splashes: [4, 9] },
 } satisfies Record<string, Record<string, [number, number]>>;
 
 /**
@@ -116,23 +116,24 @@ function setLevel(clip: Float32Array, level: number): Float32Array {
 /** Highest peak of a levelled clip, below where the limiter starts. */
 const PEAK = 0.85;
 
-export function callClips(generator: CallGenerator, sampleRate: number, seed: number, material: Material = {}): Float32Array[] {
+/** Clips of one channel, or two. */
+export function callClips(generator: CallGenerator, sampleRate: number, seed: number, material: Material = {}): Float32Array[][] {
   return Array.from({ length: CLIPS_PER_SPECIES }, (_, clip) => {
     const rng = seededRng(seed + clip * 7919);
     switch (generator.kind) {
       case 'chirp':
-        return chirp(generator.baseFreq, rng, sampleRate);
+        return [chirp(generator.baseFreq, rng, sampleRate)];
       case 'drips':
-        return setLevel(drips(rng, sampleRate, material), -20);
+        return [setLevel(drips(rng, sampleRate, material), -20)];
       case 'steps-gravel':
       case 'steps-snow':
       case 'steps-road':
       case 'steps-dry-leaves':
       case 'steps-sand':
-      case 'steps-sticks':
-        return setLevel(stepsClip(generator.kind, rng, sampleRate, material), -20);
+      case 'steps-forest':
+        return [setLevel(stepsClip(generator.kind, rng, sampleRate, material), -20)];
       default:
-        return eventClip(generator.kind, clip, rng, sampleRate);
+        return eventClip(generator.kind, clip, rng, sampleRate, material);
     }
   });
 }

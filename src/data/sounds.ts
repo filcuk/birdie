@@ -181,9 +181,8 @@ const TIMING: Record<string, CallTiming> = {
   'human-countryside-sheep': { busiestGap: 18, quietestGap: 180, pitchSpread: 0.03 },
   'human-countryside-cowbells': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
   'human-crowd-distant-voices': { busiestGap: 52, quietestGap: 400, pitchSpread: 0.01 },
-  // Someone passes now and then: walks last up to about 16 s, and one never overlaps the next.
-  ...Object.fromEntries(['gravel', 'snow', 'sand', 'road', 'dry-leaves'].map((g) => [`human-walking-${g}`, { busiestGap: 44, quietestGap: 420, pitchSpread: 0.02 }])),
-  'human-walking-snapping-sticks': { busiestGap: 20, quietestGap: 300, pitchSpread: 0.04 },
+  // Someone passes now and then: walks last up to about 17 s, and one never overlaps the next.
+  ...Object.fromEntries(['gravel', 'snow', 'sand', 'road', 'dry-leaves', 'snapping-sticks'].map((g) => [`human-walking-${g}`, { busiestGap: 44, quietestGap: 420, pitchSpread: 0.02 }])),
   // Gaps are per note, a phrase being 3 to 8: about a phrase every 17 s at the top of the slider and every 48 s near
   // the bottom. Phrases come to rest on A or E, which the scale in the clips (GUITAR in prepare_clips.py) has at these places.
   'human-camping-guitar': { busiestGap: 3.2, quietestGap: 9, pattern: 'phrases', pitchSpread: 0, home: [0, 2, 5, 7, 10, 12] },
@@ -525,7 +524,7 @@ export const SOUNDS: Sound[] = [
       frequency: { range: [2500, 6000], seconds: [6, 15], log: true },
       level: { range: [0.75, 1], seconds: [5, 13] },
     },
-    accents: ['human-city-car-passing'],
+    accents: ['human-city-car-passing', 'human-city-motorcycle', 'human-city-tram'],
   },
   {
     id: 'insects-crickets',
@@ -557,7 +556,7 @@ export const SOUNDS: Sound[] = [
   synthesised('human-walking-sand', { kind: 'steps-sand' }),
   synthesised('human-walking-road', { kind: 'steps-road' }),
   synthesised('human-walking-dry-leaves', { kind: 'steps-dry-leaves' }),
-  synthesised('human-walking-snapping-sticks', { kind: 'steps-sticks' }),
+  synthesised('human-walking-snapping-sticks', { kind: 'steps-forest' }),
   ...recorded,
   birdStandIn('birds-great-tit-chirp', 4600),
   birdStandIn('birds-chaffinch-chirp', 3000),
@@ -575,22 +574,27 @@ const accent = (id: string, name: string, category: CategoryId, kind: AccentKind
   generator: { kind },
 });
 
+/** The same, played from real recordings. */
+const recordedAccent = (id: string, name: string, category: CategoryId, gap: number, pitchSpread: number): AccentSound => ({
+  id,
+  name,
+  category,
+  type: 'call',
+  timing: { busiestGap: gap, quietestGap: gap, pitchSpread },
+  ...fromRecording(RECORDINGS[id]),
+});
+
 /** Too rare for a loop, where they would come back every minute. */
 export const ACCENTS: AccentSound[] = [
   accent('human-camping-fire-pops', 'Cascade of pops', 'human', 'fire-pops', 40),
   accent('human-camping-fire-logs', 'Logs shifting', 'human', 'fire-logs', 150),
   // Never two within about two and a half minutes.
   accent('human-camping-fire-bang', 'Bang', 'human', 'fire-bang', 400),
-  accent('human-camping-pot-lid', 'Lid rattling', 'human', 'pot-lid', 75),
+  recordedAccent('human-camping-pot-lid', 'Lid rattling', 'human', 75, 0.02),
   // Real vehicles, near and far, over a hum that has none of its own to pick out.
-  {
-    id: 'human-city-car-passing',
-    name: 'Vehicle passing',
-    category: 'human',
-    type: 'call',
-    timing: { busiestGap: 24, quietestGap: 24, pitchSpread: 0.04 },
-    ...fromRecording(RECORDINGS['human-city-car-passing']),
-  },
+  recordedAccent('human-city-car-passing', 'Vehicle passing', 'human', 24, 0.04),
+  recordedAccent('human-city-motorcycle', 'Motorcycle passing', 'human', 150, 0.03),
+  recordedAccent('human-city-tram', 'Tram passing', 'human', 240, 0.01),
 ];
 
 /** Everything the engine needs to know: the voices and the events of beds. */

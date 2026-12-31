@@ -843,6 +843,102 @@
       }
     ]
   },
+  "human-city-motorcycle": {
+    "signatures": {
+      "freesound-844927-preview.ogg": "249aea1cfd7f07e2",
+      "freesound-554486-preview.ogg": "f6027b3cab676d92",
+      "freesound-484486-preview.ogg": "6097439c06a4bd3d"
+    },
+    "files": [
+      "sounds/human-city-motorcycle/1.ogg",
+      "sounds/human-city-motorcycle/2.ogg",
+      "sounds/human-city-motorcycle/3.ogg"
+    ],
+    "starts": [
+      76.0,
+      0.2,
+      0.2
+    ],
+    "source": "freesound-844927-preview.ogg",
+    "sources": [
+      "freesound-844927-preview.ogg",
+      "freesound-554486-preview.ogg",
+      "freesound-484486-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "petruchio_ru",
+        "source": "https://freesound.org/people/petruchio_ru/sounds/844927/",
+        "licence": "CC0 1.0"
+      },
+      {
+        "author": "klankbeeld",
+        "source": "https://freesound.org/people/klankbeeld/sounds/554486/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "JPBILLINGSLEYJR",
+        "source": "https://freesound.org/people/JPBILLINGSLEYJR/sounds/484486/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
+  "human-city-tram": {
+    "signatures": {
+      "freesound-332065-preview.ogg": "5d9182f843d2c4a0",
+      "freesound-812395-preview.ogg": "425f4d8cc6636a37"
+    },
+    "files": [
+      "sounds/human-city-tram/1.ogg",
+      "sounds/human-city-tram/2.ogg"
+    ],
+    "starts": [
+      0.2,
+      0.5
+    ],
+    "source": "freesound-332065-preview.ogg",
+    "sources": [
+      "freesound-332065-preview.ogg",
+      "freesound-812395-preview.ogg"
+    ],
+    "credits": [
+      {
+        "author": "TheSoundcatcher",
+        "source": "https://freesound.org/people/TheSoundcatcher/sounds/332065/",
+        "licence": "CC BY 4.0"
+      },
+      {
+        "author": "kevp888",
+        "source": "https://freesound.org/people/kevp888/sounds/812395/",
+        "licence": "CC BY 4.0"
+      }
+    ]
+  },
+  "human-camping-pot-lid": {
+    "signature": "b7f146e25dedcd88",
+    "files": [
+      "sounds/human-camping-pot-lid/1.ogg",
+      "sounds/human-camping-pot-lid/2.ogg",
+      "sounds/human-camping-pot-lid/3.ogg",
+      "sounds/human-camping-pot-lid/4.ogg",
+      "sounds/human-camping-pot-lid/5.ogg"
+    ],
+    "starts": [
+      5.2,
+      9.44,
+      10.69,
+      16.39,
+      19.45
+    ],
+    "source": "freesound-825740-preview.ogg",
+    "credits": [
+      {
+        "author": "Sadiquecat",
+        "source": "https://freesound.org/people/Sadiquecat/sounds/825740/",
+        "licence": "CC0 1.0"
+      }
+    ]
+  },
   "human-camping-guitar": {
     "signatures": {
       "freesound-182960-preview.ogg": "4ab93c8ccb9b1aef",

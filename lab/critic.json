@@ -4011,6 +4011,1000 @@
       }
     }
   },
+  "18": {
+    "human-camping-campfire": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.01,
+            0.017
+          ],
+          "state": "ok",
+          "value": 0.044
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.074
+          ],
+          "state": "ok",
+          "value": 0.005
+        },
+        "hiss": {
+          "range": [
+            0.026,
+            0.283
+          ],
+          "state": "ok",
+          "value": 0.115
+        },
+        "lows": {
+          "range": [
+            -5.448,
+            -0.376
+          ],
+          "state": "ok",
+          "value": -1.776
+        },
+        "ring": {
+          "range": [
+            1.661,
+            3.4
+          ],
+          "state": "ok",
+          "value": 2.059
+        },
+        "spikes": {
+          "range": [
+            0.401,
+            5.606
+          ],
+          "state": "ok",
+          "value": 3.325
+        },
+        "swing": {
+          "range": [
+            0.0,
+            5.468
+          ],
+          "state": "ok",
+          "value": 3.176
+        },
+        "wobble": {
+          "range": [
+            0.233,
+            0.92
+          ],
+          "state": "high",
+          "value": 1.267
+        }
+      }
+    },
+    "human-camping-cooking-pot": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.019,
+            0.038
+          ],
+          "state": "ok",
+          "value": 0.027
+        },
+        "flat": {
+          "range": [
+            0.001,
+            0.009
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "hiss": {
+          "range": [
+            0.021,
+            0.113
+          ],
+          "state": "ok",
+          "value": 0.013
+        },
+        "lows": {
+          "range": [
+            -9.635,
+            -4.224
+          ],
+          "state": "low",
+          "value": -16.628
+        },
+        "ring": {
+          "range": [
+            4.282,
+            5.519
+          ],
+          "state": "low",
+          "value": 1.265
+        },
+        "spikes": {
+          "range": [
+            0.318,
+            0.462
+          ],
+          "state": "high",
+          "value": 3.525
+        },
+        "swing": {
+          "range": [
+            4.697,
+            6.677
+          ],
+          "state": "low",
+          "value": 1.31
+        },
+        "wobble": {
+          "range": [
+            0.469,
+            0.49
+          ],
+          "state": "low",
+          "value": 0.168
+        }
+      }
+    },
+    "human-camping-fire-bang": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.01,
+            0.017
+          ],
+          "state": "ok",
+          "value": 0.037
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.074
+          ],
+          "state": "ok",
+          "value": 0.035
+        },
+        "hiss": {
+          "range": [
+            0.026,
+            0.283
+          ],
+          "state": "ok",
+          "value": 0.124
+        },
+        "lows": {
+          "range": [
+            -5.448,
+            -0.376
+          ],
+          "state": "ok",
+          "value": -1.993
+        },
+        "ring": {
+          "range": [
+            1.661,
+            3.4
+          ],
+          "state": "ok",
+          "value": 3.843
+        },
+        "spikes": {
+          "range": [
+            0.401,
+            5.606
+          ],
+          "state": "ok",
+          "value": 3.825
+        },
+        "swing": {
+          "range": [
+            0.0,
+            5.468
+          ],
+          "state": "ok",
+          "value": 5.438
+        },
+        "wobble": {
+          "range": [
+            0.233,
+            0.92
+          ],
+          "state": "high",
+          "value": 1.268
+        }
+      }
+    },
+    "human-camping-fire-logs": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.01,
+            0.017
+          ],
+          "state": "ok",
+          "value": 0.035
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.074
+          ],
+          "state": "ok",
+          "value": 0.031
+        },
+        "hiss": {
+          "range": [
+            0.026,
+            0.283
+          ],
+          "state": "ok",
+          "value": 0.132
+        },
+        "lows": {
+          "range": [
+            -5.448,
+            -0.376
+          ],
+          "state": "ok",
+          "value": -3.162
+        },
+        "ring": {
+          "range": [
+            1.661,
+            3.4
+          ],
+          "state": "ok",
+          "value": 3.929
+        },
+        "spikes": {
+          "range": [
+            0.401,
+            5.606
+          ],
+          "state": "ok",
+          "value": 3.475
+        },
+        "swing": {
+          "range": [
+            0.0,
+            5.468
+          ],
+          "state": "ok",
+          "value": 4.993
+        },
+        "wobble": {
+          "range": [
+            0.233,
+            0.92
+          ],
+          "state": "high",
+          "value": 1.213
+        }
+      }
+    },
+    "human-camping-fire-pops": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.01,
+            0.017
+          ],
+          "state": "ok",
+          "value": 0.032
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.074
+          ],
+          "state": "ok",
+          "value": 0.009
+        },
+        "hiss": {
+          "range": [
+            0.026,
+            0.283
+          ],
+          "state": "ok",
+          "value": 0.156
+        },
+        "lows": {
+          "range": [
+            -5.448,
+            -0.376
+          ],
+          "state": "ok",
+          "value": -2.758
+        },
+        "ring": {
+          "range": [
+            1.661,
+            3.4
+          ],
+          "state": "ok",
+          "value": 3.235
+        },
+        "spikes": {
+          "range": [
+            0.401,
+            5.606
+          ],
+          "state": "ok",
+          "value": 4.15
+        },
+        "swing": {
+          "range": [
+            0.0,
+            5.468
+          ],
+          "state": "ok",
+          "value": 3.804
+        },
+        "wobble": {
+          "range": [
+            0.233,
+            0.92
+          ],
+          "state": "high",
+          "value": 1.343
+        }
+      }
+    },
+    "human-camping-pot-lid": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.019,
+            0.038
+          ],
+          "state": "ok",
+          "value": 0.03
+        },
+        "flat": {
+          "range": [
+            0.001,
+            0.009
+          ],
+          "state": "ok",
+          "value": 0.004
+        },
+        "hiss": {
+          "range": [
+            0.021,
+            0.113
+          ],
+          "state": "ok",
+          "value": 0.014
+        },
+        "lows": {
+          "range": [
+            -9.635,
+            -4.224
+          ],
+          "state": "ok",
+          "value": -9.849
+        },
+        "ring": {
+          "range": [
+            4.282,
+            5.519
+          ],
+          "state": "ok",
+          "value": 5.014
+        },
+        "spikes": {
+          "range": [
+            0.318,
+            0.462
+          ],
+          "state": "high",
+          "value": 2.625
+        },
+        "swing": {
+          "range": [
+            4.697,
+            6.677
+          ],
+          "state": "low",
+          "value": 2.091
+        },
+        "wobble": {
+          "range": [
+            0.469,
+            0.49
+          ],
+          "state": "low",
+          "value": 0.189
+        }
+      }
+    },
+    "human-city-motorcycle": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.007,
+            0.007
+          ],
+          "state": "ok",
+          "value": 0.013
+        },
+        "flat": {
+          "range": [
+            0.248,
+            0.276
+          ],
+          "state": "ok",
+          "value": 0.035
+        },
+        "hiss": {
+          "range": [
+            0.002,
+            0.002
+          ],
+          "state": "ok",
+          "value": 0.001
+        },
+        "lows": {
+          "range": [
+            -1.064,
+            -0.722
+          ],
+          "state": "ok",
+          "value": -1.599
+        },
+        "ring": {
+          "range": [
+            1.759,
+            2.447
+          ],
+          "state": "ok",
+          "value": 2.508
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "swing": {
+          "range": [
+            1.167,
+            1.423
+          ],
+          "state": "high",
+          "value": 3.506
+        },
+        "wobble": {
+          "range": [
+            0.181,
+            0.256
+          ],
+          "state": "ok",
+          "value": 0.307
+        }
+      }
+    },
+    "human-city-tram": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.007,
+            0.007
+          ],
+          "state": "ok",
+          "value": 0.017
+        },
+        "flat": {
+          "range": [
+            0.248,
+            0.276
+          ],
+          "state": "ok",
+          "value": 0.02
+        },
+        "hiss": {
+          "range": [
+            0.002,
+            0.002
+          ],
+          "state": "ok",
+          "value": 0.001
+        },
+        "lows": {
+          "range": [
+            -1.064,
+            -0.722
+          ],
+          "state": "ok",
+          "value": -1.409
+        },
+        "ring": {
+          "range": [
+            1.759,
+            2.447
+          ],
+          "state": "ok",
+          "value": 3.538
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "swing": {
+          "range": [
+            1.167,
+            1.423
+          ],
+          "state": "high",
+          "value": 2.869
+        },
+        "wobble": {
+          "range": [
+            0.181,
+            0.256
+          ],
+          "state": "ok",
+          "value": 0.319
+        }
+      }
+    },
+    "human-walking-road": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.005,
+            0.073
+          ],
+          "state": "ok",
+          "value": 0.01
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.151
+          ],
+          "state": "ok",
+          "value": 0.055
+        },
+        "hiss": {
+          "range": [
+            0.102,
+            0.385
+          ],
+          "state": "ok",
+          "value": 0.103
+        },
+        "lows": {
+          "range": [
+            -17.643,
+            -0.551
+          ],
+          "state": "low",
+          "value": -24.765
+        },
+        "ring": {
+          "range": [
+            1.38,
+            4.511
+          ],
+          "state": "ok",
+          "value": 2.874
+        }
+      }
+    },
+    "human-walking-sand": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.005,
+            0.073
+          ],
+          "state": "ok",
+          "value": 0.007
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.151
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "hiss": {
+          "range": [
+            0.102,
+            0.385
+          ],
+          "state": "ok",
+          "value": 0.101
+        },
+        "lows": {
+          "range": [
+            -17.643,
+            -0.551
+          ],
+          "state": "low",
+          "value": -22.909
+        },
+        "ring": {
+          "range": [
+            1.38,
+            4.511
+          ],
+          "state": "ok",
+          "value": 2.964
+        }
+      }
+    },
+    "human-walking-snapping-sticks": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.005,
+            0.073
+          ],
+          "state": "ok",
+          "value": 0.008
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.151
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "hiss": {
+          "range": [
+            0.102,
+            0.385
+          ],
+          "state": "ok",
+          "value": 0.213
+        },
+        "lows": {
+          "range": [
+            -17.643,
+            -0.551
+          ],
+          "state": "ok",
+          "value": -14.453
+        },
+        "ring": {
+          "range": [
+            1.38,
+            4.511
+          ],
+          "state": "ok",
+          "value": 2.661
+        }
+      }
+    },
+    "water-rain-dripping": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.009,
+            0.023
+          ],
+          "state": "ok",
+          "value": 0.006
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.057
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "hiss": {
+          "range": [
+            0.095,
+            0.309
+          ],
+          "state": "high",
+          "value": 0.442
+        },
+        "lows": {
+          "range": [
+            -14.426,
+            -2.267
+          ],
+          "state": "low",
+          "value": -21.306
+        },
+        "ring": {
+          "range": [
+            3.634,
+            5.452
+          ],
+          "state": "low",
+          "value": 1.541
+        }
+      }
+    },
+    "water-running-stream": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.007,
+            0.02
+          ],
+          "state": "high",
+          "value": 0.077
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.02
+          ],
+          "state": "ok",
+          "value": 0.001
+        },
+        "hiss": {
+          "range": [
+            0.04,
+            0.311
+          ],
+          "state": "ok",
+          "value": 0.184
+        },
+        "lows": {
+          "range": [
+            -29.031,
+            -8.744
+          ],
+          "state": "ok",
+          "value": -29.611
+        },
+        "ring": {
+          "range": [
+            1.365,
+            2.596
+          ],
+          "state": "ok",
+          "value": 2.052
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            4.136
+          ],
+          "state": "ok",
+          "value": 0.775
+        },
+        "swing": {
+          "range": [
+            0.245,
+            1.527
+          ],
+          "state": "ok",
+          "value": 0.634
+        },
+        "wobble": {
+          "range": [
+            0.108,
+            0.376
+          ],
+          "state": "ok",
+          "value": 0.33
+        }
+      }
+    },
+    "water-running-trickle": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.007,
+            0.02
+          ],
+          "state": "high",
+          "value": 0.07
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.02
+          ],
+          "state": "ok",
+          "value": 0.002
+        },
+        "hiss": {
+          "range": [
+            0.04,
+            0.311
+          ],
+          "state": "ok",
+          "value": 0.221
+        },
+        "lows": {
+          "range": [
+            -29.031,
+            -8.744
+          ],
+          "state": "ok",
+          "value": -20.061
+        },
+        "ring": {
+          "range": [
+            1.365,
+            2.596
+          ],
+          "state": "ok",
+          "value": 3.454
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            4.136
+          ],
+          "state": "high",
+          "value": 4.6
+        },
+        "swing": {
+          "range": [
+            0.245,
+            1.527
+          ],
+          "state": "ok",
+          "value": 0.936
+        },
+        "wobble": {
+          "range": [
+            0.108,
+            0.376
+          ],
+          "state": "ok",
+          "value": 0.397
+        }
+      }
+    },
+    "water-shore-lapping-waves": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.014,
+            0.023
+          ],
+          "state": "ok",
+          "value": 0.007
+        },
+        "flat": {
+          "range": [
+            0.0,
+            0.029
+          ],
+          "state": "ok",
+          "value": 0.001
+        },
+        "hiss": {
+          "range": [
+            0.033,
+            0.152
+          ],
+          "state": "ok",
+          "value": 0.094
+        },
+        "lows": {
+          "range": [
+            -20.928,
+            -7.036
+          ],
+          "state": "ok",
+          "value": -6.713
+        },
+        "ring": {
+          "range": [
+            1.686,
+            3.131
+          ],
+          "state": "ok",
+          "value": 1.72
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            0.2
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "swing": {
+          "range": [
+            1.584,
+            4.853
+          ],
+          "state": "ok",
+          "value": 5.732
+        },
+        "wobble": {
+          "range": [
+            0.166,
+            0.42
+          ],
+          "state": "high",
+          "value": 0.823
+        }
+      }
+    },
+    "wind-light-breeze": {
+      "checks": {
+        "echo": {
+          "range": [
+            0.013,
+            0.025
+          ],
+          "state": "ok",
+          "value": 0.008
+        },
+        "flat": {
+          "range": [
+            0.013,
+            0.405
+          ],
+          "state": "ok",
+          "value": 0.02
+        },
+        "hiss": {
+          "range": [
+            0.001,
+            0.042
+          ],
+          "state": "ok",
+          "value": 0.007
+        },
+        "lows": {
+          "range": [
+            -12.44,
+            -0.496
+          ],
+          "state": "ok",
+          "value": -6.977
+        },
+        "ring": {
+          "range": [
+            2.061,
+            5.305
+          ],
+          "state": "ok",
+          "value": 0.8
+        },
+        "spikes": {
+          "range": [
+            0.0,
+            0.0
+          ],
+          "state": "ok",
+          "value": 0.0
+        },
+        "swing": {
+          "range": [
+            0.454,
+            2.683
+          ],
+          "state": "ok",
+          "value": 2.46
+        },
+        "wobble": {
+          "range": [
+            0.075,
+            0.444
+          ],
+          "state": "ok",
+          "value": 0.125
+        }
+      }
+    }
+  },
   "7": {
     "human-camping-campfire": {
       "checks": {

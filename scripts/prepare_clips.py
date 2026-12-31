@@ -256,6 +256,26 @@ SOURCES = [
     Source("human-city-car-passing", "freesound-332783-preview.ogg", "wide",
            "be_a_hero_not_a_patriot", "https://freesound.org/people/be_a_hero_not_a_patriot/sounds/332783/",
            cuts=[(116, 136)], fade_in=5, fade_out=6, clean=True, clean_band=(180, 12000), clean_depth=0, loudness=-18),
+    # Rarer than the cars: a motorcycle far off in the night, two going by nearer, and trams.
+    Source("human-city-motorcycle", "freesound-844927-preview.ogg", "wide",
+           "petruchio_ru", "https://freesound.org/people/petruchio_ru/sounds/844927/",
+           cuts=[(76, 99)], fade_in=4, fade_out=6, loudness=-15),
+    Source("human-city-motorcycle", "freesound-554486-preview.ogg", "wide",
+           "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/554486/", BL,
+           cuts=[(0.2, 14)], fade_in=2, fade_out=4, loudness=-13),
+    Source("human-city-motorcycle", "freesound-484486-preview.ogg", "wide",
+           "JPBILLINGSLEYJR", "https://freesound.org/people/JPBILLINGSLEYJR/sounds/484486/",
+           cuts=[(0.2, 15.3)], fade_in=2, fade_out=4, loudness=-13),
+    Source("human-city-tram", "freesound-332065-preview.ogg", "wide",
+           "TheSoundcatcher", "https://freesound.org/people/TheSoundcatcher/sounds/332065/", BL,
+           cuts=[(0.2, 23.5)], fade_in=4, fade_out=5, loudness=-14),
+    Source("human-city-tram", "freesound-812395-preview.ogg", "wide",
+           "kevp888", "https://freesound.org/people/kevp888/sounds/812395/", BL,
+           cuts=[(0.5, 16)], fade_in=2.5, fade_out=4, loudness=-13),
+    # A real lid bobbing on the steam, a rare event of the cooking pot: each run of rattles between two rests.
+    Source("human-camping-pot-lid", "freesound-825740-preview.ogg", "wide",
+           "Sadiquecat", "https://freesound.org/people/Sadiquecat/sounds/825740/",
+           cuts=[(5.2, 9.05), (9.45, 10.3), (10.7, 12.8), (16.4, 19.05), (19.45, 21.7)], fade_in=0.12, fade_out=0.25, loudness=-20),
     *(Source("human-camping-guitar", f"freesound-{number}-preview.ogg", "wide",
              "quartertone", f"https://freesound.org/people/quartertone/sounds/{number}/", BL,
              # The recordings stop while the low strings still ring.
@@ -624,7 +644,6 @@ CANDIDATES = [
     # Not birds. Freesound ones are cut from previews.
     sound("human-walking-dry-leaves", "Dry leaves", "Walking", freesound("spenceomatic", 119765), CC0, "outdoors, " + NOWHERE, [(4, 11), (18, 25), (28, 35)], listen=STEPS, doubts="Quiet, so hiss may come up with it."),
     sound("human-walking-sand-2", "Sand", "Walking", freesound("epsilon24", 74925), CC0, "a beach, " + NOWHERE, [(0.2, 7.4)], listen=STEPS, doubts="Ten steps coming and going, with waves and people behind them, and quiet."),
-    sound("human-walking-road-2", "Road", "Walking", freesound("pascalcolors", 787466), CC0, "an asphalt trail, " + NOWHERE, [(0.5, 8), (11, 18), (19, 27)], listen=STEPS, doubts="Crunchy bits of plants on the asphalt, some wind; recorded on a phone.", clean=True, clean_band=(350, 20000), clean_depth=-12),
     sound("human-walking-snapping-sticks-2", "Snapping sticks", "Walking", freesound("giddster", 437360), CC0, "a quiet forest, " + NOWHERE, [(2, 3.4)], (0.01, 0.2), listen="A dry twig, one snap at a time."),
     sound("human-walking-snapping-sticks-3", "Snapping sticks", "Walking", freesound("Elements-Library", 683793), CC0, NOWHERE, [(0.55, 1.6)], (0.01, 0.15), listen="A dry twig, one snap at a time.", doubts="Quiet: listen for hiss."),
     sound("human-countryside-church-bells", "Church bells", "Countryside", freesound("uniuniversal", 663380), CC0, "Ghent, Belgium, a Sunday morning", [(0, 20), (25, 45)], (2, 4), listen="Far bells that swell and fade into the air of the place.", doubts="Birds chirping in front, of no named species.", clean=True, clean_band=(110, 2600), clean_depth=0),
@@ -649,28 +668,15 @@ CANDIDATES = [
     Candidate("birds-woodpecker-drumming-3", "Great spotted woodpecker", "Europe", "freesound-792848-preview.ogg", "drum",
               "klankbeeld", "https://freesound.org/people/klankbeeld/sounds/792848/", BL, "park estate Haanwijk, Netherlands, 6 March 2025", "", listen="Drumming of about 10 to 16 strikes a second in bursts of about one second, repeated often (Wikipedia).", cuts=[(0.02, 1.5)], doubts="Only one roll, too few alone."),
     # For what rounds 13 to 17 found missing: pot and lid, snaps, road, sand, rare city vehicles, streams and logs. Licences read off each page.
-    sound("human-camping-cooking-pot", "Cooking pot", "Camping", freesound("monsterthing", 456382), CC0, "place and date not given", [(0.3, 13.6)], listen="Real bubbling to rebuild the pot from. Which is a pot over a fire: thick and lazy, not a rolling boil?", doubts="A pan of potatoes, recorded on a phone; dull above 4 kHz."),
     sound("human-camping-cooking-pot-2", "Cooking pot", "Camping", freesound("psubhashish", 517898), BL, "place and date not given", [(5, 27)], listen="Real bubbling to rebuild the pot from. Which is a pot over a fire: thick and lazy, not a rolling boil?", doubts="A thick pea and potato stew. Loud and close; a lid is moved at both ends, left out here."),
     sound("human-camping-cooking-pot-3", "Cooking pot", "Camping", freesound("brianobush", 412374), BL, "Portland, Oregon, 2 December 2017", [(0.2, 9.8)], listen="Real bubbling to rebuild the pot from. Which is a pot over a fire: thick and lazy, not a rolling boil?", doubts="Two pots at once: spaghetti, and a sauce behind it."),
-    sound("human-camping-pot-lid", "Pot lid", "Camping", freesound("Sadiquecat", 825740), CC0, "Gergueil, France, 8 September 2025", [(4.7, 13.2), (15.8, 22.3)], listen="A real lid bobbing as the steam lifts it."),
-    sound("human-walking-snapping-sticks-4", "Snapping sticks", "Walking", freesound("Alex_hears_things", 636832), CC0, "place and date not given", [(0.2, 18), (18, 36), (36, 54)], listen="A walk with snaps in it: single snapping steps would be cut out and walked afresh. They can also give the campfire real cracks."),
-    sound("human-walking-snapping-sticks-5", "Snapping sticks", "Walking", freesound("xkeril", 610126), CC0, "a forest, place and date not given", [(0.1, 19), (19, 37.5)], listen="A walk with snaps in it: single snapping steps would be cut out and walked afresh. They can also give the campfire real cracks.", doubts="Branches broken with the foot rather than walked over. Some birds, by its own description."),
     sound("human-walking-snapping-sticks-6", "Snapping sticks", "Walking", freesound("Peacewaves", 317337), BL, "forest near Weurt, the Netherlands", [(0.1, 10.5)], listen="A walk with snaps in it: single snapping steps would be cut out and walked afresh. They can also give the campfire real cracks.", doubts="Comes towards the microphone. Short, so few steps to choose from."),
-    sound("human-walking-road-3", "Road", "Walking", freesound("tonu.muzic", 877223), CC0, "place and date not given", [(8, 22), (60, 75), (120, 135)], listen="Even steps without birds, to replace the present ones.", doubts="A steady sound behind the steps, about 10 dB below them: wind or traffic."),
+    sound("human-walking-road-3", "Road", "Walking", freesound("tonu.muzic", 877223), CC0, "place and date not given", [(8, 22), (60, 75)], listen="Even steps without birds, to replace the present ones.", doubts="A steady sound behind the steps, about 10 dB below them: wind or traffic. Now cleaned, as you asked; the stretch with voices is gone.", clean=True, clean_band=(200, 16000), clean_depth=-18),
     sound("human-walking-road-4", "Road", "Walking", freesound("MieckevanHoek", 765146), CC0, "place and date not given", [(0.3, 17), (17, 33)], listen="Even steps without birds, to replace the present ones.", doubts="Quiet recording, but the clearest steps of the three."),
     sound("human-walking-road-5", "Road", "Walking", freesound("ckjzam", 421634), BL, "place and date not given", [(0.1, 13.5)], listen="Even steps without birds, to replace the present ones.", doubts="Hard heels, sharper than walking shoes."),
-    sound("human-walking-sand-3", "Sand", "Walking", freesound("felix.blume", 705743), CC0, "a desert in California, USA, November 2011", [(6, 24), (60, 78), (120, 138)], listen="Dry sand: soft and grainy, without the squelch of the present ones.", doubts="A plane passes far off, by its own description; listen for it."),
-    sound("human-walking-sand-4", "Sand", "Walking", freesound("byjoshberry", 431416), BL, "a beach, place and date not given", [(0.1, 14.5)], listen="Dry sand: soft and grainy, without the squelch of the present ones.", doubts="Something steady behind the steps, only about 6 dB below them, probably the sea."),
-    sound("human-city-motorcycle", "Motorcycle", "City", freesound("petruchio_ru", 844927), CC0, "Tamala, Russia, at night, from a window", [(76, 99)], listen="A rare event over the city hum. Should come from afar, pass and go.", doubts="A village at night, so nearly silent behind it. Faint voices may come after it."),
-    sound("human-city-motorcycle-2", "Motorcycle", "City", freesound("klankbeeld", 554486), BL, "9 August 2015", [(0.2, 14)], listen="A rare event over the city hum. Should come from afar, pass and go.", doubts="Two motorcycles, close by, at 40 km/h. It would be turned down to sit further away."),
-    sound("human-city-motorcycle-3", "Motorcycle", "City", freesound("JPBILLINGSLEYJR", 484486), CC0, "place and date not given", [(0.2, 15.3)], listen="A rare event over the city hum. Should come from afar, pass and go.", doubts="One loud motorcycle close by."),
-    sound("human-city-tram", "Tram", "City", freesound("TheSoundcatcher", 332065), BL, "place and date not given", [(0.2, 23.5)], listen="A rare event over the city hum. Should come from afar, pass and go.", doubts="Slow, in a half circle at the last stop, so the wheels may squeal."),
-    sound("human-city-tram-2", "Tram", "City", freesound("kevp888", 812395), BL, "line T2, western Paris, June 2025", [(0.5, 16)], listen="A rare event over the city hum. Should come from afar, pass and go.", doubts="Passes quickly and close."),
-    sound("water-running-stream", "Stream", "Running water", freesound("dcsimon", 137069), "CC BY 3.0", "a mountain spring, early December", [(2, 22), (22, 43)], listen="To hold the stream against, and possibly to weave it from: bubbling you like, and no rush of white noise.", doubts="More a trickle than a stream: single drops stand out. It could also serve the trickle."),
-    sound("water-running-stream-2", "Stream", "Running water", freesound("SiliconeSound", 848247), BL, "Ludwigsee, early spring", [(5, 25), (35, 55)], listen="To hold the stream against, and possibly to weave it from: bubbling you like, and no rush of white noise."),
+    sound("human-walking-sand-4", "Sand", "Walking", freesound("byjoshberry", 431416), BL, "a beach, place and date not given", [(0.1, 14.5)], listen="Dry sand: soft and grainy, without the squelch of the present ones.", doubts="Something steady behind the steps, only about 6 dB below them, probably the sea. Now cleaned, as you asked.", clean=True, clean_band=(200, 16000), clean_depth=-18),
     sound("water-running-stream-3", "Stream", "Running water", freesound("Funky_Audio", 703167), CC0, "Golden Ears park, British Columbia, Canada", [(10, 30), (60, 80)], listen="To hold the stream against, and possibly to weave it from: bubbling you like, and no rush of white noise."),
     sound("water-running-stream-4", "Stream", "Running water", freesound("klankbeeld", 614799), BL, "11 November 2021", [(1, 22)], listen="To hold the stream against, and possibly to weave it from: bubbling you like, and no rush of white noise.", doubts="The fullest of the four: perhaps already a small river."),
-    sound("human-camping-fire-logs", "Logs shifting", "Camping", freesound("Benboncan", 64100), BL, "place and date not given", [(10, 30), (56, 74), (116, 136)], listen="Wood on wood, for the thunks and shifting the campfire lacks.", doubts="Dry spruce logs being stacked by hand. Only single knocks and scrapes would be used."),
     sound("human-camping-fire-logs-2", "Coals and burnt logs", "Camping", freesound("KVV_Audio", 803260), BL, "a fireplace, place and date not given", [(1, 17), (17, 31)], listen="Wood on wood, for the thunks and shifting the campfire lacks.", doubts="Stirred with a metal poker: reject it if the metal is heard."),
 ]
 # Below this a candidate clip stands too little above its background to keep.
@@ -1058,10 +1064,12 @@ def flatness_of(hit: np.ndarray) -> tuple[float, float]:
     return float(np.exp(np.log(s).mean()) / s.mean()), float(f[band][np.argmax(s)])
 
 
-def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: float | None = None, tail_db: float | None = None) -> np.ndarray:
+def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: float | None = None, tail_db: float | None = None,
+             least_centre: float = 0) -> np.ndarray:
     """Single drops that stand clear of the background, one per slot of `slot` seconds, shortest ring first.
     With `ring_hz`, drops that ring at that pitch (something hollow struck along with the water) are left out;
-    with `tail_db`, those where one pitch stands that far out of what follows the first 12 ms, like a pot being struck."""
+    with `tail_db`, those where one pitch stands that far out of what follows the first 12 ms, like a pot being struck.
+    Drops whose energy is centred below `least_centre` Hz are left out too: they land dull and flat."""
     x = decode(path, highpass)
     hop = 240
     db = 20 * np.log10(np.sqrt((x[: len(x) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1)) + 1e-9)
@@ -1080,6 +1088,10 @@ def cut_hits(path: Path, highpass: int, above_db: float, slot: float, ring_hz: f
         if ring_hz:
             flat, peak = flatness_of(hit)
             if flat < 0.8 or abs(peak / ring_hz - 1) < 0.12:
+                continue
+        if least_centre:
+            power = np.abs(np.fft.rfft(hit)) ** 2
+            if (power * np.fft.rfftfreq(len(hit), 1 / SR)).sum() / power.sum() < least_centre:
                 continue
         if tail_db:
             tail = hit[int(0.012 * SR) :]
@@ -1184,6 +1196,11 @@ def cut_ranges(path: Path, highpass: int, slot: float, ranges: list[tuple[float,
     return np.concatenate(out)
 
 
+def around(before: float, after: float, *moments: float) -> list[tuple[float, float]]:
+    """Ranges from a little before each moment to a little after it."""
+    return [(t - before, t + after) for t in moments]
+
+
 @dataclass
 class Material:
     """Pieces of a recording that the app arranges itself (src/synth); never played as a loop."""
@@ -1206,15 +1223,30 @@ MATERIALS = {
     "leaf-rain-air": Material(*LEAF_RAIN, cut=lambda p: cut_air(p, 250, 20)),
     "leaf-drops": Material(*LEAF_RAIN, cut=lambda p: cut_hits(p, 350, 10, 0.12, tail_db=16.4), slot=0.12),
     # Most drops in it also ring the gutter, near 570 Hz, which sounds like hollow wood.
-    "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2, ring_hz=570), slot=0.2),
+    "roof-drops": Material(*GUTTER, cut=lambda p: cut_hits(p, 400, 11, 0.2, ring_hz=570, least_centre=4400), slot=0.2),
     # Footsteps: single steps, walked afresh by src/synth/steps.ts. Kept by the listener as candidates.
     "steps-gravel": Material(*freesound("petebuchwald", 273354), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
     "steps-snow": Material(*freesound("florianreichelt", 453168), cut=lambda p: cut_steps(p, 200, 0.7, stand_out=5), slot=0.7),
-    "steps-sand": Material(*freesound("Daphne_in_Wonderland", 383490), cut=lambda p: cut_steps(p, 250, 0.7, stand_out=6, clean=-15), slot=0.7),
-    "steps-road": Material(*freesound("JohnsonBrandEditing", 244310), cut=lambda p: cut_steps(p, 250, 0.7), slot=0.7),
+    "steps-sand": Material(*freesound("felix.blume", 705743), cut=lambda p: cut_steps(p, 250, 0.7, stand_out=6, clean=-15), slot=0.7),
+    "steps-road": Material(*freesound("pascalcolors", 787466), cut=lambda p: cut_steps(p, 350, 0.7, clean=-12), slot=0.7),
     "steps-dry-leaves": Material(*freesound("SpliceSound", 218305), cut=lambda p: cut_steps(p, 200, 0.7), slot=0.7),
-    "steps-sticks": Material(*freesound("ZoshP", 552006), cut=lambda p: cut_ranges(p, 120, 0.5, [(0.1, 0.7), (1.82, 2.3), (2.96, 3.5), (4.74, 5.2),
-                             (5.96, 6.5), (7.86, 8.4), (10.86, 11.4), (12.88, 13.25)]), slot=0.5),
+    # A walk through a forest, and the sticks that snapped under it.
+    "steps-forest": Material(*freesound("Alex_hears_things", 636832), cut=lambda p: cut_steps(p, 150, 0.7), slot=0.7),
+    "stick-snaps": Material(*freesound("Alex_hears_things", 636832), cut=lambda p: cut_ranges(p, 150, 0.4, around(0.05, 0.4, 11.96, 13.62, 25.81, 27.07,
+                            28.41, 29.14, 30.41, 33.74, 33.99, 41.92)), slot=0.4),
+    # Dry logs being stacked: single knocks, from the deepest to the highest, and pieces shifting against each other. And
+    # twigs breaking, for the campfire's cracks.
+    "log-knocks": Material(*freesound("Benboncan", 64100), cut=lambda p: cut_ranges(p, 70, 0.4, around(0.06, 0.4, 139.74, 15.62, 118.37, 45.67, 9.34, 156.76,
+                           104.65, 64.18, 35.55, 144.97, 113.99, 87.78, 136.85, 41.98, 12.74, 67.68, 28.77, 125.14, 3.1, 102.06, 58.73, 51.7, 32.07, 19.22, 6.28,
+                           38.49)), slot=0.4, licence=BL),
+    "log-shifts": Material(*freesound("Benboncan", 64100), cut=lambda p: cut_ranges(p, 90, 1.1, [(7.35, 8.2), (21.45, 22.6), (26.35, 27.4), (33.2, 33.8),
+                           (77.1, 77.6), (80.2, 81.1), (122, 122.9)]), slot=1.1, licence=BL),
+    "twig-snaps": Material(*freesound("xkeril", 610126), cut=lambda p: cut_ranges(p, 150, 0.25, around(0.03, 0.22, 4.8, 5.78, 9.6, 10.02, 10.3, 10.6, 11.72,
+                           12.72, 14.75, 17.1, 18.29, 19.74, 20.06, 20.28, 21.91, 23.11, 23.41, 25.93, 28.18, 30.89, 31.88)), slot=0.25),
+    # Running water and a simmering pot, with their own drops and bubbles left as loud as they fell.
+    "stream-air": Material(*freesound("SiliconeSound", 848247), cut=lambda p: cut_air(p, 120, 30, 34, peaks=10), licence=BL),
+    "trickle-air": Material(*freesound("dcsimon", 137069), cut=lambda p: cut_air(p, 200, 34, 6, peaks=11), licence="CC BY 3.0"),
+    "pot-air": Material(*freesound("monsterthing", 456382), cut=lambda p: cut_air(p, 120, 13.3, 0.4, peaks=11)),
     # A real tree in the wind, from the two stretches the listener kept, without its squeaks (13.4, 15.3, 27.5, 106, 109.0 to 109.7, 123.2 and
     # 124.7 s), which sounded like a rusty gate.
     "leaves-air": Material(*freesound("gsparrysound", 848978), cut=lambda p: cut_leaves(p, 250, [(15.7, 27.1), (110.1, 122.8)])),

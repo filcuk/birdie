@@ -9,8 +9,8 @@ export type SynthJob = { sampleRate: number; seed: number; material: Material } 
   | { call: CallGenerator }
 );
 
-/** Left and right for a bed; one mono clip after another for a call. */
-export const samples = (job: SynthJob): Float32Array[] =>
+/** One clip after another, each of one channel or two; a bed is a single one. */
+export const samples = (job: SynthJob): Float32Array[][] =>
   'bed' in job
-    ? bedSamples(job.bed, job.sampleRate, job.seed, job.material)
+    ? [bedSamples(job.bed, job.sampleRate, job.seed, job.material)]
     : callClips(job.call, job.sampleRate, job.seed, job.material);

@@ -405,6 +405,42 @@
         { "key": "r13", "source": "13" }
       ],
       "blind": true
+    },
+    {
+      "id": "r18-trickle-real",
+      "round": 18,
+      "sound": "water-running-trickle",
+      "ask": "Which is the better trickle?",
+      "why": "One is woven from a real spring, the other is made from bubbles. If the real one wins, both the stream and the trickle are settled.",
+      "options": [
+        { "key": "r18", "source": "18" },
+        { "key": "r13", "source": "13" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r18-bang-stage",
+      "round": 18,
+      "sound": "human-camping-fire-bang",
+      "ask": "Which bangs sound less flat?",
+      "why": "One has a wide stage and more variety. If it wins only just, I will look for real ones to build from.",
+      "options": [
+        { "key": "r18", "source": "18" },
+        { "key": "r17", "source": "17" }
+      ],
+      "blind": true
+    },
+    {
+      "id": "r18-breeze-lulls",
+      "round": 18,
+      "sound": "wind-light-breeze",
+      "ask": "Which is the more gentle breeze?",
+      "why": "One keeps the air moving between puffs, the other falls almost silent.",
+      "options": [
+        { "key": "r18", "source": "18" },
+        { "key": "r17", "source": "17" }
+      ],
+      "blind": true
     }
   ]
 }

@@ -156,6 +156,16 @@
       "group": "City",
       "reference": "city"
     },
+    "human-city-motorcycle": {
+      "name": "City traffic: motorcycle",
+      "group": "City",
+      "reference": "city"
+    },
+    "human-city-tram": {
+      "name": "City traffic: tram",
+      "group": "City",
+      "reference": "city"
+    },
     "insects-crickets": {
       "name": "Crickets",
       "group": "Insects",
@@ -748,7 +758,7 @@
     },
     {
       "n": 17,
-      "commit": null,
+      "commit": "3ed4c77",
       "date": "2026-12-31",
       "title": "What you rated",
       "summary": "Your notes on rounds 13 to 16, for the sounds that could be mended with what we have. The cooking pot, snapping sticks, road and sand footsteps, and rarer city vehicles need new recordings, which come next.",
@@ -819,6 +829,97 @@
         "wind-light-breeze": {
           "rating": 4,
           "note": "Between puffs it falls by about 17 dB, before 7. Risk: too empty when played alone."
+        }
+      }
+    },
+    {
+      "n": 18,
+      "commit": null,
+      "date": "2026-12-31",
+      "title": "From the recordings you kept",
+      "summary": "The clips you kept are in. Stream, trickle and cooking pot are now woven from real ones, sticks, road and sand are real walks, the campfire has real wood in it, and a motorcycle and a tram pass through the city. Waves, breeze and dripping are changed as you asked.",
+      "changes": {
+        "water-running-stream": "Woven from the stream you called perfect, with nothing added: no made bubbles and no rush of noise.",
+        "water-running-trickle": "Woven from the mountain spring, the stream candidate that was more of a trickle.",
+        "human-camping-cooking-pot": "Woven from the first pot you kept. The very aggressive boil and the one with the whine are not used.",
+        "human-camping-pot-lid": "The real lid you kept, five different runs of rattling.",
+        "human-walking-snapping-sticks": "A real walk through a forest at its own slower pace, with one to four sticks from the same walk snapping under a foot. The sticks snapped by hand are gone.",
+        "human-walking-road": "Steps from another road, cleaned, in place of the ones with birds behind them. Quicker, as that person walked.",
+        "human-walking-sand": "Dry desert sand, cleaned, in place of the squelching wet sand. Slower, as that person walked.",
+        "human-city-motorcycle": "New: three real motorcycles, one of them far off. In the app about every two and a half minutes; here close together.",
+        "human-city-tram": "New: two real trams, of which one fits in here. In the app about every four minutes.",
+        "human-camping-campfire": "Now and then a real log knocks against another, and some of the cracks are real twigs breaking.",
+        "human-camping-fire-pops": "About one in three pops knocks the log it sits in, so some are thunks and the rest stay high. They spread from left to right.",
+        "human-camping-fire-logs": "Real logs shifting and knocking against each other, from side to side, in place of made knocks.",
+        "human-camping-fire-bang": "In stereo: the bang sits a little to one side and the sparks fly out to both. Some go off in two or three, some are deep and some dry, and some knock a log loose.",
+        "water-shore-lapping-waves": "The build-up before each wave is quieter and starts later. The waves themselves are the same.",
+        "wind-light-breeze": "More continuous: air moves between the puffs, which are softer, closer together and slower to die away.",
+        "water-rain-dripping": "The three dullest drops are left out, and large drops are no longer slowed."
+      },
+      "self": {
+        "water-running-stream": {
+          "rating": 5,
+          "note": "It is the stream you called perfect, blended from long pieces. The model agrees (margin +0.22). Risk: a drop you come to know, as it draws on 30 s."
+        },
+        "water-running-trickle": {
+          "rating": 4,
+          "note": "Real, with drops that stand out. Risk: livelier than the even trickle it replaces."
+        },
+        "human-camping-cooking-pot": {
+          "rating": 4,
+          "note": "The model hears a stew bubbling (margin +0.31, the best of the round). Risk: it is dull above 4 kHz, as recorded, and draws on only 13 s."
+        },
+        "human-camping-pot-lid": {
+          "rating": 4,
+          "note": "Real and recognised for the first time (margin +0.20). Risk: only five different rattles."
+        },
+        "human-walking-snapping-sticks": {
+          "rating": 4,
+          "note": "Every step and snap is from one walk. The model is unsure what it hears (margin +0.02)."
+        },
+        "human-walking-road": {
+          "rating": 4,
+          "note": "No birds were mentioned in this recording, but I cannot hear it: listen for them. Risk: cleaned steps may sound a little thin."
+        },
+        "human-walking-sand": {
+          "rating": 4,
+          "note": "Dry and grainy by the numbers (margin +0.22). A plane passes far off in the recording; cleaning should have removed it."
+        },
+        "human-city-motorcycle": {
+          "rating": 4,
+          "note": "About as loud over the hum as the cars. Only two of the three fit into these 40 seconds."
+        },
+        "human-city-tram": {
+          "rating": 3,
+          "note": "The model hears ocean waves (margin -0.03), as it does for the cars. Only one of the two fits into these 40 seconds."
+        },
+        "human-camping-campfire": {
+          "rating": 4,
+          "note": "Two to three times the bass events of round 17. Risk: the bed repeats every minute, so a loud thunk could be recognised."
+        },
+        "human-camping-fire-pops": {
+          "rating": 4,
+          "note": "The same bright pops, with a real knock under some."
+        },
+        "human-camping-fire-logs": {
+          "rating": 4,
+          "note": "Real wood on wood at last. Risk: they are dry logs being stacked, without the crumble of coals."
+        },
+        "human-camping-fire-bang": {
+          "rating": 4,
+          "note": "The crack itself is still made. If it stays flat, it needs a real one."
+        },
+        "water-shore-lapping-waves": {
+          "rating": 4,
+          "note": "In the last second and a half before a wave it is 3 to 5 dB quieter. Risk: the wave now comes more suddenly."
+        },
+        "wind-light-breeze": {
+          "rating": 4,
+          "note": "The quietest moments are about 7 dB higher than before, but the model hears ocean waves (margin -0.15). Risk: too even, close to the old steady wind."
+        },
+        "water-rain-dripping": {
+          "rating": 4,
+          "note": "Only three drops of thirty left out. If a dull one remains, I will go higher."
         }
       }
     }

@@ -897,6 +897,160 @@
       "want": 0.41
     }
   },
+  "18": {
+    "human-camping-campfire": {
+      "bad": 0.18,
+      "closest unwanted": "rain",
+      "highest spike": 30.39,
+      "margin": 0.2,
+      "ref": 1.05,
+      "spec": 11.71,
+      "spikes": 3.33,
+      "want": 0.38
+    },
+    "human-camping-cooking-pot": {
+      "bad": 0.21,
+      "closest unwanted": "popcorn popping",
+      "highest spike": 23.83,
+      "margin": 0.31,
+      "ref": 0.67,
+      "spec": 9.98,
+      "spikes": 3.52,
+      "want": 0.52
+    },
+    "human-camping-fire-bang": {
+      "bad": 0.11,
+      "closest unwanted": "a drum",
+      "highest spike": 29.9,
+      "margin": 0.3,
+      "ref": 1.04,
+      "spec": 12.93,
+      "spikes": 3.83,
+      "want": 0.41
+    },
+    "human-camping-fire-logs": {
+      "bad": 0.13,
+      "closest unwanted": "footsteps",
+      "highest spike": 28.92,
+      "margin": 0.29,
+      "ref": 1.03,
+      "spec": 11.47,
+      "spikes": 3.48,
+      "want": 0.42
+    },
+    "human-camping-fire-pops": {
+      "bad": 0.18,
+      "closest unwanted": "rain",
+      "highest spike": 29.9,
+      "margin": 0.15,
+      "ref": 1.0,
+      "spec": 12.23,
+      "spikes": 4.15,
+      "want": 0.33
+    },
+    "human-camping-pot-lid": {
+      "bad": 0.14,
+      "closest unwanted": "wind blowing into a microphone",
+      "highest spike": 23.83,
+      "margin": 0.2,
+      "ref": 0.68,
+      "spec": 7.56,
+      "spikes": 2.62,
+      "want": 0.34
+    },
+    "human-city-motorcycle": {
+      "bad": 0.25,
+      "closest unwanted": "an aeroplane",
+      "highest spike": 14.22,
+      "margin": 0.02,
+      "ref": 0.66,
+      "spec": 2.8,
+      "spikes": 0.0,
+      "want": 0.28
+    },
+    "human-city-tram": {
+      "bad": 0.33,
+      "closest unwanted": "ocean waves",
+      "highest spike": 13.61,
+      "margin": -0.03,
+      "ref": 0.6,
+      "spec": 6.88,
+      "spikes": 0.0,
+      "want": 0.31
+    },
+    "human-walking-road": {
+      "bad": 0.14,
+      "closest unwanted": "white noise",
+      "margin": 0.19,
+      "ref": 0.96,
+      "spec": 11.99,
+      "want": 0.33
+    },
+    "human-walking-sand": {
+      "bad": 0.16,
+      "closest unwanted": "brushing",
+      "margin": 0.22,
+      "ref": 0.91,
+      "spec": 8.96,
+      "want": 0.38
+    },
+    "human-walking-snapping-sticks": {
+      "bad": 0.07,
+      "closest unwanted": "sound effects from an old 8-bit video game",
+      "margin": 0.02,
+      "ref": 0.97,
+      "spec": 4.94,
+      "want": 0.09
+    },
+    "water-rain-dripping": {
+      "bad": 0.25,
+      "closest unwanted": "dripping in a cave",
+      "margin": 0.12,
+      "ref": 0.85,
+      "spec": 5.49,
+      "want": 0.37
+    },
+    "water-running-stream": {
+      "bad": 0.14,
+      "closest unwanted": "rain",
+      "highest spike": 20.69,
+      "margin": 0.22,
+      "ref": 0.95,
+      "spec": 3.37,
+      "spikes": 0.78,
+      "want": 0.36
+    },
+    "water-running-trickle": {
+      "bad": 0.19,
+      "closest unwanted": "a dripping tap",
+      "highest spike": 21.99,
+      "margin": 0.14,
+      "ref": 0.95,
+      "spec": 2.21,
+      "spikes": 4.6,
+      "want": 0.33
+    },
+    "water-shore-lapping-waves": {
+      "bad": 0.27,
+      "closest unwanted": "white noise",
+      "highest spike": 14.25,
+      "margin": -0.03,
+      "ref": 0.96,
+      "spec": 3.12,
+      "spikes": 0.0,
+      "want": 0.24
+    },
+    "wind-light-breeze": {
+      "bad": 0.47,
+      "closest unwanted": "ocean waves",
+      "highest spike": 14.26,
+      "margin": -0.15,
+      "ref": 0.9,
+      "spec": 6.09,
+      "spikes": 0.0,
+      "want": 0.32
+    }
+  },
   "2": {
     "trees-creaking-wood": {
       "bad": 0.23,

@@ -84,6 +84,8 @@ What the listener heard, and what caused it:
 - **Pops too frequent**: spread evenly. Composed like birdsong they work: a few, then a cascade, then calm.
 - **White noise behind the trickle**: the film of flow, but also too many tiny bubbles, which blur into hiss.
 - **A waterfall somewhere nearby** (trickle, round 10): a steady hiss reaching the highs under quiet bubbles. The film of flow was the only steady layer; round 11 keeps it below about 2 kHz.
+- **Too much bubbling, then a waterfall** (stream, rounds 5 to 17): made bubbles and made rush traded places for a dozen rounds. A real one the listener picked, woven in long pieces, ended it: once a sound goes back and forth, look for a recording.
+- **No bass in the fire** (round 17): taking the low thump out of every event because it made them alike. Give it to some, from real knocks.
 - **Scraping on ceramic** (thin creaks, round 11): creaks slowed much less (1.3 to 1.6 instead of 2) carried 3 to 7 dB more between 800 Hz and 2 kHz than the same creaks as thick trunks. Slow them less only a little, and dull their highs to make up for it.
 - **Sloshing trickle** (round 11): with the film nearly gone, the bubbles' bursts stood bare. Even them out (`calm`; `swing` in the critic) rather than taking more away.
 - **Sizzling leaves** (round 8): the judge preferred them, the listener preferred round 5 "by far". A steady, plain hush is right.
@@ -110,15 +112,16 @@ Every bed is a 30 to 60 second arrangement that repeats with slow random changes
 
 ## Next
 
-Round 17 is rated. To act on next (rating, then what they said):
+Round 18 waits for ratings. It puts the kept clips in: stream, trickle and pot woven from real ones, a real lid, forest walk, road and sand, real wood in the campfire and its events (now in stereo), motorcycle and tram over the city. To look at when they come in:
 
-- Leave alone (5): howling, crickets, cicadas, tent, footsteps on gravel, snow and dry leaves, and since round 17 swaying branches, rain on leaves and driving rain. Rustling leaves 4: "getting quite good", nothing asked.
-- Campfire 4: missing bass sounds, occasional thunks. Pops 4: the same, "some cracks and pops should stay high as they are, but not all". Logs 3: wood shifting on wood, coal on coal. Bang 4: still flat, wants variety and a wider stage. So round 17 took too much bass out of all of them: vary it from event to event.
-- Stream 3: the rush of white noise I added is a waterfall or a raging stream, and there is still too much bubbling, in round 13 too. Synthesis has gone back and forth between the two; weave it from a real one once they have kept one.
-- Lapping waves 4: "very good", tone the build-up down in volume. Light rain 4: still like drops hitting objects, hardly different from round 13; it is the recording, so look for rain on soil or grass. Dripping 4: some low drops sound flat and synthetic. Breeze 4: "closer to gusts, more gentle and continuous", so perhaps less silence between puffs.
+- Leave alone (5): howling, crickets, cicadas, tent, footsteps on gravel, snow and dry leaves, swaying branches, rain on leaves and driving rain. Rustling leaves 4: "getting quite good", nothing asked.
+- Campfire: whether the thunks are now too many or too few (`times(0.08)` in `fire`, one pop in three).
+- Trickle: the made one was not rated since round 13; if they prefer it, go back to it (`git show 3ed4c77:src/synth/water.ts`).
+- Lapping waves: only the build-up changed (3 to 5 dB quieter in the last second and a half).
+- Light rain 4: still like drops hitting objects. It is the recording, and no rain on soil or grass turned up under the allowed licences.
 - Still open from before: creaking wood 4 (perhaps some bass), canopy 3 (lacks something), round 16's passing cars (4, nothing asked).
 
-Candidates on the Clips page, waiting for verdicts: cooking pot (3), pot lid, snapping sticks (4 to 6), road (3 to 5), sand (3 and 4), motorcycle (3), tram (2), stream (4) and logs or coals (2). The pot, lid and sticks are to be rebuilt from what they keep; motorcycle and tram join the city as rarer events than the cars; the logs give the campfire its thunks. Freesound's search takes `f=license:("Attribution" OR "Creative Commons 0")`; other spellings find nothing. No light rain on soil or grass turned up under those licences.
+Candidates waiting for a verdict: road-3 and sand-4, both cleaned as they asked. The road and the sand already have a kept recording, so these are only for variety. Freesound's search takes `f=license:("Attribution" OR "Creative Commons 0")`; other spellings find nothing.
 
 Background from rounds 13 to 16:
 
@@ -126,7 +129,7 @@ Background from rounds 13 to 16:
 - Swaying branches are round 6 ("by far") with the leaves of the same tree colliding, which it lacked.
 - City traffic: the hum is "spot on", so leave it alone. The real city won for its vehicles you can pick out, "like a loud motorbike"; four real ones pass now. If more variety is wanted, 385104 and 332783 are kept too, but have few clear ones; look for a motorbike.
 - Deep canopy is round 5 again, which they rated 5, then 3 in round 12.
-- Light rain is settled: as good as the real recording, and preferred for its stereo. So is the stream (round 13) and the density of the crickets.
+- Light rain was as good as the real recording, and preferred for its stereo. The density of the crickets is settled.
 - The judge does not recognise the pot lid or the passing car either; expect those to need work, perhaps from recordings.
 - Guitar was added between rounds. It is phrased live, so it is not in the lab's rounds: it can be heard in the app, and its single notes on the Clips page.
 
