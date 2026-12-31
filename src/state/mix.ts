@@ -244,7 +244,8 @@ export function addGroup(
       id: `${groupId}#${n}`,
       group: groupId,
       level: DEFAULT_LEVEL,
-      position: Math.round((rng() * 1.4 - 0.7) * 100) / 100,
+      // + 0 turns a rounded -0 into 0, as it is once stored.
+      position: Math.round((rng() * 1.4 - 0.7) * 100) / 100 + 0,
       channels: defaultChannels(group, playable),
     },
   ];

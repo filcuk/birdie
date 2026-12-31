@@ -163,6 +163,10 @@ describe('groups', () => {
     const groups = addGroup(addGroup(addGroup([], 'birds-robin', canPlay), 'wind', canPlay), 'birds-robin', canPlay);
     expect([...groupLabels(groups).values()]).toEqual(['Robin', 'Wind', 'Robin 2']);
   });
+
+  it('never places a group at -0, which would not survive being stored', () => {
+    expect(addGroup([], 'wind', canPlay, () => 0.4995)[0].position).toBe(0);
+  });
 });
 
 describe('engine voices', () => {
