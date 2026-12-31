@@ -8,17 +8,24 @@
   interface Props extends HTMLButtonAttributes {
     /** Colour of the light, or nothing while it is off. */
     light?: string;
+    /** Lamps standing one above the other at the left end, each on or off; red. */
+    stages?: boolean[];
     /** A shallower key without a lamp, whose icon lights up. */
     small?: boolean;
     /** As wide as its words. */
     label?: boolean;
     children: Snippet;
   }
-  let { light, small = false, label = false, children, ...rest }: Props = $props();
+  let { light, stages, small = false, label = false, children, ...rest }: Props = $props();
 </script>
 
-<button {...rest} class={{ small, label, lit: light }} style:--light={light}>
+<button {...rest} class={{ small, label, lit: light, staged: stages }} style:--light={light}>
   {#if !small}<span class="lamp" aria-hidden="true"></span>{/if}
+  {#if stages}
+    <span class="stages" aria-hidden="true">
+      {#each stages as on, i (i)}<span class={['lamp', { on }]}></span>{/each}
+    </span>
+  {/if}
   <span class="face">{@render children()}</span>
 </button>
 
@@ -93,6 +100,28 @@
   }
   .lit .lamp {
     --lamp: var(--light);
+    --lit: 100%;
+  }
+  /* The lamps keep to the left edge, however wide the key; its print is centred in the rest. */
+  .label.staged {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-content: stretch;
+    padding-left: 0.35rem;
+  }
+  .stages {
+    display: grid;
+    margin-left: 0.2rem;
+    gap: 0.15rem;
+    height: 1.2rem;
+  }
+  .stages .lamp {
+    width: 0.3rem;
+    height: auto;
+    border-radius: 0.15rem;
+  }
+  .stages .on {
+    --lamp: var(--critical);
     --lit: 100%;
   }
   /* On a card: no room for a lamp, so the icon is the lit part, like a backlit symbol. */

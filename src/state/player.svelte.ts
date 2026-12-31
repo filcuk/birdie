@@ -98,6 +98,8 @@ const STORAGE_KEY = 'birdie.mix.v2';
 const REPORTS_KEY = 'birdie.reports';
 // Saved mixes live under their own key, so a broken current mix never takes them with it.
 const SAVED_KEY = 'birdie.saved.v1';
+// How the timeline clears itself.
+const AUTO_CLEAR_KEY = 'birdie.autoclear';
 const TICK_MS = 100;
 /** Playing from a call or note starts this much before it, as the sound fades in. */
 const LEAD_IN = 2;
@@ -127,6 +129,23 @@ function readReports(): ClipReport[] {
     return Array.isArray(data) ? data.map((r: ClipReport) => ({ ...r, voice: currentVoice(r.voice) })) : [];
   } catch {
     return [];
+  }
+}
+
+/** When the timeline clears itself. */
+interface AutoClear {
+  /** Voices no longer in use are taken off as they go. */
+  unused: boolean;
+  /** Everything goes when another mix is chosen; editing the mix does not count. */
+  onSwitch: boolean;
+}
+
+function readAutoClear(): AutoClear {
+  try {
+    const data = JSON.parse(readStorage(AUTO_CLEAR_KEY) ?? '{}');
+    return { unused: data?.unused === true, onSwitch: data?.onSwitch === true };
+  } catch {
+    return { unused: false, onSwitch: false };
   }
 }
 
@@ -191,6 +210,8 @@ export class Player {
   clearedAt = $state(0);
   /** Voices taken off by Clear unused, and when: their calls from before then stay off the timeline. */
   private forgotten = new Map<string, number>();
+  /** When the timeline clears itself. Kept on the device. */
+  autoClear: AutoClear = $state(readAutoClear());
   /** Counts clears, so the chart knows to empty itself too. */
   clears = $state(0);
   /** Clips reported or noted. Kept on the device, as clips stay the same from session to session. */
@@ -514,9 +535,7 @@ export class Player {
     this.error = this.notice = '';
     const { score } = loaded;
     if (!score) {
-      this.takeOver();
-      this.solo = [];
-      this.set(loadGroups(this.state(), loaded.groups));
+      this.switchMix(() => loadGroups(this.state(), loaded.groups));
       this.notice = 'This file is from an earlier version, so only its mix was loaded.';
       return true;
     }
@@ -576,7 +595,8 @@ export class Player {
    */
   clearUnused() {
     this.takeOver();
-    const unused = this.unused;
+    // With the engine's own log, as `calls` may be a moment behind it.
+    const unused = new Set([...this.unused, ...unusedKeys(this.engine.calls().map((e) => e.key), this.groups)]);
     if (!unused.size) return;
     const now = this.engine.now();
     // The engine's log of calls is read again every tick, so what is dropped has to be remembered.
@@ -585,6 +605,13 @@ export class Player {
     this.beds = this.beds.filter((s) => !unused.has(s.key));
     const id = this.focus?.id?.replace(/^bed:/, '');
     if (id && unused.has(id.slice(0, id.lastIndexOf(':')))) this.focus = null;
+  }
+
+  /** Switches clearing by itself on or off. What is unused already goes at once, or when a session goes live. */
+  toggleAutoClear(what: keyof AutoClear) {
+    this.autoClear[what] = !this.autoClear[what];
+    writeStorage(AUTO_CLEAR_KEY, JSON.stringify(this.autoClear));
+    if (this.autoClear.unused && !this.session) this.clearUnused();
   }
 
   /** Empties the timeline (calls, beds and notes) and the chart. Reports stay; they have their own Clear. */
@@ -745,34 +772,36 @@ export class Player {
     return id ? this.savedMixes.find((m) => m.id === id) : undefined;
   }
 
-  /** Replaces the mix with a mode; an unsaved custom mix it replaces is kept for restoreCustom(). */
-  applyMode(id: string) {
+  /** Goes over to another mix, live, with nothing isolated. `next` is asked once any session is dropped. */
+  private switchMix(next: () => MixState) {
     this.takeOver();
     this.solo = [];
-    this.set(applyMode(this.state(), id));
+    const mix = next();
+    // Choosing Blank when it is blank already changes nothing.
+    const changed = mix.groups !== this.groups;
+    this.set(mix);
+    if (changed && this.autoClear.onSwitch) this.clearTimeline();
+  }
+
+  /** Replaces the mix with a mode; an unsaved custom mix it replaces is kept for restoreCustom(). */
+  applyMode(id: string) {
+    this.switchMix(() => applyMode(this.state(), id));
   }
 
   /** Replaces the mix with a saved mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
   applySaved(id: string) {
     const saved = this.savedMix(id);
-    if (!saved) return;
-    this.takeOver();
-    this.solo = [];
-    this.set(applySaved(this.state(), saved));
+    if (saved) this.switchMix(() => applySaved(this.state(), saved));
   }
 
   /** Starts a blank mix; an unsaved custom mix it replaces is kept for restoreCustom(). */
   newMix() {
-    this.takeOver();
-    this.solo = [];
-    this.set(newMix(this.state()));
+    this.switchMix(() => newMix(this.state()));
   }
 
   /** Brings back the unsaved custom mix that was put aside. */
   restoreCustom() {
-    this.takeOver();
-    this.solo = [];
-    this.set(restoreCustom(this.state()));
+    this.switchMix(() => restoreCustom(this.state()));
   }
 
   /** Saves the current groups as a new named mix. */
@@ -803,15 +832,21 @@ export class Player {
   importMix(text: string): boolean {
     const read = parseMixFile(text, (v) => this.canPlay(v));
     if (!read) return false;
-    this.takeOver();
-    this.solo = [];
-    this.setSaved(importSaved(this.state(), this.savedMixes, read.name, read.groups, read.description));
+    this.switchMix(() => {
+      const { mix, list } = importSaved(this.state(), this.savedMixes, read.name, read.groups, read.description);
+      this.storeSaved(list);
+      return mix;
+    });
     return true;
   }
 
-  private setSaved({ mix, list }: { mix: MixState; list: SavedMix[] }) {
+  private storeSaved(list: SavedMix[]) {
     this.savedMixes = list;
     writeStorage(SAVED_KEY, JSON.stringify(list));
+  }
+
+  private setSaved({ mix, list }: { mix: MixState; list: SavedMix[] }) {
+    this.storeSaved(list);
     this.set(mix);
     // A rename changes the title without changing the selection.
     this.engine.setTitle(this.title());
@@ -877,6 +912,7 @@ export class Player {
     this.hushed = new Set(wanted.filter((v) => v.mix.muted).map((v) => v.key));
     this.recordMutes();
     this.mixes = addMix(this.mixes, this.groups, this.solo, this.engine.now());
+    if (this.autoClear.unused) this.clearUnused();
     this.autoPause(wanted.some((v) => this.engine.canPlay(v.sound)));
   }
 

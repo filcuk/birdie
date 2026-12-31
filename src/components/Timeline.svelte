@@ -92,6 +92,12 @@
   let clearing = $state(false);
   /** What Clear unused would take off, by name. */
   const unusedNames = $derived(clearing ? [...player.unused].map((key) => player.keyLabel(key, voiceOfKey(key))) : []);
+  /** What the lamps on Clear say. */
+  const autoClearText = $derived.by(() => {
+    const { unused, onSwitch } = player.autoClear;
+    const when = [unused && 'unused sounds', onSwitch && 'on mix switch'].filter(Boolean);
+    return when.length ? `automatic: ${when.join(' and ')}` : '';
+  });
   /** A composition waiting for an answer, as it replaces the timeline. */
   let pending = '';
 
@@ -420,6 +426,16 @@
     keyTimer = setTimeout(() => void moveHead(to), KEY_WAIT);
   }
 
+  // However it was emptied: here, by choosing another mix, or by loading a file.
+  $effect(() => {
+    void player.clears;
+    untrack(() => {
+      closeDetail();
+      following = true;
+      autoLeft = 0;
+    });
+  });
+
   /** Always asks: everything, or only what is no longer in use. */
   function askClear() {
     closeDetail();
@@ -434,7 +450,7 @@
 
   function clearAll() {
     clearing = false;
-    clear();
+    player.clearTimeline();
   }
 
   function askClearList() {
@@ -448,13 +464,6 @@
     else player.clearMarks();
     pending = '';
     confirming = null;
-  }
-
-  function clear() {
-    closeDetail();
-    player.clearTimeline();
-    following = true;
-    autoLeft = 0;
   }
 
   const noteLabel = (n: Note) => `${n.reported ? 'Reported' : 'Note'}${n.text.trim() ? `: ${n.text}` : ''}`;
@@ -568,12 +577,12 @@
         <MessageSquarePlus /><span class="text">Note</span>
       </LampKey>
       <LampKey small label
-        aria-label="Clear"
-        title="Clear the timeline and the chart"
+        stages={[player.autoClear.unused, player.autoClear.onSwitch]}
+        aria-label={autoClearText ? `Clear, ${autoClearText}` : 'Clear'}
+        title={autoClearText ? `Clear the timeline and the chart (${autoClearText})` : 'Clear the timeline and the chart'}
         onclick={askClear}
-        disabled={!hasContent && !player.notes.length}
       >
-        <Eraser /><span class="text">Clear</span>
+        Clear
       </LampKey>
       {#if player.session}
         <LampKey small label aria-label="Continue" title="Skip to the end and play on live" onclick={() => player.playOn()}>
@@ -890,9 +899,12 @@
           Nothing to take off: every sound on the timeline is still in the mix and switched on.
         {/if}
       </p>
-      <LampKey small label disabled={!unusedNames.length} aria-describedby="clear-unused" onclick={clearUnused}>
-        <Eraser />Clear unused
-      </LampKey>
+      <div class="actions">
+        <LampKey small label disabled={!unusedNames.length} aria-describedby="clear-unused" onclick={clearUnused}>
+          <Eraser />Clear unused
+        </LampKey>
+        {@render autoKey('unused', 'Auto clear unused', 'Take sounds off as soon as they are removed or switched off')}
+      </div>
     </div>
     <div class="choice">
       <p id="clear-all">
@@ -900,10 +912,26 @@
           ? `, with the ${keptNotes.length === 1 ? 'note' : `${keptNotes.length} notes`} on it, which cannot be brought back`
           : ''}. Notes on clips stay.
       </p>
-      <LampKey small label light="var(--critical)" aria-describedby="clear-all" onclick={clearAll}><Trash />Clear all</LampKey>
+      <div class="actions">
+        <LampKey small label
+          light={hasContent || player.notes.length ? 'var(--critical)' : undefined}
+          disabled={!hasContent && !player.notes.length}
+          aria-describedby="clear-all"
+          onclick={clearAll}
+        >
+          <Trash />Clear all
+        </LampKey>
+        {@render autoKey('onSwitch', 'Auto clear on mix switch', 'Clear all, notes too, whenever another mix is chosen')}
+      </div>
     </div>
   </div>
 </Modal>
+
+<!-- Stays in the dialog; its lamp is the one on the Clear key. -->
+{#snippet autoKey(what: 'unused' | 'onSwitch', name: string, title: string)}
+  {const on = $derived(player.autoClear[what])}
+  <LampKey small label stages={[on]} role="switch" aria-checked={on} {title} onclick={() => player.toggleAutoClear(what)}>{name}</LampKey>
+{/snippet}
 
 {#snippet noteField(text: string, placeholder: string, set: (text: string) => void)}
   <textarea
@@ -1064,6 +1092,25 @@
     .tools > :global(button) {
       flex: 1 1 auto;
       padding: 0 0.4rem;
+    }
+  }
+  /* Narrow phones: tighter, so they stay on one row beside the word on Clear. */
+  @media (max-width: 27rem) {
+    .tools {
+      gap: 0.25rem;
+    }
+    .tools > :global(button) {
+      padding: 0 0.3rem;
+    }
+    .speed {
+      gap: 0.15rem;
+    }
+    .speed > :global(button:not(.rate)) {
+      width: 2rem;
+    }
+    .rate {
+      min-width: 2.5rem;
+      padding: 0;
     }
   }
   .viewport {
@@ -1533,7 +1580,7 @@
   small {
     color: var(--text-secondary);
   }
-  /* The Clear dialog: each choice explained, with its key below. */
+  /* The Clear dialog: each choice explained, with its keys below. */
   .choices {
     display: grid;
     gap: 0.9rem;
