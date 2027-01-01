@@ -14,16 +14,21 @@
   import { player } from '../state/player.svelte';
   import { packs, REWOUND, runTape, STILL, windReels } from './reels';
   import { centreOnSpine } from './spine';
-  import { firstAt, reveal, scrollFor, shelf, travel, type Room, type Shelf } from './shelf';
+  import { facing, firstAt, offsetAt, positionAt, reach, reveal, scrollFor, shelf, step, travel, type Room, type Shelf } from './shelf';
 
   let chips: HTMLDivElement;
+  let row: HTMLDivElement;
   let band: HTMLDivElement;
   /** Where the row scrolls: whether there is more of it out of view on either side. */
   let more = $state({ left: false, right: false });
   /** Set once the shelf is laid out, so the cassettes do not turn as the page opens. */
   let ready = $state(false);
-  /** Length of the whole row, in pixels. */
-  let length = $state(0);
+  /** In pixels, where the row scrolls: the room it has, and that with how far it scrolls. */
+  let size = $state({ room: 0, length: 0 });
+  /** Where the scrolling comes to rest: with whole cassettes face out. */
+  let stops: number[] = $state([]);
+  /** How far to scroll to turn one cassette, as last laid out. */
+  let pace = 0;
   /** A cassette's width face out, and a spine's, in rem (see `.chips button`). */
   const FRONT = 7.9;
   const SPINE = 1.2;
@@ -33,7 +38,7 @@
 
   let view: Shelf = $state({ first: 0, count: Infinity, scroll: false });
 
-  const cassettes = () => [...chips.querySelectorAll<HTMLElement>(':scope > button')];
+  const cassettes = () => [...row.querySelectorAll<HTMLElement>(':scope > button')];
 
   function room(): Room {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -42,7 +47,7 @@
       width: band.getBoundingClientRect().width,
       cassette: FRONT * rem,
       spine: SPINE * rem,
-      gap: parseFloat(getComputedStyle(chips).columnGap) || 0,
+      gap: parseFloat(getComputedStyle(row).columnGap) || 0,
     };
   }
 
@@ -78,29 +83,41 @@
     const r = room();
     const next = shelf(r, view.first);
     arrange(next);
+    const by = next.scroll ? step(r) : 0;
+    const moved = by !== pace;
+    pace = by;
+    size = { room: r.width, length: r.width + reach(r) };
+    const count = next.scroll ? r.total - next.count + 1 : 0;
+    if (moved || count !== stops.length) stops = Array.from({ length: count }, (_, n) => n * by);
     tick().then(() => {
       if (!chips) return;
-      if (next.scroll && firstAt(r, chips.scrollLeft) !== next.first) chips.scrollLeft = scrollFor(r, next.first);
-      edges();
+      if (next.scroll && (moved || firstAt(r, chips.scrollLeft) !== next.first)) chips.scrollLeft = scrollFor(r, next.first);
+      turn(r);
     });
   }
 
-  /** The cassettes turn face out as the row scrolls past. */
+  /** The cassettes turn as the row scrolls. */
   function scrolled() {
-    if (view.scroll) {
-      const r = room();
-      arrange(shelf(r, firstAt(r, chips.scrollLeft)));
-    }
-    edges();
+    const r = room();
+    if (view.scroll) arrange(shelf(r, firstAt(r, chips.scrollLeft)));
+    turn(r);
   }
 
-  /** Worked out rather than measured, as the row's own width wavers while cassettes turn. */
-  function edges() {
-    const r = room();
-    const far = travel(r);
-    length = r.width + far;
-    const left = view.scroll && chips.scrollLeft > 4;
-    const right = view.scroll && chips.scrollLeft < far - 4;
+  /**
+   * Turns the cassettes and moves the row to where it is scrolled. Written straight to them, as it
+   * changes every frame. Where the row does not scroll they turn by themselves (`.side`).
+   */
+  function turn(r: Room) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const at = still ? firstAt(r, chips.scrollLeft) : positionAt(r, chips.scrollLeft);
+    const offset = view.scroll ? offsetAt(r, at) : 0;
+    row.style.transform = view.scroll ? `translateX(${-offset}px)` : '';
+    cassettes().forEach((c, i) => {
+      if (view.scroll) c.style.setProperty('--facing', `${facing(r, at, i)}`);
+      else c.style.removeProperty('--facing');
+    });
+    const left = view.scroll && offset > 1;
+    const right = view.scroll && offset < travel(r) - 1;
     if (left !== more.left || right !== more.right) more = { left, right };
   }
 
@@ -235,60 +252,68 @@
   <div class="band" bind:this={band}>
     <div
       class={['chips', { left: more.left, right: more.right, scroll: view.scroll, ready }]}
-      style:--length="{length}px"
+      style:--length="{size.length}px"
+      style:--room="{size.room}px"
       onscroll={scrolled}
       {onfocusin}
       role="radiogroup"
       aria-label="Mix"
       bind:this={chips}
     >
-      {#each MODES as m, i (m.id)}
-        {const on = $derived(player.mode === m.id)}
-        <button
-          role="radio"
-          aria-checked={on}
-          class={{ active: on, side: side(i) }}
-          title={on && !side(i) ? 'Read the back' : m.name}
-          onclick={() => press(i, () => (on ? (turned = true) : insert(() => player.applyMode(m.id))))}
-        >
-          {@render face(m.name, modeShares.get(m.id) ?? [], on ? 'read the back' : undefined, false, side(i), m.short)}
-        </button>
-      {/each}
-      {#each player.savedMixes as m, j (m.id)}
-        {const selected = $derived(player.savedId === m.id)}
-        {const i = $derived(MODES.length + j)}
-        <button
-          role="radio"
-          aria-checked={selected}
-          class={{ active: selected, side: side(i) }}
-          title={selected && !side(i) ? `Turn “${m.name}” over to name or describe it` : m.name}
-          onclick={() => press(i, () => (selected ? (turned = true) : insert(() => player.applySaved(m.id))))}
-        >
-          {@render face(m.name, mixCategories(selected ? player.groups : m.groups), selected ? 'edit' : undefined, true, side(i))}
-        </button>
-      {/each}
-      {#if custom || player.custom}
-        {const i = $derived(MODES.length + player.savedMixes.length)}
-        <button
-          role="radio"
-          aria-checked={custom}
-          class={{ active: custom, side: side(i) }}
-          title={custom && !side(i) ? 'Turn it over to name and keep it' : 'Custom'}
-          onclick={() => press(i, () => (custom ? (turned = true) : insert(() => player.restoreCustom())))}
-        >
-          {@render face('Custom', mixCategories(custom ? player.groups : (player.custom?.groups ?? [])), custom ? 'name it' : undefined, true, side(i))}
-        </button>
-      {/if}
-      {const last = $derived(MODES.length + player.savedMixes.length + (custom || player.custom ? 1 : 0))}
-      <button
-        role="radio"
-        aria-checked={blank}
-        class={['new', { active: blank, side: side(last) }]}
-        title="Start a blank mix"
-        onclick={() => press(last, () => insert(() => player.newMix()))}
-      >
-        {@render face('Blank', [], undefined, true, side(last))}
-      </button>
+      <div class="track">
+        <div class="row" bind:this={row}>
+          {#each MODES as m, i (m.id)}
+            {const on = $derived(player.mode === m.id)}
+            <button
+              role="radio"
+              aria-checked={on}
+              class={{ active: on, side: side(i) }}
+              title={on && !side(i) ? 'Read the back' : m.name}
+              onclick={() => press(i, () => (on ? (turned = true) : insert(() => player.applyMode(m.id))))}
+            >
+              {@render face(m.name, modeShares.get(m.id) ?? [], on ? 'read the back' : undefined, false, side(i), m.short)}
+            </button>
+          {/each}
+          {#each player.savedMixes as m, j (m.id)}
+            {const selected = $derived(player.savedId === m.id)}
+            {const i = $derived(MODES.length + j)}
+            <button
+              role="radio"
+              aria-checked={selected}
+              class={{ active: selected, side: side(i) }}
+              title={selected && !side(i) ? `Turn “${m.name}” over to name or describe it` : m.name}
+              onclick={() => press(i, () => (selected ? (turned = true) : insert(() => player.applySaved(m.id))))}
+            >
+              {@render face(m.name, mixCategories(selected ? player.groups : m.groups), selected ? 'edit' : undefined, true, side(i))}
+            </button>
+          {/each}
+          {#if custom || player.custom}
+            {const i = $derived(MODES.length + player.savedMixes.length)}
+            <button
+              role="radio"
+              aria-checked={custom}
+              class={{ active: custom, side: side(i) }}
+              title={custom && !side(i) ? 'Turn it over to name and keep it' : 'Custom'}
+              onclick={() => press(i, () => (custom ? (turned = true) : insert(() => player.restoreCustom())))}
+            >
+              {@render face('Custom', mixCategories(custom ? player.groups : (player.custom?.groups ?? [])), custom ? 'name it' : undefined, true, side(i))}
+            </button>
+          {/if}
+          {const last = $derived(MODES.length + player.savedMixes.length + (custom || player.custom ? 1 : 0))}
+          <button
+            role="radio"
+            aria-checked={blank}
+            class={['new', { active: blank, side: side(last) }]}
+            title="Start a blank mix"
+            onclick={() => press(last, () => insert(() => player.newMix()))}
+          >
+            {@render face('Blank', [], undefined, true, side(last))}
+          </button>
+        </div>
+        {#each stops as left, n (n)}
+          <span class="stop" style:left="{left}px" aria-hidden="true"></span>
+        {/each}
+      </div>
     </div>
   </div>
 </section>
@@ -341,8 +366,6 @@
   /* A shelf. The cassettes not face out stand on their side, as spines, and turn as they come
      face out or go. */
   .chips {
-    display: flex;
-    gap: 0.4rem;
     padding: 1px 0 5px;
     overflow-x: auto;
     scrollbar-width: none;
@@ -352,21 +375,36 @@
     /* Sideways swipes move the run (see the script); up and down still scrolls the page. */
     touch-action: pan-y;
   }
-  /* Too long for its room: it scrolls, and fades out on a side where there is more. */
+  .row {
+    display: flex;
+    gap: 0.4rem;
+  }
+  /* Too long for its room: it scrolls, comes to rest with whole cassettes face out, and fades out
+     on a side where there is more. */
   .chips.scroll {
-    position: relative;
+    scroll-snap-type: x mandatory;
     touch-action: auto;
     --fade: 1.25rem;
     mask-image: linear-gradient(to right, transparent, #000 var(--from, 0px) calc(100% - var(--to, 0px)), transparent);
   }
-  /* Holds the row at its full length while cassettes turn, or a smooth scroll would be cut short. */
-  .chips.scroll::after {
-    content: '';
+  /* It scrolls further than the row is long, a cassette's width for each that turns. The row
+     itself stays where it is meanwhile, and the script turns the cassettes and moves it along. */
+  .scroll .track {
+    position: relative;
+    width: var(--length);
+  }
+  .scroll .row {
+    position: sticky;
+    left: 0;
+    width: var(--room);
+  }
+  .stop {
     position: absolute;
     top: 0;
-    left: calc(var(--length) - 1px);
     width: 1px;
     height: 1px;
+    pointer-events: none;
+    scroll-snap-align: start;
   }
   .chips.left {
     --from: var(--fade);
@@ -384,13 +422,18 @@
     --facing: 0;
   }
   /* The same pace at both ends, so one turning out and one turning in always take up as much room. */
-  .chips.ready > button {
+  .ready .row > button {
     transition:
       --facing 0.32s ease-in-out,
       --state 0.12s ease-out;
   }
+  /* Turned by the scrolling itself. */
+  .ready.scroll .row > button {
+    transition: --state 0.12s ease-out;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .chips.ready > button {
+    .ready .row > button,
+    .ready.scroll .row > button {
       transition: none;
     }
   }

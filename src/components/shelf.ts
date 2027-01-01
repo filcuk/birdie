@@ -1,7 +1,7 @@
 // The row of mixes, as on a shelf: a run of cassettes faces out and all the
 // others stand on their side, as spines, before and after it. At least two or three face out
 // (fewer only if not even that fits); if the spines do not fit beside them either, the row
-// scrolls, and the cassettes turn to face out as they come past. Kept pure so it can be tested; ModePicker measures the sizes.
+// scrolls, and the cassettes turn with it, under the finger. Kept pure so it can be tested; ModePicker measures the sizes.
 
 export interface Room {
   /** Number of cassettes. */
@@ -53,20 +53,51 @@ export function reveal(r: Room, first: number, i: number): Shelf {
   return now;
 }
 
-/** How far a row that is too wide scrolls. */
+/** How much wider than its room the row is: how far it is moved from one end to the other. */
 export const travel = (r: Room) => Math.max(0, need(r, fronts(r)) - r.width);
 
+/** The last place the run can start. */
+const last = (r: Room) => Math.max(0, r.total - fronts(r));
+
 /**
- * The first cassette face out with the row scrolled to `left`. The run goes from one end of the row to the other
- * just as the scrolling does. The row is as wide whichever ones face out, so that keeps the run in view all the way.
+ * How far to scroll to turn one cassette. Just as far as that moves the ones face out: by the one
+ * closing beside them, and by the row moving along. So they stay under the finger.
  */
-export function firstAt(r: Room, left: number): number {
-  const far = travel(r);
-  return far ? Math.round(Math.max(0, Math.min(1, left / far)) * (r.total - fronts(r))) : 0;
+export const step = (r: Room) => (travel(r) ? r.cassette - r.spine + travel(r) / last(r) : 0);
+
+/** How far a row that is too wide scrolls. */
+export const reach = (r: Room) => last(r) * step(r);
+
+/**
+ * Where the run starts with the row scrolled to `left`; between two, one is closing as another opens.
+ * Within a pixel of a whole one counts as there: browsers may come to rest on whole pixels only, and
+ * a cassette turned ever so slightly shows at its edges.
+ */
+export function positionAt(r: Room, left: number): number {
+  const by = step(r);
+  if (!by) return 0;
+  const at = Math.max(0, Math.min(left / by, last(r)));
+  const whole = Math.round(at);
+  return Math.abs(at - whole) * by <= 1 ? whole : at;
 }
 
+/** The first cassette face out with the row scrolled to `left`. */
+export const firstAt = (r: Room, left: number) => Math.round(positionAt(r, left));
+
 /** Where to scroll the row for the run to start at `first`. */
-export function scrollFor(r: Room, first: number): number {
-  const most = r.total - fronts(r);
-  return most > 0 ? (travel(r) * Math.max(0, Math.min(first, most))) / most : 0;
+export const scrollFor = (r: Room, first: number) => Math.max(0, Math.min(first, last(r))) * step(r);
+
+/**
+ * How far the row is moved to the left with the run at `position`: from one end to the other as the run
+ * goes from the first to the last. It is as wide whichever ones face out, so that keeps the run in view.
+ */
+export const offsetAt = (r: Room, position: number) => (last(r) ? (travel(r) * position) / last(r) : 0);
+
+/** How far cassette `i` is turned with the run at `position`: 0 on its side, 1 face out. */
+export function facing(r: Room, position: number, i: number): number {
+  const first = Math.floor(position);
+  const end = first + fronts(r);
+  if (i === first) return 1 - (position - first);
+  if (i === end) return position - first;
+  return i > first && i < end ? 1 : 0;
 }
