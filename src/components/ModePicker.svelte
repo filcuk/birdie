@@ -410,11 +410,12 @@
     color: var(--text-primary);
     writing-mode: vertical-rl;
     text-align: center;
-    font-family: var(--font-print-spine);
+    font-family: var(--font-print);
     font-stretch: semi-condensed;
     font-size: 0.6rem;
-    font-weight: 600;
+    font-weight: 680;
     line-height: 1;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
   }
   /* Its line is wider than the strip, so that cutting off a long name leaves the tails of the letters. */
@@ -429,6 +430,7 @@
   .strip.own {
     font-family: var(--font-hand);
     font-weight: 400;
+    letter-spacing: 0;
     text-transform: none;
   }
   @media (prefers-color-scheme: dark) {
@@ -542,9 +544,9 @@
     text-overflow: ellipsis;
     font-family: var(--font-print);
     font-stretch: semi-condensed;
-    font-weight: 600;
+    font-weight: 680;
     font-size: 0.8rem;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
   }
   /* One's own: a blank label with a strip of sticker slapped across it, written on by hand. */
@@ -564,7 +566,7 @@
     font-weight: 400;
     font-size: 0.75rem;
     line-height: 1.5;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     text-transform: none;
     rotate: -2deg;
   }

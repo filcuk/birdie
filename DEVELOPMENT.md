@@ -17,6 +17,7 @@ npm install
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve the build locally |
 | `npm run icons` | Regenerate `public/` icons from `design/icon.svg` |
+| `npm run demo` | Record the animation in `README.md` (see README animation) |
 | `npm run docker:export` | Build the container image and save it as a `.tar` |
 | `npm run lab` | Sound lab at http://localhost:5320 (see Sound lab) |
 | `npm run lab:round -- <n>` | Render a lab round and keep the sounds that changed |
@@ -50,19 +51,26 @@ Interface icons come from `@lucide/svelte`, pinned to 1.96.0: 1.97.0 was publish
 
 For the app icon, edit `design/icon.svg`, run `npm run icons`, then open `design/icon-preview.html` to check the generated icons at every size, light and dark (Firefox shows both colourings of the favicon). Keep the ids the script relies on (`#bg`, `#art`, `#light`). If the eyes move, move the lit ones in `CatIcon.svelte` too, by their place in the generated `public/icon.svg`. When the artwork changes, also rename the install icons (`app-*.png`) in `scripts/icons.mjs`, the manifest and the preview: Firefox on Android stores icons by address and may keep using the old file.
 
+## README animation
+
+`npm run demo` records `design/demo.avif`, about 20 seconds of the real app, in a little over a minute. Run it after the interface changes. It makes its own build in a temporary folder. It needs Chrome or Edge, and ffmpeg with SVT-AV1 on the `PATH`. `npm run demo -- other.avif` writes elsewhere, to compare.
+
+What it shows is in `action` in `scripts/demo.mjs`: looking along the cassettes and reading the back of one, and last choosing another mix. It is one recording without cuts, and steps that swap the whole screen are kept to the end, as they are hard to follow. Dialogs fade in and out in it, which they do not in the app. It stops with an error if a control was renamed or is covered. The window size, frame rate and quality are constants at the top. The mouse is drawn as a plain dot.
+
+Readers who ask for less motion see `design/screenshot.webp` instead, which is taken by hand.
+
 ## Fonts
 
-The fonts in `src/assets/fonts` come from [google/fonts](https://github.com/google/fonts), cut down to the letters needed. `kalam.woff2` is Kalam (`ofl/kalam`), Latin only. To make it again from `Kalam-Regular.ttf`:
+The fonts in `src/assets/fonts` are cut down to the letters needed. `patrick-hand.woff2` is Patrick Hand (`ofl/patrickhand` in [google/fonts](https://github.com/google/fonts)), Latin only. To make it again from `PatrickHand-Regular.ttf`:
 
 ```sh
-uvx --from 'fonttools[woff]' pyftsubset Kalam-Regular.ttf --unicodes='U+0020-007E,U+00A0-024F,U+0259,U+02BC,U+02C6-02DD,U+0300-0304,U+0306-030C,U+0326-0328,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2116,U+2122,U+2212' --layout-features='*' --flavor=woff2 --output-file=kalam.woff2
+uvx --from 'fonttools[woff]' pyftsubset PatrickHand-Regular.ttf --unicodes='U+0020-007E,U+00A0-024F,U+0259,U+02BC,U+02C6-02DD,U+0300-0304,U+0306-030C,U+0326-0328,U+1E80-1E85,U+1E9E,U+1EF2-1EF3,U+2013-2014,U+2018-201A,U+201C-201E,U+2020-2022,U+2026,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2116,U+2122,U+2212' --layout-features='*' --flavor=woff2 --output-file=patrick-hand.woff2
 ```
 
-Made the same way:
+The others are made the same way:
 
-- `barlow-condensed-*.woff2`: Regular and SemiBold (also used for bold) of [Barlow Condensed](https://github.com/jpt/barlow) (`ofl/barlowcondensed`).
-- `barlow-semi-condensed-semibold.woff2`: SemiBold of Barlow Semi Condensed (`ofl/barlowsemicondensed`), for the spines.
-- `caveat-cyrillic.woff2`: [Caveat](https://github.com/googlefonts/caveat) (`ofl/caveat`), all weights, only the Cyrillic letters Kalam lacks: `--unicodes='U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'`.
+- `dinish.woff2`: [DINish](https://github.com/playbeing/dinish), from `fonts/ttf/variable/DINish[slnt,wdth,wght].ttf`, Latin and the Cyrillic letters listed for Caveat. First fix its width, which matches the lettering to Bahnschrift SemiCondensed: `uvx fonttools varLib.instancer 'DINish[slnt,wdth,wght].ttf' wdth=85.5 slnt=0 wght=400:700 -o DINish-semi.ttf`.
+- `caveat-cyrillic.woff2`: [Caveat](https://github.com/googlefonts/caveat) (`ofl/caveat`), all weights, only the Cyrillic letters Patrick Hand lacks: `--unicodes='U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'`.
 
 ## Recordings
 

@@ -285,8 +285,10 @@
   }
   .strip.printed {
     color: var(--ink);
-    font-family: var(--font-print-spine);
-    font-weight: 600;
+    font-family: var(--font-print);
+    font-stretch: semi-condensed;
+    font-weight: 680;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
   }
   /* Darker the further a side is turned away from the light. */
@@ -482,7 +484,8 @@
     min-width: 0;
     font-size: calc(var(--u) * 1.25);
     font-weight: 600;
-    line-height: 1.3;
+    /* As high as its row, or the field cuts off the tails of the letters. */
+    line-height: 1.6;
     rotate: -1deg;
   }
   .keys {
