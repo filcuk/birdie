@@ -22,7 +22,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 
 ## Commands
 
-`npm run dev`, `npm run dev:phone` (HTTPS on the LAN), `npm run check`, `npm test`, `npm run build`, `npm run icons`, `npm run lab` (sound lab), `npm run lab:round`, `npm run docker:export` (container image). Details in `DEVELOPMENT.md`.
+`npm run dev`, `npm run dev:phone` (HTTPS on the LAN), `npm run check`, `npm test`, `npm run build`, `npm run icons`, `npm run demo` (README animation), `npm run lab` (sound lab), `npm run lab:round`, `npm run docker:export` (container image). Details in `DEVELOPMENT.md`.
 
 `check`, `test` and `build` must pass before a change is done.
 
