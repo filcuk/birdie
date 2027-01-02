@@ -196,7 +196,7 @@ npm version minor -m "chore(release): v%s"
 git push --follow-tags origin main
 ```
 
-`npm version` raises the version in `package.json`, commits it and tags the commit. To publish `main` again without a new version, start the workflow by hand: Actions → Deploy → Run workflow.
+`npm version` raises the version in `package.json`, commits it and tags the commit. Do not tag by hand. If `package.json` is behind the latest tag, give the version explicitly (`npm version 1.2.0 …`). Agents follow the same steps in the `release` skill (`.claude/skills/release/SKILL.md`). To publish `main` again without a new version, start the workflow by hand: Actions → Deploy → Run workflow.
 
 The app shows the latest git tag beside its title, read when Vite starts (`scripts/app-version.mjs`), so restart the dev server after tagging. Commits after a tag still show that tag. Where there is no git history, set `BIRDIE_VERSION`, as `npm run docker:export` does.
 

@@ -39,7 +39,7 @@ Vite, TypeScript, Svelte 5 (runes), the native Web Audio API and Vitest. Static 
 - A new playable voice needs a definition in `src/data/sounds.ts` with the same ID as in `src/data/catalogue.ts`.
 - Category colours are CSS variables in `src/App.svelte`; any change must be re-validated as a set, light and dark.
 - Keep the docs current with each change. Commit messages follow Conventional Commits.
-- GitHub Pages is the main deployment (`.github/workflows/deploy.yml`): pushing a `v*` tag publishes, and it can be started by hand. The container image is the alternative; keep it working. Never push, tag or trigger a deployment without being asked.
+- GitHub Pages is the main deployment (`.github/workflows/deploy.yml`): pushing a `v*` tag publishes, and it can be started by hand. The container image is the alternative; keep it working. Never push, tag or trigger a deployment without being asked. To release (bump the version shown in the app), follow the `release` skill in `.claude/skills/release/SKILL.md`.
 
 ## Current state
 
