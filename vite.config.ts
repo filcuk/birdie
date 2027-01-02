@@ -16,10 +16,10 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       // The manifest is hand-written in public/manifest.webmanifest and linked from index.html.
       manifest: false,
-      // New versions install in the background and take over on the next launch,
-      // so an update never interrupts playback.
-      registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      // New versions wait until the app applies them: at once when nothing is playing,
+      // otherwise from a note, so an update never interrupts playback (UpdateHint.svelte registers it).
+      registerType: 'prompt',
+      injectRegister: false,
       workbox: {
         // Everything the app needs to open and play offline, including every bird clip.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,ogg,txt,woff2}'],

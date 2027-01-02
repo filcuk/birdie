@@ -7,6 +7,7 @@
   import LevelSlider from './components/LevelSlider.svelte';
   import ModePicker from './components/ModePicker.svelte';
   import Timeline from './components/Timeline.svelte';
+  import UpdateHint from './components/UpdateHint.svelte';
   import MuteButton from './components/MuteButton.svelte';
   import PlayButton from './components/PlayButton.svelte';
   import PopOut from './components/PopOut.svelte';
@@ -50,6 +51,7 @@
       <LampKey small label onclick={() => (showAbout = true)}>About</LampKey>
     </header>
 
+    <UpdateHint />
     <InstallHint />
 
     <ModePicker />

@@ -60,6 +60,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `timeline.ts`: bed spans, when voices were muted, notes, where the timeline starts, the mix over time, and compositions (making them, and reading them to play again)
 - `packed-file.ts`: compositions (`.bit`) and mixes (`.bim`) as gzip-compressed files, packed and unpacked; used by the app and the lab
 - `install.ts`: whether to suggest installing the app, and how
+- `update.ts`: when to apply a new version of the app by itself
 - `player.svelte.ts`: the single app-wide player (engine plus reactive state)
 
 ## src/components
@@ -72,6 +73,7 @@ Pure modules (no Web Audio, no DOM) have tests next to them (`*.test.ts`). Web A
 - `CassetteBack.svelte`: the back of the chosen mix's cassette in a dialog, with handwritten notes on what is on it; on own mixes the name and description are written there, no more than fits (`writing.ts`), and it has Export, Import and Delete
 - `CatIcon.svelte`: the icon in the title, whose eyes light up while a bird is heard
 - `InstallHint.svelte`: a line under the title suggesting to install the app, until it is closed or installed
+- `UpdateHint.svelte`: registers the service worker, looks for new versions, applies one when nothing is playing, or else shows a line with a Reload key
 - `CloseButton.svelte`: the key that closes a dialog
 - `Modal.svelte`: the panel shared by the dialogs (Add a sound, About, Clear), with a title bar, keys and a scrolling well
 - `MakingIcon.svelte`: the icon for how a sound is made (recorded, arranged, synthesised)
